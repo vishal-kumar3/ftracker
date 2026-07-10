@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Ftracker</string>
+    <string name="notifications_title">Live notifications</string>
+    <string name="listener_enabled">Notification access is on. New posts appear below.</string>
+    <string name="listener_disabled">Notification access is off. Enable Ftracker in system settings.</string>
+    <string name="enable_notification_access">Enable notification access</string>
+    <string name="clear_notifications">Clear</string>
+    <string name="notifications_empty">Waiting for notifications…</string>
+</resources>

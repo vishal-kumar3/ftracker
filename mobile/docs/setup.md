@@ -1,0 +1,187 @@
+# Ftracker Mobile Setup
+
+## Purpose
+
+The mobile application is the local-first hub for Ftracker. It will collect transaction notifications, persist the data on the device, and later expose a controlled local-network sync surface for the web dashboard.
+
+This phase only establishes the Android project, conventions, and visual foundation. It does not implement notification ingestion, persistence, synchronization, parsing, or dashboard features.
+
+## Technology decisions
+
+- Native Android with Kotlin.
+- One `app` module until the project has a demonstrated need for additional modules.
+- Kotlin DSL for Gradle configuration.
+- XML layouts with ViewBinding.
+- Material 3 with a `DayNight` theme.
+- AndroidX Activity, AppCompat, Core KTX, and ConstraintLayout.
+- Java and Kotlin target 17.
+- Minimum Android API 26, compile and target API 35.
+- Coroutines and Flow for asynchronous work and observable state when feature code is added.
+- Feature-first Clean Architecture for domain boundaries.
+- MVI at the presentation boundary: user actions become events, the ViewModel produces immutable state, and the UI renders that state.
+
+Room and Ktor are intentionally not wired into this initial shell. They will be added with the first persistence and sync slices so their configuration is verified against real use cases instead of becoming unused setup code.
+
+## Architecture
+
+The intended flow is:
+
+```text
+Android framework or UI
+        |
+        v
+Presentation: Fragment + ViewBinding + MVI ViewModel
+        |
+        v
+Domain: use cases + repository contracts + domain models
+        |
+        v
+Data: Room, notification parsing, Ktor, and repository implementations
+```
+
+The domain layer must not depend on Android UI classes. Data sources and framework services stay behind repository or service interfaces. The mobile database remains the source of truth; the browser is a temporary client of the mobile app.
+
+## Folder structure
+
+```text
+mobile/
+  app/
+    src/main/
+      java/com/ftracker/mobile/
+        core/
+          common/          # Shared non-feature utilities and result types
+          database/        # Room database setup when persistence is added
+          network/         # Ktor and local-network setup when sync is added
+          notifications/   # Notification listener and parser infrastructure
+          ui/              # Shared UI helpers and theme-facing components
+        feature/
+          home/
+            data/
+            domain/
+            presentation/
+          settings/
+            data/
+            domain/
+            presentation/
+        MainActivity.kt
+      res/
+        drawable/
+        layout/
+        values/
+        values-night/
+  docs/
+    setup.md
+```
+
+Only the compiling shell is created initially. Feature packages should be added when their first real use case is implemented; empty packages are not a requirement.
+
+### Feature layers
+
+- `data`: framework-facing data sources, Room DAOs, DTOs, mappers, and repository implementations.
+- `domain`: business models, repository interfaces, and single-purpose use cases.
+- `presentation`: Fragments, ViewModels, immutable UI state, events, and one-shot effects.
+- `core`: capabilities shared across more than one feature, not a dumping ground for feature-specific logic.
+
+## UI and theme conventions
+
+The UI follows a minimalist, information-first direction:
+
+- Prefer clear hierarchy, generous but consistent spacing, and compact data presentation.
+- Avoid decorative elements that do not improve comprehension of financial data.
+- Use Material 3 components and semantic theme attributes.
+- Do not hardcode colors in layouts or Kotlin code.
+- Add shared dimensions, strings, and colors to resources.
+- Keep light and dark palettes intentionally related while maintaining sufficient contrast.
+
+Light colors live in `app/src/main/res/values/colors.xml` and `themes.xml`. Dark colors and system-bar behavior live in the matching `values-night/` resources. Future screens should use attributes such as `?attr/colorOnSurface` and `?attr/colorOnSurfaceVariant` rather than direct palette references where possible.
+
+The initial palette uses a muted blue foundation: light mode uses a bright neutral surface and dark mode uses a near-black surface with a lighter primary accent. The palette can be refined after the first real screens exist and accessibility contrast can be checked.
+
+## Naming and coding conventions
+
+- Packages use lowercase dot-separated names.
+- Classes use PascalCase.
+- Functions and properties use camelCase.
+- Boolean properties use `is`, `has`, or `can` prefixes.
+- Types and return values are explicit in Kotlin.
+- Prefer immutable state and data classes.
+- Keep functions short and focused.
+- Use repository interfaces in the domain layer and implementations in the data layer.
+- Keep Android-specific code at the framework boundary.
+
+## Prerequisites
+
+- JDK 17 available to Gradle (`java -version`).
+- Android SDK with platform API 35 and platform-tools (`adb`).
+- `ANDROID_SDK_ROOT` (or `ANDROID_HOME`) pointing at the SDK, e.g. `~/Android/Sdk`.
+- A physical Android phone (API 26+) with USB debugging enabled.
+
+You can also open `mobile/` in Android Studio; the CLI steps below are enough to build and run on a device.
+
+## Run on a phone over ADB
+
+All Gradle commands run from the `mobile/` directory.
+
+### 1. Enable USB debugging on the phone
+
+1. Settings → About phone → tap **Build number** seven times to unlock Developer options.
+2. Settings → Developer options → enable **USB debugging**.
+3. Connect the phone with USB. Accept the RSA fingerprint prompt on the device if shown.
+
+### 2. Confirm ADB sees the device
+
+```shell
+adb devices
+```
+
+You should see a device listed as `device` (not `unauthorized` or `offline`). If the list is empty, check the cable, USB mode (File transfer / MTP), and that you accepted the debugging prompt.
+
+Wireless debugging (optional, Android 11+): pair once with `adb pair <ip>:<pairing-port>`, then `adb connect <ip>:<debug-port>`, then use the same install/run commands.
+
+### 3. Install and launch the debug build
+
+```shell
+cd mobile
+./gradlew :app:installDebug
+adb shell am start -n com.ftracker.mobile/.MainActivity
+```
+
+`installDebug` builds the debug APK and installs it on the connected device. The `am start` command opens the app.
+
+To build without installing:
+
+```shell
+./gradlew :app:assembleDebug
+```
+
+APK path: `app/build/outputs/apk/debug/app-debug.apk`. Install manually with:
+
+```shell
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+### 4. Useful ADB checks
+
+```shell
+# Confirm the package is installed
+adb shell pm path com.ftracker.mobile
+
+# Stream logcat for this app
+adb logcat --pid="$(adb shell pidof -s com.ftracker.mobile)"
+
+# Uninstall
+adb uninstall com.ftracker.mobile
+```
+
+Application id / package: `com.ftracker.mobile`. Launcher activity: `com.ftracker.mobile.MainActivity`.
+
+## Next setup-adjacent steps
+
+The next implementation phase should add one vertical slice at a time:
+
+1. Add notification listener permission and a test-only notification input.
+2. Add a transaction domain model and Room persistence.
+3. Add parser tests before connecting real bank formats.
+4. Add the local Ktor server and explicit sync-mode lifecycle.
+
+Each slice should include its smallest relevant test or build check. The project must not claim notification data is complete until it has a reconciliation path for parser misses.
