@@ -4,7 +4,7 @@
 
 The transaction parser turns raw Android notifications into structured financial transaction data. This slice only parses notifications already captured by `NotificationListenerService`; it does not read the SMS inbox directly and does not require `READ_SMS` or `RECEIVE_SMS`.
 
-The parser is designed for bank and card alert formats that change over time. Bank-specific patterns live in one registry, generic fallback patterns run last, and raw notifications are still shown when parsing fails so missed formats can be converted into new fixtures.
+The parser is designed for bank and card alert formats that change over time. Bank-specific patterns live in one registry, generic fallback patterns run last, and finance-like unmatched alerts are retained in Room so missed formats can be converted into new fixtures.
 
 ## Runtime Flow
 
@@ -18,33 +18,35 @@ FtrackerNotificationListener
 TransactionAlertInput
         |
         v
-RegexTransactionParser
+RegexTransactionParser.parseResult
         |
-        +--> IndianBankTransactionPatterns
-        |
-        v
-ParsedTransaction?
+        +--> ignore non-finance alerts
         |
         v
-CapturedNotification
+TransactionInboxRepository.capture
+        |
+        +--> captured_alerts (always for finance-like)
+        +--> transactions (when a pattern matches)
         |
         v
-NotificationsViewModel -> NotificationsAdapter -> notification row
+Room Flow -> NotificationsViewModel -> review inbox
 ```
 
-`FtrackerNotificationListener` extracts the notification title and text, creates a `TransactionAlertInput`, and asks `RegexTransactionParser` to parse it. The original notification is always published through `NotificationEventBus`; the parsed result is attached as `parsedTransaction` when a pattern matches.
+`FtrackerNotificationListener` extracts the notification title and text, creates a `TransactionAlertInput`, and asks `RegexTransactionParser.parseResult` to classify it. Only finance-like alerts (amount + transaction verb, no promo) are persisted. Matched alerts also create a reviewable transaction candidate. Exact callback duplicates are ignored by fingerprint; possible cross-source duplicates are flagged, never auto-merged.
 
 ## Important Files
 
 - `app/src/main/java/com/ftracker/mobile/core/transactions/ParsedTransaction.kt` contains the typed parser output.
+- `app/src/main/java/com/ftracker/mobile/core/transactions/TransactionParseResult.kt` distinguishes ignored, unmatched finance-like, and matched alerts.
 - `app/src/main/java/com/ftracker/mobile/core/transactions/TransactionAlertInput.kt` is the framework-free input model.
 - `app/src/main/java/com/ftracker/mobile/core/transactions/BankTransactionPattern.kt` defines one regex parsing rule.
 - `app/src/main/java/com/ftracker/mobile/core/transactions/IndianBankTransactionPatterns.kt` contains bank-specific patterns and generic fallbacks.
 - `app/src/main/java/com/ftracker/mobile/core/transactions/RegexTransactionParser.kt` contains normalization, filtering, matching, extraction, and confidence scoring.
-- `app/src/main/java/com/ftracker/mobile/core/notifications/FtrackerNotificationListener.kt` wires parsing into notification capture.
-- `app/src/main/java/com/ftracker/mobile/core/notifications/CapturedNotification.kt` stores the raw notification plus optional parsed transaction.
-- `app/src/main/java/com/ftracker/mobile/feature/notifications/presentation/NotificationsAdapter.kt` renders the parsed summary in the current debug UI.
+- `app/src/main/java/com/ftracker/mobile/core/notifications/FtrackerNotificationListener.kt` wires parsing into durable capture.
+- `app/src/main/java/com/ftracker/mobile/feature/transactions/data/RoomTransactionInboxRepository.kt` owns fingerprinting, atomic writes, and review mutations.
+- `app/src/main/java/com/ftracker/mobile/feature/notifications/presentation/NotificationsAdapter.kt` renders the Room-backed inbox with approve/edit/reject.
 - `app/src/test/java/com/ftracker/mobile/core/transactions/RegexTransactionParserTest.kt` is the regression test suite for supported formats.
+- `app/src/androidTest/java/com/ftracker/mobile/feature/transactions/data/TransactionInboxDaoTest.kt` covers persistence, dedupe, and review.
 
 ## Parsed Data Model
 
@@ -64,6 +66,18 @@ NotificationsViewModel -> NotificationsAdapter -> notification row
 - `rawText`: NFKC-normalized source text used for parsing.
 
 Amounts are stored as `Long` minor units to avoid floating point rounding errors.
+
+Persisted Room rows add UUID primary keys, `updatedAtEpochMs`, soft-delete `deletedAtEpochMs`, `isReviewed`, and optional `possibleDuplicateOfId`.
+
+## Persistence rules
+
+- Unrelated notifications are discarded.
+- Finance-like unmatched alerts are retained in `captured_alerts` without a transaction row.
+- Matched alerts create a transaction candidate with `isReviewed = false`.
+- Exact fingerprint duplicates only refresh `lastSeenAtEpochMs`.
+- Same reference or same amount/type within ±120 seconds is flagged as a possible duplicate and still requires review.
+- Approve/edit set `isReviewed = true`. Reject sets a tombstone and hides the row from the inbox.
+- Android automatic backup is disabled for this sensitive local database.
 
 ## Parser Stages
 
@@ -179,11 +193,13 @@ BankTransactionPattern(
 
 - The parser only sees notifications that Android exposes to `NotificationListenerService`.
 - It does not scan historical SMS messages.
-- It does not persist parsed transactions yet.
+- Notification capture is not a complete statement ledger; missed alerts still need reconciliation.
 - It is India/INR-focused for now.
 - Merchant extraction is best-effort and depends on bank text shape.
-- A missed parse is expected for unknown formats; add a fixture and pattern rather than hiding the raw notification.
+- A missed parse is expected for unknown formats; add a fixture and pattern rather than hiding the raw finance-like alert.
 - Some bank SMS bodies use Unicode Mathematical Sans-Serif (or similar) lookalikes. NFKC handles the common compatibility cases; if a new obfuscation form does not normalize to ASCII, add a fixture and extend normalization intentionally.
+- Possible duplicates are advisory only; users must approve or reject them.
+- Automatic Android backup is disabled. Explicit export/backup is not implemented yet.
 
 ## Validation
 
@@ -191,6 +207,7 @@ Run from the `mobile/` directory:
 
 ```shell
 ./gradlew :app:testDebugUnitTest
+./gradlew :app:connectedDebugAndroidTest
 ./gradlew :app:assembleDebug
 ```
 
@@ -202,15 +219,18 @@ Current parser tests cover:
 - SBI Credit Card spent (ASCII and Mathematical Sans-Serif lookalike body).
 - Generic credit with balance.
 - Promotional credit card offer rejection.
+- Non-finance notification rejection.
+- Finance-like unmatched retention.
 
 Manual validation:
 
 1. Install the debug app.
 2. Enable notification access for Ftracker.
 3. Trigger or receive bank/card notifications.
-4. Check the live notification list.
-5. Parsed alerts should show type, amount, channel, merchant or account details, and confidence.
-6. Unmatched alerts should show `Not parsed as a transaction`; use those raw examples to add new tests.
+4. Check the transaction inbox.
+5. Parsed alerts should show type, amount, channel, merchant or account details, confidence, and review actions.
+6. Unmatched finance-like alerts should show `Unsupported format — raw alert retained`.
+7. Restart the app and confirm rows survive process death.
 
 ### ADB smoke on a physical device
 
@@ -224,8 +244,9 @@ adb shell "cmd notification post -t \"HDFCBK\" hdfc_upi \"Rs.450.00 debited from
 
 ## Future Work
 
-- Persist `ParsedTransaction` through Room once the transaction schema is added.
-- Add a review queue for low-confidence or unparsed alerts.
+- Add explicit encrypted backup / CSV export before Ktor sync.
+- Add account and category mapping after review approval.
 - Add direct SMS import only if notification capture misses too many formats and the permission tradeoff is acceptable.
 - Add more bank/card fixtures before relying on parser output for analytics.
 - Add reconciliation against statements because some transactions may not produce notifications.
+- Add pending/reversal lifecycle linking.

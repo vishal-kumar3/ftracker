@@ -6,7 +6,8 @@ import android.provider.Settings
 import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.ftracker.mobile.core.notifications.NotificationEventBus
+import com.ftracker.mobile.FtrackerApplication
+import com.ftracker.mobile.feature.transactions.domain.TransactionInboxRepository
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -19,6 +20,8 @@ import kotlinx.coroutines.launch
 class NotificationsViewModel(
     application: Application
 ) : AndroidViewModel(application) {
+    private val repository: TransactionInboxRepository =
+        (application as FtrackerApplication).transactionInboxRepository
     private val mutableUiState: MutableStateFlow<NotificationsUiState> = MutableStateFlow(
         NotificationsUiState()
     )
@@ -29,9 +32,9 @@ class NotificationsViewModel(
     init {
         refreshListenerStatus()
         viewModelScope.launch {
-            NotificationEventBus.events.collect { notification ->
+            repository.observeInbox().collect { items ->
                 mutableUiState.update { currentState ->
-                    currentState.copy(items = listOf(notification) + currentState.items)
+                    currentState.copy(items = items)
                 }
             }
         }
@@ -43,8 +46,14 @@ class NotificationsViewModel(
             NotificationsEvent.OpenListenerSettings -> viewModelScope.launch {
                 mutableEffects.emit(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
             }
-            NotificationsEvent.ClearItems -> mutableUiState.update { currentState ->
-                currentState.copy(items = emptyList())
+            is NotificationsEvent.Approve -> viewModelScope.launch {
+                repository.approve(event.transactionId)
+            }
+            is NotificationsEvent.EditAndApprove -> viewModelScope.launch {
+                repository.editAndApprove(event.update)
+            }
+            is NotificationsEvent.Reject -> viewModelScope.launch {
+                repository.reject(event.transactionId)
             }
         }
     }

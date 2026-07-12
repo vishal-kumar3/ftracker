@@ -3,8 +3,11 @@ package com.ftracker.mobile.core.notifications
 import android.app.Notification
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
+import com.ftracker.mobile.FtrackerApplication
 import com.ftracker.mobile.core.transactions.RegexTransactionParser
 import com.ftracker.mobile.core.transactions.TransactionAlertInput
+import com.ftracker.mobile.core.transactions.TransactionParseResult
+import kotlinx.coroutines.launch
 
 class FtrackerNotificationListener : NotificationListenerService() {
     private val transactionParser: RegexTransactionParser = RegexTransactionParser()
@@ -23,14 +26,13 @@ class FtrackerNotificationListener : NotificationListenerService() {
             text = text,
             postedAtEpochMs = statusBarNotification.postTime
         )
-        val capturedNotification = CapturedNotification(
-            key = statusBarNotification.key,
-            packageName = statusBarNotification.packageName,
-            title = title,
-            text = text,
-            postedAtEpochMs = statusBarNotification.postTime,
-            parsedTransaction = transactionParser.parse(input)
-        )
-        NotificationEventBus.publish(capturedNotification)
+        val result: TransactionParseResult = transactionParser.parseResult(input)
+        if (!result.isFinancialCandidate) {
+            return
+        }
+        val application: FtrackerApplication = applicationContext as FtrackerApplication
+        application.applicationScope.launch {
+            application.transactionInboxRepository.capture(input, result)
+        }
     }
 }

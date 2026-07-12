@@ -15,7 +15,7 @@ adb shell "cmd notification post -t \"TITLE\" tag \"BODY TEXT\""
 - Final quoted string is the notification body.
 - Posts come from `com.android.shell`. The listener ignores only Ftracker’s own package, so shell posts are captured.
 - Keep ~0.7–1.0s between posts. Bursting many shell notifications can drop later `onNotificationPosted` deliveries on this device.
-- Leave the Live notifications screen open while posting. The in-memory list has no persistence; clearing the app or tapping Clear wipes results.
+- Leave the Transaction inbox screen open while posting, or reopen it afterward. Rows persist in Room across process restarts. Exact duplicate callbacks are ignored by fingerprint.
 
 Example the device accepts:
 

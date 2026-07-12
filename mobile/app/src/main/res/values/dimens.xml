@@ -4,4 +4,5 @@
     <dimen name="content_spacing">12dp</dimen>
     <dimen name="list_item_spacing">12dp</dimen>
     <dimen name="list_item_inner_spacing">4dp</dimen>
+    <dimen name="min_touch_target">48dp</dimen>
 </resources>

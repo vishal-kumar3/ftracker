@@ -2,9 +2,9 @@
 
 ## Purpose
 
-The mobile application is the local-first hub for Ftracker. It will collect transaction notifications, persist the data on the device, and later expose a controlled local-network sync surface for the web dashboard.
+The mobile application is the local-first hub for Ftracker. It collects finance-like transaction notifications, persists reviewable candidates on the device with Room, and later will expose a controlled local-network sync surface for the web dashboard.
 
-This phase only establishes the Android project, conventions, and visual foundation. It does not implement notification ingestion, persistence, synchronization, parsing, or dashboard features.
+This document covers the Android project conventions and the current durable inbox foundation. Ktor sync and the web dashboard remain deferred.
 
 ## Technology decisions
 
@@ -20,7 +20,7 @@ This phase only establishes the Android project, conventions, and visual foundat
 - Feature-first Clean Architecture for domain boundaries.
 - MVI at the presentation boundary: user actions become events, the ViewModel produces immutable state, and the UI renders that state.
 
-Room and Ktor are intentionally not wired into this initial shell. They will be added with the first persistence and sync slices so their configuration is verified against real use cases instead of becoming unused setup code.
+Room is wired for the transaction inbox. Ktor remains intentionally deferred until persistence and review are stable.
 
 ## Architecture
 
@@ -36,10 +36,12 @@ Presentation: Fragment + ViewBinding + MVI ViewModel
 Domain: use cases + repository contracts + domain models
         |
         v
-Data: Room, notification parsing, Ktor, and repository implementations
+Data: Room, notification parsing, and repository implementations
 ```
 
 The domain layer must not depend on Android UI classes. Data sources and framework services stay behind repository or service interfaces. The mobile database remains the source of truth; the browser is a temporary client of the mobile app.
+
+Automatic Android backup is disabled because finance alert text is sensitive. Explicit export/backup should land before any sync feature.
 
 ## Folder structure
 
@@ -179,9 +181,8 @@ Application id / package: `com.ftracker.mobile`. Launcher activity: `com.ftracke
 
 The next implementation phase should add one vertical slice at a time:
 
-1. Add notification listener permission and a test-only notification input.
-2. Add a transaction domain model and Room persistence.
-3. Add parser tests before connecting real bank formats.
-4. Add the local Ktor server and explicit sync-mode lifecycle.
+1. Add explicit encrypted backup / CSV export for the Room ledger.
+2. Add the local Ktor server and explicit sync-mode lifecycle.
+3. Add category/account mapping after review approval.
 
 Each slice should include its smallest relevant test or build check. The project must not claim notification data is complete until it has a reconciliation path for parser misses.

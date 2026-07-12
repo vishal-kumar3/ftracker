@@ -1,0 +1,24 @@
+package com.ftracker.mobile.feature.transactions.data.local
+
+import androidx.room.Entity
+import androidx.room.Index
+import androidx.room.PrimaryKey
+
+@Entity(
+    tableName = "captured_alerts",
+    indices = [Index(value = ["fingerprint"], unique = true)]
+)
+data class CapturedAlertEntity(
+    @PrimaryKey val id: String,
+    val fingerprint: String,
+    val notificationKey: String,
+    val sourcePackage: String,
+    val title: String,
+    val text: String,
+    val normalizedText: String,
+    val postedAtEpochMs: Long,
+    val firstSeenAtEpochMs: Long,
+    val lastSeenAtEpochMs: Long,
+    val parserVersion: Int,
+    val hasParsedTransaction: Boolean
+)

@@ -1,0 +1,216 @@
+package com.ftracker.mobile.feature.transactions.data
+
+import android.content.Context
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.ftracker.mobile.core.database.FtrackerDatabase
+import com.ftracker.mobile.core.transactions.RegexTransactionParser
+import com.ftracker.mobile.core.transactions.TransactionAlertInput
+import com.ftracker.mobile.core.transactions.TransactionChannel
+import com.ftracker.mobile.core.transactions.TransactionType
+import com.ftracker.mobile.feature.transactions.domain.TransactionCandidateUpdate
+import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneOffset
+
+@RunWith(AndroidJUnit4::class)
+class TransactionInboxDaoTest {
+    private lateinit var database: FtrackerDatabase
+    private lateinit var repository: RoomTransactionInboxRepository
+    private val parser: RegexTransactionParser = RegexTransactionParser()
+    private val fixedClock: Clock = Clock.fixed(Instant.parse("2026-07-12T12:00:00Z"), ZoneOffset.UTC)
+
+    @Before
+    fun setUp(): Unit {
+        val context: Context = ApplicationProvider.getApplicationContext()
+        database = Room.inMemoryDatabaseBuilder(context, FtrackerDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        repository = RoomTransactionInboxRepository(
+            database = database,
+            clock = fixedClock
+        )
+    }
+
+    @After
+    fun tearDown(): Unit {
+        database.close()
+    }
+
+    @Test
+    fun captureDedupesIdenticalCallbacks(): Unit = runTest {
+        val input: TransactionAlertInput = createInput(
+            sourceId = "key-1",
+            title = "HDFCBK",
+            text = "Rs.450.00 debited from A/c XX1234 on 15-APR for UPI/412839-BIGBASKET. Avl Bal: Rs. 23,450.00"
+        )
+        val result = parser.parseResult(input)
+        repository.capture(input, result)
+        repository.capture(input, result)
+        assertEquals(1, database.transactionInboxDao().countAlerts())
+        assertEquals(1, database.transactionInboxDao().countActiveTransactions())
+    }
+
+    @Test
+    fun captureKeepsUnmatchedFinanceLikeAlert(): Unit = runTest {
+        val input: TransactionAlertInput = createInput(
+            sourceId = "key-2",
+            title = "UNKNOWNBK",
+            text = "Rs.250.00 debited for mystery rail XYZ-999."
+        )
+        repository.capture(input, parser.parseResult(input))
+        val items: List<TransactionInboxItem> = repository.observeInbox().first()
+        assertEquals(1, items.size)
+        assertFalse(items[0].hasParsedTransaction)
+        assertNull(items[0].transactionId)
+        assertEquals(0, database.transactionInboxDao().countActiveTransactions())
+    }
+
+    @Test
+    fun observeInboxEmitsPersistedRows(): Unit = runTest {
+        val input: TransactionAlertInput = createInput(
+            sourceId = "key-3",
+            title = "AXISBK",
+            text = "INR 120 spent on UPI to OLA-CABS on 12-Jul. Ref 339400."
+        )
+        repository.capture(input, parser.parseResult(input))
+        val items: List<TransactionInboxItem> = repository.observeInbox().first()
+        assertEquals(1, items.size)
+        assertEquals(12000L, items[0].amountMinor)
+        assertEquals("OLA-CABS", items[0].merchantName)
+        assertFalse(items[0].isReviewed)
+    }
+
+    @Test
+    fun captureFlagsExactReferenceDuplicate(): Unit = runTest {
+        val first: TransactionAlertInput = createInput(
+            sourceId = "key-4a",
+            sourcePackage = "com.bank.a",
+            title = "SBIBNK",
+            text = "Rs.500 transferred through UPI Ref 412345678901 to ZOMATO.",
+            postedAtEpochMs = 1_000L
+        )
+        val second: TransactionAlertInput = createInput(
+            sourceId = "key-4b",
+            sourcePackage = "com.bank.b",
+            title = "SBIBNK",
+            text = "Rs.500 transferred through UPI Ref 412345678901 to ZOMATO.",
+            postedAtEpochMs = 2_000L
+        )
+        repository.capture(first, parser.parseResult(first))
+        repository.capture(second, parser.parseResult(second))
+        val items: List<TransactionInboxItem> = repository.observeInbox().first()
+        assertEquals(2, items.size)
+        assertTrue(items.any { item -> item.isPossibleDuplicate })
+    }
+
+    @Test
+    fun captureFlagsFuzzyAmountDuplicateWithinWindow(): Unit = runTest {
+        val first: TransactionAlertInput = createInput(
+            sourceId = "key-5a",
+            sourcePackage = "com.bank.a",
+            title = "HDFCBK",
+            text = "Rs.450.00 debited from A/c XX1234 on 15-APR for UPI/412839-BIGBASKET. Avl Bal: Rs. 23,450.00",
+            postedAtEpochMs = 10_000L
+        )
+        val second: TransactionAlertInput = createInput(
+            sourceId = "key-5b",
+            sourcePackage = "com.upi.app",
+            title = "HDFCBK",
+            text = "Rs.450.00 debited from A/c XX9999 on 15-APR for UPI/999999-BIGBASKET. Avl Bal: Rs. 1.00",
+            postedAtEpochMs = 20_000L
+        )
+        repository.capture(first, parser.parseResult(first))
+        repository.capture(second, parser.parseResult(second))
+        val items: List<TransactionInboxItem> = repository.observeInbox().first()
+        assertEquals(2, items.size)
+        assertTrue(items.any { item -> item.isPossibleDuplicate })
+    }
+
+    @Test
+    fun approveMarksReviewed(): Unit = runTest {
+        val input: TransactionAlertInput = createInput(
+            sourceId = "key-6",
+            title = "AXISBK",
+            text = "INR 120 spent on UPI to OLA-CABS on 12-Jul. Ref 339400."
+        )
+        repository.capture(input, parser.parseResult(input))
+        val transactionId: String? = repository.observeInbox().first().first().transactionId
+        assertNotNull(transactionId)
+        repository.approve(transactionId!!)
+        val item: TransactionInboxItem = repository.observeInbox().first().first()
+        assertTrue(item.isReviewed)
+    }
+
+    @Test
+    fun editAndApprovePersistsCorrections(): Unit = runTest {
+        val input: TransactionAlertInput = createInput(
+            sourceId = "key-7",
+            title = "AXISBK",
+            text = "INR 120 spent on UPI to OLA-CABS on 12-Jul. Ref 339400."
+        )
+        repository.capture(input, parser.parseResult(input))
+        val transactionId: String? = repository.observeInbox().first().first().transactionId
+        assertNotNull(transactionId)
+        repository.editAndApprove(
+            TransactionCandidateUpdate(
+                transactionId = transactionId!!,
+                amountMinor = 15000L,
+                merchantName = "OLA CABS EDITED",
+                type = TransactionType.DEBIT,
+                channel = TransactionChannel.UPI,
+                instrumentLastDigits = "4321"
+            )
+        )
+        val item: TransactionInboxItem = repository.observeInbox().first().first()
+        assertTrue(item.isReviewed)
+        assertEquals(15000L, item.amountMinor)
+        assertEquals("OLA CABS EDITED", item.merchantName)
+        assertEquals("4321", item.instrumentLastDigits)
+    }
+
+    @Test
+    fun rejectTombsTransactionButKeepsAlertCount(): Unit = runTest {
+        val input: TransactionAlertInput = createInput(
+            sourceId = "key-8",
+            title = "AXISBK",
+            text = "INR 120 spent on UPI to OLA-CABS on 12-Jul. Ref 339400."
+        )
+        repository.capture(input, parser.parseResult(input))
+        val transactionId: String? = repository.observeInbox().first().first().transactionId
+        assertNotNull(transactionId)
+        repository.reject(transactionId!!)
+        assertTrue(repository.observeInbox().first().isEmpty())
+        assertEquals(1, database.transactionInboxDao().countAlerts())
+        assertEquals(0, database.transactionInboxDao().countActiveTransactions())
+    }
+
+    private fun createInput(
+        sourceId: String,
+        title: String,
+        text: String,
+        sourcePackage: String = "com.android.messaging",
+        postedAtEpochMs: Long = 1_700_000_000_000L
+    ): TransactionAlertInput {
+        return TransactionAlertInput(
+            sourceId = sourceId,
+            sourcePackage = sourcePackage,
+            title = title,
+            text = text,
+            postedAtEpochMs = postedAtEpochMs
+        )
+    }
+}

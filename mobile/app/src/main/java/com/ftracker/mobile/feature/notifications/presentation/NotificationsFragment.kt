@@ -4,19 +4,37 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.appcompat.app.AlertDialog
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.ftracker.mobile.R
+import com.ftracker.mobile.core.transactions.TransactionChannel
+import com.ftracker.mobile.core.transactions.TransactionType
+import com.ftracker.mobile.databinding.DialogEditTransactionBinding
 import com.ftracker.mobile.databinding.FragmentNotificationsBinding
+import com.ftracker.mobile.feature.transactions.domain.TransactionCandidateUpdate
+import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.launch
+import java.math.BigDecimal
+import java.math.RoundingMode
 
 class NotificationsFragment : Fragment() {
     private var binding: FragmentNotificationsBinding? = null
     private val viewModel: NotificationsViewModel by viewModels()
-    private val adapter: NotificationsAdapter = NotificationsAdapter()
+    private val adapter: NotificationsAdapter = NotificationsAdapter(
+        onApprove = { transactionId ->
+            viewModel.onEvent(NotificationsEvent.Approve(transactionId))
+        },
+        onEdit = { item -> showEditDialog(item) },
+        onReject = { transactionId ->
+            viewModel.onEvent(NotificationsEvent.Reject(transactionId))
+        }
+    )
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -33,9 +51,6 @@ class NotificationsFragment : Fragment() {
         viewBinding.notificationsList.adapter = adapter
         viewBinding.enableListenerButton.setOnClickListener {
             viewModel.onEvent(NotificationsEvent.OpenListenerSettings)
-        }
-        viewBinding.clearButton.setOnClickListener {
-            viewModel.onEvent(NotificationsEvent.ClearItems)
         }
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -67,13 +82,118 @@ class NotificationsFragment : Fragment() {
         val viewBinding: FragmentNotificationsBinding = binding ?: return
         viewBinding.listenerStatusText.setText(
             if (state.isListenerEnabled) {
-                com.ftracker.mobile.R.string.listener_enabled
+                R.string.listener_enabled
             } else {
-                com.ftracker.mobile.R.string.listener_disabled
+                R.string.listener_disabled
             }
         )
         viewBinding.enableListenerButton.isVisible = !state.isListenerEnabled
         viewBinding.emptyText.isVisible = state.items.isEmpty()
         adapter.submitList(state.items)
+    }
+
+    private fun showEditDialog(item: TransactionInboxItem): Unit {
+        val transactionId: String = item.transactionId ?: return
+        val dialogBinding: DialogEditTransactionBinding = DialogEditTransactionBinding.inflate(
+            layoutInflater
+        )
+        dialogBinding.amountInput.setText(
+            item.amountMinor?.let { value ->
+                BigDecimal(value).divide(MINOR_UNIT_MULTIPLIER).toPlainString()
+            }.orEmpty()
+        )
+        dialogBinding.merchantInput.setText(item.merchantName.orEmpty())
+        dialogBinding.typeInput.setText(item.type?.name.orEmpty())
+        dialogBinding.channelInput.setText(item.channel?.name.orEmpty())
+        dialogBinding.instrumentInput.setText(item.instrumentLastDigits.orEmpty())
+        val dialog: AlertDialog = MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.edit_transaction_title)
+            .setView(dialogBinding.root)
+            .setNegativeButton(R.string.edit_cancel, null)
+            .setPositiveButton(R.string.edit_save, null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val update: TransactionCandidateUpdate? = validateEdit(
+                    transactionId = transactionId,
+                    amountText = dialogBinding.amountInput.text?.toString().orEmpty(),
+                    merchantText = dialogBinding.merchantInput.text?.toString().orEmpty(),
+                    typeText = dialogBinding.typeInput.text?.toString().orEmpty(),
+                    channelText = dialogBinding.channelInput.text?.toString().orEmpty(),
+                    instrumentText = dialogBinding.instrumentInput.text?.toString().orEmpty(),
+                    dialogBinding = dialogBinding
+                )
+                if (update != null) {
+                    viewModel.onEvent(NotificationsEvent.EditAndApprove(update))
+                    dialog.dismiss()
+                }
+            }
+        }
+        dialog.show()
+    }
+
+    private fun validateEdit(
+        transactionId: String,
+        amountText: String,
+        merchantText: String,
+        typeText: String,
+        channelText: String,
+        instrumentText: String,
+        dialogBinding: DialogEditTransactionBinding
+    ): TransactionCandidateUpdate? {
+        dialogBinding.amountInput.error = null
+        dialogBinding.typeInput.error = null
+        dialogBinding.channelInput.error = null
+        dialogBinding.instrumentInput.error = null
+        val amountMinor: Long? = parseAmountMinor(amountText)
+        if (amountMinor == null) {
+            dialogBinding.amountInput.error = getString(R.string.edit_amount_error)
+            return null
+        }
+        val type: TransactionType? = runCatching {
+            TransactionType.valueOf(typeText.trim().uppercase())
+        }.getOrNull()
+        if (type == null) {
+            dialogBinding.typeInput.error = getString(R.string.edit_type_error)
+            return null
+        }
+        val channel: TransactionChannel? = runCatching {
+            TransactionChannel.valueOf(channelText.trim().uppercase())
+        }.getOrNull()
+        if (channel == null) {
+            dialogBinding.channelInput.error = getString(R.string.edit_channel_error)
+            return null
+        }
+        val instrumentDigits: String? = instrumentText.trim().ifBlank { null }
+        if (instrumentDigits != null && !INSTRUMENT_DIGITS.matches(instrumentDigits)) {
+            dialogBinding.instrumentInput.error = getString(R.string.edit_instrument_error)
+            return null
+        }
+        return TransactionCandidateUpdate(
+            transactionId = transactionId,
+            amountMinor = amountMinor,
+            merchantName = merchantText.trim().ifBlank { null },
+            type = type,
+            channel = channel,
+            instrumentLastDigits = instrumentDigits
+        )
+    }
+
+    private fun parseAmountMinor(value: String): Long? {
+        val parsed: BigDecimal = value.trim().toBigDecimalOrNull() ?: return null
+        if (parsed <= BigDecimal.ZERO) {
+            return null
+        }
+        if (parsed.scale() > 2) {
+            return null
+        }
+        return parsed.multiply(MINOR_UNIT_MULTIPLIER)
+            .setScale(0, RoundingMode.UNNECESSARY)
+            .longValueExact()
+    }
+
+    private companion object {
+        private val MINOR_UNIT_MULTIPLIER: BigDecimal = BigDecimal("100")
+        private val INSTRUMENT_DIGITS: Regex = Regex("^[0-9]{3,6}$")
     }
 }

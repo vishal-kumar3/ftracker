@@ -1,0 +1,34 @@
+package com.ftracker.mobile.feature.transactions.domain
+
+import com.ftracker.mobile.core.transactions.TransactionChannel
+import com.ftracker.mobile.core.transactions.TransactionType
+
+data class TransactionCandidateUpdate(
+    val transactionId: String,
+    val amountMinor: Long,
+    val merchantName: String?,
+    val type: TransactionType,
+    val channel: TransactionChannel,
+    val instrumentLastDigits: String?
+)
+
+data class TransactionInboxItem(
+    val alertId: String,
+    val transactionId: String?,
+    val sourcePackage: String,
+    val title: String,
+    val text: String,
+    val postedAtEpochMs: Long,
+    val sourceBankCode: String?,
+    val type: TransactionType?,
+    val amountMinor: Long?,
+    val currencyCode: String?,
+    val channel: TransactionChannel?,
+    val instrumentLastDigits: String?,
+    val merchantName: String?,
+    val reference: String?,
+    val confidence: Double?,
+    val isReviewed: Boolean,
+    val isPossibleDuplicate: Boolean,
+    val hasParsedTransaction: Boolean
+)

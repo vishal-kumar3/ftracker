@@ -9,14 +9,28 @@ class RegexTransactionParser(
     private val patterns: List<BankTransactionPattern> = IndianBankTransactionPatterns.all
 ) {
     fun parse(input: TransactionAlertInput): ParsedTransaction? {
+        return parseResult(input).transaction
+    }
+
+    fun parseResult(input: TransactionAlertInput): TransactionParseResult {
         val rawText: String = normalizeText(input.title, input.text)
         if (!hasTransactionSignal(rawText)) {
-            return null
+            return TransactionParseResult(
+                normalizedText = rawText,
+                isFinancialCandidate = false,
+                transaction = null
+            )
         }
-        val matchedPattern: Pair<BankTransactionPattern, MatchResult> = patterns
+        val matchedPattern: Pair<BankTransactionPattern, MatchResult>? = patterns
             .firstNotNullOfOrNull { pattern -> pattern.bodyPattern.find(rawText)?.let { pattern to it } }
-            ?: return null
-        return buildTransaction(input, rawText, matchedPattern.first, matchedPattern.second)
+        val transaction: ParsedTransaction? = matchedPattern?.let { value ->
+            buildTransaction(input, rawText, value.first, value.second)
+        }
+        return TransactionParseResult(
+            normalizedText = rawText,
+            isFinancialCandidate = true,
+            transaction = transaction
+        )
     }
 
     private fun buildTransaction(

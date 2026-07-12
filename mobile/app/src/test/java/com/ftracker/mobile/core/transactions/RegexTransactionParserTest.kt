@@ -2,8 +2,10 @@ package com.ftracker.mobile.core.transactions
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class RegexTransactionParserTest {
     private val parser: RegexTransactionParser = RegexTransactionParser()
@@ -97,7 +99,31 @@ class RegexTransactionParserTest {
             title = "BANK",
             text = "Get a pre-approved credit card offer and spend Rs.5000 to earn vouchers."
         )
-        assertNull(parser.parse(input))
+        val result: TransactionParseResult = parser.parseResult(input)
+        assertFalse(result.isFinancialCandidate)
+        assertNull(result.transaction)
+    }
+
+    @Test
+    fun ignoreUnrelatedNotificationWithoutTransactionSignal(): Unit {
+        val input: TransactionAlertInput = createInput(
+            title = "WhatsApp",
+            text = "Hello, are we still meeting tonight?"
+        )
+        val result: TransactionParseResult = parser.parseResult(input)
+        assertFalse(result.isFinancialCandidate)
+        assertNull(result.transaction)
+    }
+
+    @Test
+    fun keepUnmatchedFinanceLikeAlertAsCandidate(): Unit {
+        val input: TransactionAlertInput = createInput(
+            title = "UNKNOWNBK",
+            text = "Rs.250.00 debited for mystery rail XYZ-999."
+        )
+        val result: TransactionParseResult = parser.parseResult(input)
+        assertTrue(result.isFinancialCandidate)
+        assertNull(result.transaction)
     }
 
     private fun createInput(title: String, text: String): TransactionAlertInput {
