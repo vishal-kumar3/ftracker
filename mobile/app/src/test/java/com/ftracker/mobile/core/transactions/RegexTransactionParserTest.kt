@@ -1,0 +1,112 @@
+package com.ftracker.mobile.core.transactions
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+
+class RegexTransactionParserTest {
+    private val parser: RegexTransactionParser = RegexTransactionParser()
+
+    @Test
+    fun parseHdfcUpiDebit(): Unit {
+        val input: TransactionAlertInput = createInput(
+            title = "HDFCBK",
+            text = "Rs.450.00 debited from A/c XX1234 on 15-APR for UPI/412839-BIGBASKET. Avl Bal: Rs. 23,450.00"
+        )
+        val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
+        assertEquals(TransactionType.DEBIT, actualTransaction.type)
+        assertEquals(45000L, actualTransaction.amountMinor)
+        assertEquals(TransactionChannel.UPI, actualTransaction.channel)
+        assertEquals("1234", actualTransaction.instrument.lastDigits)
+        assertEquals("HDFC", actualTransaction.sourceBankCode)
+    }
+
+    @Test
+    fun parseAxisUpiDebit(): Unit {
+        val input: TransactionAlertInput = createInput(
+            title = "AXISBK",
+            text = "INR 120 spent on UPI to OLA-CABS on 12-Jul. Ref 339400."
+        )
+        val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
+        assertEquals(TransactionType.DEBIT, actualTransaction.type)
+        assertEquals(12000L, actualTransaction.amountMinor)
+        assertEquals(TransactionChannel.UPI, actualTransaction.channel)
+        assertEquals("OLA-CABS", actualTransaction.merchantName)
+    }
+
+    @Test
+    fun parseSbiUpiDebit(): Unit {
+        val input: TransactionAlertInput = createInput(
+            title = "SBIBNK",
+            text = "Rs.500 transferred through UPI Ref 412345678901 to ZOMATO."
+        )
+        val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
+        assertEquals(TransactionType.DEBIT, actualTransaction.type)
+        assertEquals(50000L, actualTransaction.amountMinor)
+        assertEquals("SBI", actualTransaction.sourceBankCode)
+    }
+
+    @Test
+    fun parseSbiCreditCardSpentWithLookalikeUnicode(): Unit {
+        val input: TransactionAlertInput = createInput(
+            title = "SBICARD",
+            text = "Rs.70.00 𝗌𝗉𝖾𝗇𝗍 𝗈𝗇 𝗒𝗈𝗎𝗋 𝖲𝖡𝖨 𝖢𝗋𝖾𝖽𝗂𝗍 𝖢𝖺𝗋𝖽 𝖾𝗇𝖽𝗂𝗇𝗀 with 4028 at MANISHKUMARSOSUNILKU on 12-07-26 via UPI (Ref No. 619347360282). 𝖳𝗋𝗑𝗇. 𝗇𝗈𝗍 𝖽𝗈𝗇𝖾 𝖻𝗒 𝗒𝗈𝗎? 𝖱𝖾𝗉𝗈𝗋𝗍 𝖺𝗍 https://sbicard.com/Dispute"
+        )
+        val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
+        assertEquals(TransactionType.DEBIT, actualTransaction.type)
+        assertEquals(7000L, actualTransaction.amountMinor)
+        assertEquals(TransactionChannel.UPI, actualTransaction.channel)
+        assertEquals("SBI", actualTransaction.sourceBankCode)
+        assertEquals(PaymentInstrumentType.CREDIT_CARD, actualTransaction.instrument.type)
+        assertEquals("4028", actualTransaction.instrument.lastDigits)
+        assertEquals("MANISHKUMARSOSUNILKU", actualTransaction.merchantName)
+        assertEquals("619347360282", actualTransaction.reference)
+    }
+
+    @Test
+    fun parseSbiCreditCardSpentAscii(): Unit {
+        val input: TransactionAlertInput = createInput(
+            title = "SBICARD",
+            text = "Rs.70.00 spent on your SBI Credit Card ending with 4028 at MANISHKUMARSOSUNILKU on 12-07-26 via UPI (Ref No. 619347360282)."
+        )
+        val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
+        assertEquals("SBI", actualTransaction.sourceBankCode)
+        assertEquals("4028", actualTransaction.instrument.lastDigits)
+        assertEquals("MANISHKUMARSOSUNILKU", actualTransaction.merchantName)
+        assertEquals("619347360282", actualTransaction.reference)
+        assertEquals(PaymentInstrumentType.CREDIT_CARD, actualTransaction.instrument.type)
+    }
+
+    @Test
+    fun parseGenericCreditWithBalance(): Unit {
+        val input: TransactionAlertInput = createInput(
+            title = "BANK",
+            text = "INR 2,000.50 credited to A/c XX9876. Available Bal INR 10,000.75"
+        )
+        val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
+        assertEquals(TransactionType.CREDIT, actualTransaction.type)
+        assertEquals(200050L, actualTransaction.amountMinor)
+        assertEquals(1000075L, actualTransaction.availableBalanceMinor)
+        assertEquals("9876", actualTransaction.instrument.lastDigits)
+    }
+
+    @Test
+    fun ignorePromotionalCreditCardOffer(): Unit {
+        val input: TransactionAlertInput = createInput(
+            title = "BANK",
+            text = "Get a pre-approved credit card offer and spend Rs.5000 to earn vouchers."
+        )
+        assertNull(parser.parse(input))
+    }
+
+    private fun createInput(title: String, text: String): TransactionAlertInput {
+        return TransactionAlertInput(
+            sourceId = "test-key",
+            sourcePackage = "com.android.messaging",
+            title = title,
+            text = text,
+            postedAtEpochMs = 0L
+        )
+    }
+}

@@ -1,0 +1,209 @@
+package com.ftracker.mobile.core.transactions
+
+import java.math.BigDecimal
+import java.math.RoundingMode
+import java.text.Normalizer
+import java.util.Locale
+
+class RegexTransactionParser(
+    private val patterns: List<BankTransactionPattern> = IndianBankTransactionPatterns.all
+) {
+    fun parse(input: TransactionAlertInput): ParsedTransaction? {
+        val rawText: String = normalizeText(input.title, input.text)
+        if (!hasTransactionSignal(rawText)) {
+            return null
+        }
+        val matchedPattern: Pair<BankTransactionPattern, MatchResult> = patterns
+            .firstNotNullOfOrNull { pattern -> pattern.bodyPattern.find(rawText)?.let { pattern to it } }
+            ?: return null
+        return buildTransaction(input, rawText, matchedPattern.first, matchedPattern.second)
+    }
+
+    private fun buildTransaction(
+        input: TransactionAlertInput,
+        rawText: String,
+        pattern: BankTransactionPattern,
+        matchResult: MatchResult
+    ): ParsedTransaction? {
+        val amountText: String = matchResult.readGroup(pattern.amountGroup) ?: return null
+        val amountMinor: Long = parseAmountMinor(amountText) ?: return null
+        val balanceMinor: Long? = pattern.balanceGroup?.let { group -> matchResult.readGroup(group) }
+            ?.let { value -> parseAmountMinor(value) }
+        val instrumentText: String? = pattern.instrumentGroup?.let { group -> matchResult.readGroup(group) }
+            ?: extractInstrumentText(rawText)
+        val reference: String? = pattern.referenceGroup?.let { group -> matchResult.readGroup(group) }?.cleanToken()
+        val merchantName: String? = pattern.merchantGroup?.let { group -> matchResult.readGroup(group) }
+            ?.cleanMerchantName()
+        val instrument: PaymentInstrument = PaymentInstrument(
+            type = resolveInstrumentType(pattern.instrumentType, rawText),
+            lastDigits = instrumentText?.digitsOnly()?.takeLast(INSTRUMENT_LAST_DIGITS_LENGTH)
+        )
+        return ParsedTransaction(
+            sourceId = input.sourceId,
+            sourceBankCode = pattern.bankCode ?: detectBankCode(input.title, input.sourcePackage, rawText),
+            type = pattern.type,
+            amountMinor = amountMinor,
+            currencyCode = pattern.currencyCode,
+            channel = resolveChannel(pattern.channel, rawText),
+            instrument = instrument,
+            merchantName = merchantName,
+            reference = reference,
+            availableBalanceMinor = balanceMinor,
+            confidence = calculateConfidence(pattern, merchantName, instrument.lastDigits, reference, balanceMinor),
+            rawText = rawText
+        )
+    }
+
+    private fun normalizeText(title: String, text: String): String {
+        val collapsed: String = listOf(title, text)
+            .filter { value -> value.isNotBlank() }
+            .joinToString(" ")
+            .replace(Regex("\\s+"), " ")
+            .trim()
+        return Normalizer.normalize(collapsed, Normalizer.Form.NFKC)
+    }
+
+    private fun hasTransactionSignal(text: String): Boolean {
+        val lowerText: String = text.lowercase(Locale.US)
+        val hasAmount: Boolean = amountSignal.containsMatchIn(lowerText)
+        val hasStrongVerb: Boolean = strongTransactionVerbs.any { verb -> lowerText.contains(verb) }
+        val hasPromoSignal: Boolean = promotionalSignals.any { signal -> lowerText.contains(signal) }
+        return hasAmount && hasStrongVerb && !hasPromoSignal
+    }
+
+    private fun parseAmountMinor(value: String): Long? {
+        return value.replace(",", "")
+            .toBigDecimalOrNull()
+            ?.multiply(MINOR_UNIT_MULTIPLIER)
+            ?.setScale(0, RoundingMode.HALF_UP)
+            ?.longValueExact()
+    }
+
+    private fun resolveChannel(defaultChannel: TransactionChannel, text: String): TransactionChannel {
+        if (defaultChannel != TransactionChannel.UNKNOWN) {
+            return defaultChannel
+        }
+        val lowerText: String = text.lowercase(Locale.US)
+        return channelRules.firstOrNull { rule -> lowerText.contains(rule.keyword) }?.channel
+            ?: TransactionChannel.UNKNOWN
+    }
+
+    private fun resolveInstrumentType(defaultType: PaymentInstrumentType, text: String): PaymentInstrumentType {
+        if (defaultType != PaymentInstrumentType.UNKNOWN) {
+            return defaultType
+        }
+        val lowerText: String = text.lowercase(Locale.US)
+        return when {
+            lowerText.contains("credit card") -> PaymentInstrumentType.CREDIT_CARD
+            lowerText.contains("debit card") -> PaymentInstrumentType.DEBIT_CARD
+            lowerText.contains("card") -> PaymentInstrumentType.CARD
+            lowerText.contains("wallet") -> PaymentInstrumentType.WALLET
+            lowerText.contains("a/c") || lowerText.contains("account") || lowerText.contains("acct") -> PaymentInstrumentType.ACCOUNT
+            else -> PaymentInstrumentType.UNKNOWN
+        }
+    }
+
+    private fun detectBankCode(title: String, sourcePackage: String, text: String): String? {
+        val sourceText: String = "$title $sourcePackage $text".uppercase(Locale.US)
+        return knownBankCodes.firstOrNull { bankCode -> sourceText.contains(bankCode) }
+    }
+
+    private fun extractInstrumentText(text: String): String? {
+        return instrumentSignal.find(text)?.groups?.get(INSTRUMENT_SIGNAL_GROUP_INDEX)?.value
+    }
+
+    private fun calculateConfidence(
+        pattern: BankTransactionPattern,
+        merchantName: String?,
+        instrumentLastDigits: String?,
+        reference: String?,
+        balanceMinor: Long?
+    ): Double {
+        var confidence: Double = BASE_CONFIDENCE + pattern.confidenceBonus
+        if (pattern.bankCode != null) confidence += BANK_CONFIDENCE_BONUS
+        if (merchantName != null) confidence += MERCHANT_CONFIDENCE_BONUS
+        if (instrumentLastDigits != null) confidence += INSTRUMENT_CONFIDENCE_BONUS
+        if (reference != null) confidence += REFERENCE_CONFIDENCE_BONUS
+        if (balanceMinor != null) confidence += BALANCE_CONFIDENCE_BONUS
+        return confidence.coerceAtMost(MAX_CONFIDENCE)
+    }
+
+    private fun MatchResult.readGroup(name: String): String? {
+        return try {
+            groups[name]?.value?.takeIf { value -> value.isNotBlank() }
+        } catch (_: IllegalArgumentException) {
+            null
+        }
+    }
+
+    private fun String.cleanMerchantName(): String? {
+        return trim().trim('.', ',', ';', '-', ' ').takeIf { value -> value.length >= MIN_MERCHANT_LENGTH }
+    }
+
+    private fun String.cleanToken(): String? {
+        return trim().trim('.', ',', ';', '-').takeIf { value -> value.isNotBlank() }
+    }
+
+    private fun String.digitsOnly(): String {
+        return filter { char -> char.isDigit() }
+    }
+
+    private data class ChannelRule(
+        val keyword: String,
+        val channel: TransactionChannel
+    )
+
+    companion object {
+        private const val MIN_MERCHANT_LENGTH: Int = 2
+        private const val INSTRUMENT_LAST_DIGITS_LENGTH: Int = 4
+        private const val BASE_CONFIDENCE: Double = 0.55
+        private const val BANK_CONFIDENCE_BONUS: Double = 0.1
+        private const val MERCHANT_CONFIDENCE_BONUS: Double = 0.08
+        private const val INSTRUMENT_CONFIDENCE_BONUS: Double = 0.05
+        private const val REFERENCE_CONFIDENCE_BONUS: Double = 0.05
+        private const val BALANCE_CONFIDENCE_BONUS: Double = 0.04
+        private const val MAX_CONFIDENCE: Double = 0.95
+        private val MINOR_UNIT_MULTIPLIER: BigDecimal = BigDecimal("100")
+        private val amountSignal: Regex = Regex(
+            "\\b(?:rs\\.?|inr)\\s*[0-9,]+(?:\\.[0-9]{1,2})?",
+            RegexOption.IGNORE_CASE
+        )
+        private val instrumentSignal: Regex = Regex(
+            "(?:ending\\s+with|(?:a/c|acct|account|card)[^a-zA-Z0-9]{0,4})([xX*•·\\-\\s]*[0-9]{3,6})",
+            RegexOption.IGNORE_CASE
+        )
+        private const val INSTRUMENT_SIGNAL_GROUP_INDEX: Int = 1
+        private val strongTransactionVerbs: List<String> = listOf(
+            "debited",
+            "credited",
+            "deducted",
+            "spent",
+            "paid",
+            "withdrawn",
+            "transferred",
+            "received",
+            "deposited"
+        )
+        private val promotionalSignals: List<String> = listOf(
+            "offer",
+            "cashback offer",
+            "apply now",
+            "pre-approved",
+            "pre approved",
+            "sale",
+            "discount"
+        )
+        private val knownBankCodes: List<String> = listOf("HDFC", "AXIS", "SBI", "ICICI", "KOTAK", "IDFC", "YES", "BOB", "PNB")
+        private val channelRules: List<ChannelRule> = listOf(
+            ChannelRule("upi", TransactionChannel.UPI),
+            ChannelRule("imps", TransactionChannel.IMPS),
+            ChannelRule("neft", TransactionChannel.NEFT),
+            ChannelRule("rtgs", TransactionChannel.RTGS),
+            ChannelRule("atm", TransactionChannel.ATM),
+            ChannelRule("pos", TransactionChannel.POS),
+            ChannelRule("card", TransactionChannel.CARD),
+            ChannelRule("wallet", TransactionChannel.WALLET),
+            ChannelRule("online", TransactionChannel.ONLINE)
+        )
+    }
+}

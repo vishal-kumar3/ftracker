@@ -1,0 +1,231 @@
+# Transaction Parser
+
+## Purpose
+
+The transaction parser turns raw Android notifications into structured financial transaction data. This slice only parses notifications already captured by `NotificationListenerService`; it does not read the SMS inbox directly and does not require `READ_SMS` or `RECEIVE_SMS`.
+
+The parser is designed for bank and card alert formats that change over time. Bank-specific patterns live in one registry, generic fallback patterns run last, and raw notifications are still shown when parsing fails so missed formats can be converted into new fixtures.
+
+## Runtime Flow
+
+```text
+Android notification
+        |
+        v
+FtrackerNotificationListener
+        |
+        v
+TransactionAlertInput
+        |
+        v
+RegexTransactionParser
+        |
+        +--> IndianBankTransactionPatterns
+        |
+        v
+ParsedTransaction?
+        |
+        v
+CapturedNotification
+        |
+        v
+NotificationsViewModel -> NotificationsAdapter -> notification row
+```
+
+`FtrackerNotificationListener` extracts the notification title and text, creates a `TransactionAlertInput`, and asks `RegexTransactionParser` to parse it. The original notification is always published through `NotificationEventBus`; the parsed result is attached as `parsedTransaction` when a pattern matches.
+
+## Important Files
+
+- `app/src/main/java/com/ftracker/mobile/core/transactions/ParsedTransaction.kt` contains the typed parser output.
+- `app/src/main/java/com/ftracker/mobile/core/transactions/TransactionAlertInput.kt` is the framework-free input model.
+- `app/src/main/java/com/ftracker/mobile/core/transactions/BankTransactionPattern.kt` defines one regex parsing rule.
+- `app/src/main/java/com/ftracker/mobile/core/transactions/IndianBankTransactionPatterns.kt` contains bank-specific patterns and generic fallbacks.
+- `app/src/main/java/com/ftracker/mobile/core/transactions/RegexTransactionParser.kt` contains normalization, filtering, matching, extraction, and confidence scoring.
+- `app/src/main/java/com/ftracker/mobile/core/notifications/FtrackerNotificationListener.kt` wires parsing into notification capture.
+- `app/src/main/java/com/ftracker/mobile/core/notifications/CapturedNotification.kt` stores the raw notification plus optional parsed transaction.
+- `app/src/main/java/com/ftracker/mobile/feature/notifications/presentation/NotificationsAdapter.kt` renders the parsed summary in the current debug UI.
+- `app/src/test/java/com/ftracker/mobile/core/transactions/RegexTransactionParserTest.kt` is the regression test suite for supported formats.
+
+## Parsed Data Model
+
+`ParsedTransaction` currently captures:
+
+- `sourceId`: notification key, used to trace the parsed record back to the source alert.
+- `sourceBankCode`: detected or pattern-provided bank code, such as `HDFC`, `AXIS`, or `SBI`.
+- `type`: `DEBIT` or `CREDIT`.
+- `amountMinor`: amount in minor units. For INR this means paise, so `Rs.450.00` becomes `45000`.
+- `currencyCode`: currently defaults to `INR`.
+- `channel`: payment rail such as `UPI`, `IMPS`, `NEFT`, `RTGS`, `ATM`, `POS`, `CARD`, `ONLINE`, `WALLET`, or `UNKNOWN`.
+- `instrument`: account/card/wallet type plus last visible digits when present.
+- `merchantName`: merchant or receiver text when the pattern can capture it.
+- `reference`: UPI/reference token when present.
+- `availableBalanceMinor`: balance in minor units when the alert includes it.
+- `confidence`: a transparent score capped at `0.95`.
+- `rawText`: NFKC-normalized source text used for parsing.
+
+Amounts are stored as `Long` minor units to avoid floating point rounding errors.
+
+## Parser Stages
+
+### 1. Normalize Text
+
+`RegexTransactionParser` joins notification title and body, collapses repeated whitespace, trims the result, then applies Unicode **NFKC** normalization (`java.text.Normalizer`).
+
+NFKC maps compatibility lookalikes (for example Mathematical Sans-Serif letters used in some SBI Credit Card alerts: `𝗌𝗉𝖾𝗇𝗍` → `spent`) to ASCII before the gate and bank regexes run. Patterns are written against this normalized text. `ParsedTransaction.rawText` stores the NFKC-normalized string.
+
+### 2. Check Transaction Signal
+
+Before running the bank patterns, the parser requires:
+
+- an INR amount signal like `Rs.450.00` or `INR 2,000.50`;
+- a strong transaction verb like `debited`, `credited`, `spent`, `paid`, `withdrawn`, `transferred`, `received`, or `deposited`;
+- no obvious promotional signal like `offer`, `pre-approved`, `sale`, or `discount`.
+
+This prevents common false positives such as credit card offers that mention spending.
+
+### 3. Match First Pattern
+
+`IndianBankTransactionPatterns.all` is ordered from specific to generic. The parser uses the first matching pattern:
+
+1. HDFC UPI debit.
+2. SBI Credit Card spent (`ending with` last digits).
+3. Axis UPI debit.
+4. SBI UPI debit.
+5. ICICI debit.
+6. Generic debit with balance.
+7. Generic credit with balance.
+
+Specific bank patterns should stay above generic fallbacks. Generic fallbacks should remain last. SBI Credit Card spent must stay above Axis UPI debit: after NFKC, `spent … at MERCHANT` would otherwise match Axis and mis-label the bank.
+
+### 4. Extract Fields
+
+Each `BankTransactionPattern` declares named capture groups, for example:
+
+- `amount`
+- `merchant`
+- `instrument`
+- `reference`
+- `balance`
+
+The parser reads only the groups declared by the pattern. If the pattern does not capture an account or card mask, `RegexTransactionParser` runs a shared fallback extractor against the raw text.
+
+The shared instrument fallback matches:
+
+- masks glued to `a/c`, `acct`, `account`, or `card` (for example `A/c XX1234`, `card **4028`);
+- bare last digits after `ending with` (for example `ending with 4028`).
+
+### 5. Resolve Derived Fields
+
+The parser resolves channel and instrument type from either the matched pattern or text keywords. For example, if the pattern does not specify a channel but the raw text contains `upi`, the channel becomes `UPI`.
+
+### 6. Score Confidence
+
+The confidence score starts from a base value and increases when the result has stronger evidence:
+
+- bank-specific pattern matched;
+- merchant was captured;
+- account/card last digits were captured;
+- reference was captured;
+- balance was captured.
+
+This score is not a security guarantee. It is a debugging and review signal for deciding which parser outputs are strong enough to trust later.
+
+## Adding A New Bank Format
+
+Follow this loop for every new bank, card, or wallet format:
+
+1. Copy a redacted real notification into `RegexTransactionParserTest.kt`.
+2. Add a failing test with the expected parsed fields.
+3. Add one `BankTransactionPattern` entry in `IndianBankTransactionPatterns.kt`.
+4. Keep the new bank-specific pattern above generic fallbacks.
+5. Run `./gradlew :app:testDebugUnitTest`.
+6. Run `./gradlew :app:assembleDebug`.
+
+Example test shape:
+
+```kotlin
+@Test
+fun parseExampleBankDebit(): Unit {
+    val input: TransactionAlertInput = createInput(
+        title = "EXAMPLEBK",
+        text = "INR 999.00 debited from A/c XX1234 at EXAMPLE STORE. Avl Bal INR 5,000.00"
+    )
+    val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
+    assertEquals(TransactionType.DEBIT, actualTransaction.type)
+    assertEquals(99900L, actualTransaction.amountMinor)
+    assertEquals("1234", actualTransaction.instrument.lastDigits)
+}
+```
+
+Example pattern shape:
+
+```kotlin
+BankTransactionPattern(
+    id = "example-bank-debit",
+    bankCode = "EXAMPLE",
+    bodyPattern = Regex(
+        """(?:rs\.?|inr)\s*$amount\s+(?:debited|spent|paid).*?(?:a/c|acct|account|card)\s*$instrument.*?(?:at|to|for)\s*$merchant(?:\.|,|;|$)""",
+        options
+    ),
+    type = TransactionType.DEBIT,
+    channel = TransactionChannel.UNKNOWN,
+    merchantGroup = "merchant",
+    instrumentGroup = "instrument",
+    confidenceBonus = 0.16
+)
+```
+
+## Current Limitations
+
+- The parser only sees notifications that Android exposes to `NotificationListenerService`.
+- It does not scan historical SMS messages.
+- It does not persist parsed transactions yet.
+- It is India/INR-focused for now.
+- Merchant extraction is best-effort and depends on bank text shape.
+- A missed parse is expected for unknown formats; add a fixture and pattern rather than hiding the raw notification.
+- Some bank SMS bodies use Unicode Mathematical Sans-Serif (or similar) lookalikes. NFKC handles the common compatibility cases; if a new obfuscation form does not normalize to ASCII, add a fixture and extend normalization intentionally.
+
+## Validation
+
+Run from the `mobile/` directory:
+
+```shell
+./gradlew :app:testDebugUnitTest
+./gradlew :app:assembleDebug
+```
+
+Current parser tests cover:
+
+- HDFC UPI debit.
+- Axis UPI debit.
+- SBI UPI debit.
+- SBI Credit Card spent (ASCII and Mathematical Sans-Serif lookalike body).
+- Generic credit with balance.
+- Promotional credit card offer rejection.
+
+Manual validation:
+
+1. Install the debug app.
+2. Enable notification access for Ftracker.
+3. Trigger or receive bank/card notifications.
+4. Check the live notification list.
+5. Parsed alerts should show type, amount, channel, merchant or account details, and confidence.
+6. Unmatched alerts should show `Not parsed as a transaction`; use those raw examples to add new tests.
+
+### ADB smoke on a physical device
+
+Supported regex IDs, one example body each, verified `adb shell cmd notification post` commands, and moto g96 results live in [`supported_transaction_patterns.md`](./supported_transaction_patterns.md).
+
+Device post format:
+
+```shell
+adb shell "cmd notification post -t \"HDFCBK\" hdfc_upi \"Rs.450.00 debited from A/c XX1234 on 15-APR for UPI/412839-BIGBASKET. Avl Bal: Rs. 23,450.00\""
+```
+
+## Future Work
+
+- Persist `ParsedTransaction` through Room once the transaction schema is added.
+- Add a review queue for low-confidence or unparsed alerts.
+- Add direct SMS import only if notification capture misses too many formats and the permission tradeoff is acceptable.
+- Add more bank/card fixtures before relying on parser output for analytics.
+- Add reconciliation against statements because some transactions may not produce notifications.

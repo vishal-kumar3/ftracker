@@ -7,4 +7,5 @@
     <string name="enable_notification_access">Enable notification access</string>
     <string name="clear_notifications">Clear</string>
     <string name="notifications_empty">Waiting for notifications…</string>
+    <string name="notification_unparsed">Not parsed as a transaction</string>
 </resources>
