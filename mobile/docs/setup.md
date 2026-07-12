@@ -4,7 +4,7 @@
 
 The mobile application is the local-first hub for Ftracker. It collects finance-like transaction notifications, persists reviewable candidates on the device with Room, and later will expose a controlled local-network sync surface for the web dashboard.
 
-This document covers the Android project conventions and the current durable inbox foundation. Ktor sync and the web dashboard remain deferred.
+This document covers the Android project conventions and the durable inbox foundation. Local Sync Mode (Ktor) is documented in [`local_sync.md`](./local_sync.md). The web dashboard remains deferred.
 
 ## Technology decisions
 
@@ -16,11 +16,13 @@ This document covers the Android project conventions and the current durable inb
 - AndroidX Activity, AppCompat, Core KTX, and ConstraintLayout.
 - Java and Kotlin target 17.
 - Minimum Android API 26, compile and target API 35.
-- Coroutines and Flow for asynchronous work and observable state when feature code is added.
+- Kotlin 2.3.21, KSP 2.3.10, AGP 8.10.1.
+- Coroutines and Flow for asynchronous work and observable state.
 - Feature-first Clean Architecture for domain boundaries.
 - MVI at the presentation boundary: user actions become events, the ViewModel produces immutable state, and the UI renders that state.
+- Navigation Component with bottom navigation for Inbox and Settings.
 
-Room is wired for the transaction inbox. Ktor remains intentionally deferred until persistence and review are stable.
+Room is wired for the transaction inbox. Local Sync Mode uses an explicit foreground-service lifecycle; see [`local_sync.md`](./local_sync.md).
 
 ## Architecture
 
@@ -42,6 +44,8 @@ Data: Room, notification parsing, and repository implementations
 The domain layer must not depend on Android UI classes. Data sources and framework services stay behind repository or service interfaces. The mobile database remains the source of truth; the browser is a temporary client of the mobile app.
 
 Automatic Android backup is disabled because finance alert text is sensitive. Explicit export/backup should land before any sync feature.
+
+CSV export is documented in [`csv_export.md`](./csv_export.md). It uses Android's system file picker so the user chooses the destination explicitly. It exports approved, non-deleted transactions by default and can optionally include unsupported raw finance alerts for parser debugging. The CSV file is plain text; encrypted backup remains a separate future slice.
 
 ## Folder structure
 
@@ -73,6 +77,9 @@ mobile/
         values-night/
   docs/
     setup.md
+    transaction_parser.md
+    supported_transaction_patterns.md
+    csv_export.md
 ```
 
 Only the compiling shell is created initially. Feature packages should be added when their first real use case is implemented; empty packages are not a requirement.
@@ -181,8 +188,8 @@ Application id / package: `com.ftracker.mobile`. Launcher activity: `com.ftracke
 
 The next implementation phase should add one vertical slice at a time:
 
-1. Add explicit encrypted backup / CSV export for the Room ledger.
-2. Add the local Ktor server and explicit sync-mode lifecycle.
-3. Add category/account mapping after review approval.
+1. Add explicit encrypted backup for the Room ledger. CSV export is available for user-directed portability; see [`csv_export.md`](./csv_export.md). Local sync is documented in [`local_sync.md`](./local_sync.md).
+2. Build the Phase 3 Svelte/Vite dashboard against the sync API.
+3. Add merchant→category rules and richer category metadata after the dashboard write path is proven.
 
 Each slice should include its smallest relevant test or build check. The project must not claim notification data is complete until it has a reconciliation path for parser misses.

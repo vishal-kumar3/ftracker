@@ -1,0 +1,113 @@
+package com.ftracker.mobile.feature.settings.presentation
+
+import android.app.Application
+import android.os.Build
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.ftracker.mobile.FtrackerApplication
+import com.ftracker.mobile.R
+import com.ftracker.mobile.core.network.SyncForegroundService
+import com.ftracker.mobile.core.network.SyncSessionState
+import com.ftracker.mobile.core.network.SyncSessionStore
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+class SettingsViewModel(
+    application: Application
+) : AndroidViewModel(application) {
+    private val sessionStore: SyncSessionStore =
+        (application as FtrackerApplication).syncSessionStore
+    private val mutableUiState: MutableStateFlow<SettingsUiState> = MutableStateFlow(SettingsUiState())
+    val uiState: StateFlow<SettingsUiState> = mutableUiState.asStateFlow()
+    private val mutableEffects: MutableSharedFlow<SettingsEffect> = MutableSharedFlow()
+    val effects: SharedFlow<SettingsEffect> = mutableEffects.asSharedFlow()
+    private var pendingStartAfterPermission: Boolean = false
+
+    init {
+        viewModelScope.launch {
+            sessionStore.state.collect { state ->
+                mutableUiState.update { mapState(state) }
+            }
+        }
+    }
+
+    fun onEvent(event: SettingsEvent): Unit {
+        when (event) {
+            SettingsEvent.StartSync -> requestStartSync()
+            SettingsEvent.StopSync -> SyncForegroundService.stop(getApplication())
+            SettingsEvent.CopyAddress -> {
+                val baseUrl: String = mutableUiState.value.baseUrl ?: return
+                viewModelScope.launch {
+                    mutableEffects.emit(SettingsEffect.CopyText(baseUrl))
+                }
+            }
+            is SettingsEvent.NotificationPermissionResult -> {
+                if (event.isGranted || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+                    if (pendingStartAfterPermission) {
+                        pendingStartAfterPermission = false
+                        SyncForegroundService.start(getApplication())
+                    }
+                } else {
+                    pendingStartAfterPermission = false
+                    viewModelScope.launch {
+                        mutableEffects.emit(
+                            SettingsEffect.ShowMessage(R.string.sync_notification_permission_denied)
+                        )
+                        SyncForegroundService.start(getApplication())
+                    }
+                }
+            }
+        }
+    }
+
+    private fun requestStartSync(): Unit {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            pendingStartAfterPermission = true
+            viewModelScope.launch {
+                mutableEffects.emit(SettingsEffect.RequestNotificationPermission)
+            }
+            return
+        }
+        SyncForegroundService.start(getApplication())
+    }
+
+    private fun mapState(state: SyncSessionState): SettingsUiState {
+        return when (state) {
+            SyncSessionState.Off -> SettingsUiState(
+                statusLabelResId = R.string.sync_status_off,
+                isStartEnabled = true,
+                isStopEnabled = false
+            )
+            SyncSessionState.Starting -> SettingsUiState(
+                statusLabelResId = R.string.sync_status_starting,
+                isStartEnabled = false,
+                isStopEnabled = false
+            )
+            is SyncSessionState.Active -> SettingsUiState(
+                statusLabelResId = R.string.sync_status_active,
+                isStartEnabled = false,
+                isStopEnabled = true,
+                pin = state.pin,
+                baseUrl = state.baseUrl,
+                serviceName = state.serviceName
+            )
+            SyncSessionState.Stopping -> SettingsUiState(
+                statusLabelResId = R.string.sync_status_stopping,
+                isStartEnabled = false,
+                isStopEnabled = false
+            )
+            is SyncSessionState.Error -> SettingsUiState(
+                statusLabelResId = R.string.sync_status_error,
+                isStartEnabled = true,
+                isStopEnabled = false,
+                errorMessage = state.message
+            )
+        }
+    }
+}

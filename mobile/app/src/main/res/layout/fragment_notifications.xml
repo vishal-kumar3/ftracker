@@ -39,6 +39,41 @@
         app:layout_constraintTop_toBottomOf="@id/listenerStatusText" />
 
     <TextView
+        android:id="@+id/exportWarningText"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/content_spacing"
+        android:text="@string/export_csv_plaintext_warning"
+        android:textAppearance="@style/TextAppearance.Material3.BodySmall"
+        android:textColor="?attr/colorOnSurfaceVariant"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/enableListenerButton" />
+
+    <CheckBox
+        android:id="@+id/includeUnmatchedAlertsCheckBox"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/list_item_inner_spacing"
+        android:minHeight="@dimen/min_touch_target"
+        android:text="@string/export_csv_include_unmatched"
+        android:textColor="?attr/colorOnSurface"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/exportWarningText" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/exportCsvButton"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/list_item_inner_spacing"
+        android:minHeight="@dimen/min_touch_target"
+        android:text="@string/export_csv_action"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/includeUnmatchedAlertsCheckBox" />
+
+    <TextView
         android:id="@+id/emptyText"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
@@ -48,7 +83,7 @@
         android:textColor="?attr/colorOnSurfaceVariant"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/enableListenerButton" />
+        app:layout_constraintTop_toBottomOf="@id/exportCsvButton" />
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/notificationsList"
@@ -60,6 +95,6 @@
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/enableListenerButton" />
+        app:layout_constraintTop_toBottomOf="@id/exportCsvButton" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

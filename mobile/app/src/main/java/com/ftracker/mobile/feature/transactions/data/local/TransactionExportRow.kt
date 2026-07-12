@@ -1,0 +1,35 @@
+package com.ftracker.mobile.feature.transactions.data.local
+
+data class TransactionExportRow(
+    val id: String,
+    val sourceAlertId: String,
+    val notificationKey: String,
+    val sourcePackage: String,
+    val sourceBankCode: String?,
+    val type: String,
+    val amountMinor: Long,
+    val currencyCode: String,
+    val channel: String,
+    val instrumentType: String,
+    val instrumentLastDigits: String?,
+    val merchantName: String?,
+    val reference: String?,
+    val availableBalanceMinor: Long?,
+    val confidence: Double,
+    val occurredAtEpochMs: Long,
+    val createdAtEpochMs: Long,
+    val updatedAtEpochMs: Long,
+    val possibleDuplicateOfId: String?
+)
+
+data class UnmatchedAlertExportRow(
+    val id: String,
+    val notificationKey: String,
+    val sourcePackage: String,
+    val title: String,
+    val normalizedText: String,
+    val postedAtEpochMs: Long,
+    val firstSeenAtEpochMs: Long,
+    val lastSeenAtEpochMs: Long,
+    val parserVersion: Int
+)

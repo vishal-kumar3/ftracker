@@ -1,0 +1,215 @@
+package com.ftracker.mobile.core.network
+
+import com.ftracker.mobile.feature.transactions.domain.CategorySyncUpdate
+import com.ftracker.mobile.feature.transactions.domain.DeleteSyncUpdate
+import com.ftracker.mobile.feature.transactions.domain.SyncMutationResult
+import com.ftracker.mobile.feature.transactions.domain.TransactionInboxRepository
+import com.ftracker.mobile.feature.transactions.domain.TransactionSyncCursor
+import com.ftracker.mobile.feature.transactions.domain.TransactionSyncItem
+import com.ftracker.mobile.feature.transactions.domain.TransactionSyncPage
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
+import io.ktor.serialization.kotlinx.json.json
+import io.ktor.server.application.Application
+import io.ktor.server.application.ApplicationCall
+import io.ktor.server.application.createRouteScopedPlugin
+import io.ktor.server.application.install
+import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.server.plugins.statuspages.StatusPages
+import io.ktor.server.request.receive
+import io.ktor.server.response.respond
+import io.ktor.server.routing.delete
+import io.ktor.server.routing.get
+import io.ktor.server.routing.put
+import io.ktor.server.routing.route
+import io.ktor.server.routing.routing
+import kotlinx.serialization.json.Json
+import java.time.Clock
+import java.util.UUID
+
+fun Application.configureSyncApi(
+    repository: TransactionInboxRepository,
+    syncPin: SyncPin,
+    clock: Clock = Clock.systemUTC()
+): Unit {
+    install(ContentNegotiation) {
+        json(
+            Json {
+                explicitNulls = true
+                ignoreUnknownKeys = false
+                encodeDefaults = true
+            }
+        )
+    }
+    install(StatusPages) {
+        exception<IllegalArgumentException> { call, cause ->
+            call.respond(
+                HttpStatusCode.BadRequest,
+                SyncErrorResponse(error = cause.message ?: "Invalid request")
+            )
+        }
+    }
+    routing {
+        route("/api/v1") {
+            get("/health") {
+                call.respond(HttpStatusCode.OK, HealthResponse(status = "ok"))
+            }
+            route("/transactions") {
+                install(createSyncPinPlugin(syncPin))
+                get {
+                    val afterUpdatedAtEpochMs: Long =
+                        call.request.queryParameters["afterUpdatedAtEpochMs"]?.toLongOrNull() ?: 0L
+                    val afterId: String = call.request.queryParameters["afterId"].orEmpty()
+                    val limit: Int = call.request.queryParameters["limit"]?.toIntOrNull() ?: DEFAULT_LIMIT
+                    require(limit in 1..MAX_LIMIT) { "limit must be between 1 and $MAX_LIMIT" }
+                    require(afterUpdatedAtEpochMs >= 0L) { "afterUpdatedAtEpochMs must be >= 0" }
+                    val page: TransactionSyncPage = repository.listTransactionsForSync(
+                        cursor = TransactionSyncCursor(
+                            updatedAtEpochMs = afterUpdatedAtEpochMs,
+                            id = afterId
+                        ),
+                        limit = limit
+                    )
+                    call.respond(
+                        HttpStatusCode.OK,
+                        SyncTransactionsPageResponse(
+                            items = page.items.map { item -> mapTransaction(item) },
+                            nextCursor = page.nextCursor?.let { cursor ->
+                                SyncCursorResponse(
+                                    updatedAtEpochMs = cursor.updatedAtEpochMs,
+                                    id = cursor.id
+                                )
+                            }
+                        )
+                    )
+                }
+                put("/{id}/category") {
+                    val transactionId: String = call.parameters["id"]
+                        ?: throw IllegalArgumentException("Missing transaction id")
+                    requireValidUuid(transactionId)
+                    val request: CategoryUpdateRequest = call.receive()
+                    val categoryId: String? = request.categoryId?.trim()?.ifBlank { null }
+                    require(categoryId == null || categoryId.length <= MAX_CATEGORY_LENGTH) {
+                        "categoryId must be at most $MAX_CATEGORY_LENGTH characters"
+                    }
+                    validateIncomingTimestamp(request.updatedAtEpochMs, clock)
+                    call.respondMutation(
+                        transactionId = transactionId,
+                        result = repository.updateCategoryIfNewer(
+                            CategorySyncUpdate(
+                                transactionId = transactionId,
+                                categoryId = categoryId,
+                                updatedAtEpochMs = request.updatedAtEpochMs
+                            )
+                        )
+                    )
+                }
+                delete("/{id}") {
+                    val transactionId: String = call.parameters["id"]
+                        ?: throw IllegalArgumentException("Missing transaction id")
+                    requireValidUuid(transactionId)
+                    val request: DeleteTransactionRequest = call.receive()
+                    validateIncomingTimestamp(request.updatedAtEpochMs, clock)
+                    call.respondMutation(
+                        transactionId = transactionId,
+                        result = repository.softDeleteIfNewer(
+                            DeleteSyncUpdate(
+                                transactionId = transactionId,
+                                updatedAtEpochMs = request.updatedAtEpochMs
+                            )
+                        )
+                    )
+                }
+            }
+        }
+    }
+}
+
+private fun createSyncPinPlugin(syncPin: SyncPin) = createRouteScopedPlugin(name = "SyncPinAuth") {
+    onCall { call ->
+        val authorization: String? = call.request.headers[HttpHeaders.Authorization]
+        val token: String? = authorization
+            ?.takeIf { header -> header.startsWith(BEARER_PREFIX, ignoreCase = true) }
+            ?.substring(BEARER_PREFIX.length)
+            ?.trim()
+        if (token.isNullOrEmpty()) {
+            call.respond(HttpStatusCode.Unauthorized, SyncErrorResponse(error = "Unauthorized"))
+            return@onCall
+        }
+        when (syncPin.verify(token)) {
+            PinVerificationResult.Accepted -> Unit
+            PinVerificationResult.Rejected -> {
+                call.respond(HttpStatusCode.Unauthorized, SyncErrorResponse(error = "Unauthorized"))
+            }
+            PinVerificationResult.Locked -> {
+                call.respond(HttpStatusCode.TooManyRequests, SyncErrorResponse(error = "PIN locked"))
+            }
+        }
+    }
+}
+
+private suspend fun ApplicationCall.respondMutation(
+    transactionId: String,
+    result: SyncMutationResult
+): Unit {
+    when (result) {
+        is SyncMutationResult.Applied -> respond(
+            HttpStatusCode.OK,
+            SyncMutationResponse(id = transactionId, updatedAtEpochMs = result.updatedAtEpochMs)
+        )
+        is SyncMutationResult.Conflict -> respond(
+            HttpStatusCode.Conflict,
+            SyncConflictResponse(
+                id = transactionId,
+                currentUpdatedAtEpochMs = result.currentUpdatedAtEpochMs
+            )
+        )
+        SyncMutationResult.NotFound -> respond(
+            HttpStatusCode.NotFound,
+            SyncErrorResponse(error = "Transaction not found")
+        )
+        SyncMutationResult.NotReviewable -> respond(
+            HttpStatusCode.UnprocessableEntity,
+            SyncErrorResponse(error = "Transaction is not reviewable")
+        )
+    }
+}
+
+private fun mapTransaction(item: TransactionSyncItem): SyncTransactionResponse {
+    return SyncTransactionResponse(
+        id = item.id,
+        sourceBankCode = item.sourceBankCode,
+        type = item.type,
+        amountMinor = item.amountMinor,
+        currencyCode = item.currencyCode,
+        channel = item.channel,
+        instrumentType = item.instrumentType,
+        instrumentLastDigits = item.instrumentLastDigits,
+        merchantName = item.merchantName,
+        reference = item.reference,
+        availableBalanceMinor = item.availableBalanceMinor,
+        occurredAtEpochMs = item.occurredAtEpochMs,
+        createdAtEpochMs = item.createdAtEpochMs,
+        updatedAtEpochMs = item.updatedAtEpochMs,
+        deletedAtEpochMs = item.deletedAtEpochMs,
+        categoryId = item.categoryId
+    )
+}
+
+private fun requireValidUuid(value: String): Unit {
+    runCatching { UUID.fromString(value) }.getOrElse {
+        throw IllegalArgumentException("id must be a UUID")
+    }
+}
+
+private fun validateIncomingTimestamp(updatedAtEpochMs: Long, clock: Clock): Unit {
+    require(updatedAtEpochMs > 0L) { "updatedAtEpochMs must be > 0" }
+    val maxAllowed: Long = clock.millis() + MAX_FUTURE_SKEW_MS
+    require(updatedAtEpochMs <= maxAllowed) { "updatedAtEpochMs is too far in the future" }
+}
+
+private const val BEARER_PREFIX: String = "Bearer "
+private const val DEFAULT_LIMIT: Int = 100
+private const val MAX_LIMIT: Int = 500
+private const val MAX_CATEGORY_LENGTH: Int = 128
+private const val MAX_FUTURE_SKEW_MS: Long = 5L * 60L * 1000L

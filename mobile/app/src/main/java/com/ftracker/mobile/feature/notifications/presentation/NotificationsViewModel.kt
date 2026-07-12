@@ -2,12 +2,15 @@ package com.ftracker.mobile.feature.notifications.presentation
 
 import android.app.Application
 import android.content.Intent
+import android.net.Uri
 import android.provider.Settings
 import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.ftracker.mobile.FtrackerApplication
+import com.ftracker.mobile.R
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxRepository
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -16,6 +19,10 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.OutputStream
+import java.io.OutputStreamWriter
+import java.nio.charset.StandardCharsets
 
 class NotificationsViewModel(
     application: Application
@@ -26,8 +33,8 @@ class NotificationsViewModel(
         NotificationsUiState()
     )
     val uiState: StateFlow<NotificationsUiState> = mutableUiState.asStateFlow()
-    private val mutableEffects: MutableSharedFlow<Intent> = MutableSharedFlow()
-    val effects: SharedFlow<Intent> = mutableEffects.asSharedFlow()
+    private val mutableEffects: MutableSharedFlow<NotificationsEffect> = MutableSharedFlow()
+    val effects: SharedFlow<NotificationsEffect> = mutableEffects.asSharedFlow()
 
     init {
         refreshListenerStatus()
@@ -44,7 +51,9 @@ class NotificationsViewModel(
         when (event) {
             NotificationsEvent.RefreshListenerStatus -> refreshListenerStatus()
             NotificationsEvent.OpenListenerSettings -> viewModelScope.launch {
-                mutableEffects.emit(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+                mutableEffects.emit(
+                    NotificationsEffect.OpenIntent(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+                )
             }
             is NotificationsEvent.Approve -> viewModelScope.launch {
                 repository.approve(event.transactionId)
@@ -55,6 +64,40 @@ class NotificationsViewModel(
             is NotificationsEvent.Reject -> viewModelScope.launch {
                 repository.reject(event.transactionId)
             }
+            is NotificationsEvent.ExportCsv -> exportCsv(
+                uri = event.uri,
+                includeUnmatchedAlerts = event.includeUnmatchedAlerts
+            )
+        }
+    }
+
+    private fun exportCsv(uri: Uri, includeUnmatchedAlerts: Boolean): Unit {
+        viewModelScope.launch {
+            mutableUiState.update { currentState -> currentState.copy(isExporting = true) }
+            runCatching {
+                withContext(Dispatchers.IO) {
+                    val outputStream: OutputStream = getApplication<Application>()
+                        .contentResolver
+                        .openOutputStream(uri)
+                        ?: error("Export destination could not be opened")
+                    OutputStreamWriter(outputStream, StandardCharsets.UTF_8).buffered().use { writer ->
+                        repository.exportLedgerCsv(
+                            includeUnmatchedAlerts = includeUnmatchedAlerts,
+                            writer = writer
+                        )
+                    }
+                }
+            }.onSuccess { rowCount ->
+                mutableEffects.emit(
+                    NotificationsEffect.ShowQuantityMessage(
+                        messageResId = R.plurals.export_csv_success,
+                        quantity = rowCount
+                    )
+                )
+            }.onFailure {
+                mutableEffects.emit(NotificationsEffect.ShowMessage(R.string.export_csv_failed))
+            }
+            mutableUiState.update { currentState -> currentState.copy(isExporting = false) }
         }
     }
 

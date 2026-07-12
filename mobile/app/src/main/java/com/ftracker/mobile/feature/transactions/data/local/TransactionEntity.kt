@@ -42,5 +42,6 @@ data class TransactionEntity(
     val updatedAtEpochMs: Long,
     val deletedAtEpochMs: Long?,
     val isReviewed: Boolean,
-    val possibleDuplicateOfId: String?
+    val possibleDuplicateOfId: String?,
+    val categoryId: String?
 )

@@ -106,6 +106,116 @@ interface TransactionInboxDao {
     @Query("SELECT * FROM transactions WHERE id = :id LIMIT 1")
     suspend fun findTransactionById(id: String): TransactionEntity?
 
+    @Query(
+        """
+        SELECT transactions.id AS id,
+               transactions.sourceAlertId AS sourceAlertId,
+               captured_alerts.notificationKey AS notificationKey,
+               captured_alerts.sourcePackage AS sourcePackage,
+               transactions.sourceBankCode AS sourceBankCode,
+               transactions.type AS type,
+               transactions.amountMinor AS amountMinor,
+               transactions.currencyCode AS currencyCode,
+               transactions.channel AS channel,
+               transactions.instrumentType AS instrumentType,
+               transactions.instrumentLastDigits AS instrumentLastDigits,
+               transactions.merchantName AS merchantName,
+               transactions.reference AS reference,
+               transactions.availableBalanceMinor AS availableBalanceMinor,
+               transactions.confidence AS confidence,
+               transactions.occurredAtEpochMs AS occurredAtEpochMs,
+               transactions.createdAtEpochMs AS createdAtEpochMs,
+               transactions.updatedAtEpochMs AS updatedAtEpochMs,
+               transactions.possibleDuplicateOfId AS possibleDuplicateOfId
+        FROM transactions
+        INNER JOIN captured_alerts ON captured_alerts.id = transactions.sourceAlertId
+        WHERE transactions.deletedAtEpochMs IS NULL
+          AND transactions.isReviewed = 1
+        ORDER BY transactions.occurredAtEpochMs ASC, transactions.createdAtEpochMs ASC
+        """
+    )
+    suspend fun listReviewedTransactionsForExport(): List<TransactionExportRow>
+
+    @Query(
+        """
+        SELECT id,
+               sourceBankCode,
+               type,
+               amountMinor,
+               currencyCode,
+               channel,
+               instrumentType,
+               instrumentLastDigits,
+               merchantName,
+               reference,
+               availableBalanceMinor,
+               occurredAtEpochMs,
+               createdAtEpochMs,
+               updatedAtEpochMs,
+               deletedAtEpochMs,
+               categoryId
+        FROM transactions
+        WHERE isReviewed = 1
+          AND (
+            updatedAtEpochMs > :afterUpdatedAtEpochMs
+            OR (updatedAtEpochMs = :afterUpdatedAtEpochMs AND id > :afterId)
+          )
+        ORDER BY updatedAtEpochMs ASC, id ASC
+        LIMIT :limit
+        """
+    )
+    suspend fun listTransactionsForSync(
+        afterUpdatedAtEpochMs: Long,
+        afterId: String,
+        limit: Int
+    ): List<TransactionSyncRow>
+
+    @Query(
+        """
+        UPDATE transactions
+        SET categoryId = :categoryId, updatedAtEpochMs = :incomingUpdatedAtEpochMs
+        WHERE id = :id
+          AND isReviewed = 1
+          AND deletedAtEpochMs IS NULL
+          AND :incomingUpdatedAtEpochMs > updatedAtEpochMs
+        """
+    )
+    suspend fun updateCategoryIfNewer(
+        id: String,
+        categoryId: String?,
+        incomingUpdatedAtEpochMs: Long
+    ): Int
+
+    @Query(
+        """
+        UPDATE transactions
+        SET deletedAtEpochMs = :incomingUpdatedAtEpochMs,
+            updatedAtEpochMs = :incomingUpdatedAtEpochMs,
+            isReviewed = 1
+        WHERE id = :id
+          AND :incomingUpdatedAtEpochMs > updatedAtEpochMs
+        """
+    )
+    suspend fun softDeleteIfNewer(id: String, incomingUpdatedAtEpochMs: Long): Int
+
+    @Query(
+        """
+        SELECT id,
+               notificationKey,
+               sourcePackage,
+               title,
+               normalizedText,
+               postedAtEpochMs,
+               firstSeenAtEpochMs,
+               lastSeenAtEpochMs,
+               parserVersion
+        FROM captured_alerts
+        WHERE hasParsedTransaction = 0
+        ORDER BY postedAtEpochMs ASC, firstSeenAtEpochMs ASC
+        """
+    )
+    suspend fun listUnmatchedAlertsForExport(): List<UnmatchedAlertExportRow>
+
     @Query("SELECT COUNT(*) FROM captured_alerts")
     suspend fun countAlerts(): Int
 

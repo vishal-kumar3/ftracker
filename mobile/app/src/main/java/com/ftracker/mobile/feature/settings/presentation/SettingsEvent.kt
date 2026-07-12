@@ -1,0 +1,8 @@
+package com.ftracker.mobile.feature.settings.presentation
+
+sealed interface SettingsEvent {
+    data object StartSync : SettingsEvent
+    data object StopSync : SettingsEvent
+    data object CopyAddress : SettingsEvent
+    data class NotificationPermissionResult(val isGranted: Boolean) : SettingsEvent
+}

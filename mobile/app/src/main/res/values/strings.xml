@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Ftracker</string>
+    <string name="nav_inbox">Inbox</string>
+    <string name="nav_settings">Settings</string>
     <string name="notifications_title">Transaction inbox</string>
     <string name="listener_enabled">Notification access is on. Finance alerts appear below.</string>
     <string name="listener_disabled">Notification access is off. Enable Ftracker in system settings.</string>
@@ -25,4 +27,39 @@
     <string name="edit_type_error">Type must be DEBIT or CREDIT</string>
     <string name="edit_channel_error">Enter a valid channel</string>
     <string name="edit_instrument_error">Last digits must be 3 to 6 numbers</string>
+    <string name="export_csv_plaintext_warning">CSV export is plain text. Save it only to a private location you trust.</string>
+    <string name="export_csv_include_unmatched">Include unsupported raw alerts</string>
+    <string name="export_csv_action">Export CSV</string>
+    <string name="export_csv_confirm_title">Export CSV?</string>
+    <string name="export_csv_confirm_reviewed_only">Ftracker will export approved, non-deleted transactions to a plain-text CSV file. Anyone with access to that file can read your transaction details.</string>
+    <string name="export_csv_confirm_with_unmatched">Ftracker will export approved transactions and unsupported raw finance alerts to a plain-text CSV file. Raw alerts can contain sensitive bank text. Save the file only somewhere private.</string>
+    <string name="export_csv_choose_location">Choose location</string>
+    <string name="export_csv_cancel">Cancel</string>
+    <string name="export_csv_failed">CSV export failed. Your Room data is unchanged.</string>
+    <plurals name="export_csv_success">
+        <item quantity="one">CSV export complete: %d row.</item>
+        <item quantity="other">CSV export complete: %d rows.</item>
+    </plurals>
+    <string name="settings_title">Settings</string>
+    <string name="sync_privacy_warning">Sync Mode starts a temporary local HTTP server on Wi‑Fi only. Use it on a trusted network. Room data stays on this phone if sync fails.</string>
+    <string name="sync_status_off">Sync Mode is off.</string>
+    <string name="sync_status_starting">Starting Sync Mode…</string>
+    <string name="sync_status_active">Sync Mode is active.</string>
+    <string name="sync_status_stopping">Stopping Sync Mode…</string>
+    <string name="sync_status_error">Sync Mode stopped with an error.</string>
+    <string name="sync_start">Start Sync Mode</string>
+    <string name="sync_stop">Stop Sync</string>
+    <string name="sync_pin_label">Temporary PIN</string>
+    <string name="sync_address_label">Fallback URL</string>
+    <string name="sync_copy_address">Copy URL</string>
+    <string name="sync_service_name_label">Discovery name</string>
+    <string name="sync_address_copied">URL copied.</string>
+    <string name="sync_notification_permission_denied">Notifications are off. Sync can still run; the stop control may be hidden in the drawer.</string>
+    <string name="sync_notification_channel_name">Sync Mode</string>
+    <string name="sync_notification_title">Sync Mode active</string>
+    <string name="sync_notification_starting">Starting local sync server…</string>
+    <string name="sync_notification_active">PIN %1$s · %2$s</string>
+    <string name="sync_error_no_wifi">Connect to Wi‑Fi before starting Sync Mode.</string>
+    <string name="sync_error_wifi_lost">Wi‑Fi disconnected. Sync Mode stopped.</string>
+    <string name="sync_error_start_failed">Could not start the local sync server. Your Room data is unchanged.</string>
 </resources>

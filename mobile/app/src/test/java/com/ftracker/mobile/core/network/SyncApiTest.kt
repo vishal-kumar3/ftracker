@@ -1,0 +1,193 @@
+package com.ftracker.mobile.core.network
+
+import com.ftracker.mobile.feature.transactions.domain.CategorySyncUpdate
+import com.ftracker.mobile.feature.transactions.domain.DeleteSyncUpdate
+import com.ftracker.mobile.feature.transactions.domain.SyncMutationResult
+import com.ftracker.mobile.feature.transactions.domain.TransactionCandidateUpdate
+import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
+import com.ftracker.mobile.feature.transactions.domain.TransactionInboxRepository
+import com.ftracker.mobile.feature.transactions.domain.TransactionSyncCursor
+import com.ftracker.mobile.feature.transactions.domain.TransactionSyncItem
+import com.ftracker.mobile.feature.transactions.domain.TransactionSyncPage
+import com.ftracker.mobile.core.transactions.TransactionAlertInput
+import com.ftracker.mobile.core.transactions.TransactionParseResult
+import io.ktor.client.request.delete
+import io.ktor.client.request.get
+import io.ktor.client.request.header
+import io.ktor.client.request.put
+import io.ktor.client.request.setBody
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.contentType
+import io.ktor.server.testing.testApplication
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
+import java.io.Writer
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneOffset
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+class SyncApiTest {
+    private val fixedClock: Clock = Clock.fixed(Instant.parse("2026-07-13T12:00:00Z"), ZoneOffset.UTC)
+    private val transactionId: String = "11111111-1111-1111-1111-111111111111"
+
+    @Test
+    fun healthIsPublic(): Unit = testApplication {
+        val pin: SyncPin = SyncPin(clock = fixedClock).also { value -> value.rotate() }
+        application {
+            configureSyncApi(repository = FakeRepository(), syncPin = pin, clock = fixedClock)
+        }
+        val response = client.get("/api/v1/health")
+        assertEquals(HttpStatusCode.OK, response.status)
+        assertTrue(response.bodyAsText().contains("ok"))
+    }
+
+    @Test
+    fun transactionsRequireBearerPin(): Unit = testApplication {
+        val pin: SyncPin = SyncPin(clock = fixedClock).also { value -> value.rotate() }
+        application {
+            configureSyncApi(repository = FakeRepository(), syncPin = pin, clock = fixedClock)
+        }
+        val response = client.get("/api/v1/transactions")
+        assertEquals(HttpStatusCode.Unauthorized, response.status)
+    }
+
+    @Test
+    fun transactionsReturnPageWithAuth(): Unit = testApplication {
+        val pin: SyncPin = SyncPin(clock = fixedClock)
+        val pinValue: String = pin.rotate()
+        application {
+            configureSyncApi(
+                repository = FakeRepository(items = listOf(sampleItem())),
+                syncPin = pin,
+                clock = fixedClock
+            )
+        }
+        val response = client.get("/api/v1/transactions") {
+            header(HttpHeaders.Authorization, "Bearer $pinValue")
+        }
+        assertEquals(HttpStatusCode.OK, response.status)
+        assertTrue(response.bodyAsText().contains(transactionId))
+    }
+
+    @Test
+    fun wrongPinIsUnauthorized(): Unit = testApplication {
+        val pin: SyncPin = SyncPin(clock = fixedClock).also { value -> value.rotate() }
+        application {
+            configureSyncApi(repository = FakeRepository(), syncPin = pin, clock = fixedClock)
+        }
+        val response = client.get("/api/v1/transactions") {
+            header(HttpHeaders.Authorization, "Bearer 0000")
+        }
+        assertEquals(HttpStatusCode.Unauthorized, response.status)
+    }
+
+    @Test
+    fun categoryUpdateMapsConflict(): Unit = testApplication {
+        val pin: SyncPin = SyncPin(clock = fixedClock)
+        val pinValue: String = pin.rotate()
+        application {
+            configureSyncApi(
+                repository = FakeRepository(
+                    categoryResult = SyncMutationResult.Conflict(currentUpdatedAtEpochMs = 10L)
+                ),
+                syncPin = pin,
+                clock = fixedClock
+            )
+        }
+        val response = client.put("/api/v1/transactions/$transactionId/category") {
+            header(HttpHeaders.Authorization, "Bearer $pinValue")
+            contentType(ContentType.Application.Json)
+            setBody("""{"categoryId":"dining","updatedAtEpochMs":5}""")
+        }
+        assertEquals(HttpStatusCode.Conflict, response.status)
+    }
+
+    @Test
+    fun invalidLimitIsBadRequest(): Unit = testApplication {
+        val pin: SyncPin = SyncPin(clock = fixedClock)
+        val pinValue: String = pin.rotate()
+        application {
+            configureSyncApi(repository = FakeRepository(), syncPin = pin, clock = fixedClock)
+        }
+        val response = client.get("/api/v1/transactions?limit=0") {
+            header(HttpHeaders.Authorization, "Bearer $pinValue")
+        }
+        assertEquals(HttpStatusCode.BadRequest, response.status)
+    }
+
+    @Test
+    fun deleteMapsApplied(): Unit = testApplication {
+        val pin: SyncPin = SyncPin(clock = fixedClock)
+        val pinValue: String = pin.rotate()
+        application {
+            configureSyncApi(
+                repository = FakeRepository(
+                    deleteResult = SyncMutationResult.Applied(updatedAtEpochMs = 20L)
+                ),
+                syncPin = pin,
+                clock = fixedClock
+            )
+        }
+        val response = client.delete("/api/v1/transactions/$transactionId") {
+            header(HttpHeaders.Authorization, "Bearer $pinValue")
+            contentType(ContentType.Application.Json)
+            setBody("""{"updatedAtEpochMs":20}""")
+        }
+        assertEquals(HttpStatusCode.OK, response.status)
+        assertTrue(response.bodyAsText().contains("20"))
+    }
+
+    private fun sampleItem(): TransactionSyncItem {
+        return TransactionSyncItem(
+            id = transactionId,
+            sourceBankCode = "HDFC",
+            type = "DEBIT",
+            amountMinor = 45000L,
+            currencyCode = "INR",
+            channel = "UPI",
+            instrumentType = "BANK_ACCOUNT",
+            instrumentLastDigits = "1234",
+            merchantName = "BIGBASKET",
+            reference = "412839",
+            availableBalanceMinor = 2345000L,
+            occurredAtEpochMs = 1L,
+            createdAtEpochMs = 1L,
+            updatedAtEpochMs = 1L,
+            deletedAtEpochMs = null,
+            categoryId = null
+        )
+    }
+
+    private class FakeRepository(
+        private val items: List<TransactionSyncItem> = emptyList(),
+        private val categoryResult: SyncMutationResult = SyncMutationResult.NotFound,
+        private val deleteResult: SyncMutationResult = SyncMutationResult.NotFound
+    ) : TransactionInboxRepository {
+        override fun observeInbox(): Flow<List<TransactionInboxItem>> = flowOf(emptyList())
+        override suspend fun capture(input: TransactionAlertInput, result: TransactionParseResult): Unit = Unit
+        override suspend fun approve(transactionId: String): Unit = Unit
+        override suspend fun editAndApprove(update: TransactionCandidateUpdate): Unit = Unit
+        override suspend fun reject(transactionId: String): Unit = Unit
+        override suspend fun exportLedgerCsv(includeUnmatchedAlerts: Boolean, writer: Writer): Int = 0
+        override suspend fun listTransactionsForSync(
+            cursor: TransactionSyncCursor,
+            limit: Int
+        ): TransactionSyncPage {
+            return TransactionSyncPage(items = items, nextCursor = null)
+        }
+
+        override suspend fun updateCategoryIfNewer(update: CategorySyncUpdate): SyncMutationResult {
+            return categoryResult
+        }
+
+        override suspend fun softDeleteIfNewer(update: DeleteSyncUpdate): SyncMutationResult {
+            return deleteResult
+        }
+    }
+}

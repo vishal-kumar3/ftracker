@@ -1,0 +1,48 @@
+package com.ftracker.mobile.feature.transactions.domain
+
+data class TransactionSyncCursor(
+    val updatedAtEpochMs: Long = 0L,
+    val id: String = ""
+)
+
+data class TransactionSyncItem(
+    val id: String,
+    val sourceBankCode: String?,
+    val type: String,
+    val amountMinor: Long,
+    val currencyCode: String,
+    val channel: String,
+    val instrumentType: String,
+    val instrumentLastDigits: String?,
+    val merchantName: String?,
+    val reference: String?,
+    val availableBalanceMinor: Long?,
+    val occurredAtEpochMs: Long,
+    val createdAtEpochMs: Long,
+    val updatedAtEpochMs: Long,
+    val deletedAtEpochMs: Long?,
+    val categoryId: String?
+)
+
+data class TransactionSyncPage(
+    val items: List<TransactionSyncItem>,
+    val nextCursor: TransactionSyncCursor?
+)
+
+data class CategorySyncUpdate(
+    val transactionId: String,
+    val categoryId: String?,
+    val updatedAtEpochMs: Long
+)
+
+data class DeleteSyncUpdate(
+    val transactionId: String,
+    val updatedAtEpochMs: Long
+)
+
+sealed interface SyncMutationResult {
+    data class Applied(val updatedAtEpochMs: Long) : SyncMutationResult
+    data class Conflict(val currentUpdatedAtEpochMs: Long) : SyncMutationResult
+    data object NotFound : SyncMutationResult
+    data object NotReviewable : SyncMutationResult
+}

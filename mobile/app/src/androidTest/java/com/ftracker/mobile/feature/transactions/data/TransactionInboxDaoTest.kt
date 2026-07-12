@@ -22,6 +22,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.StringWriter
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
@@ -196,6 +197,59 @@ class TransactionInboxDaoTest {
         assertTrue(repository.observeInbox().first().isEmpty())
         assertEquals(1, database.transactionInboxDao().countAlerts())
         assertEquals(0, database.transactionInboxDao().countActiveTransactions())
+    }
+
+    @Test
+    fun exportLedgerCsvIncludesOnlyReviewedActiveTransactionsByDefault(): Unit = runTest {
+        val approvedInput: TransactionAlertInput = createInput(
+            sourceId = "export-approved",
+            title = "HDFCBK",
+            text = "Rs.450.00 debited from A/c XX1234 on 15-APR for UPI/412839-BIGBASKET. Avl Bal: Rs. 23,450.00",
+            postedAtEpochMs = 1_700_000_010_000L
+        )
+        val pendingInput: TransactionAlertInput = createInput(
+            sourceId = "export-pending",
+            title = "AXISBK",
+            text = "INR 120 spent on UPI to OLA-CABS on 12-Jul. Ref 339400.",
+            postedAtEpochMs = 1_700_000_020_000L
+        )
+        val rejectedInput: TransactionAlertInput = createInput(
+            sourceId = "export-rejected",
+            title = "SBIBNK",
+            text = "Rs.500 transferred through UPI Ref 412345678901 to ZOMATO.",
+            postedAtEpochMs = 1_700_000_030_000L
+        )
+        repository.capture(approvedInput, parser.parseResult(approvedInput))
+        val approvedTransactionId: String = repository.observeInbox().first().first().transactionId!!
+        repository.capture(pendingInput, parser.parseResult(pendingInput))
+        repository.capture(rejectedInput, parser.parseResult(rejectedInput))
+        val rejectedTransactionId: String = repository.observeInbox().first()
+            .first { item -> item.title == "SBIBNK" }
+            .transactionId!!
+        repository.approve(approvedTransactionId)
+        repository.reject(rejectedTransactionId)
+        val writer = StringWriter()
+        val rowCount: Int = repository.exportLedgerCsv(includeUnmatchedAlerts = false, writer = writer)
+        val csv: String = writer.toString()
+        assertEquals(1, rowCount)
+        assertTrue(csv.contains("BIGBASKET"))
+        assertFalse(csv.contains("OLA-CABS"))
+        assertFalse(csv.contains("ZOMATO"))
+    }
+
+    @Test
+    fun exportLedgerCsvCanIncludeUnmatchedAlerts(): Unit = runTest {
+        val input: TransactionAlertInput = createInput(
+            sourceId = "export-unmatched",
+            title = "UNKNOWNBK",
+            text = "Rs.250.00 debited for mystery rail XYZ-999."
+        )
+        repository.capture(input, parser.parseResult(input))
+        val writer = StringWriter()
+        val rowCount: Int = repository.exportLedgerCsv(includeUnmatchedAlerts = true, writer = writer)
+        assertEquals(1, rowCount)
+        assertTrue(writer.toString().contains("unmatched_alert"))
+        assertTrue(writer.toString().contains("mystery rail XYZ-999"))
     }
 
     private fun createInput(

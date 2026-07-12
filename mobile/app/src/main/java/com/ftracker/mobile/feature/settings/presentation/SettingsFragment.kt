@@ -1,0 +1,116 @@
+package com.ftracker.mobile.feature.settings.presentation
+
+import android.Manifest
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.os.Build
+import android.os.Bundle
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.view.isVisible
+import androidx.fragment.app.Fragment
+import androidx.fragment.app.viewModels
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import com.ftracker.mobile.databinding.FragmentSettingsBinding
+import com.google.android.material.snackbar.Snackbar
+import kotlinx.coroutines.launch
+
+class SettingsFragment : Fragment() {
+    private var binding: FragmentSettingsBinding? = null
+    private val viewModel: SettingsViewModel by viewModels()
+    private val notificationPermissionLauncher: ActivityResultLauncher<String> =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
+            viewModel.onEvent(SettingsEvent.NotificationPermissionResult(isGranted = isGranted))
+        }
+
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View {
+        binding = FragmentSettingsBinding.inflate(inflater, container, false)
+        return binding!!.root
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?): Unit {
+        super.onViewCreated(view, savedInstanceState)
+        val viewBinding: FragmentSettingsBinding = binding!!
+        viewBinding.startSyncButton.setOnClickListener {
+            viewModel.onEvent(SettingsEvent.StartSync)
+        }
+        viewBinding.stopSyncButton.setOnClickListener {
+            viewModel.onEvent(SettingsEvent.StopSync)
+        }
+        viewBinding.copyAddressButton.setOnClickListener {
+            viewModel.onEvent(SettingsEvent.CopyAddress)
+        }
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch {
+                    viewModel.uiState.collect { state ->
+                        render(state)
+                    }
+                }
+                launch {
+                    viewModel.effects.collect { effect ->
+                        handleEffect(effect)
+                    }
+                }
+            }
+        }
+    }
+
+    override fun onDestroyView(): Unit {
+        binding = null
+        super.onDestroyView()
+    }
+
+    private fun render(state: SettingsUiState): Unit {
+        val viewBinding: FragmentSettingsBinding = binding ?: return
+        viewBinding.syncStatusText.setText(state.statusLabelResId)
+        viewBinding.startSyncButton.isEnabled = state.isStartEnabled
+        viewBinding.stopSyncButton.isEnabled = state.isStopEnabled
+        viewBinding.pinLabel.isVisible = state.pin != null
+        viewBinding.pinValue.isVisible = state.pin != null
+        viewBinding.pinValue.text = state.pin.orEmpty()
+        viewBinding.addressLabel.isVisible = state.baseUrl != null
+        viewBinding.addressValue.isVisible = state.baseUrl != null
+        viewBinding.copyAddressButton.isVisible = state.baseUrl != null
+        viewBinding.addressValue.text = state.baseUrl.orEmpty()
+        viewBinding.serviceNameLabel.isVisible = !state.serviceName.isNullOrBlank()
+        viewBinding.serviceNameValue.isVisible = !state.serviceName.isNullOrBlank()
+        viewBinding.serviceNameValue.text = state.serviceName.orEmpty()
+        viewBinding.errorText.isVisible = !state.errorMessage.isNullOrBlank()
+        viewBinding.errorText.text = state.errorMessage.orEmpty()
+    }
+
+    private fun handleEffect(effect: SettingsEffect): Unit {
+        when (effect) {
+            SettingsEffect.RequestNotificationPermission -> {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                } else {
+                    viewModel.onEvent(SettingsEvent.NotificationPermissionResult(isGranted = true))
+                }
+            }
+            is SettingsEffect.CopyText -> {
+                val clipboard: ClipboardManager =
+                    requireContext().getSystemService(ClipboardManager::class.java)
+                clipboard.setPrimaryClip(ClipData.newPlainText("sync-url", effect.value))
+                showSnackbar(getString(com.ftracker.mobile.R.string.sync_address_copied))
+            }
+            is SettingsEffect.ShowMessage -> showSnackbar(getString(effect.messageResId))
+            is SettingsEffect.ShowTextMessage -> showSnackbar(effect.message)
+        }
+    }
+
+    private fun showSnackbar(message: String): Unit {
+        val viewBinding: FragmentSettingsBinding = binding ?: return
+        Snackbar.make(viewBinding.root, message, Snackbar.LENGTH_LONG).show()
+    }
+}

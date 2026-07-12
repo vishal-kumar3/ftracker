@@ -4,6 +4,8 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
@@ -19,13 +21,29 @@ import com.ftracker.mobile.databinding.FragmentNotificationsBinding
 import com.ftracker.mobile.feature.transactions.domain.TransactionCandidateUpdate
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.launch
 import java.math.BigDecimal
 import java.math.RoundingMode
+import java.time.LocalDate
+import java.time.ZoneOffset
 
 class NotificationsFragment : Fragment() {
     private var binding: FragmentNotificationsBinding? = null
     private val viewModel: NotificationsViewModel by viewModels()
+    private var pendingExportIncludesUnmatchedAlerts: Boolean = false
+    private val createCsvDocument: ActivityResultLauncher<String> = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("text/csv")
+    ) { uri ->
+        if (uri != null) {
+            viewModel.onEvent(
+                NotificationsEvent.ExportCsv(
+                    uri = uri,
+                    includeUnmatchedAlerts = pendingExportIncludesUnmatchedAlerts
+                )
+            )
+        }
+    }
     private val adapter: NotificationsAdapter = NotificationsAdapter(
         onApprove = { transactionId ->
             viewModel.onEvent(NotificationsEvent.Approve(transactionId))
@@ -52,6 +70,9 @@ class NotificationsFragment : Fragment() {
         viewBinding.enableListenerButton.setOnClickListener {
             viewModel.onEvent(NotificationsEvent.OpenListenerSettings)
         }
+        viewBinding.exportCsvButton.setOnClickListener {
+            showExportConfirmation()
+        }
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch {
@@ -60,8 +81,8 @@ class NotificationsFragment : Fragment() {
                     }
                 }
                 launch {
-                    viewModel.effects.collect { intent ->
-                        startActivity(intent)
+                    viewModel.effects.collect { effect ->
+                        handleEffect(effect)
                     }
                 }
             }
@@ -89,7 +110,48 @@ class NotificationsFragment : Fragment() {
         )
         viewBinding.enableListenerButton.isVisible = !state.isListenerEnabled
         viewBinding.emptyText.isVisible = state.items.isEmpty()
+        viewBinding.exportCsvButton.isEnabled = !state.isExporting
+        viewBinding.includeUnmatchedAlertsCheckBox.isEnabled = !state.isExporting
         adapter.submitList(state.items)
+    }
+
+    private fun handleEffect(effect: NotificationsEffect): Unit {
+        when (effect) {
+            is NotificationsEffect.OpenIntent -> startActivity(effect.intent)
+            is NotificationsEffect.ShowMessage -> showSnackbar(getString(effect.messageResId))
+            is NotificationsEffect.ShowQuantityMessage -> showSnackbar(
+                resources.getQuantityString(effect.messageResId, effect.quantity, effect.quantity)
+            )
+        }
+    }
+
+    private fun showExportConfirmation(): Unit {
+        val viewBinding: FragmentNotificationsBinding = binding ?: return
+        val includeUnmatchedAlerts: Boolean = viewBinding.includeUnmatchedAlertsCheckBox.isChecked
+        val messageResId: Int = if (includeUnmatchedAlerts) {
+            R.string.export_csv_confirm_with_unmatched
+        } else {
+            R.string.export_csv_confirm_reviewed_only
+        }
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.export_csv_confirm_title)
+            .setMessage(messageResId)
+            .setNegativeButton(R.string.export_csv_cancel, null)
+            .setPositiveButton(R.string.export_csv_choose_location) { _, _ ->
+                pendingExportIncludesUnmatchedAlerts = includeUnmatchedAlerts
+                createCsvDocument.launch(createExportFileName())
+            }
+            .show()
+    }
+
+    private fun showSnackbar(message: String): Unit {
+        val viewBinding: FragmentNotificationsBinding = binding ?: return
+        Snackbar.make(viewBinding.root, message, Snackbar.LENGTH_LONG).show()
+    }
+
+    private fun createExportFileName(): String {
+        val today: LocalDate = LocalDate.now(ZoneOffset.UTC)
+        return "ftracker-ledger-$today.csv"
     }
 
     private fun showEditDialog(item: TransactionInboxItem): Unit {

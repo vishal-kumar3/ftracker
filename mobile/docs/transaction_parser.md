@@ -199,7 +199,7 @@ BankTransactionPattern(
 - A missed parse is expected for unknown formats; add a fixture and pattern rather than hiding the raw finance-like alert.
 - Some bank SMS bodies use Unicode Mathematical Sans-Serif (or similar) lookalikes. NFKC handles the common compatibility cases; if a new obfuscation form does not normalize to ASCII, add a fixture and extend normalization intentionally.
 - Possible duplicates are advisory only; users must approve or reject them.
-- Automatic Android backup is disabled. Explicit export/backup is not implemented yet.
+- Automatic Android backup is disabled. CSV export is implemented for reviewed ledger portability; see [`csv_export.md`](./csv_export.md). Encrypted backup is still pending.
 
 ## Validation
 
@@ -242,9 +242,19 @@ Device post format:
 adb shell "cmd notification post -t \"HDFCBK\" hdfc_upi \"Rs.450.00 debited from A/c XX1234 on 15-APR for UPI/412839-BIGBASKET. Avl Bal: Rs. 23,450.00\""
 ```
 
+### CSV export smoke
+
+Full export contract and safety rules: [`csv_export.md`](./csv_export.md).
+
+1. Approve at least one parsed transaction.
+2. Tap **Export CSV** in the transaction inbox.
+3. Confirm the plaintext warning and choose a private destination in the Android file picker.
+4. Open the CSV and confirm it contains approved, non-deleted rows only.
+5. Repeat with **Include unsupported raw alerts** enabled and confirm unmatched finance-like alerts appear as `unmatched_alert` rows.
+
 ## Future Work
 
-- Add explicit encrypted backup / CSV export before Ktor sync.
+- Add explicit encrypted backup before Ktor sync. CSV export details live in [`csv_export.md`](./csv_export.md).
 - Add account and category mapping after review approval.
 - Add direct SMS import only if notification capture misses too many formats and the permission tradeoff is acceptable.
 - Add more bank/card fixtures before relying on parser output for analytics.

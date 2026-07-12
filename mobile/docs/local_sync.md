@@ -1,0 +1,157 @@
+# Local Sync Mode
+
+Phase 2 turns the phone into a temporary local host so a laptop can pull and update the reviewed ledger over Wi‑Fi.
+
+## Status
+
+Implemented:
+
+- Explicit Sync Mode start/stop from Settings
+- Foreground service with ongoing notification and Stop action
+- Ktor CIO server bound to the active Wi‑Fi IPv4 address on port `8080`
+- Temporary 4-digit PIN with bearer auth and lockout
+- DNS-SD advertisement (`Ftracker` / `_http._tcp.`) with IP URL fallback
+- Reviewed Room ledger reads, including soft-deleted rows
+- LWW category updates and soft deletes
+
+Not in this phase:
+
+- Encrypted backup
+- Svelte/Vite dashboard
+- Rules engine / analytics
+- PDF statement import
+- Due-date calendars
+- TLS / HTTPS
+
+## Lifecycle
+
+1. Open **Settings**.
+2. Tap **Start Sync Mode**.
+3. Grant notification permission if prompted (Android 13+). Denial does not block Sync Mode; the drawer stop control may be hidden.
+4. Connect the phone to trusted Wi‑Fi.
+5. Copy the displayed URL and PIN.
+6. Use curl or the future dashboard against that URL.
+7. Tap **Stop Sync** (or the notification action) when finished.
+
+Sync Mode does not start on boot or app launch. Losing Wi‑Fi stops the session.
+
+## API
+
+Base URL example: `http://192.168.1.20:8080`
+
+### `GET /api/v1/health`
+
+Public. No ledger data.
+
+```shell
+curl --fail --show-error http://PHONE_WIFI_IP:8080/api/v1/health
+```
+
+### `GET /api/v1/transactions`
+
+Requires `Authorization: Bearer <PIN>`.
+
+Query params:
+
+- `afterUpdatedAtEpochMs` default `0`
+- `afterId` default empty
+- `limit` default `100`, max `500`
+
+Returns reviewed transactions ordered by `(updatedAtEpochMs, id)`, including tombstones (`deletedAtEpochMs != null`). Does not expose raw notification text.
+
+```shell
+curl --fail --show-error \
+  -H 'Authorization: Bearer 0427' \
+  'http://PHONE_WIFI_IP:8080/api/v1/transactions?afterUpdatedAtEpochMs=0&afterId=&limit=100'
+```
+
+### `PUT /api/v1/transactions/{id}/category`
+
+Body:
+
+```json
+{"categoryId":"dining","updatedAtEpochMs":1783890000000}
+```
+
+`categoryId` may be `null` to clear. Update applies only when:
+
+- the row exists
+- `isReviewed = 1`
+- `deletedAtEpochMs IS NULL`
+- incoming `updatedAtEpochMs` is strictly greater than the stored value
+
+### `DELETE /api/v1/transactions/{id}`
+
+Body:
+
+```json
+{"updatedAtEpochMs":1783890000000}
+```
+
+Soft-deletes when the incoming timestamp is strictly newer.
+
+### Status codes
+
+| Code | Meaning |
+| --- | --- |
+| 200 | Success |
+| 400 | Invalid / timestamp / limit validation failure |
+| 401 | Missing or wrong PIN |
+| 404 | Unknown transaction id |
+| 409 | Stale or equal LWW timestamp; body includes current revision |
+| 422 | Category write against pending or deleted row |
+| 429 | PIN locked after repeated failures |
+
+## Auth model
+
+- PIN is generated with `SecureRandom` when Sync Mode starts.
+- PIN lives only in memory and is cleared on stop.
+- Comparison is constant-time.
+- Five consecutive failures lock auth for 30 seconds.
+- Transport is plain HTTP on the local LAN. Use only on a trusted network. A 4-digit PIN is intentionally short for an attended session, not a remote-security boundary.
+
+## Discovery
+
+The phone advertises DNS-SD service name `Ftracker` with type `_http._tcp.` on port 8080.
+
+Browsers generally cannot resolve this to a hostname automatically. Always use the displayed IP URL. Optional discovery checks:
+
+```shell
+# macOS
+dns-sd -B _http._tcp. local.
+
+# Linux
+avahi-browse -rt _http._tcp
+```
+
+If discovery fails, Sync Mode still works through the IP fallback URL.
+
+## Binding note
+
+The server binds the active Wi‑Fi IPv4 site-local address, not `0.0.0.0`, so it does not listen on VPN/USB/cellular interfaces.
+
+## Troubleshooting
+
+- **Laptop cannot connect:** disable router AP/client isolation; confirm both devices are on the same LAN; check laptop firewall.
+- **No Wi‑Fi address:** Sync Mode refuses to start until Wi‑Fi is connected.
+- **401:** copy the current PIN from Settings; PINs rotate every start.
+- **429:** wait 30 seconds after repeated wrong PIN attempts.
+- **Android 17 follow-up:** when targeting API 37+, local-network permission (`ACCESS_LOCAL_NETWORK`) will need an explicit runtime flow.
+
+## Verification checklist
+
+```shell
+cd mobile
+./gradlew :app:testDebugUnitTest :app:assembleDebug
+# with a device/emulator:
+./gradlew :app:connectedDebugAndroidTest
+```
+
+Physical-device checks:
+
+1. Start Sync Mode, curl health without auth.
+2. Curl transactions with the PIN against real reviewed Room rows.
+3. PUT a newer category, then PUT an equal/older timestamp and expect `409`.
+4. DELETE with a newer timestamp and confirm the tombstone appears in the next GET.
+5. Stop Sync Mode and confirm the port no longer answers.
+6. Disconnect Wi‑Fi during an active session and confirm Sync Mode stops.

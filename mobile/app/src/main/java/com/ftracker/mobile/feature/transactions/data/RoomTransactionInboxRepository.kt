@@ -6,15 +6,25 @@ import com.ftracker.mobile.core.transactions.TransactionAlertInput
 import com.ftracker.mobile.core.transactions.TransactionChannel
 import com.ftracker.mobile.core.transactions.TransactionParseResult
 import com.ftracker.mobile.core.transactions.TransactionType
+import com.ftracker.mobile.feature.transactions.data.export.CsvLedgerExporter
 import com.ftracker.mobile.feature.transactions.data.local.CapturedAlertEntity
 import com.ftracker.mobile.feature.transactions.data.local.CapturedAlertWithTransaction
 import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
 import com.ftracker.mobile.feature.transactions.data.local.TransactionInboxDao
+import com.ftracker.mobile.feature.transactions.data.local.TransactionSyncRow
+import com.ftracker.mobile.feature.transactions.data.local.UnmatchedAlertExportRow
+import com.ftracker.mobile.feature.transactions.domain.CategorySyncUpdate
+import com.ftracker.mobile.feature.transactions.domain.DeleteSyncUpdate
+import com.ftracker.mobile.feature.transactions.domain.SyncMutationResult
 import com.ftracker.mobile.feature.transactions.domain.TransactionCandidateUpdate
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxRepository
+import com.ftracker.mobile.feature.transactions.domain.TransactionSyncCursor
+import com.ftracker.mobile.feature.transactions.domain.TransactionSyncItem
+import com.ftracker.mobile.feature.transactions.domain.TransactionSyncPage
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import java.io.Writer
 import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
 import java.time.Clock
@@ -23,10 +33,24 @@ import java.util.UUID
 class RoomTransactionInboxRepository(
     private val database: FtrackerDatabase,
     private val dao: TransactionInboxDao = database.transactionInboxDao(),
-    private val clock: Clock = Clock.systemUTC()
+    private val clock: Clock = Clock.systemUTC(),
+    private val csvLedgerExporter: CsvLedgerExporter = CsvLedgerExporter()
 ) : TransactionInboxRepository {
     override fun observeInbox(): Flow<List<TransactionInboxItem>> {
         return dao.observeInbox().map { rows -> rows.map { row -> mapInboxItem(row) } }
+    }
+
+    override suspend fun exportLedgerCsv(includeUnmatchedAlerts: Boolean, writer: Writer): Int {
+        val unmatchedAlerts: List<UnmatchedAlertExportRow> = if (includeUnmatchedAlerts) {
+            dao.listUnmatchedAlertsForExport()
+        } else {
+            emptyList()
+        }
+        return csvLedgerExporter.writeLedger(
+            writer = writer,
+            transactions = dao.listReviewedTransactionsForExport(),
+            unmatchedAlerts = unmatchedAlerts
+        )
     }
 
     override suspend fun capture(input: TransactionAlertInput, result: TransactionParseResult): Unit {
@@ -90,7 +114,8 @@ class RoomTransactionInboxRepository(
                     updatedAtEpochMs = nowEpochMs,
                     deletedAtEpochMs = null,
                     isReviewed = false,
-                    possibleDuplicateOfId = duplicateId
+                    possibleDuplicateOfId = duplicateId,
+                    categoryId = null
                 )
             )
         }
@@ -115,6 +140,85 @@ class RoomTransactionInboxRepository(
     override suspend fun reject(transactionId: String): Unit {
         val deletedAt: Long = clock.millis()
         dao.reject(id = transactionId, deletedAt = deletedAt)
+    }
+
+    override suspend fun listTransactionsForSync(
+        cursor: TransactionSyncCursor,
+        limit: Int
+    ): TransactionSyncPage {
+        val rows: List<TransactionSyncRow> = dao.listTransactionsForSync(
+            afterUpdatedAtEpochMs = cursor.updatedAtEpochMs,
+            afterId = cursor.id,
+            limit = limit
+        )
+        val items: List<TransactionSyncItem> = rows.map { row -> mapSyncItem(row) }
+        val nextCursor: TransactionSyncCursor? = if (items.size < limit) {
+            null
+        } else {
+            items.lastOrNull()?.let { lastItem ->
+                TransactionSyncCursor(
+                    updatedAtEpochMs = lastItem.updatedAtEpochMs,
+                    id = lastItem.id
+                )
+            }
+        }
+        return TransactionSyncPage(items = items, nextCursor = nextCursor)
+    }
+
+    override suspend fun updateCategoryIfNewer(update: CategorySyncUpdate): SyncMutationResult {
+        val affectedRows: Int = dao.updateCategoryIfNewer(
+            id = update.transactionId,
+            categoryId = update.categoryId,
+            incomingUpdatedAtEpochMs = update.updatedAtEpochMs
+        )
+        if (affectedRows > 0) {
+            return SyncMutationResult.Applied(updatedAtEpochMs = update.updatedAtEpochMs)
+        }
+        return classifyFailedMutation(transactionId = update.transactionId, requireActiveReviewed = true)
+    }
+
+    override suspend fun softDeleteIfNewer(update: DeleteSyncUpdate): SyncMutationResult {
+        val affectedRows: Int = dao.softDeleteIfNewer(
+            id = update.transactionId,
+            incomingUpdatedAtEpochMs = update.updatedAtEpochMs
+        )
+        if (affectedRows > 0) {
+            return SyncMutationResult.Applied(updatedAtEpochMs = update.updatedAtEpochMs)
+        }
+        return classifyFailedMutation(transactionId = update.transactionId, requireActiveReviewed = false)
+    }
+
+    private suspend fun classifyFailedMutation(
+        transactionId: String,
+        requireActiveReviewed: Boolean
+    ): SyncMutationResult {
+        val existing: TransactionEntity = dao.findTransactionById(transactionId)
+            ?: return SyncMutationResult.NotFound
+        if (requireActiveReviewed && (existing.deletedAtEpochMs != null || !existing.isReviewed)) {
+            return SyncMutationResult.NotReviewable
+        }
+        return SyncMutationResult.Conflict(currentUpdatedAtEpochMs = existing.updatedAtEpochMs)
+    }
+
+    private fun mapSyncItem(row: TransactionSyncRow): TransactionSyncItem {
+        return TransactionSyncItem(
+            id = row.id,
+            sourceBankCode = row.sourceBankCode,
+            type = row.type,
+            amountMinor = row.amountMinor,
+            currencyCode = row.currencyCode,
+            channel = row.channel,
+            instrumentType = row.instrumentType,
+            instrumentLastDigits = row.instrumentLastDigits,
+            merchantName = row.merchantName,
+            reference = row.reference,
+            availableBalanceMinor = row.availableBalanceMinor,
+            occurredAtEpochMs = row.occurredAtEpochMs,
+            createdAtEpochMs = row.createdAtEpochMs,
+            updatedAtEpochMs = row.updatedAtEpochMs,
+            deletedAtEpochMs = row.deletedAtEpochMs,
+            categoryId = row.categoryId
+        )
     }
 
     private suspend fun findPossibleDuplicateId(

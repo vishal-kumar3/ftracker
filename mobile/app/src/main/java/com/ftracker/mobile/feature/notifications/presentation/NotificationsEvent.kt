@@ -1,5 +1,6 @@
 package com.ftracker.mobile.feature.notifications.presentation
 
+import android.net.Uri
 import com.ftracker.mobile.feature.transactions.domain.TransactionCandidateUpdate
 
 sealed interface NotificationsEvent {
@@ -8,4 +9,8 @@ sealed interface NotificationsEvent {
     data class Approve(val transactionId: String) : NotificationsEvent
     data class EditAndApprove(val update: TransactionCandidateUpdate) : NotificationsEvent
     data class Reject(val transactionId: String) : NotificationsEvent
+    data class ExportCsv(
+        val uri: Uri,
+        val includeUnmatchedAlerts: Boolean
+    ) : NotificationsEvent
 }

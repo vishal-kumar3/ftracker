@@ -4,5 +4,6 @@ import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
 
 data class NotificationsUiState(
     val isListenerEnabled: Boolean = false,
-    val items: List<TransactionInboxItem> = emptyList()
+    val items: List<TransactionInboxItem> = emptyList(),
+    val isExporting: Boolean = false
 )
