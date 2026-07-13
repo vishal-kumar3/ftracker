@@ -86,6 +86,8 @@ Every row uses the same header. `record_kind` is either `transaction` or `unmatc
 | `created_at_*` / `updated_at_*` | transaction timestamps | first/last seen timestamps |
 | `parser_version` | empty | retained parser version |
 | `raw_alert_text` | empty | normalized unmatched alert text |
+| `account_id` / `account_name` | linked account when present | empty |
+| `transfer_counterparty_account_id` | transfer destination when type is TRANSFER | empty |
 
 Amounts are written as both major units (`amount`, two decimals) and minor units (`amount_minor`, paise) so spreadsheet users and importers do not need to guess scale.
 
@@ -132,9 +134,10 @@ Manual checks:
 - CSV is plaintext portability, not encrypted backup or restore.
 - Pending review candidates are never exported.
 - Soft-deleted rejected transactions are never exported.
-- Categories and accounts are not exported yet because they are not implemented.
 - Import / restore from CSV is not implemented.
 - Opening the file in cloud-synced folders (Drive, Dropbox, etc.) is the user's choice and risk; the app cannot make that safe.
+
+Exported transaction rows include `account_id`, `account_name`, and `transfer_counterparty_account_id` when present.
 
 ## Future Work
 

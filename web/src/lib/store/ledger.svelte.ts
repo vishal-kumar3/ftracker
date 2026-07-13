@@ -1,12 +1,14 @@
 import {
   deleteTransaction,
   getHealth,
+  pullAllAccounts,
+  pullAllStatements,
   pullAllTransactions,
   putCategory,
   SyncApiError,
   type Session,
 } from "../api/syncClient";
-import type { SyncConflict, SyncTransaction } from "../api/types";
+import type { SyncAccount, SyncConflict, SyncStatement, SyncTransaction } from "../api/types";
 import { loadRules, matchRule } from "../rules/merchantRules";
 
 const DELETE_DELAY_MS = 5000;
@@ -17,11 +19,13 @@ export type ToastState = {
   onAction?: () => void;
 } | null;
 
-export type AppView = "overview" | "review" | "ledger" | "rules";
+export type AppView = "overview" | "review" | "ledger" | "budgets" | "rules" | "cards";
 
 class LedgerStore {
   session = $state<Session | null>(null);
   rows = $state<Map<string, SyncTransaction>>(new Map());
+  accounts = $state<Map<string, SyncAccount>>(new Map());
+  statements = $state<Map<string, SyncStatement>>(new Map());
   isLoading = $state(false);
   error = $state<string | null>(null);
   view = $state<AppView>("overview");
@@ -34,8 +38,23 @@ class LedgerStore {
       .sort((a, b) => b.occurredAtEpochMs - a.occurredAtEpochMs);
   }
 
+  get activeAccounts(): SyncAccount[] {
+    return [...this.accounts.values()].filter((row) => row.deletedAtEpochMs === null);
+  }
+
+  get activeStatements(): SyncStatement[] {
+    return [...this.statements.values()].filter((row) => row.deletedAtEpochMs === null);
+  }
+
   get pendingReview(): SyncTransaction[] {
     return this.activeRows.filter((row) => row.categoryId === null);
+  }
+
+  accountName(accountId: string | null): string | null {
+    if (accountId === null) {
+      return null;
+    }
+    return this.accounts.get(accountId)?.displayName ?? null;
   }
 
   clearSession(): void {
@@ -45,6 +64,8 @@ class LedgerStore {
     this.pendingDeletes = new Map();
     this.session = null;
     this.rows = new Map();
+    this.accounts = new Map();
+    this.statements = new Map();
     this.error = null;
     this.toast = null;
   }
@@ -55,9 +76,8 @@ class LedgerStore {
     try {
       await getHealth(baseUrl);
       const session: Session = { baseUrl, pin };
-      const items: SyncTransaction[] = await pullAllTransactions(session);
+      await this.loadAll(session);
       this.session = session;
-      this.rows = new Map(items.map((item) => [item.id, item]));
       await this.applyMatchingRules();
       this.view = "overview";
     } catch (err) {
@@ -77,8 +97,7 @@ class LedgerStore {
     this.isLoading = true;
     this.error = null;
     try {
-      const items: SyncTransaction[] = await pullAllTransactions(session);
-      this.rows = new Map(items.map((item) => [item.id, item]));
+      await this.loadAll(session);
       await this.applyMatchingRules();
     } catch (err) {
       this.handleAuthError(err);
@@ -86,6 +105,17 @@ class LedgerStore {
     } finally {
       this.isLoading = false;
     }
+  }
+
+  private async loadAll(session: Session): Promise<void> {
+    const [items, accounts, statements] = await Promise.all([
+      pullAllTransactions(session),
+      pullAllAccounts(session),
+      pullAllStatements(session),
+    ]);
+    this.rows = new Map(items.map((item) => [item.id, item]));
+    this.accounts = new Map(accounts.map((item) => [item.id, item]));
+    this.statements = new Map(statements.map((item) => [item.id, item]));
   }
 
   async setCategory(id: string, categoryId: string | null): Promise<void> {

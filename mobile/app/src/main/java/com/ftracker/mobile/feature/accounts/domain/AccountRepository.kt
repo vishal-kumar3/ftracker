@@ -1,0 +1,77 @@
+package com.ftracker.mobile.feature.accounts.domain
+
+import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
+import com.ftracker.mobile.feature.accounts.data.local.CardStatementEntity
+import com.ftracker.mobile.feature.transactions.domain.SyncMutationResult
+import com.ftracker.mobile.feature.transactions.domain.TransactionSyncCursor
+import kotlinx.coroutines.flow.Flow
+
+data class AccountSyncItem(
+    val id: String,
+    val displayName: String,
+    val kind: String,
+    val bankCode: String?,
+    val lastDigits: String?,
+    val currencyCode: String,
+    val creditLimitMinor: Long?,
+    val rewardBaseBps: Int?,
+    val rewardCategoryJson: String?,
+    val colorHex: String?,
+    val isArchived: Boolean,
+    val updatedAtEpochMs: Long,
+    val deletedAtEpochMs: Long?
+)
+
+data class AccountSyncPage(
+    val items: List<AccountSyncItem>,
+    val nextCursor: TransactionSyncCursor?
+)
+
+data class StatementSyncItem(
+    val id: String,
+    val accountId: String,
+    val totalDueMinor: Long,
+    val minimumDueMinor: Long?,
+    val dueDateEpochMs: Long,
+    val statementDateEpochMs: Long?,
+    val paidMinor: Long,
+    val status: String,
+    val updatedAtEpochMs: Long,
+    val deletedAtEpochMs: Long?
+)
+
+data class StatementSyncPage(
+    val items: List<StatementSyncItem>,
+    val nextCursor: TransactionSyncCursor?
+)
+
+data class AccountMetadataUpdate(
+    val accountId: String,
+    val displayName: String,
+    val creditLimitMinor: Long?,
+    val rewardBaseBps: Int?,
+    val rewardCategoryJson: String?,
+    val colorHex: String?,
+    val isArchived: Boolean,
+    val updatedAtEpochMs: Long
+)
+
+interface AccountRepository {
+    fun observeAccounts(): Flow<List<AccountEntity>>
+    suspend fun listActiveAccounts(): List<AccountEntity>
+    suspend fun updateAccount(
+        accountId: String,
+        displayName: String,
+        creditLimitMinor: Long?,
+        rewardBaseBps: Int?,
+        rewardCategoryJson: String?,
+        colorHex: String?,
+        isArchived: Boolean
+    ): Unit
+    suspend fun updateAccountIfNewer(update: AccountMetadataUpdate): SyncMutationResult
+    suspend fun listAccountsForSync(cursor: TransactionSyncCursor, limit: Int): AccountSyncPage
+    suspend fun listStatementsForSync(cursor: TransactionSyncCursor, limit: Int): StatementSyncPage
+    suspend fun listOpenStatements(): List<CardStatementEntity>
+    suspend fun backfillAccountsFromTransactions(): Unit
+    suspend fun refreshOverdueStatuses(): Unit
+}

@@ -173,7 +173,8 @@ class TransactionInboxDaoTest {
                 merchantName = "OLA CABS EDITED",
                 type = TransactionType.DEBIT,
                 channel = TransactionChannel.UPI,
-                instrumentLastDigits = "4321"
+                instrumentLastDigits = "4321",
+                accountId = null
             )
         )
         val item: TransactionInboxItem = repository.observeInbox().first().first()

@@ -255,8 +255,15 @@ Full export contract and safety rules: [`csv_export.md`](./csv_export.md).
 ## Future Work
 
 - Add explicit encrypted backup before Ktor sync. CSV export details live in [`csv_export.md`](./csv_export.md).
-- Add account and category mapping after review approval.
 - Add direct SMS import only if notification capture misses too many formats and the permission tradeoff is acceptable.
 - Add more bank/card fixtures before relying on parser output for analytics.
-- Add reconciliation against statements because some transactions may not produce notifications.
+- Add reconciliation against statement line items because some transactions may not produce notifications.
 - Add pending/reversal lifecycle linking.
+- Live issuer rewards balances (statement points SMS or manual balance entry).
+
+## Accounts and statements
+
+- Each transaction is linked to an `accounts` row matched by bank + last digits + instrument kind.
+- Credit-card statement notifications create `card_statements` with total due, min due, and due date.
+- `TRANSFER` transactions can pay down an open statement via `transferCounterpartyAccountId`.
+- Utilization uses statement outstanding ÷ `creditLimitMinor`. Estimated rewards use `rewardBaseBps` × debit spend.

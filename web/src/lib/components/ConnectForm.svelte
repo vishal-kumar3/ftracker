@@ -36,7 +36,6 @@
       PIN
       <input
         type="text"
-        inputmode="numeric"
         maxlength="4"
         bind:value={pin}
         placeholder="0427"
@@ -47,7 +46,6 @@
     {#if error}
       <p class="error" role="alert">{error}</p>
     {/if}
-    <p>{JSON.stringify(pin)}</p>
     <button type="submit" disabled={isLoading}>
       {isLoading ? "Connecting…" : "Connect"}
     </button>

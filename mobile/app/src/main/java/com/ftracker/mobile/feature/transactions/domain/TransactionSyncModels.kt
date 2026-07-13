@@ -21,7 +21,9 @@ data class TransactionSyncItem(
     val createdAtEpochMs: Long,
     val updatedAtEpochMs: Long,
     val deletedAtEpochMs: Long?,
-    val categoryId: String?
+    val categoryId: String?,
+    val accountId: String?,
+    val transferCounterpartyAccountId: String?
 )
 
 data class TransactionSyncPage(

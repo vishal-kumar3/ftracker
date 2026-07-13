@@ -76,6 +76,8 @@ interface TransactionInboxDao {
             type = :type,
             channel = :channel,
             instrumentLastDigits = :instrumentLastDigits,
+            accountId = :accountId,
+            transferCounterpartyAccountId = :transferCounterpartyAccountId,
             isReviewed = 1,
             updatedAtEpochMs = :updatedAt
         WHERE id = :id AND deletedAtEpochMs IS NULL
@@ -88,6 +90,8 @@ interface TransactionInboxDao {
         type: String,
         channel: String,
         instrumentLastDigits: String?,
+        accountId: String?,
+        transferCounterpartyAccountId: String?,
         updatedAt: Long
     )
 
@@ -126,7 +130,9 @@ interface TransactionInboxDao {
                transactions.occurredAtEpochMs AS occurredAtEpochMs,
                transactions.createdAtEpochMs AS createdAtEpochMs,
                transactions.updatedAtEpochMs AS updatedAtEpochMs,
-               transactions.possibleDuplicateOfId AS possibleDuplicateOfId
+               transactions.possibleDuplicateOfId AS possibleDuplicateOfId,
+               transactions.accountId AS accountId,
+               transactions.transferCounterpartyAccountId AS transferCounterpartyAccountId
         FROM transactions
         INNER JOIN captured_alerts ON captured_alerts.id = transactions.sourceAlertId
         WHERE transactions.deletedAtEpochMs IS NULL
@@ -153,7 +159,9 @@ interface TransactionInboxDao {
                createdAtEpochMs,
                updatedAtEpochMs,
                deletedAtEpochMs,
-               categoryId
+               categoryId,
+               accountId,
+               transferCounterpartyAccountId
         FROM transactions
         WHERE isReviewed = 1
           AND (

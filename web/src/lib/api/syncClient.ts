@@ -1,4 +1,13 @@
-import type { SyncCursor, SyncMutation, SyncPage, SyncTransaction } from "./types";
+import type {
+  SyncAccount,
+  SyncAccountsPage,
+  SyncCursor,
+  SyncMutation,
+  SyncPage,
+  SyncStatement,
+  SyncStatementsPage,
+  SyncTransaction,
+} from "./types";
 
 export type Session = {
   baseUrl: string;
@@ -61,6 +70,64 @@ export async function pullAllTransactions(session: Session): Promise<SyncTransac
   let cursor: SyncCursor | null = null;
   for (;;) {
     const page: SyncPage = await fetchTransactionsPage(session, cursor, 500);
+    for (const item of page.items) {
+      byId.set(item.id, item);
+    }
+    if (page.nextCursor === null) {
+      break;
+    }
+    cursor = page.nextCursor;
+  }
+  return [...byId.values()];
+}
+
+export function fetchAccountsPage(
+  session: Session,
+  cursor: SyncCursor | null,
+  limit = 100
+): Promise<SyncAccountsPage> {
+  const query = new URLSearchParams({
+    afterUpdatedAtEpochMs: String(cursor?.updatedAtEpochMs ?? 0),
+    afterId: cursor?.id ?? "",
+    limit: String(limit),
+  });
+  return request(session, `/api/v1/accounts?${query}`);
+}
+
+export async function pullAllAccounts(session: Session): Promise<SyncAccount[]> {
+  const byId = new Map<string, SyncAccount>();
+  let cursor: SyncCursor | null = null;
+  for (;;) {
+    const page: SyncAccountsPage = await fetchAccountsPage(session, cursor, 500);
+    for (const item of page.items) {
+      byId.set(item.id, item);
+    }
+    if (page.nextCursor === null) {
+      break;
+    }
+    cursor = page.nextCursor;
+  }
+  return [...byId.values()];
+}
+
+export function fetchStatementsPage(
+  session: Session,
+  cursor: SyncCursor | null,
+  limit = 100
+): Promise<SyncStatementsPage> {
+  const query = new URLSearchParams({
+    afterUpdatedAtEpochMs: String(cursor?.updatedAtEpochMs ?? 0),
+    afterId: cursor?.id ?? "",
+    limit: String(limit),
+  });
+  return request(session, `/api/v1/statements?${query}`);
+}
+
+export async function pullAllStatements(session: Session): Promise<SyncStatement[]> {
+  const byId = new Map<string, SyncStatement>();
+  let cursor: SyncCursor | null = null;
+  for (;;) {
+    const page: SyncStatementsPage = await fetchStatementsPage(session, cursor, 500);
     for (const item of page.items) {
       byId.set(item.id, item);
     }

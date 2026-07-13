@@ -1,5 +1,9 @@
 package com.ftracker.mobile.core.network
 
+import com.ftracker.mobile.feature.accounts.domain.AccountMetadataUpdate
+import com.ftracker.mobile.feature.accounts.domain.AccountRepository
+import com.ftracker.mobile.feature.accounts.domain.AccountSyncPage
+import com.ftracker.mobile.feature.accounts.domain.StatementSyncPage
 import com.ftracker.mobile.feature.transactions.domain.CategorySyncUpdate
 import com.ftracker.mobile.feature.transactions.domain.DeleteSyncUpdate
 import com.ftracker.mobile.feature.transactions.domain.SyncMutationResult
@@ -32,6 +36,7 @@ import java.util.UUID
 
 fun Application.configureSyncApi(
     repository: TransactionInboxRepository,
+    accountRepository: AccountRepository,
     syncPin: SyncPin,
     clock: Clock = Clock.systemUTC()
 ): Unit {
@@ -135,6 +140,116 @@ fun Application.configureSyncApi(
                     )
                 }
             }
+            route("/accounts") {
+                install(createSyncPinPlugin(syncPin))
+                get {
+                    val afterUpdatedAtEpochMs: Long =
+                        call.request.queryParameters["afterUpdatedAtEpochMs"]?.toLongOrNull() ?: 0L
+                    val afterId: String = call.request.queryParameters["afterId"].orEmpty()
+                    val limit: Int = call.request.queryParameters["limit"]?.toIntOrNull() ?: DEFAULT_LIMIT
+                    require(limit in 1..MAX_LIMIT) { "limit must be between 1 and $MAX_LIMIT" }
+                    val page: AccountSyncPage = accountRepository.listAccountsForSync(
+                        cursor = TransactionSyncCursor(
+                            updatedAtEpochMs = afterUpdatedAtEpochMs,
+                            id = afterId
+                        ),
+                        limit = limit
+                    )
+                    call.respond(
+                        HttpStatusCode.OK,
+                        SyncAccountsPageResponse(
+                            items = page.items.map { item ->
+                                SyncAccountResponse(
+                                    id = item.id,
+                                    displayName = item.displayName,
+                                    kind = item.kind,
+                                    bankCode = item.bankCode,
+                                    lastDigits = item.lastDigits,
+                                    currencyCode = item.currencyCode,
+                                    creditLimitMinor = item.creditLimitMinor,
+                                    rewardBaseBps = item.rewardBaseBps,
+                                    rewardCategoryJson = item.rewardCategoryJson,
+                                    colorHex = item.colorHex,
+                                    isArchived = item.isArchived,
+                                    updatedAtEpochMs = item.updatedAtEpochMs,
+                                    deletedAtEpochMs = item.deletedAtEpochMs
+                                )
+                            },
+                            nextCursor = page.nextCursor?.let { cursor ->
+                                SyncCursorResponse(
+                                    updatedAtEpochMs = cursor.updatedAtEpochMs,
+                                    id = cursor.id
+                                )
+                            }
+                        )
+                    )
+                }
+                put("/{id}") {
+                    val accountId: String = call.parameters["id"]
+                        ?: throw IllegalArgumentException("Missing account id")
+                    requireValidUuid(accountId)
+                    val request: AccountUpdateRequest = call.receive()
+                    require(request.displayName.isNotBlank()) { "displayName must not be blank" }
+                    validateIncomingTimestamp(request.updatedAtEpochMs, clock)
+                    call.respondMutation(
+                        transactionId = accountId,
+                        result = accountRepository.updateAccountIfNewer(
+                            AccountMetadataUpdate(
+                                accountId = accountId,
+                                displayName = request.displayName.trim(),
+                                creditLimitMinor = request.creditLimitMinor,
+                                rewardBaseBps = request.rewardBaseBps,
+                                rewardCategoryJson = request.rewardCategoryJson,
+                                colorHex = request.colorHex,
+                                isArchived = request.isArchived,
+                                updatedAtEpochMs = request.updatedAtEpochMs
+                            )
+                        )
+                    )
+                }
+            }
+            route("/statements") {
+                install(createSyncPinPlugin(syncPin))
+                get {
+                    val afterUpdatedAtEpochMs: Long =
+                        call.request.queryParameters["afterUpdatedAtEpochMs"]?.toLongOrNull() ?: 0L
+                    val afterId: String = call.request.queryParameters["afterId"].orEmpty()
+                    val limit: Int = call.request.queryParameters["limit"]?.toIntOrNull() ?: DEFAULT_LIMIT
+                    require(limit in 1..MAX_LIMIT) { "limit must be between 1 and $MAX_LIMIT" }
+                    val page: StatementSyncPage = accountRepository.listStatementsForSync(
+                        cursor = TransactionSyncCursor(
+                            updatedAtEpochMs = afterUpdatedAtEpochMs,
+                            id = afterId
+                        ),
+                        limit = limit
+                    )
+                    call.respond(
+                        HttpStatusCode.OK,
+                        SyncStatementsPageResponse(
+                            items = page.items.map { item ->
+                                SyncStatementResponse(
+                                    id = item.id,
+                                    accountId = item.accountId,
+                                    totalDueMinor = item.totalDueMinor,
+                                    minimumDueMinor = item.minimumDueMinor,
+                                    dueDateEpochMs = item.dueDateEpochMs,
+                                    statementDateEpochMs = item.statementDateEpochMs,
+                                    paidMinor = item.paidMinor,
+                                    status = item.status,
+                                    updatedAtEpochMs = item.updatedAtEpochMs,
+                                    deletedAtEpochMs = item.deletedAtEpochMs
+                                )
+                            },
+                            nextCursor = page.nextCursor?.let { cursor ->
+                                SyncCursorResponse(
+                                    updatedAtEpochMs = cursor.updatedAtEpochMs,
+                                    id = cursor.id
+                                )
+                            }
+                        )
+                    )
+                }
+            }
         }
         if (hasDashboardIndex()) {
             singlePageApplication {
@@ -191,11 +306,11 @@ private suspend fun ApplicationCall.respondMutation(
         )
         SyncMutationResult.NotFound -> respond(
             HttpStatusCode.NotFound,
-            SyncErrorResponse(error = "Transaction not found")
+            SyncErrorResponse(error = "Not found")
         )
         SyncMutationResult.NotReviewable -> respond(
             HttpStatusCode.UnprocessableEntity,
-            SyncErrorResponse(error = "Transaction is not reviewable")
+            SyncErrorResponse(error = "Not reviewable")
         )
     }
 }
@@ -217,7 +332,9 @@ private fun mapTransaction(item: TransactionSyncItem): SyncTransactionResponse {
         createdAtEpochMs = item.createdAtEpochMs,
         updatedAtEpochMs = item.updatedAtEpochMs,
         deletedAtEpochMs = item.deletedAtEpochMs,
-        categoryId = item.categoryId
+        categoryId = item.categoryId,
+        accountId = item.accountId,
+        transferCounterpartyAccountId = item.transferCounterpartyAccountId
     )
 }
 

@@ -24,6 +24,7 @@
       {#each ledger.pendingReview as row (row.id)}
         <TransactionRow
           {row}
+          accountName={ledger.accountName(row.accountId)}
           showCategoryPicker
           onCategoryChange={(categoryId) => void ledger.setCategory(row.id, categoryId)}
         />

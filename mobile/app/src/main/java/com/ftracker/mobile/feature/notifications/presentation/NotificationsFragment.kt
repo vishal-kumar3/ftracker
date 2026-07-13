@@ -168,6 +168,25 @@ class NotificationsFragment : Fragment() {
         dialogBinding.typeInput.setText(item.type?.name.orEmpty())
         dialogBinding.channelInput.setText(item.channel?.name.orEmpty())
         dialogBinding.instrumentInput.setText(item.instrumentLastDigits.orEmpty())
+        val accounts = viewModel.uiState.value.accounts
+        val accountLabels: List<String> = listOf("(none)") + accounts.map { account ->
+            account.displayName
+        }
+        val accountAdapter = android.widget.ArrayAdapter(
+            requireContext(),
+            android.R.layout.simple_spinner_dropdown_item,
+            accountLabels
+        )
+        dialogBinding.accountSpinner.adapter = accountAdapter
+        val selectedAccountIndex: Int = accounts.indexOfFirst { account ->
+            account.id == item.accountId
+        }.let { index -> if (index >= 0) index + 1 else 0 }
+        dialogBinding.accountSpinner.setSelection(selectedAccountIndex)
+        dialogBinding.transferCounterpartySpinner.adapter = accountAdapter
+        val selectedCounterpartyIndex: Int = accounts.indexOfFirst { account ->
+            account.id == item.transferCounterpartyAccountId
+        }.let { index -> if (index >= 0) index + 1 else 0 }
+        dialogBinding.transferCounterpartySpinner.setSelection(selectedCounterpartyIndex)
         val dialog: AlertDialog = MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.edit_transaction_title)
             .setView(dialogBinding.root)
@@ -176,6 +195,19 @@ class NotificationsFragment : Fragment() {
             .create()
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val accountPosition: Int = dialogBinding.accountSpinner.selectedItemPosition
+                val accountId: String? = if (accountPosition <= 0) {
+                    null
+                } else {
+                    accounts.getOrNull(accountPosition - 1)?.id
+                }
+                val counterpartyPosition: Int =
+                    dialogBinding.transferCounterpartySpinner.selectedItemPosition
+                val transferCounterpartyAccountId: String? = if (counterpartyPosition <= 0) {
+                    null
+                } else {
+                    accounts.getOrNull(counterpartyPosition - 1)?.id
+                }
                 val update: TransactionCandidateUpdate? = validateEdit(
                     transactionId = transactionId,
                     amountText = dialogBinding.amountInput.text?.toString().orEmpty(),
@@ -183,6 +215,8 @@ class NotificationsFragment : Fragment() {
                     typeText = dialogBinding.typeInput.text?.toString().orEmpty(),
                     channelText = dialogBinding.channelInput.text?.toString().orEmpty(),
                     instrumentText = dialogBinding.instrumentInput.text?.toString().orEmpty(),
+                    accountId = accountId,
+                    transferCounterpartyAccountId = transferCounterpartyAccountId,
                     dialogBinding = dialogBinding
                 )
                 if (update != null) {
@@ -201,6 +235,8 @@ class NotificationsFragment : Fragment() {
         typeText: String,
         channelText: String,
         instrumentText: String,
+        accountId: String?,
+        transferCounterpartyAccountId: String?,
         dialogBinding: DialogEditTransactionBinding
     ): TransactionCandidateUpdate? {
         dialogBinding.amountInput.error = null
@@ -237,7 +273,9 @@ class NotificationsFragment : Fragment() {
             merchantName = merchantText.trim().ifBlank { null },
             type = type,
             channel = channel,
-            instrumentLastDigits = instrumentDigits
+            instrumentLastDigits = instrumentDigits,
+            accountId = accountId,
+            transferCounterpartyAccountId = transferCounterpartyAccountId
         )
     }
 

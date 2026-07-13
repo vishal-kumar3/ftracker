@@ -5,6 +5,10 @@
         android:icon="@android:drawable/ic_menu_agenda"
         android:title="@string/nav_inbox" />
     <item
+        android:id="@+id/accountsFragment"
+        android:icon="@android:drawable/ic_menu_my_calendar"
+        android:title="@string/nav_accounts" />
+    <item
         android:id="@+id/settingsFragment"
         android:icon="@android:drawable/ic_menu_preferences"
         android:title="@string/nav_settings" />

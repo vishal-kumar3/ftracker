@@ -19,7 +19,9 @@ data class TransactionExportRow(
     val occurredAtEpochMs: Long,
     val createdAtEpochMs: Long,
     val updatedAtEpochMs: Long,
-    val possibleDuplicateOfId: String?
+    val possibleDuplicateOfId: String?,
+    val accountId: String?,
+    val transferCounterpartyAccountId: String?
 )
 
 data class UnmatchedAlertExportRow(

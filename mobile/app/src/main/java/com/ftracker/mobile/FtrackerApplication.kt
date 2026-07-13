@@ -11,22 +11,35 @@ import com.ftracker.mobile.core.network.NsdServiceRegistrar
 import com.ftracker.mobile.core.network.SyncPin
 import com.ftracker.mobile.core.network.SyncSessionStore
 import com.ftracker.mobile.core.network.WifiAddressResolver
+import com.ftracker.mobile.feature.accounts.data.RoomAccountRepository
+import com.ftracker.mobile.feature.accounts.domain.AccountRepository
+import com.ftracker.mobile.feature.accounts.reminders.StatementDueScheduler
 import com.ftracker.mobile.feature.transactions.data.RoomTransactionInboxRepository
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxRepository
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import java.time.Clock
 
 class FtrackerApplication : Application() {
     private val database: FtrackerDatabase by lazy {
         FtrackerDatabase.create(this)
     }
+    val accountRepository: AccountRepository by lazy {
+        RoomAccountRepository(
+            database = database,
+            clock = Clock.systemUTC()
+        )
+    }
     val transactionInboxRepository: TransactionInboxRepository by lazy {
         RoomTransactionInboxRepository(
             database = database,
-            clock = Clock.systemUTC()
+            clock = Clock.systemUTC(),
+            onStatementCaptured = { statement ->
+                StatementDueScheduler.scheduleReminders(this, statement)
+            }
         )
     }
     val syncSessionStore: SyncSessionStore by lazy {
@@ -44,6 +57,7 @@ class FtrackerApplication : Application() {
     val syncServer: KtorSyncServer by lazy {
         KtorSyncServer(
             repository = transactionInboxRepository,
+            accountRepository = accountRepository,
             syncPin = syncPin,
             clock = Clock.systemUTC()
         )
@@ -53,6 +67,14 @@ class FtrackerApplication : Application() {
             Log.e(TAG, "Durable write failed", throwable)
         }
     )
+
+    override fun onCreate(): Unit {
+        super.onCreate()
+        applicationScope.launch {
+            accountRepository.backfillAccountsFromTransactions()
+            accountRepository.refreshOverdueStatuses()
+        }
+    }
 
     private companion object {
         private const val TAG: String = "FtrackerApplication"

@@ -87,3 +87,110 @@ export function percentChange(current: number, previous: number): number | null 
   }
   return Math.round(((current - previous) / previous) * 100);
 }
+
+export type CategoryBurn = {
+  categoryId: string;
+  spentMinor: number;
+  budgetMinor: number | null;
+  remainingMinor: number | null;
+  status: "unbudgeted" | "on_track" | "at_risk" | "over";
+};
+
+export type MonthSpend = {
+  year: number;
+  monthIndex: number;
+  label: string;
+  amountMinor: number;
+};
+
+export function daysInMonth(year: number, monthIndex: number): number {
+  return new Date(year, monthIndex + 1, 0).getDate();
+}
+
+export function projectedMonthSpend(
+  spentMinor: number,
+  now: Date,
+  year: number,
+  monthIndex: number
+): number {
+  if (now.getFullYear() !== year || now.getMonth() !== monthIndex) {
+    return spentMinor;
+  }
+  const day: number = Math.max(1, now.getDate());
+  const totalDays: number = daysInMonth(year, monthIndex);
+  return Math.round((spentMinor * totalDays) / day);
+}
+
+export function categoryBurns(
+  spends: readonly CategorySpend[],
+  budgets: readonly { categoryId: string; amountMinor: number }[],
+  now: Date,
+  year: number,
+  monthIndex: number
+): CategoryBurn[] {
+  const budgetMap = new Map(
+    budgets.map((row) => [row.categoryId, row.amountMinor] as const)
+  );
+  const spentMap = new Map(spends.map((row) => [row.categoryId, row.amountMinor] as const));
+  const keys = new Set<string>([...spentMap.keys(), ...budgetMap.keys()]);
+  const rows: CategoryBurn[] = [];
+  for (const categoryId of keys) {
+    const spentMinor: number = spentMap.get(categoryId) ?? 0;
+    const budgetMinor: number | null = budgetMap.get(categoryId) ?? null;
+    if (budgetMinor === null) {
+      rows.push({
+        categoryId,
+        spentMinor,
+        budgetMinor: null,
+        remainingMinor: null,
+        status: "unbudgeted",
+      });
+      continue;
+    }
+    const remainingMinor: number = budgetMinor - spentMinor;
+    const projected: number = projectedMonthSpend(spentMinor, now, year, monthIndex);
+    let status: CategoryBurn["status"] = "on_track";
+    if (spentMinor > budgetMinor) {
+      status = "over";
+    } else if (projected > budgetMinor) {
+      status = "at_risk";
+    }
+    rows.push({ categoryId, spentMinor, budgetMinor, remainingMinor, status });
+  }
+  return rows.sort((a, b) => {
+    const rank = (s: CategoryBurn["status"]): number =>
+      s === "over" ? 0 : s === "at_risk" ? 1 : s === "on_track" ? 2 : 3;
+    const diff: number = rank(a.status) - rank(b.status);
+    if (diff !== 0) {
+      return diff;
+    }
+    return b.spentMinor - a.spentMinor;
+  });
+}
+
+export function budgetExceptions(burns: readonly CategoryBurn[]): CategoryBurn[] {
+  return burns.filter(
+    (row: CategoryBurn): boolean => row.status === "over" || row.status === "at_risk"
+  );
+}
+
+export function monthlySpendSeries(
+  rows: readonly SyncTransaction[],
+  now: Date = new Date(),
+  monthCount: number = 6
+): MonthSpend[] {
+  const series: MonthSpend[] = [];
+  for (let offset: number = monthCount - 1; offset >= 0; offset -= 1) {
+    const cursor = new Date(now.getFullYear(), now.getMonth() - offset, 1);
+    const year: number = cursor.getFullYear();
+    const monthIndex: number = cursor.getMonth();
+    const { startMs, endMs } = monthBounds(year, monthIndex);
+    series.push({
+      year,
+      monthIndex,
+      label: cursor.toLocaleString("en-IN", { month: "short", year: "2-digit" }),
+      amountMinor: monthlyBurn(rows, startMs, endMs),
+    });
+  }
+  return series;
+}

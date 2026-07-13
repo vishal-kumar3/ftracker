@@ -68,7 +68,64 @@ class FtrackerDatabaseMigrationTest {
         migrated.close()
     }
 
+    @Test
+    @Throws(IOException::class)
+    fun migrate2To5AddsAccountsStatementsAndTransferFields(): Unit {
+        helper.createDatabase(TEST_DB_V2, 2).apply {
+            execSQL(
+                """
+                INSERT INTO captured_alerts (
+                    id, fingerprint, notificationKey, sourcePackage, title, text, normalizedText,
+                    postedAtEpochMs, firstSeenAtEpochMs, lastSeenAtEpochMs, parserVersion, hasParsedTransaction
+                ) VALUES (
+                    'alert-1', 'fp-1', 'key-1', 'com.bank', 'HDFCBK', 'text', 'text',
+                    1, 1, 1, 1, 1
+                )
+                """.trimIndent()
+            )
+            execSQL(
+                """
+                INSERT INTO transactions (
+                    id, sourceAlertId, sourceBankCode, type, amountMinor, currencyCode, channel,
+                    instrumentType, instrumentLastDigits, merchantName, reference, availableBalanceMinor,
+                    confidence, occurredAtEpochMs, createdAtEpochMs, updatedAtEpochMs, deletedAtEpochMs,
+                    isReviewed, possibleDuplicateOfId, categoryId
+                ) VALUES (
+                    'tx-1', 'alert-1', 'HDFC', 'DEBIT', 100, 'INR', 'UPI',
+                    'ACCOUNT', '1234', 'TEST', 'REF', NULL,
+                    1.0, 1, 1, 1, NULL,
+                    1, NULL, NULL
+                )
+                """.trimIndent()
+            )
+            close()
+        }
+        helper.runMigrationsAndValidate(
+            TEST_DB_V2,
+            5,
+            true,
+            FtrackerDatabase.MIGRATION_2_3,
+            FtrackerDatabase.MIGRATION_3_4,
+            FtrackerDatabase.MIGRATION_4_5
+        ).use { db ->
+            db.query("SELECT accountId, transferCounterpartyAccountId FROM transactions WHERE id = 'tx-1'")
+                .use { cursor ->
+                    assert(cursor.moveToFirst())
+                    assert(cursor.isNull(0))
+                    assert(cursor.isNull(1))
+                }
+            db.query("SELECT name FROM sqlite_master WHERE type='table' AND name='accounts'").use { cursor ->
+                assert(cursor.moveToFirst())
+            }
+            db.query("SELECT name FROM sqlite_master WHERE type='table' AND name='card_statements'")
+                .use { cursor ->
+                    assert(cursor.moveToFirst())
+                }
+        }
+    }
+
     companion object {
         private const val TEST_DB: String = "migration-test"
+        private const val TEST_DB_V2: String = "migration-test-v2"
     }
 }

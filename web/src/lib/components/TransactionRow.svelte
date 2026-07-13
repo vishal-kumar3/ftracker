@@ -7,6 +7,7 @@
 
   type Props = {
     row: SyncTransaction;
+    accountName?: string | null;
     showCategoryPicker?: boolean;
     onCategoryChange?: (categoryId: string | null) => void;
     onDelete?: () => void;
@@ -14,6 +15,7 @@
 
   let {
     row,
+    accountName = null,
     showCategoryPicker = false,
     onCategoryChange,
     onDelete,
@@ -21,13 +23,18 @@
 
   const secondary: string = $derived.by(() => {
     const parts: string[] = [];
-    if (row.sourceBankCode) {
+    if (accountName) {
+      parts.push(accountName);
+    } else if (row.sourceBankCode) {
       parts.push(row.sourceBankCode);
     }
     if (row.instrumentLastDigits) {
       parts.push(`••••${row.instrumentLastDigits}`);
     }
     parts.push(row.channel);
+    if (row.type === "TRANSFER") {
+      parts.push("transfer");
+    }
     parts.push(formatOccurredAt(row.occurredAtEpochMs));
     return parts.join(" · ");
   });

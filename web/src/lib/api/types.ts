@@ -1,7 +1,7 @@
 export type SyncTransaction = {
   id: string;
   sourceBankCode: string | null;
-  type: "DEBIT" | "CREDIT" | string;
+  type: "DEBIT" | "CREDIT" | "TRANSFER" | string;
   amountMinor: number;
   currencyCode: string;
   channel: string;
@@ -15,6 +15,37 @@ export type SyncTransaction = {
   updatedAtEpochMs: number;
   deletedAtEpochMs: number | null;
   categoryId: string | null;
+  accountId: string | null;
+  transferCounterpartyAccountId: string | null;
+};
+
+export type SyncAccount = {
+  id: string;
+  displayName: string;
+  kind: string;
+  bankCode: string | null;
+  lastDigits: string | null;
+  currencyCode: string;
+  creditLimitMinor: number | null;
+  rewardBaseBps: number | null;
+  rewardCategoryJson: string | null;
+  colorHex: string | null;
+  isArchived: boolean;
+  updatedAtEpochMs: number;
+  deletedAtEpochMs: number | null;
+};
+
+export type SyncStatement = {
+  id: string;
+  accountId: string;
+  totalDueMinor: number;
+  minimumDueMinor: number | null;
+  dueDateEpochMs: number;
+  statementDateEpochMs: number | null;
+  paidMinor: number;
+  status: string;
+  updatedAtEpochMs: number;
+  deletedAtEpochMs: number | null;
 };
 
 export type SyncCursor = {
@@ -24,6 +55,16 @@ export type SyncCursor = {
 
 export type SyncPage = {
   items: SyncTransaction[];
+  nextCursor: SyncCursor | null;
+};
+
+export type SyncAccountsPage = {
+  items: SyncAccount[];
+  nextCursor: SyncCursor | null;
+};
+
+export type SyncStatementsPage = {
+  items: SyncStatement[];
   nextCursor: SyncCursor | null;
 };
 

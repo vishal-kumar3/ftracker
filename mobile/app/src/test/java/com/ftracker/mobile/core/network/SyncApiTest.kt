@@ -41,7 +41,12 @@ class SyncApiTest {
     fun healthIsPublic(): Unit = testApplication {
         val pin: SyncPin = SyncPin(clock = fixedClock).also { value -> value.rotate() }
         application {
-            configureSyncApi(repository = FakeRepository(), syncPin = pin, clock = fixedClock)
+            configureSyncApi(
+                repository = FakeRepository(),
+                accountRepository = FakeAccountRepository(),
+                syncPin = pin,
+                clock = fixedClock
+            )
         }
         val response = client.get("/api/v1/health")
         assertEquals(HttpStatusCode.OK, response.status)
@@ -52,7 +57,12 @@ class SyncApiTest {
     fun transactionsRequireBearerPin(): Unit = testApplication {
         val pin: SyncPin = SyncPin(clock = fixedClock).also { value -> value.rotate() }
         application {
-            configureSyncApi(repository = FakeRepository(), syncPin = pin, clock = fixedClock)
+            configureSyncApi(
+                repository = FakeRepository(),
+                accountRepository = FakeAccountRepository(),
+                syncPin = pin,
+                clock = fixedClock
+            )
         }
         val response = client.get("/api/v1/transactions")
         assertEquals(HttpStatusCode.Unauthorized, response.status)
@@ -65,6 +75,7 @@ class SyncApiTest {
         application {
             configureSyncApi(
                 repository = FakeRepository(items = listOf(sampleItem())),
+                accountRepository = FakeAccountRepository(),
                 syncPin = pin,
                 clock = fixedClock
             )
@@ -80,7 +91,12 @@ class SyncApiTest {
     fun wrongPinIsUnauthorized(): Unit = testApplication {
         val pin: SyncPin = SyncPin(clock = fixedClock).also { value -> value.rotate() }
         application {
-            configureSyncApi(repository = FakeRepository(), syncPin = pin, clock = fixedClock)
+            configureSyncApi(
+                repository = FakeRepository(),
+                accountRepository = FakeAccountRepository(),
+                syncPin = pin,
+                clock = fixedClock
+            )
         }
         val response = client.get("/api/v1/transactions") {
             header(HttpHeaders.Authorization, "Bearer 0000")
@@ -97,6 +113,7 @@ class SyncApiTest {
                 repository = FakeRepository(
                     categoryResult = SyncMutationResult.Conflict(currentUpdatedAtEpochMs = 10L)
                 ),
+                accountRepository = FakeAccountRepository(),
                 syncPin = pin,
                 clock = fixedClock
             )
@@ -114,7 +131,12 @@ class SyncApiTest {
         val pin: SyncPin = SyncPin(clock = fixedClock)
         val pinValue: String = pin.rotate()
         application {
-            configureSyncApi(repository = FakeRepository(), syncPin = pin, clock = fixedClock)
+            configureSyncApi(
+                repository = FakeRepository(),
+                accountRepository = FakeAccountRepository(),
+                syncPin = pin,
+                clock = fixedClock
+            )
         }
         val response = client.get("/api/v1/transactions?limit=0") {
             header(HttpHeaders.Authorization, "Bearer $pinValue")
@@ -131,6 +153,7 @@ class SyncApiTest {
                 repository = FakeRepository(
                     deleteResult = SyncMutationResult.Applied(updatedAtEpochMs = 20L)
                 ),
+                accountRepository = FakeAccountRepository(),
                 syncPin = pin,
                 clock = fixedClock
             )
@@ -148,7 +171,12 @@ class SyncApiTest {
     fun corsPreflightAllowsViteOrigin(): Unit = testApplication {
         val pin: SyncPin = SyncPin(clock = fixedClock).also { value -> value.rotate() }
         application {
-            configureSyncApi(repository = FakeRepository(), syncPin = pin, clock = fixedClock)
+            configureSyncApi(
+                repository = FakeRepository(),
+                accountRepository = FakeAccountRepository(),
+                syncPin = pin,
+                clock = fixedClock
+            )
         }
         val response = client.options("/api/v1/health") {
             header(HttpHeaders.Origin, "http://localhost:5173")
@@ -178,8 +206,38 @@ class SyncApiTest {
             createdAtEpochMs = 1L,
             updatedAtEpochMs = 1L,
             deletedAtEpochMs = null,
-            categoryId = null
+            categoryId = null,
+            accountId = null,
+            transferCounterpartyAccountId = null
         )
+    }
+
+    private class FakeAccountRepository : com.ftracker.mobile.feature.accounts.domain.AccountRepository {
+        override fun observeAccounts() = flowOf(emptyList<com.ftracker.mobile.feature.accounts.data.local.AccountEntity>())
+        override suspend fun listActiveAccounts() = emptyList<com.ftracker.mobile.feature.accounts.data.local.AccountEntity>()
+        override suspend fun updateAccount(
+            accountId: String,
+            displayName: String,
+            creditLimitMinor: Long?,
+            rewardBaseBps: Int?,
+            rewardCategoryJson: String?,
+            colorHex: String?,
+            isArchived: Boolean
+        ): Unit = Unit
+        override suspend fun updateAccountIfNewer(
+            update: com.ftracker.mobile.feature.accounts.domain.AccountMetadataUpdate
+        ): SyncMutationResult = SyncMutationResult.NotFound
+        override suspend fun listAccountsForSync(
+            cursor: TransactionSyncCursor,
+            limit: Int
+        ) = com.ftracker.mobile.feature.accounts.domain.AccountSyncPage(items = emptyList(), nextCursor = null)
+        override suspend fun listStatementsForSync(
+            cursor: TransactionSyncCursor,
+            limit: Int
+        ) = com.ftracker.mobile.feature.accounts.domain.StatementSyncPage(items = emptyList(), nextCursor = null)
+        override suspend fun listOpenStatements() = emptyList<com.ftracker.mobile.feature.accounts.data.local.CardStatementEntity>()
+        override suspend fun backfillAccountsFromTransactions(): Unit = Unit
+        override suspend fun refreshOverdueStatuses(): Unit = Unit
     }
 
     private class FakeRepository(

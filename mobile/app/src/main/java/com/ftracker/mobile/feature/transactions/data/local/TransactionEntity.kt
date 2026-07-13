@@ -4,6 +4,7 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 
 @Entity(
     tableName = "transactions",
@@ -13,6 +14,18 @@ import androidx.room.PrimaryKey
             parentColumns = ["id"],
             childColumns = ["sourceAlertId"],
             onDelete = ForeignKey.RESTRICT
+        ),
+        ForeignKey(
+            entity = AccountEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["accountId"],
+            onDelete = ForeignKey.SET_NULL
+        ),
+        ForeignKey(
+            entity = AccountEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["transferCounterpartyAccountId"],
+            onDelete = ForeignKey.SET_NULL
         )
     ],
     indices = [
@@ -20,7 +33,9 @@ import androidx.room.PrimaryKey
         Index(value = ["reference"]),
         Index(value = ["occurredAtEpochMs"]),
         Index(value = ["updatedAtEpochMs"]),
-        Index(value = ["deletedAtEpochMs"])
+        Index(value = ["deletedAtEpochMs"]),
+        Index(value = ["accountId"]),
+        Index(value = ["transferCounterpartyAccountId"])
     ]
 )
 data class TransactionEntity(
@@ -43,5 +58,7 @@ data class TransactionEntity(
     val deletedAtEpochMs: Long?,
     val isReviewed: Boolean,
     val possibleDuplicateOfId: String?,
-    val categoryId: String?
+    val categoryId: String?,
+    val accountId: String?,
+    val transferCounterpartyAccountId: String?
 )

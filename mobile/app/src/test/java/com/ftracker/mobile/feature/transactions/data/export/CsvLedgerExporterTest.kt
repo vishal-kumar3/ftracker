@@ -66,7 +66,9 @@ class CsvLedgerExporterTest {
             occurredAtEpochMs = 1_700_000_000_000L,
             createdAtEpochMs = 1_700_000_001_000L,
             updatedAtEpochMs = 1_700_000_002_000L,
-            possibleDuplicateOfId = null
+            possibleDuplicateOfId = null,
+            accountId = null,
+            transferCounterpartyAccountId = null
         )
     }
 

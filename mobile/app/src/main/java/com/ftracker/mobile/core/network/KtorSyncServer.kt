@@ -10,6 +10,7 @@ import java.util.concurrent.atomic.AtomicReference
 
 class KtorSyncServer(
     private val repository: TransactionInboxRepository,
+    private val accountRepository: com.ftracker.mobile.feature.accounts.domain.AccountRepository,
     private val syncPin: SyncPin,
     private val clock: Clock = Clock.systemUTC()
 ) {
@@ -28,6 +29,7 @@ class KtorSyncServer(
             module = {
                 configureSyncApi(
                     repository = repository,
+                    accountRepository = accountRepository,
                     syncPin = syncPin,
                     clock = clock
                 )

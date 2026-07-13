@@ -1,0 +1,268 @@
+package com.ftracker.mobile.feature.accounts.data.local
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface AccountDao {
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertAccount(account: AccountEntity): Long
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertStatement(statement: CardStatementEntity): Long
+
+    @Query(
+        """
+        SELECT * FROM accounts
+        WHERE deletedAtEpochMs IS NULL
+        ORDER BY isArchived ASC, displayName ASC
+        """
+    )
+    fun observeAccounts(): Flow<List<AccountEntity>>
+
+    @Query(
+        """
+        SELECT * FROM accounts
+        WHERE deletedAtEpochMs IS NULL
+        ORDER BY isArchived ASC, displayName ASC
+        """
+    )
+    suspend fun listActiveAccounts(): List<AccountEntity>
+
+    @Query("SELECT * FROM accounts WHERE id = :id LIMIT 1")
+    suspend fun findAccountById(id: String): AccountEntity?
+
+    @Query(
+        """
+        SELECT * FROM accounts
+        WHERE deletedAtEpochMs IS NULL
+          AND kind = :kind
+          AND bankCode IS :bankCode
+          AND lastDigits IS :lastDigits
+        LIMIT 1
+        """
+    )
+    suspend fun findByMatchKey(kind: String, bankCode: String?, lastDigits: String?): AccountEntity?
+
+    @Query(
+        """
+        UPDATE accounts
+        SET displayName = :displayName,
+            creditLimitMinor = :creditLimitMinor,
+            rewardBaseBps = :rewardBaseBps,
+            rewardCategoryJson = :rewardCategoryJson,
+            colorHex = :colorHex,
+            isArchived = :isArchived,
+            updatedAtEpochMs = :updatedAt
+        WHERE id = :id AND deletedAtEpochMs IS NULL
+        """
+    )
+    suspend fun updateAccountMetadata(
+        id: String,
+        displayName: String,
+        creditLimitMinor: Long?,
+        rewardBaseBps: Int?,
+        rewardCategoryJson: String?,
+        colorHex: String?,
+        isArchived: Boolean,
+        updatedAt: Long
+    ): Int
+
+    @Query(
+        """
+        UPDATE accounts
+        SET displayName = :displayName,
+            creditLimitMinor = :creditLimitMinor,
+            rewardBaseBps = :rewardBaseBps,
+            rewardCategoryJson = :rewardCategoryJson,
+            colorHex = :colorHex,
+            isArchived = :isArchived,
+            updatedAtEpochMs = :incomingUpdatedAtEpochMs
+        WHERE id = :id
+          AND deletedAtEpochMs IS NULL
+          AND :incomingUpdatedAtEpochMs > updatedAtEpochMs
+        """
+    )
+    suspend fun updateAccountIfNewer(
+        id: String,
+        displayName: String,
+        creditLimitMinor: Long?,
+        rewardBaseBps: Int?,
+        rewardCategoryJson: String?,
+        colorHex: String?,
+        isArchived: Boolean,
+        incomingUpdatedAtEpochMs: Long
+    ): Int
+
+    @Query(
+        """
+        SELECT id,
+               displayName,
+               kind,
+               bankCode,
+               lastDigits,
+               currencyCode,
+               creditLimitMinor,
+               rewardBaseBps,
+               rewardCategoryJson,
+               colorHex,
+               isArchived,
+               updatedAtEpochMs,
+               deletedAtEpochMs
+        FROM accounts
+        WHERE updatedAtEpochMs > :afterUpdatedAtEpochMs
+           OR (updatedAtEpochMs = :afterUpdatedAtEpochMs AND id > :afterId)
+        ORDER BY updatedAtEpochMs ASC, id ASC
+        LIMIT :limit
+        """
+    )
+    suspend fun listAccountsForSync(
+        afterUpdatedAtEpochMs: Long,
+        afterId: String,
+        limit: Int
+    ): List<AccountSyncRow>
+
+    @Query(
+        """
+        SELECT * FROM card_statements
+        WHERE deletedAtEpochMs IS NULL AND accountId = :accountId
+        ORDER BY dueDateEpochMs DESC
+        """
+    )
+    fun observeStatementsForAccount(accountId: String): Flow<List<CardStatementEntity>>
+
+    @Query(
+        """
+        SELECT * FROM card_statements
+        WHERE deletedAtEpochMs IS NULL
+          AND accountId = :accountId
+          AND status IN ('OPEN', 'PARTIAL', 'OVERDUE')
+        ORDER BY dueDateEpochMs ASC
+        LIMIT 1
+        """
+    )
+    suspend fun findOpenStatement(accountId: String): CardStatementEntity?
+
+    @Query(
+        """
+        UPDATE card_statements
+        SET paidMinor = :paidMinor,
+            status = :status,
+            updatedAtEpochMs = :updatedAt
+        WHERE id = :id AND deletedAtEpochMs IS NULL
+        """
+    )
+    suspend fun updateStatementPayment(id: String, paidMinor: Long, status: String, updatedAt: Long)
+
+    @Query(
+        """
+        UPDATE card_statements
+        SET status = 'OVERDUE', updatedAtEpochMs = :updatedAt
+        WHERE deletedAtEpochMs IS NULL
+          AND status IN ('OPEN', 'PARTIAL')
+          AND dueDateEpochMs < :nowEpochMs
+          AND paidMinor < totalDueMinor
+        """
+    )
+    suspend fun markOverdueStatements(nowEpochMs: Long, updatedAt: Long): Int
+
+    @Query(
+        """
+        SELECT id,
+               accountId,
+               totalDueMinor,
+               minimumDueMinor,
+               dueDateEpochMs,
+               statementDateEpochMs,
+               paidMinor,
+               status,
+               updatedAtEpochMs,
+               deletedAtEpochMs
+        FROM card_statements
+        WHERE updatedAtEpochMs > :afterUpdatedAtEpochMs
+           OR (updatedAtEpochMs = :afterUpdatedAtEpochMs AND id > :afterId)
+        ORDER BY updatedAtEpochMs ASC, id ASC
+        LIMIT :limit
+        """
+    )
+    suspend fun listStatementsForSync(
+        afterUpdatedAtEpochMs: Long,
+        afterId: String,
+        limit: Int
+    ): List<StatementSyncRow>
+
+    @Query(
+        """
+        SELECT DISTINCT sourceBankCode, instrumentType, instrumentLastDigits
+        FROM transactions
+        WHERE accountId IS NULL
+          AND instrumentLastDigits IS NOT NULL
+        """
+    )
+    suspend fun listUnlinkedInstrumentKeys(): List<UnlinkedInstrumentRow>
+
+    @Query(
+        """
+        UPDATE transactions
+        SET accountId = :accountId
+        WHERE accountId IS NULL
+          AND instrumentLastDigits IS :lastDigits
+          AND ((:bankCode IS NULL AND sourceBankCode IS NULL) OR sourceBankCode = :bankCode)
+          AND instrumentType = :instrumentType
+        """
+    )
+    suspend fun backfillAccountId(
+        accountId: String,
+        bankCode: String?,
+        instrumentType: String,
+        lastDigits: String
+    ): Int
+
+    @Query(
+        """
+        SELECT * FROM card_statements
+        WHERE deletedAtEpochMs IS NULL
+          AND status IN ('OPEN', 'PARTIAL', 'OVERDUE')
+        ORDER BY dueDateEpochMs ASC
+        """
+    )
+    suspend fun listOpenStatements(): List<CardStatementEntity>
+}
+
+data class AccountSyncRow(
+    val id: String,
+    val displayName: String,
+    val kind: String,
+    val bankCode: String?,
+    val lastDigits: String?,
+    val currencyCode: String,
+    val creditLimitMinor: Long?,
+    val rewardBaseBps: Int?,
+    val rewardCategoryJson: String?,
+    val colorHex: String?,
+    val isArchived: Boolean,
+    val updatedAtEpochMs: Long,
+    val deletedAtEpochMs: Long?
+)
+
+data class StatementSyncRow(
+    val id: String,
+    val accountId: String,
+    val totalDueMinor: Long,
+    val minimumDueMinor: Long?,
+    val dueDateEpochMs: Long,
+    val statementDateEpochMs: Long?,
+    val paidMinor: Long,
+    val status: String,
+    val updatedAtEpochMs: Long,
+    val deletedAtEpochMs: Long?
+)
+
+data class UnlinkedInstrumentRow(
+    val sourceBankCode: String?,
+    val instrumentType: String,
+    val instrumentLastDigits: String
+)

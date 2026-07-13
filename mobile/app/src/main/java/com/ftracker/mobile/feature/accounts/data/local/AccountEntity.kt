@@ -1,0 +1,29 @@
+package com.ftracker.mobile.feature.accounts.data.local
+
+import androidx.room.Entity
+import androidx.room.Index
+import androidx.room.PrimaryKey
+
+@Entity(
+    tableName = "accounts",
+    indices = [
+        Index(value = ["bankCode", "lastDigits", "kind"], unique = true),
+        Index(value = ["updatedAtEpochMs"])
+    ]
+)
+data class AccountEntity(
+    @PrimaryKey val id: String,
+    val displayName: String,
+    val kind: String,
+    val bankCode: String?,
+    val lastDigits: String?,
+    val currencyCode: String,
+    val creditLimitMinor: Long?,
+    val rewardBaseBps: Int?,
+    val rewardCategoryJson: String?,
+    val colorHex: String?,
+    val isArchived: Boolean,
+    val createdAtEpochMs: Long,
+    val updatedAtEpochMs: Long,
+    val deletedAtEpochMs: Long?
+)

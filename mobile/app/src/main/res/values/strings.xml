@@ -2,7 +2,23 @@
 <resources>
     <string name="app_name">Ftracker</string>
     <string name="nav_inbox">Inbox</string>
+    <string name="nav_accounts">Accounts</string>
     <string name="nav_settings">Settings</string>
+    <string name="accounts_title">Accounts</string>
+    <string name="accounts_empty">No accounts yet. They appear when finance alerts include card or account digits.</string>
+    <string name="edit_account_title">Edit account</string>
+    <string name="edit_account_name_hint">Display name</string>
+    <string name="edit_credit_limit_hint">Credit limit (optional)</string>
+    <string name="edit_reward_bps_hint">Reward rate in bps (100 = 1%)</string>
+    <string name="edit_account_archived">Archived</string>
+    <string name="edit_save_account">Save</string>
+    <string name="edit_account_name_error">Enter a name</string>
+    <string name="edit_reward_bps_error">Enter a whole number of basis points</string>
+    <string name="edit_account_hint">Account</string>
+    <string name="edit_transfer_counterparty_hint">Transfer to (for TRANSFER)</string>
+    <string name="statement_due_channel_name">Statement due dates</string>
+    <string name="statement_due_notification_title">Card payment due</string>
+    <string name="statement_due_notification_body">Total due ₹%1$s</string>
     <string name="notifications_title">Transaction inbox</string>
     <string name="listener_enabled">Notification access is on. Finance alerts appear below.</string>
     <string name="listener_disabled">Notification access is off. Enable Ftracker in system settings.</string>
@@ -18,13 +34,13 @@
     <string name="edit_transaction_title">Edit transaction</string>
     <string name="edit_amount_hint">Amount</string>
     <string name="edit_merchant_hint">Merchant</string>
-    <string name="edit_type_hint">Type (DEBIT or CREDIT)</string>
+    <string name="edit_type_hint">Type (DEBIT, CREDIT, or TRANSFER)</string>
     <string name="edit_channel_hint">Channel</string>
     <string name="edit_instrument_hint">Last digits</string>
     <string name="edit_save">Save and approve</string>
     <string name="edit_cancel">Cancel</string>
     <string name="edit_amount_error">Enter a positive amount with up to 2 decimals</string>
-    <string name="edit_type_error">Type must be DEBIT or CREDIT</string>
+    <string name="edit_type_error">Type must be DEBIT, CREDIT, or TRANSFER</string>
     <string name="edit_channel_error">Enter a valid channel</string>
     <string name="edit_instrument_error">Last digits must be 3 to 6 numbers</string>
     <string name="export_csv_plaintext_warning">CSV export is plain text. Save it only to a private location you trust.</string>

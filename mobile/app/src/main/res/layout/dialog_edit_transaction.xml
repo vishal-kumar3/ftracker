@@ -74,4 +74,32 @@
             android:minHeight="@dimen/min_touch_target" />
     </com.google.android.material.textfield.TextInputLayout>
 
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/content_spacing"
+        android:text="@string/edit_account_hint"
+        android:textAppearance="@style/TextAppearance.Material3.BodySmall" />
+
+    <Spinner
+        android:id="@+id/accountSpinner"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/min_touch_target"
+        android:layout_marginTop="4dp"
+        android:minHeight="@dimen/min_touch_target" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/content_spacing"
+        android:text="@string/edit_transfer_counterparty_hint"
+        android:textAppearance="@style/TextAppearance.Material3.BodySmall" />
+
+    <Spinner
+        android:id="@+id/transferCounterpartySpinner"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/min_touch_target"
+        android:layout_marginTop="4dp"
+        android:minHeight="@dimen/min_touch_target" />
+
 </LinearLayout>

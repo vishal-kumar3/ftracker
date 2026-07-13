@@ -7,6 +7,7 @@
 
   let categoryFilter = $state("all");
   let monthFilter = $state("all");
+  let accountFilter = $state("all");
   let uncategorizedOnly = $state(false);
 
   const filtered: SyncTransaction[] = $derived.by(() => {
@@ -15,6 +16,9 @@
         return false;
       }
       if (!uncategorizedOnly && categoryFilter !== "all" && row.categoryId !== categoryFilter) {
+        return false;
+      }
+      if (accountFilter !== "all" && row.accountId !== accountFilter) {
         return false;
       }
       if (monthFilter !== "all") {
@@ -41,12 +45,17 @@
   <FilterBar
     {categoryFilter}
     {monthFilter}
+    {accountFilter}
+    accounts={ledger.activeAccounts}
     {uncategorizedOnly}
     onCategoryFilter={(value) => {
       categoryFilter = value;
     }}
     onMonthFilter={(value) => {
       monthFilter = value;
+    }}
+    onAccountFilter={(value) => {
+      accountFilter = value;
     }}
     onUncategorizedOnly={(value) => {
       uncategorizedOnly = value;
@@ -65,6 +74,7 @@
       {#each filtered as row (row.id)}
         <TransactionRow
           {row}
+          accountName={ledger.accountName(row.accountId)}
           showCategoryPicker
           onCategoryChange={(categoryId) => void ledger.setCategory(row.id, categoryId)}
           onDelete={() => ledger.scheduleDelete(row.id)}
@@ -88,5 +98,10 @@
   p {
     margin: 0;
     color: var(--brand-on-surface-variant);
+  }
+
+  .list {
+    display: flex;
+    flex-direction: column;
   }
 </style>

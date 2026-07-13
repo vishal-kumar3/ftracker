@@ -1,21 +1,28 @@
 <script lang="ts">
+  import type { SyncAccount } from "../api/types";
   import { CATEGORIES, labelCategory } from "../categories";
 
   type Props = {
     categoryFilter: string;
     monthFilter: string;
+    accountFilter: string;
+    accounts: SyncAccount[];
     uncategorizedOnly: boolean;
     onCategoryFilter: (value: string) => void;
     onMonthFilter: (value: string) => void;
+    onAccountFilter: (value: string) => void;
     onUncategorizedOnly: (value: boolean) => void;
   };
 
   let {
     categoryFilter,
     monthFilter,
+    accountFilter,
+    accounts,
     uncategorizedOnly,
     onCategoryFilter,
     onMonthFilter,
+    onAccountFilter,
     onUncategorizedOnly,
   }: Props = $props();
 
@@ -41,6 +48,18 @@
     >
       {#each months as month}
         <option value={month.value}>{month.label}</option>
+      {/each}
+    </select>
+  </label>
+  <label>
+    Account
+    <select
+      value={accountFilter}
+      onchange={(event) => onAccountFilter((event.currentTarget as HTMLSelectElement).value)}
+    >
+      <option value="all">All accounts</option>
+      {#each accounts as account}
+        <option value={account.id}>{account.displayName}</option>
       {/each}
     </select>
   </label>

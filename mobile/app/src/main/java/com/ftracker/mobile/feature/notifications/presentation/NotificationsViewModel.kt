@@ -29,6 +29,7 @@ class NotificationsViewModel(
 ) : AndroidViewModel(application) {
     private val repository: TransactionInboxRepository =
         (application as FtrackerApplication).transactionInboxRepository
+    private val accountRepository = (application as FtrackerApplication).accountRepository
     private val mutableUiState: MutableStateFlow<NotificationsUiState> = MutableStateFlow(
         NotificationsUiState()
     )
@@ -42,6 +43,13 @@ class NotificationsViewModel(
             repository.observeInbox().collect { items ->
                 mutableUiState.update { currentState ->
                     currentState.copy(items = items)
+                }
+            }
+        }
+        viewModelScope.launch {
+            accountRepository.observeAccounts().collect { accounts ->
+                mutableUiState.update { currentState ->
+                    currentState.copy(accounts = accounts.filter { account -> !account.isArchived })
                 }
             }
         }

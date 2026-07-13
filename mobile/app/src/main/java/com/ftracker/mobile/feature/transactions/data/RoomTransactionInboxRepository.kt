@@ -2,10 +2,15 @@ package com.ftracker.mobile.feature.transactions.data
 
 import androidx.room.withTransaction
 import com.ftracker.mobile.core.database.FtrackerDatabase
+import com.ftracker.mobile.core.transactions.PaymentInstrumentType
 import com.ftracker.mobile.core.transactions.TransactionAlertInput
 import com.ftracker.mobile.core.transactions.TransactionChannel
 import com.ftracker.mobile.core.transactions.TransactionParseResult
 import com.ftracker.mobile.core.transactions.TransactionType
+import com.ftracker.mobile.feature.accounts.data.local.AccountDao
+import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
+import com.ftracker.mobile.feature.accounts.data.local.CardStatementEntity
+import com.ftracker.mobile.feature.accounts.domain.AccountMatcher
 import com.ftracker.mobile.feature.transactions.data.export.CsvLedgerExporter
 import com.ftracker.mobile.feature.transactions.data.local.CapturedAlertEntity
 import com.ftracker.mobile.feature.transactions.data.local.CapturedAlertWithTransaction
@@ -33,8 +38,10 @@ import java.util.UUID
 class RoomTransactionInboxRepository(
     private val database: FtrackerDatabase,
     private val dao: TransactionInboxDao = database.transactionInboxDao(),
+    private val accountDao: AccountDao = database.accountDao(),
     private val clock: Clock = Clock.systemUTC(),
-    private val csvLedgerExporter: CsvLedgerExporter = CsvLedgerExporter()
+    private val csvLedgerExporter: CsvLedgerExporter = CsvLedgerExporter(),
+    private val onStatementCaptured: ((CardStatementEntity) -> Unit)? = null
 ) : TransactionInboxRepository {
     override fun observeInbox(): Flow<List<TransactionInboxItem>> {
         return dao.observeInbox().map { rows -> rows.map { row -> mapInboxItem(row) } }
@@ -46,10 +53,13 @@ class RoomTransactionInboxRepository(
         } else {
             emptyList()
         }
+        val accountsById: Map<String, AccountEntity> = accountDao.listActiveAccounts()
+            .associateBy { account -> account.id }
         return csvLedgerExporter.writeLedger(
             writer = writer,
             transactions = dao.listReviewedTransactionsForExport(),
-            unmatchedAlerts = unmatchedAlerts
+            unmatchedAlerts = unmatchedAlerts,
+            accountsById = accountsById
         )
     }
 
@@ -65,6 +75,7 @@ class RoomTransactionInboxRepository(
             text = input.text
         )
         database.withTransaction {
+            val hasParsed: Boolean = result.transaction != null || result.statement != null
             val insertResult: Long = dao.insertAlert(
                 CapturedAlertEntity(
                     id = UUID.randomUUID().toString(),
@@ -78,7 +89,7 @@ class RoomTransactionInboxRepository(
                     firstSeenAtEpochMs = nowEpochMs,
                     lastSeenAtEpochMs = nowEpochMs,
                     parserVersion = PARSER_VERSION,
-                    hasParsedTransaction = result.transaction != null
+                    hasParsedTransaction = hasParsed
                 )
             )
             if (insertResult == CONFLICT_IGNORED) {
@@ -87,7 +98,39 @@ class RoomTransactionInboxRepository(
             }
             val alert: CapturedAlertEntity = dao.findAlertByFingerprint(fingerprint)
                 ?: return@withTransaction
+            val parsedStatement = result.statement
+            if (parsedStatement != null) {
+                val account: AccountEntity = resolveAccount(
+                    bankCode = parsedStatement.sourceBankCode,
+                    instrumentType = PaymentInstrumentType.CREDIT_CARD,
+                    lastDigits = parsedStatement.lastDigits,
+                    nowEpochMs = nowEpochMs
+                )
+                val statement: CardStatementEntity = CardStatementEntity(
+                    id = UUID.randomUUID().toString(),
+                    accountId = account.id,
+                    sourceAlertId = alert.id,
+                    totalDueMinor = parsedStatement.totalDueMinor,
+                    minimumDueMinor = parsedStatement.minimumDueMinor,
+                    dueDateEpochMs = parsedStatement.dueDateEpochMs,
+                    statementDateEpochMs = parsedStatement.statementDateEpochMs,
+                    paidMinor = 0L,
+                    status = "OPEN",
+                    createdAtEpochMs = nowEpochMs,
+                    updatedAtEpochMs = nowEpochMs,
+                    deletedAtEpochMs = null
+                )
+                accountDao.insertStatement(statement)
+                onStatementCaptured?.invoke(statement)
+                return@withTransaction
+            }
             val parsedTransaction = result.transaction ?: return@withTransaction
+            val account: AccountEntity = resolveAccount(
+                bankCode = parsedTransaction.sourceBankCode,
+                instrumentType = parsedTransaction.instrument.type,
+                lastDigits = parsedTransaction.instrument.lastDigits,
+                nowEpochMs = nowEpochMs
+            )
             val duplicateId: String? = findPossibleDuplicateId(
                 reference = parsedTransaction.reference,
                 type = parsedTransaction.type.name,
@@ -115,7 +158,9 @@ class RoomTransactionInboxRepository(
                     deletedAtEpochMs = null,
                     isReviewed = false,
                     possibleDuplicateOfId = duplicateId,
-                    categoryId = null
+                    categoryId = null,
+                    accountId = account.id,
+                    transferCounterpartyAccountId = null
                 )
             )
         }
@@ -123,6 +168,7 @@ class RoomTransactionInboxRepository(
 
     override suspend fun approve(transactionId: String): Unit {
         dao.approve(id = transactionId, updatedAt = clock.millis())
+        linkPaymentIfTransfer(transactionId)
     }
 
     override suspend fun editAndApprove(update: TransactionCandidateUpdate): Unit {
@@ -133,8 +179,11 @@ class RoomTransactionInboxRepository(
             type = update.type.name,
             channel = update.channel.name,
             instrumentLastDigits = update.instrumentLastDigits,
+            accountId = update.accountId,
+            transferCounterpartyAccountId = update.transferCounterpartyAccountId,
             updatedAt = clock.millis()
         )
+        linkPaymentIfTransfer(update.transactionId)
     }
 
     override suspend fun reject(transactionId: String): Unit {
@@ -188,6 +237,49 @@ class RoomTransactionInboxRepository(
         return classifyFailedMutation(transactionId = update.transactionId, requireActiveReviewed = false)
     }
 
+    private suspend fun linkPaymentIfTransfer(transactionId: String): Unit {
+        val transaction: TransactionEntity = dao.findTransactionById(transactionId) ?: return
+        if (transaction.type != TransactionType.TRANSFER.name) {
+            return
+        }
+        val cardAccountId: String = transaction.transferCounterpartyAccountId
+            ?: transaction.accountId
+            ?: return
+        val statement: CardStatementEntity = accountDao.findOpenStatement(cardAccountId) ?: return
+        val paidMinor: Long = statement.paidMinor + transaction.amountMinor
+        val status: String = when {
+            paidMinor >= statement.totalDueMinor -> "PAID"
+            paidMinor > 0L -> "PARTIAL"
+            else -> statement.status
+        }
+        accountDao.updateStatementPayment(
+            id = statement.id,
+            paidMinor = paidMinor.coerceAtMost(statement.totalDueMinor),
+            status = status,
+            updatedAt = clock.millis()
+        )
+    }
+
+    private suspend fun resolveAccount(
+        bankCode: String?,
+        instrumentType: PaymentInstrumentType,
+        lastDigits: String?,
+        nowEpochMs: Long
+    ): AccountEntity {
+        val existing: List<AccountEntity> = accountDao.listActiveAccounts()
+        val (account, isNew) = AccountMatcher.resolveOrCreate(
+            existing = existing,
+            bankCode = bankCode,
+            instrumentType = instrumentType,
+            lastDigits = lastDigits,
+            nowEpochMs = nowEpochMs
+        )
+        if (isNew) {
+            accountDao.insertAccount(account)
+        }
+        return account
+    }
+
     private suspend fun classifyFailedMutation(
         transactionId: String,
         requireActiveReviewed: Boolean
@@ -217,7 +309,9 @@ class RoomTransactionInboxRepository(
             createdAtEpochMs = row.createdAtEpochMs,
             updatedAtEpochMs = row.updatedAtEpochMs,
             deletedAtEpochMs = row.deletedAtEpochMs,
-            categoryId = row.categoryId
+            categoryId = row.categoryId,
+            accountId = row.accountId,
+            transferCounterpartyAccountId = row.transferCounterpartyAccountId
         )
     }
 
@@ -254,17 +348,23 @@ class RoomTransactionInboxRepository(
             text = row.alert.text,
             postedAtEpochMs = row.alert.postedAtEpochMs,
             sourceBankCode = transaction?.sourceBankCode,
-            type = transaction?.type?.let { value -> TransactionType.valueOf(value) },
+            type = transaction?.type?.let { value ->
+                runCatching { TransactionType.valueOf(value) }.getOrNull()
+            },
             amountMinor = transaction?.amountMinor,
             currencyCode = transaction?.currencyCode,
-            channel = transaction?.channel?.let { value -> TransactionChannel.valueOf(value) },
+            channel = transaction?.channel?.let { value ->
+                runCatching { TransactionChannel.valueOf(value) }.getOrNull()
+            },
             instrumentLastDigits = transaction?.instrumentLastDigits,
             merchantName = transaction?.merchantName,
             reference = transaction?.reference,
             confidence = transaction?.confidence,
             isReviewed = transaction?.isReviewed == true,
             isPossibleDuplicate = transaction?.possibleDuplicateOfId != null,
-            hasParsedTransaction = row.alert.hasParsedTransaction && transaction != null
+            hasParsedTransaction = row.alert.hasParsedTransaction && transaction != null,
+            accountId = transaction?.accountId,
+            transferCounterpartyAccountId = transaction?.transferCounterpartyAccountId
         )
     }
 

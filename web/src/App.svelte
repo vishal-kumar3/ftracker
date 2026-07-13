@@ -1,4 +1,6 @@
 <script lang="ts">
+  import BudgetsView from "./lib/components/BudgetsView.svelte";
+  import CardsView from "./lib/components/CardsView.svelte";
   import ConnectForm from "./lib/components/ConnectForm.svelte";
   import LedgerView from "./lib/components/LedgerView.svelte";
   import OverviewView from "./lib/components/OverviewView.svelte";
@@ -18,6 +20,8 @@
     { id: "overview", label: "Overview" },
     { id: "review", label: "Review" },
     { id: "ledger", label: "Ledger" },
+    { id: "cards", label: "Cards" },
+    { id: "budgets", label: "Budgets" },
     { id: "rules", label: "Rules" },
   ];
 </script>
@@ -69,6 +73,10 @@
         <ReviewView />
       {:else if ledger.view === "ledger"}
         <LedgerView />
+      {:else if ledger.view === "cards"}
+        <CardsView />
+      {:else if ledger.view === "budgets"}
+        <BudgetsView />
       {:else}
         <RulesView />
       {/if}

@@ -11,6 +11,7 @@
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
   --border: color-mix(in srgb, var(--brand-on-surface) 12%, transparent);
   --danger: #8c1d18;
+  --warning: #8a5a00;
   --success: #1b5e20;
 }
 
@@ -24,6 +25,7 @@
     --brand-surface-variant: #40484d;
     --brand-on-surface-variant: #c0c8cc;
     --danger: #ffb4ab;
+    --warning: #f0c060;
     --success: #a8f0a8;
   }
 }

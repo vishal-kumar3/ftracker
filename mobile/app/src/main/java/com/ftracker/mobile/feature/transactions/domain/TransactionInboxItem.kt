@@ -9,7 +9,9 @@ data class TransactionCandidateUpdate(
     val merchantName: String?,
     val type: TransactionType,
     val channel: TransactionChannel,
-    val instrumentLastDigits: String?
+    val instrumentLastDigits: String?,
+    val accountId: String?,
+    val transferCounterpartyAccountId: String? = null
 )
 
 data class TransactionInboxItem(
@@ -30,5 +32,7 @@ data class TransactionInboxItem(
     val confidence: Double?,
     val isReviewed: Boolean,
     val isPossibleDuplicate: Boolean,
-    val hasParsedTransaction: Boolean
+    val hasParsedTransaction: Boolean,
+    val accountId: String? = null,
+    val transferCounterpartyAccountId: String? = null
 )

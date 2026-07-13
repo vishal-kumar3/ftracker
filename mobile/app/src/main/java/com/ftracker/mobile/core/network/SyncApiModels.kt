@@ -24,7 +24,63 @@ data class SyncTransactionResponse(
     val createdAtEpochMs: Long,
     val updatedAtEpochMs: Long,
     val deletedAtEpochMs: Long?,
-    val categoryId: String?
+    val categoryId: String?,
+    val accountId: String?,
+    val transferCounterpartyAccountId: String?
+)
+
+@Serializable
+data class SyncAccountResponse(
+    val id: String,
+    val displayName: String,
+    val kind: String,
+    val bankCode: String?,
+    val lastDigits: String?,
+    val currencyCode: String,
+    val creditLimitMinor: Long?,
+    val rewardBaseBps: Int?,
+    val rewardCategoryJson: String?,
+    val colorHex: String?,
+    val isArchived: Boolean,
+    val updatedAtEpochMs: Long,
+    val deletedAtEpochMs: Long?
+)
+
+@Serializable
+data class SyncAccountsPageResponse(
+    val items: List<SyncAccountResponse>,
+    val nextCursor: SyncCursorResponse?
+)
+
+@Serializable
+data class SyncStatementResponse(
+    val id: String,
+    val accountId: String,
+    val totalDueMinor: Long,
+    val minimumDueMinor: Long?,
+    val dueDateEpochMs: Long,
+    val statementDateEpochMs: Long?,
+    val paidMinor: Long,
+    val status: String,
+    val updatedAtEpochMs: Long,
+    val deletedAtEpochMs: Long?
+)
+
+@Serializable
+data class SyncStatementsPageResponse(
+    val items: List<SyncStatementResponse>,
+    val nextCursor: SyncCursorResponse?
+)
+
+@Serializable
+data class AccountUpdateRequest(
+    val displayName: String,
+    val creditLimitMinor: Long?,
+    val rewardBaseBps: Int?,
+    val rewardCategoryJson: String?,
+    val colorHex: String?,
+    val isArchived: Boolean,
+    val updatedAtEpochMs: Long
 )
 
 @Serializable

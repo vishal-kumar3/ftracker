@@ -1,12 +1,17 @@
 import { describe, expect, it } from "vitest";
 import {
+  budgetExceptions,
+  categoryBurns,
   categoryTakeaway,
   monthlyBurn,
+  monthlySpendSeries,
   monthBounds,
   percentChange,
+  projectedMonthSpend,
   sumSpendByCategory,
 } from "./lib/analytics/aggregates";
 import type { SyncTransaction } from "./lib/api/types";
+import { totalBudgetMinor, upsertBudget } from "./lib/budgets/categoryBudgets";
 import { matchRule, type MerchantRule } from "./lib/rules/merchantRules";
 
 function tx(partial: Partial<SyncTransaction> & Pick<SyncTransaction, "id">): SyncTransaction {
@@ -26,6 +31,8 @@ function tx(partial: Partial<SyncTransaction> & Pick<SyncTransaction, "id">): Sy
     updatedAtEpochMs: 1,
     deletedAtEpochMs: null,
     categoryId: "dining",
+    accountId: null,
+    transferCounterpartyAccountId: null,
     ...partial,
   };
 }
@@ -58,6 +65,76 @@ describe("aggregates", () => {
     expect(percentChange(110, 100)).toBe(10);
     expect(percentChange(0, 0)).toBe(0);
     expect(percentChange(50, 0)).toBeNull();
+  });
+
+  it("projects month spend from day-of-month pace", () => {
+    const now = new Date(2026, 6, 10);
+    expect(projectedMonthSpend(100000, now, 2026, 6)).toBe(310000);
+    expect(projectedMonthSpend(100000, now, 2026, 5)).toBe(100000);
+  });
+
+  it("marks category burns over, at_risk, and on_track", () => {
+    const now = new Date(2026, 6, 10);
+    const burns = categoryBurns(
+      [
+        { categoryId: "dining", amountMinor: 600000 },
+        { categoryId: "groceries", amountMinor: 200000 },
+        { categoryId: "transport", amountMinor: 50000 },
+      ],
+      [
+        { categoryId: "dining", amountMinor: 500000 },
+        { categoryId: "groceries", amountMinor: 500000 },
+        { categoryId: "transport", amountMinor: 200000 },
+      ],
+      now,
+      2026,
+      6
+    );
+    expect(burns.find((row) => row.categoryId === "dining")?.status).toBe("over");
+    expect(burns.find((row) => row.categoryId === "groceries")?.status).toBe("at_risk");
+    expect(burns.find((row) => row.categoryId === "transport")?.status).toBe("on_track");
+    expect(budgetExceptions(burns).map((row) => row.categoryId)).toEqual([
+      "dining",
+      "groceries",
+    ]);
+  });
+
+  it("builds a six-month spend series", () => {
+    const now = new Date(2026, 6, 15);
+    const rows = [
+      tx({ id: "1", amountMinor: 10000, occurredAtEpochMs: Date.UTC(2026, 6, 5) }),
+      tx({ id: "2", amountMinor: 20000, occurredAtEpochMs: Date.UTC(2026, 5, 5) }),
+    ];
+    const series = monthlySpendSeries(rows, now, 6);
+    expect(series).toHaveLength(6);
+    expect(series[5]?.amountMinor).toBe(10000);
+    expect(series[4]?.amountMinor).toBe(20000);
+  });
+  it("excludes TRANSFER from monthly burn", () => {
+    const { startMs, endMs } = monthBounds(2026, 6);
+    const rows = [
+      tx({ id: "1", amountMinor: 45000, occurredAtEpochMs: Date.UTC(2026, 6, 5) }),
+      tx({
+        id: "2",
+        amountMinor: 20000,
+        type: "TRANSFER",
+        occurredAtEpochMs: Date.UTC(2026, 6, 8),
+      }),
+    ];
+    expect(monthlyBurn(rows, startMs, endMs)).toBe(45000);
+  });
+});
+
+describe("categoryBudgets", () => {
+  it("upserts and totals budgets", () => {
+    const first = upsertBudget([], "dining", 500000);
+    const second = upsertBudget(first, "groceries", 300000);
+    const replaced = upsertBudget(second, "dining", 400000);
+    expect(totalBudgetMinor(replaced)).toBe(700000);
+    expect(upsertBudget(replaced, "dining", 0)).toEqual([
+      { categoryId: "groceries", amountMinor: 300000 },
+    ]);
+    expect(upsertBudget([], "income", 100000)).toEqual([]);
   });
 });
 

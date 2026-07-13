@@ -22,7 +22,8 @@ data class PaymentInstrument(
 
 enum class TransactionType {
     DEBIT,
-    CREDIT
+    CREDIT,
+    TRANSFER
 }
 
 enum class TransactionChannel {

@@ -1,5 +1,6 @@
 package com.ftracker.mobile.feature.transactions.data.export
 
+import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 import com.ftracker.mobile.feature.transactions.data.local.TransactionExportRow
 import com.ftracker.mobile.feature.transactions.data.local.UnmatchedAlertExportRow
 import java.io.Writer
@@ -11,11 +12,12 @@ class CsvLedgerExporter {
     fun writeLedger(
         writer: Writer,
         transactions: List<TransactionExportRow>,
-        unmatchedAlerts: List<UnmatchedAlertExportRow>
+        unmatchedAlerts: List<UnmatchedAlertExportRow>,
+        accountsById: Map<String, AccountEntity> = emptyMap()
     ): Int {
         writeRow(writer, HEADER)
         transactions.forEach { transaction ->
-            writeRow(writer, transaction.toCsvRow())
+            writeRow(writer, transaction.toCsvRow(accountsById))
         }
         unmatchedAlerts.forEach { alert ->
             writeRow(writer, alert.toCsvRow())
@@ -24,7 +26,10 @@ class CsvLedgerExporter {
         return transactions.size + unmatchedAlerts.size
     }
 
-    private fun TransactionExportRow.toCsvRow(): List<String> {
+    private fun TransactionExportRow.toCsvRow(accountsById: Map<String, AccountEntity>): List<String> {
+        val accountName: String = accountId
+            ?.let { id -> accountsById[id]?.displayName }
+            .orEmpty()
         return listOf(
             RECORD_KIND_TRANSACTION,
             id,
@@ -53,7 +58,10 @@ class CsvLedgerExporter {
             updatedAtEpochMs.toString(),
             Instant.ofEpochMilli(updatedAtEpochMs).toString(),
             "",
-            ""
+            "",
+            accountId.orEmpty(),
+            accountName,
+            transferCounterpartyAccountId.orEmpty()
         )
     }
 
@@ -86,7 +94,10 @@ class CsvLedgerExporter {
             lastSeenAtEpochMs.toString(),
             Instant.ofEpochMilli(lastSeenAtEpochMs).toString(),
             parserVersion.toString(),
-            normalizedText
+            normalizedText,
+            "",
+            "",
+            ""
         )
     }
 
@@ -166,7 +177,10 @@ class CsvLedgerExporter {
             "updated_at_epoch_ms",
             "updated_at_utc",
             "parser_version",
-            "raw_alert_text"
+            "raw_alert_text",
+            "account_id",
+            "account_name",
+            "transfer_counterparty_account_id"
         )
     }
 }

@@ -126,6 +126,23 @@ class RegexTransactionParserTest {
         assertNull(result.transaction)
     }
 
+    @Test
+    fun parseCreditCardStatement(): Unit {
+        val input: TransactionAlertInput = createInput(
+            title = "HDFCBK",
+            text = "Your statement for HDFC Bank Card ending XX1234 for Rs.45,000.00 is generated. Min amount due is Rs.4,500. Payment due date is 28 Mar 2026."
+        )
+        val result: TransactionParseResult = parser.parseResult(input)
+        assertTrue(result.isFinancialCandidate)
+        assertNull(result.transaction)
+        val statement: ParsedStatement = assertNotNull(result.statement)
+        assertEquals(4500000L, statement.totalDueMinor)
+        assertEquals(450000L, statement.minimumDueMinor)
+        assertEquals("1234", statement.lastDigits)
+        assertEquals("HDFC", statement.sourceBankCode)
+        assertTrue(statement.dueDateEpochMs > 0L)
+    }
+
     private fun createInput(title: String, text: String): TransactionAlertInput {
         return TransactionAlertInput(
             sourceId = "test-key",
