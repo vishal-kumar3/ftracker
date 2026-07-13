@@ -1,0 +1,96 @@
+import type { SyncCursor, SyncMutation, SyncPage, SyncTransaction } from "./types";
+
+export type Session = {
+  baseUrl: string;
+  pin: string;
+};
+
+export class SyncApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    readonly body?: unknown
+  ) {
+    super(message);
+    this.name = "SyncApiError";
+  }
+}
+
+async function request<T>(session: Session, path: string, init: RequestInit = {}): Promise<T> {
+  const headers = new Headers(init.headers);
+  headers.set("Authorization", `Bearer ${session.pin}`);
+  if (init.body !== undefined) {
+    headers.set("Content-Type", "application/json");
+  }
+  const res: Response = await fetch(`${session.baseUrl.replace(/\/$/, "")}${path}`, {
+    ...init,
+    headers,
+  });
+  const text: string = await res.text();
+  const data: unknown = text ? JSON.parse(text) : null;
+  if (!res.ok) {
+    const errorBody = data as { error?: string } | null;
+    throw new SyncApiError(errorBody?.error || res.statusText, res.status, data);
+  }
+  return data as T;
+}
+
+export async function getHealth(baseUrl: string): Promise<{ status: string }> {
+  const res: Response = await fetch(`${baseUrl.replace(/\/$/, "")}/api/v1/health`);
+  if (!res.ok) {
+    throw new SyncApiError(res.statusText, res.status);
+  }
+  return res.json() as Promise<{ status: string }>;
+}
+
+export function fetchTransactionsPage(
+  session: Session,
+  cursor: SyncCursor | null,
+  limit = 100
+): Promise<SyncPage> {
+  const query = new URLSearchParams({
+    afterUpdatedAtEpochMs: String(cursor?.updatedAtEpochMs ?? 0),
+    afterId: cursor?.id ?? "",
+    limit: String(limit),
+  });
+  return request(session, `/api/v1/transactions?${query}`);
+}
+
+export async function pullAllTransactions(session: Session): Promise<SyncTransaction[]> {
+  const byId = new Map<string, SyncTransaction>();
+  let cursor: SyncCursor | null = null;
+  for (;;) {
+    const page: SyncPage = await fetchTransactionsPage(session, cursor, 500);
+    for (const item of page.items) {
+      byId.set(item.id, item);
+    }
+    if (page.nextCursor === null) {
+      break;
+    }
+    cursor = page.nextCursor;
+  }
+  return [...byId.values()];
+}
+
+export function putCategory(
+  session: Session,
+  id: string,
+  categoryId: string | null,
+  updatedAtEpochMs: number
+): Promise<SyncMutation> {
+  return request(session, `/api/v1/transactions/${id}/category`, {
+    method: "PUT",
+    body: JSON.stringify({ categoryId, updatedAtEpochMs }),
+  });
+}
+
+export function deleteTransaction(
+  session: Session,
+  id: string,
+  updatedAtEpochMs: number
+): Promise<SyncMutation> {
+  return request(session, `/api/v1/transactions/${id}`, {
+    method: "DELETE",
+    body: JSON.stringify({ updatedAtEpochMs }),
+  });
+}

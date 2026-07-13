@@ -8,13 +8,16 @@ import com.ftracker.mobile.feature.transactions.domain.TransactionSyncCursor
 import com.ftracker.mobile.feature.transactions.domain.TransactionSyncItem
 import com.ftracker.mobile.feature.transactions.domain.TransactionSyncPage
 import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.Application
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.application.createRouteScopedPlugin
 import io.ktor.server.application.install
+import io.ktor.server.http.content.singlePageApplication
 import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.server.plugins.cors.routing.CORS
 import io.ktor.server.plugins.statuspages.StatusPages
 import io.ktor.server.request.receive
 import io.ktor.server.response.respond
@@ -40,6 +43,17 @@ fun Application.configureSyncApi(
                 encodeDefaults = true
             }
         )
+    }
+    install(CORS) {
+        allowMethod(HttpMethod.Options)
+        allowMethod(HttpMethod.Get)
+        allowMethod(HttpMethod.Put)
+        allowMethod(HttpMethod.Delete)
+        allowHeader(HttpHeaders.Authorization)
+        allowHeader(HttpHeaders.ContentType)
+        allowCredentials = true
+        allowHost("localhost:5173", schemes = listOf("http"))
+        allowHost("127.0.0.1:5173", schemes = listOf("http"))
     }
     install(StatusPages) {
         exception<IllegalArgumentException> { call, cause ->
@@ -122,7 +136,18 @@ fun Application.configureSyncApi(
                 }
             }
         }
+        if (hasDashboardIndex()) {
+            singlePageApplication {
+                useResources = true
+                filesPath = "dashboard"
+                defaultPage = "index.html"
+            }
+        }
     }
+}
+
+private fun hasDashboardIndex(): Boolean {
+    return HealthResponse::class.java.classLoader?.getResource("dashboard/index.html") != null
 }
 
 private fun createSyncPinPlugin(syncPin: SyncPin) = createRouteScopedPlugin(name = "SyncPinAuth") {

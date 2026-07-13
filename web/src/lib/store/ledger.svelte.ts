@@ -1,0 +1,276 @@
+import {
+  deleteTransaction,
+  getHealth,
+  pullAllTransactions,
+  putCategory,
+  SyncApiError,
+  type Session,
+} from "../api/syncClient";
+import type { SyncConflict, SyncTransaction } from "../api/types";
+import { loadRules, matchRule } from "../rules/merchantRules";
+
+const DELETE_DELAY_MS = 5000;
+
+export type ToastState = {
+  message: string;
+  actionLabel?: string;
+  onAction?: () => void;
+} | null;
+
+export type AppView = "overview" | "review" | "ledger" | "rules";
+
+class LedgerStore {
+  session = $state<Session | null>(null);
+  rows = $state<Map<string, SyncTransaction>>(new Map());
+  isLoading = $state(false);
+  error = $state<string | null>(null);
+  view = $state<AppView>("overview");
+  toast = $state<ToastState>(null);
+  pendingDeletes = $state<Map<string, ReturnType<typeof setTimeout>>>(new Map());
+
+  get activeRows(): SyncTransaction[] {
+    return [...this.rows.values()]
+      .filter((row) => row.deletedAtEpochMs === null)
+      .sort((a, b) => b.occurredAtEpochMs - a.occurredAtEpochMs);
+  }
+
+  get pendingReview(): SyncTransaction[] {
+    return this.activeRows.filter((row) => row.categoryId === null);
+  }
+
+  clearSession(): void {
+    for (const timer of this.pendingDeletes.values()) {
+      clearTimeout(timer);
+    }
+    this.pendingDeletes = new Map();
+    this.session = null;
+    this.rows = new Map();
+    this.error = null;
+    this.toast = null;
+  }
+
+  async connect(baseUrl: string, pin: string): Promise<void> {
+    this.isLoading = true;
+    this.error = null;
+    try {
+      await getHealth(baseUrl);
+      const session: Session = { baseUrl, pin };
+      const items: SyncTransaction[] = await pullAllTransactions(session);
+      this.session = session;
+      this.rows = new Map(items.map((item) => [item.id, item]));
+      await this.applyMatchingRules();
+      this.view = "overview";
+    } catch (err) {
+      this.clearSession();
+      this.error = describeError(err);
+      throw err;
+    } finally {
+      this.isLoading = false;
+    }
+  }
+
+  async refresh(): Promise<void> {
+    const session = this.session;
+    if (session === null) {
+      return;
+    }
+    this.isLoading = true;
+    this.error = null;
+    try {
+      const items: SyncTransaction[] = await pullAllTransactions(session);
+      this.rows = new Map(items.map((item) => [item.id, item]));
+      await this.applyMatchingRules();
+    } catch (err) {
+      this.handleAuthError(err);
+      this.error = describeError(err);
+    } finally {
+      this.isLoading = false;
+    }
+  }
+
+  async setCategory(id: string, categoryId: string | null): Promise<void> {
+    const session = this.session;
+    const current = this.rows.get(id);
+    if (session === null || current === undefined || current.deletedAtEpochMs !== null) {
+      return;
+    }
+    const previousCategory: string | null = current.categoryId;
+    this.patchRow(id, { categoryId });
+    try {
+      const result = await mutateWithConflictRetry(session, current, async (updatedAtEpochMs) =>
+        putCategory(session, id, categoryId, updatedAtEpochMs)
+      );
+      this.patchRow(id, {
+        categoryId,
+        updatedAtEpochMs: result.updatedAtEpochMs,
+      });
+      this.showToast({
+        message: categoryId === null ? "Category cleared" : `Categorized as ${categoryId}`,
+        actionLabel: "Undo",
+        onAction: () => {
+          void this.setCategory(id, previousCategory);
+        },
+      });
+    } catch (err) {
+      this.patchRow(id, { categoryId: previousCategory });
+      this.handleAuthError(err);
+      this.error = describeError(err);
+    }
+  }
+
+  scheduleDelete(id: string): void {
+    const session = this.session;
+    const current = this.rows.get(id);
+    if (session === null || current === undefined || current.deletedAtEpochMs !== null) {
+      return;
+    }
+    const existing = this.pendingDeletes.get(id);
+    if (existing !== undefined) {
+      clearTimeout(existing);
+    }
+    const snapshot: SyncTransaction = { ...current };
+    this.patchRow(id, { deletedAtEpochMs: Date.now() });
+    const timer = setTimeout(() => {
+      void this.commitDelete(id, snapshot);
+    }, DELETE_DELAY_MS);
+    const next = new Map(this.pendingDeletes);
+    next.set(id, timer);
+    this.pendingDeletes = next;
+    this.showToast({
+      message: "Transaction will be deleted",
+      actionLabel: "Undo",
+      onAction: () => this.cancelDelete(id, snapshot),
+    });
+  }
+
+  private cancelDelete(id: string, snapshot: SyncTransaction): void {
+    const timer = this.pendingDeletes.get(id);
+    if (timer !== undefined) {
+      clearTimeout(timer);
+    }
+    const next = new Map(this.pendingDeletes);
+    next.delete(id);
+    this.pendingDeletes = next;
+    this.rows = new Map(this.rows).set(id, snapshot);
+    this.showToast({ message: "Delete cancelled" });
+  }
+
+  private async commitDelete(id: string, snapshot: SyncTransaction): Promise<void> {
+    const session = this.session;
+    const nextPending = new Map(this.pendingDeletes);
+    nextPending.delete(id);
+    this.pendingDeletes = nextPending;
+    if (session === null) {
+      return;
+    }
+    try {
+      const result = await mutateWithConflictRetry(session, snapshot, async (updatedAtEpochMs) =>
+        deleteTransaction(session, id, updatedAtEpochMs)
+      );
+      this.patchRow(id, {
+        deletedAtEpochMs: result.updatedAtEpochMs,
+        updatedAtEpochMs: result.updatedAtEpochMs,
+      });
+    } catch (err) {
+      this.rows = new Map(this.rows).set(id, snapshot);
+      this.handleAuthError(err);
+      this.error = describeError(err);
+    }
+  }
+
+  async applyMatchingRules(): Promise<void> {
+    const session = this.session;
+    if (session === null) {
+      return;
+    }
+    const rules = loadRules();
+    if (rules.length === 0) {
+      return;
+    }
+    for (const row of this.pendingReview) {
+      const match = matchRule(row.merchantName, rules);
+      if (match === null) {
+        continue;
+      }
+      await this.setCategoryQuiet(row.id, match.categoryId);
+    }
+  }
+
+  private async setCategoryQuiet(id: string, categoryId: string): Promise<void> {
+    const session = this.session;
+    const current = this.rows.get(id);
+    if (session === null || current === undefined || current.categoryId !== null) {
+      return;
+    }
+    try {
+      const result = await mutateWithConflictRetry(session, current, async (updatedAtEpochMs) =>
+        putCategory(session, id, categoryId, updatedAtEpochMs)
+      );
+      this.patchRow(id, {
+        categoryId,
+        updatedAtEpochMs: result.updatedAtEpochMs,
+      });
+    } catch (err) {
+      this.handleAuthError(err);
+    }
+  }
+
+  private patchRow(id: string, patch: Partial<SyncTransaction>): void {
+    const current = this.rows.get(id);
+    if (current === undefined) {
+      return;
+    }
+    this.rows = new Map(this.rows).set(id, { ...current, ...patch });
+  }
+
+  private showToast(toast: ToastState): void {
+    this.toast = toast;
+  }
+
+  dismissToast(): void {
+    this.toast = null;
+  }
+
+  private handleAuthError(err: unknown): void {
+    if (err instanceof SyncApiError && (err.status === 401 || err.status === 429)) {
+      this.clearSession();
+    }
+  }
+}
+
+async function mutateWithConflictRetry(
+  _session: Session,
+  current: SyncTransaction,
+  mutate: (updatedAtEpochMs: number) => Promise<{ id: string; updatedAtEpochMs: number }>
+): Promise<{ id: string; updatedAtEpochMs: number }> {
+  let updatedAtEpochMs: number = Math.max(Date.now(), current.updatedAtEpochMs + 1);
+  try {
+    return await mutate(updatedAtEpochMs);
+  } catch (err) {
+    if (!(err instanceof SyncApiError) || err.status !== 409) {
+      throw err;
+    }
+    const conflict = err.body as SyncConflict | undefined;
+    const currentUpdatedAt: number = conflict?.currentUpdatedAtEpochMs ?? current.updatedAtEpochMs;
+    updatedAtEpochMs = Math.max(Date.now(), currentUpdatedAt + 1);
+    return mutate(updatedAtEpochMs);
+  }
+}
+
+function describeError(err: unknown): string {
+  if (err instanceof SyncApiError) {
+    if (err.status === 401) {
+      return "PIN rejected. Copy the current PIN from Sync Mode on the phone.";
+    }
+    if (err.status === 429) {
+      return "PIN locked after repeated failures. Wait 30 seconds and try again.";
+    }
+    return err.message;
+  }
+  if (err instanceof Error) {
+    return err.message;
+  }
+  return "Something went wrong";
+}
+
+export const ledger = new LedgerStore();

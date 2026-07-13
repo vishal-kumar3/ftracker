@@ -1,6 +1,6 @@
 # Local Sync Mode
 
-Phase 2 turns the phone into a temporary local host so a laptop can pull and update the reviewed ledger over Wi‑Fi.
+Phase 2 turns the phone into a temporary local host so a laptop can pull and update the reviewed ledger over Wi‑Fi. Phase 3 serves the Svelte dashboard from the same origin and allows Vite on `localhost:5173` via CORS.
 
 ## Status
 
@@ -13,15 +13,28 @@ Implemented:
 - DNS-SD advertisement (`Ftracker` / `_http._tcp.`) with IP URL fallback
 - Reviewed Room ledger reads, including soft-deleted rows
 - LWW category updates and soft deletes
+- CORS for Vite origins (`http://localhost:5173`, `http://127.0.0.1:5173`)
+- Same-origin SPA from packaged `web/dist` at `/` when the dashboard build is present
 
 Not in this phase:
 
 - Encrypted backup
-- Svelte/Vite dashboard
-- Rules engine / analytics
+- Phone-side rules / category catalog API (browser `localStorage` rules live in `web/`)
 - PDF statement import
 - Due-date calendars
 - TLS / HTTPS
+
+## Dashboard
+
+1. Open **Settings** and tap **Start Sync Mode**.
+2. Copy the displayed IP URL and PIN.
+3. Open the dashboard in one of two ways:
+   - **Same-origin:** browse to `http://PHONE_WIFI_IP:8080/` (requires a prior `npm run build` in `web/` so assets are copied into the APK).
+   - **Vite dev:** `cd web && npm run dev`, open `http://localhost:5173`, enter the phone URL + PIN (CORS allows this origin).
+4. Browsers generally cannot resolve mDNS. Always use the displayed IP URL, not a `.local` hostname.
+5. Tap **Stop Sync** when finished.
+
+“Pending review” in the dashboard means reviewed rows with `categoryId == null`, not the phone notification inbox.
 
 ## Lifecycle
 
@@ -30,7 +43,7 @@ Not in this phase:
 3. Grant notification permission if prompted (Android 13+). Denial does not block Sync Mode; the drawer stop control may be hidden.
 4. Connect the phone to trusted Wi‑Fi.
 5. Copy the displayed URL and PIN.
-6. Use curl or the future dashboard against that URL.
+6. Use curl or the dashboard against that URL.
 7. Tap **Stop Sync** (or the notification action) when finished.
 
 Sync Mode does not start on boot or app launch. Losing Wi‑Fi stops the session.

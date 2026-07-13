@@ -14,6 +14,7 @@ import com.ftracker.mobile.core.transactions.TransactionParseResult
 import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.header
+import io.ktor.client.request.options
 import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
@@ -141,6 +142,23 @@ class SyncApiTest {
         }
         assertEquals(HttpStatusCode.OK, response.status)
         assertTrue(response.bodyAsText().contains("20"))
+    }
+
+    @Test
+    fun corsPreflightAllowsViteOrigin(): Unit = testApplication {
+        val pin: SyncPin = SyncPin(clock = fixedClock).also { value -> value.rotate() }
+        application {
+            configureSyncApi(repository = FakeRepository(), syncPin = pin, clock = fixedClock)
+        }
+        val response = client.options("/api/v1/health") {
+            header(HttpHeaders.Origin, "http://localhost:5173")
+            header(HttpHeaders.AccessControlRequestMethod, "GET")
+            header(HttpHeaders.AccessControlRequestHeaders, HttpHeaders.Authorization)
+        }
+        assertEquals(HttpStatusCode.OK, response.status)
+        assertEquals("http://localhost:5173", response.headers[HttpHeaders.AccessControlAllowOrigin])
+        val allowHeaders: String = response.headers[HttpHeaders.AccessControlAllowHeaders].orEmpty()
+        assertTrue(allowHeaders.contains(HttpHeaders.Authorization, ignoreCase = true))
     }
 
     private fun sampleItem(): TransactionSyncItem {

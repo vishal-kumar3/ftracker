@@ -2,9 +2,9 @@
 
 ## Purpose
 
-The mobile application is the local-first hub for Ftracker. It collects finance-like transaction notifications, persists reviewable candidates on the device with Room, and later will expose a controlled local-network sync surface for the web dashboard.
+The mobile application is the local-first hub for Ftracker. It collects finance-like transaction notifications, persists reviewable candidates on the device with Room, and exposes a controlled local-network sync surface for the web dashboard.
 
-This document covers the Android project conventions and the durable inbox foundation. Local Sync Mode (Ktor) is documented in [`local_sync.md`](./local_sync.md). The web dashboard remains deferred.
+This document covers the Android project conventions and the durable inbox foundation. Local Sync Mode (Ktor) is documented in [`local_sync.md`](./local_sync.md). The Phase 3 dashboard lives in [`../../web/`](../../web/).
 
 ## Technology decisions
 
@@ -189,7 +189,7 @@ Application id / package: `com.ftracker.mobile`. Launcher activity: `com.ftracke
 The next implementation phase should add one vertical slice at a time:
 
 1. Add explicit encrypted backup for the Room ledger. CSV export is available for user-directed portability; see [`csv_export.md`](./csv_export.md). Local sync is documented in [`local_sync.md`](./local_sync.md).
-2. Build the Phase 3 Svelte/Vite dashboard against the sync API.
-3. Add merchant→category rules and richer category metadata after the dashboard write path is proven.
+2. Harden the Phase 3 dashboard in [`../../web/`](../../web/) (budgets, richer analytics). Merchant→category rules currently live in browser `localStorage`; move them to the phone when a rules API is needed across devices.
+3. Add richer category metadata on mobile after the dashboard write path stays stable.
 
 Each slice should include its smallest relevant test or build check. The project must not claim notification data is complete until it has a reconciliation path for parser misses.

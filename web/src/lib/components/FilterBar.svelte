@@ -1,0 +1,99 @@
+<script lang="ts">
+  import { CATEGORIES, labelCategory } from "../categories";
+
+  type Props = {
+    categoryFilter: string;
+    monthFilter: string;
+    uncategorizedOnly: boolean;
+    onCategoryFilter: (value: string) => void;
+    onMonthFilter: (value: string) => void;
+    onUncategorizedOnly: (value: boolean) => void;
+  };
+
+  let {
+    categoryFilter,
+    monthFilter,
+    uncategorizedOnly,
+    onCategoryFilter,
+    onMonthFilter,
+    onUncategorizedOnly,
+  }: Props = $props();
+
+  const months: { value: string; label: string }[] = $derived.by(() => {
+    const now = new Date();
+    const options: { value: string; label: string }[] = [{ value: "all", label: "All months" }];
+    for (let i = 0; i < 12; i += 1) {
+      const date = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      const value = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+      const label = date.toLocaleString("en-IN", { month: "short", year: "numeric" });
+      options.push({ value, label });
+    }
+    return options;
+  });
+</script>
+
+<div class="filters">
+  <label>
+    Month
+    <select
+      value={monthFilter}
+      onchange={(event) => onMonthFilter((event.currentTarget as HTMLSelectElement).value)}
+    >
+      {#each months as month}
+        <option value={month.value}>{month.label}</option>
+      {/each}
+    </select>
+  </label>
+  <label>
+    Category
+    <select
+      value={categoryFilter}
+      disabled={uncategorizedOnly}
+      onchange={(event) => onCategoryFilter((event.currentTarget as HTMLSelectElement).value)}
+    >
+      <option value="all">All categories</option>
+      {#each CATEGORIES as category}
+        <option value={category}>{labelCategory(category)}</option>
+      {/each}
+    </select>
+  </label>
+  <label class="check">
+    <input
+      type="checkbox"
+      checked={uncategorizedOnly}
+      onchange={(event) => onUncategorizedOnly((event.currentTarget as HTMLInputElement).checked)}
+    />
+    Uncategorized only
+  </label>
+</div>
+
+<style>
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: calc(var(--space) * 2);
+    align-items: end;
+    margin-bottom: calc(var(--space) * 2);
+  }
+
+  label {
+    display: grid;
+    gap: calc(var(--space) * 0.5);
+    font-size: 0.85rem;
+    color: var(--brand-on-surface-variant);
+  }
+
+  select {
+    padding: calc(var(--space) * 0.75) var(--space);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--brand-surface);
+  }
+
+  .check {
+    display: flex;
+    align-items: center;
+    gap: var(--space);
+    padding-bottom: calc(var(--space) * 0.75);
+  }
+</style>

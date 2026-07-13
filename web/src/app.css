@@ -1,0 +1,82 @@
+:root {
+  --brand-primary: #315c72;
+  --brand-on-primary: #ffffff;
+  --brand-secondary: #52616a;
+  --brand-surface: #f8fafb;
+  --brand-on-surface: #191c1e;
+  --brand-surface-variant: #dce4e8;
+  --brand-on-surface-variant: #40484d;
+  --space: 8px;
+  --font: "IBM Plex Sans", "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --border: color-mix(in srgb, var(--brand-on-surface) 12%, transparent);
+  --danger: #8c1d18;
+  --success: #1b5e20;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --brand-primary: #a6cddf;
+    --brand-on-primary: #003545;
+    --brand-secondary: #b8cbd3;
+    --brand-surface: #101416;
+    --brand-on-surface: #e1e3e5;
+    --brand-surface-variant: #40484d;
+    --brand-on-surface-variant: #c0c8cc;
+    --danger: #ffb4ab;
+    --success: #a8f0a8;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--brand-surface);
+  color: var(--brand-on-surface);
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+a {
+  color: var(--brand-primary);
+}
+
+#app {
+  min-height: 100vh;
+}
+
+.tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

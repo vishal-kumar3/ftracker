@@ -50,10 +50,24 @@ android {
     }
 
     sourceSets {
+        getByName("main") {
+            resources.srcDir(layout.buildDirectory.dir("generated/dashboardResources"))
+        }
         getByName("androidTest") {
             assets.srcDir("$projectDir/../schemas")
         }
     }
+}
+
+val dashboardDist: File = rootProject.file("../web/dist")
+val copyDashboardAssets = tasks.register<Copy>("copyDashboardAssets") {
+    from(dashboardDist)
+    into(layout.buildDirectory.dir("generated/dashboardResources/dashboard"))
+    onlyIf { dashboardDist.resolve("index.html").exists() }
+}
+
+tasks.named("preBuild").configure {
+    dependsOn(copyDashboardAssets)
 }
 
 ksp {
@@ -84,6 +98,7 @@ dependencies {
     implementation("io.ktor:ktor-server-content-negotiation:$ktorVersion")
     implementation("io.ktor:ktor-serialization-kotlinx-json:$ktorVersion")
     implementation("io.ktor:ktor-server-status-pages:$ktorVersion")
+    implementation("io.ktor:ktor-server-cors:$ktorVersion")
     testImplementation(kotlin("test"))
     testImplementation("io.ktor:ktor-server-test-host:$ktorVersion")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
