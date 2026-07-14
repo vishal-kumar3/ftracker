@@ -12,7 +12,7 @@ object IndianBankTransactionPatterns {
             id = "hdfc-upi-debit",
             bankCode = "HDFC",
             bodyPattern = Regex(
-                """(?:rs\.?|inr)\s*$amount\s+(?:has\s+been\s+)?(?:debited|spent|paid).*?(?:a/c|acct|account|card)\s*$instrument?.*?(?:upi[/-]$reference)?.*?(?:-|to|at|for)\s*$merchant(?:\.|,|;|$)""",
+                """(?:rs\.?|inr)\s*$amount\s+(?:has\s+been\s+)?(?:debited|spent|paid).*?(?:a/c|acct|account|card)\s*$instrument?.*?upi[/-]$reference-$merchant(?:\.|,|;|$)""",
                 options
             ),
             type = TransactionType.DEBIT,

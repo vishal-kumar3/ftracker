@@ -8,6 +8,8 @@
     <string name="home_title">Home</string>
     <string name="home_capture_on">Capture is on. New bank alerts land in Inbox.</string>
     <string name="home_capture_off">Capture is off. Ftracker cannot read finance alerts yet.</string>
+    <string name="home_capture_on_detail">Listening for bank and UPI alerts on this phone. Review anything waiting below.</string>
+    <string name="home_capture_off_detail">Turn on notification access after the privacy note to start local capture.</string>
     <string name="home_enable_capture">Turn on capture</string>
     <string name="home_pending_title">Needs review</string>
     <plurals name="home_pending_count">
@@ -43,6 +45,10 @@
     <string name="settings_connection_section">Connection</string>
     <string name="inbox_meta_format">%1$s · %2$s · %3$s</string>
     <string name="inbox_meta_no_account">%1$s · %2$s</string>
+    <string name="inbox_account_guess_format">Account guess: %1$s</string>
+    <string name="inbox_account_unknown">Account guess: unknown</string>
+    <string name="inbox_confidence_format">Confidence: %1$s</string>
+    <string name="inbox_confidence_unknown">Confidence: unknown</string>
     <string name="edit_account_title">Edit account</string>
     <string name="edit_account_name_hint">Display name</string>
     <string name="edit_credit_limit_hint">Credit limit (optional)</string>
@@ -65,6 +71,8 @@
     <string name="notification_approved">Approved</string>
     <string name="notification_pending_review">Needs review</string>
     <string name="notification_possible_duplicate">Possible duplicate</string>
+    <string name="notification_low_confidence">Low confidence</string>
+    <string name="notification_action_failed">Could not update this item. Raw alert context is still in Inbox.</string>
     <string name="action_approve">Approve</string>
     <string name="action_edit">Edit</string>
     <string name="action_reject">Reject</string>

@@ -13,6 +13,7 @@ import com.ftracker.mobile.core.ui.MoneyFormats
 import com.ftracker.mobile.databinding.ItemNotificationBinding
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
 import java.text.DateFormat
+import java.text.NumberFormat
 import java.util.Date
 
 class NotificationsAdapter(
@@ -70,6 +71,8 @@ class NotificationsAdapter(
                 )
             }
             binding.metaText.text = formatMeta(item)
+            binding.accountGuessText.text = formatAccountGuess(item)
+            binding.confidenceText.text = formatConfidence(item)
             binding.statusChip.text = formatStatus(item)
             binding.rawBodyText.text = formatRawAlert(item)
             binding.rawBodyText.isVisible = false
@@ -122,12 +125,35 @@ class NotificationsAdapter(
             }
         }
 
+        private fun formatAccountGuess(item: TransactionInboxItem): String {
+            val accountLabel: String? = item.accountDisplayName
+                ?: item.instrumentLastDigits?.let { digits ->
+                    binding.root.context.getString(R.string.accounts_digits_masked, digits)
+                }
+            return if (accountLabel.isNullOrBlank()) {
+                binding.root.context.getString(R.string.inbox_account_unknown)
+            } else {
+                binding.root.context.getString(R.string.inbox_account_guess_format, accountLabel)
+            }
+        }
+
+        private fun formatConfidence(item: TransactionInboxItem): String {
+            val confidence: Double = item.confidence ?: return binding.root.context.getString(
+                R.string.inbox_confidence_unknown
+            )
+            val percent: String = NumberFormat.getPercentInstance().format(confidence)
+            return binding.root.context.getString(R.string.inbox_confidence_format, percent)
+        }
+
         private fun formatStatus(item: TransactionInboxItem): String {
             if (!item.hasParsedTransaction) {
                 return binding.root.context.getString(R.string.notification_unparsed)
             }
             if (item.isPossibleDuplicate) {
                 return binding.root.context.getString(R.string.notification_possible_duplicate)
+            }
+            if (!item.isReviewed && (item.confidence ?: 1.0) < LOW_CONFIDENCE_THRESHOLD) {
+                return binding.root.context.getString(R.string.notification_low_confidence)
             }
             return if (item.isReviewed) {
                 binding.root.context.getString(R.string.notification_approved)
@@ -144,6 +170,10 @@ class NotificationsAdapter(
                 binding.root.context.getString(R.string.accounts_digits_unknown)
             }
             return "${item.sourcePackage}\n$title\n$body"
+        }
+
+        private companion object {
+            private const val LOW_CONFIDENCE_THRESHOLD: Double = 0.70
         }
     }
 

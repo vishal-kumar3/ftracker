@@ -66,7 +66,7 @@ interface TransactionInboxDao {
         WHERE id = :id AND deletedAtEpochMs IS NULL
         """
     )
-    suspend fun approve(id: String, updatedAt: Long)
+    suspend fun approve(id: String, updatedAt: Long): Int
 
     @Query(
         """
@@ -93,7 +93,7 @@ interface TransactionInboxDao {
         accountId: String?,
         transferCounterpartyAccountId: String?,
         updatedAt: Long
-    )
+    ): Int
 
     @Query(
         """
@@ -102,7 +102,7 @@ interface TransactionInboxDao {
         WHERE id = :id AND deletedAtEpochMs IS NULL
         """
     )
-    suspend fun reject(id: String, deletedAt: Long)
+    suspend fun reject(id: String, deletedAt: Long): Int
 
     @Query("SELECT * FROM captured_alerts WHERE fingerprint = :fingerprint LIMIT 1")
     suspend fun findAlertByFingerprint(fingerprint: String): CapturedAlertEntity?

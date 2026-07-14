@@ -8,9 +8,9 @@ import java.io.Writer
 interface TransactionInboxRepository {
     fun observeInbox(): Flow<List<TransactionInboxItem>>
     suspend fun capture(input: TransactionAlertInput, result: TransactionParseResult): Unit
-    suspend fun approve(transactionId: String): Unit
-    suspend fun editAndApprove(update: TransactionCandidateUpdate): Unit
-    suspend fun reject(transactionId: String): Unit
+    suspend fun approve(transactionId: String): Boolean
+    suspend fun editAndApprove(update: TransactionCandidateUpdate): Boolean
+    suspend fun reject(transactionId: String): Boolean
     suspend fun exportLedgerCsv(includeUnmatchedAlerts: Boolean, writer: Writer): Int
     suspend fun listTransactionsForSync(cursor: TransactionSyncCursor, limit: Int): TransactionSyncPage
     suspend fun updateCategoryIfNewer(update: CategorySyncUpdate): SyncMutationResult

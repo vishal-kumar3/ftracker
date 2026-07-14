@@ -64,13 +64,19 @@ class NotificationsViewModel(
                 )
             }
             is NotificationsEvent.Approve -> viewModelScope.launch {
-                repository.approve(event.transactionId)
+                if (!repository.approve(event.transactionId)) {
+                    mutableEffects.emit(NotificationsEffect.ShowMessage(R.string.notification_action_failed))
+                }
             }
             is NotificationsEvent.EditAndApprove -> viewModelScope.launch {
-                repository.editAndApprove(event.update)
+                if (!repository.editAndApprove(event.update)) {
+                    mutableEffects.emit(NotificationsEffect.ShowMessage(R.string.notification_action_failed))
+                }
             }
             is NotificationsEvent.Reject -> viewModelScope.launch {
-                repository.reject(event.transactionId)
+                if (!repository.reject(event.transactionId)) {
+                    mutableEffects.emit(NotificationsEffect.ShowMessage(R.string.notification_action_failed))
+                }
             }
             is NotificationsEvent.ExportCsv -> exportCsv(
                 uri = event.uri,

@@ -20,7 +20,7 @@ import com.ftracker.mobile.feature.transactions.data.local.TransactionInboxDao
         AccountEntity::class,
         CardStatementEntity::class
     ],
-    version = 5,
+    version = 6,
     exportSchema = true
 )
 abstract class FtrackerDatabase : RoomDatabase() {
@@ -108,6 +108,83 @@ abstract class FtrackerDatabase : RoomDatabase() {
                 )
             }
         }
+        val MIGRATION_5_6: Migration = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase): Unit {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS transactions_new (
+                        id TEXT NOT NULL PRIMARY KEY,
+                        sourceAlertId TEXT NOT NULL,
+                        sourceBankCode TEXT,
+                        type TEXT NOT NULL,
+                        amountMinor INTEGER NOT NULL,
+                        currencyCode TEXT NOT NULL,
+                        channel TEXT NOT NULL,
+                        instrumentType TEXT NOT NULL,
+                        instrumentLastDigits TEXT,
+                        merchantName TEXT,
+                        reference TEXT,
+                        availableBalanceMinor INTEGER,
+                        confidence REAL NOT NULL,
+                        occurredAtEpochMs INTEGER NOT NULL,
+                        createdAtEpochMs INTEGER NOT NULL,
+                        updatedAtEpochMs INTEGER NOT NULL,
+                        deletedAtEpochMs INTEGER,
+                        isReviewed INTEGER NOT NULL,
+                        possibleDuplicateOfId TEXT,
+                        categoryId TEXT,
+                        accountId TEXT,
+                        transferCounterpartyAccountId TEXT,
+                        FOREIGN KEY(sourceAlertId) REFERENCES captured_alerts(id)
+                            ON UPDATE NO ACTION ON DELETE RESTRICT,
+                        FOREIGN KEY(accountId) REFERENCES accounts(id)
+                            ON UPDATE NO ACTION ON DELETE SET NULL,
+                        FOREIGN KEY(transferCounterpartyAccountId) REFERENCES accounts(id)
+                            ON UPDATE NO ACTION ON DELETE SET NULL
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    """
+                    INSERT INTO transactions_new (
+                        id, sourceAlertId, sourceBankCode, type, amountMinor, currencyCode, channel,
+                        instrumentType, instrumentLastDigits, merchantName, reference, availableBalanceMinor,
+                        confidence, occurredAtEpochMs, createdAtEpochMs, updatedAtEpochMs, deletedAtEpochMs,
+                        isReviewed, possibleDuplicateOfId, categoryId, accountId, transferCounterpartyAccountId
+                    )
+                    SELECT
+                        id, sourceAlertId, sourceBankCode, type, amountMinor, currencyCode, channel,
+                        instrumentType, instrumentLastDigits, merchantName, reference, availableBalanceMinor,
+                        confidence, occurredAtEpochMs, createdAtEpochMs, updatedAtEpochMs, deletedAtEpochMs,
+                        isReviewed, possibleDuplicateOfId, categoryId, accountId, transferCounterpartyAccountId
+                    FROM transactions
+                    """.trimIndent()
+                )
+                db.execSQL("DROP TABLE transactions")
+                db.execSQL("ALTER TABLE transactions_new RENAME TO transactions")
+                db.execSQL(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS index_transactions_sourceAlertId ON transactions(sourceAlertId)"
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS index_transactions_reference ON transactions(reference)"
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS index_transactions_occurredAtEpochMs ON transactions(occurredAtEpochMs)"
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS index_transactions_updatedAtEpochMs ON transactions(updatedAtEpochMs)"
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS index_transactions_deletedAtEpochMs ON transactions(deletedAtEpochMs)"
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS index_transactions_accountId ON transactions(accountId)"
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS index_transactions_transferCounterpartyAccountId ON transactions(transferCounterpartyAccountId)"
+                )
+            }
+        }
 
         fun create(context: Context): FtrackerDatabase {
             return Room.databaseBuilder(
@@ -115,7 +192,13 @@ abstract class FtrackerDatabase : RoomDatabase() {
                 FtrackerDatabase::class.java,
                 DATABASE_NAME
             )
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                .addMigrations(
+                    MIGRATION_1_2,
+                    MIGRATION_2_3,
+                    MIGRATION_3_4,
+                    MIGRATION_4_5,
+                    MIGRATION_5_6
+                )
                 .build()
         }
     }

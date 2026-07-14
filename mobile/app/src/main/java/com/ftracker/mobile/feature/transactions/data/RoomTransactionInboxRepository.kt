@@ -28,7 +28,7 @@ import com.ftracker.mobile.feature.transactions.domain.TransactionSyncCursor
 import com.ftracker.mobile.feature.transactions.domain.TransactionSyncItem
 import com.ftracker.mobile.feature.transactions.domain.TransactionSyncPage
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 import java.io.Writer
 import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
@@ -44,7 +44,10 @@ class RoomTransactionInboxRepository(
     private val onStatementCaptured: ((CardStatementEntity) -> Unit)? = null
 ) : TransactionInboxRepository {
     override fun observeInbox(): Flow<List<TransactionInboxItem>> {
-        return dao.observeInbox().map { rows -> rows.map { row -> mapInboxItem(row) } }
+        return combine(dao.observeInbox(), accountDao.observeAccounts()) { rows, accounts ->
+            val accountsById: Map<String, AccountEntity> = accounts.associateBy { account -> account.id }
+            rows.map { row -> mapInboxItem(row, accountsById) }
+        }
     }
 
     override suspend fun exportLedgerCsv(includeUnmatchedAlerts: Boolean, writer: Writer): Int {
@@ -166,13 +169,16 @@ class RoomTransactionInboxRepository(
         }
     }
 
-    override suspend fun approve(transactionId: String): Unit {
-        dao.approve(id = transactionId, updatedAt = clock.millis())
-        linkPaymentIfTransfer(transactionId)
+    override suspend fun approve(transactionId: String): Boolean {
+        val wasUpdated: Boolean = dao.approve(id = transactionId, updatedAt = clock.millis()) > 0
+        if (wasUpdated) {
+            linkPaymentIfTransfer(transactionId)
+        }
+        return wasUpdated
     }
 
-    override suspend fun editAndApprove(update: TransactionCandidateUpdate): Unit {
-        dao.editAndApprove(
+    override suspend fun editAndApprove(update: TransactionCandidateUpdate): Boolean {
+        val wasUpdated: Boolean = dao.editAndApprove(
             id = update.transactionId,
             amountMinor = update.amountMinor,
             merchantName = update.merchantName,
@@ -182,13 +188,16 @@ class RoomTransactionInboxRepository(
             accountId = update.accountId,
             transferCounterpartyAccountId = update.transferCounterpartyAccountId,
             updatedAt = clock.millis()
-        )
-        linkPaymentIfTransfer(update.transactionId)
+        ) > 0
+        if (wasUpdated) {
+            linkPaymentIfTransfer(update.transactionId)
+        }
+        return wasUpdated
     }
 
-    override suspend fun reject(transactionId: String): Unit {
+    override suspend fun reject(transactionId: String): Boolean {
         val deletedAt: Long = clock.millis()
-        dao.reject(id = transactionId, deletedAt = deletedAt)
+        return dao.reject(id = transactionId, deletedAt = deletedAt) > 0
     }
 
     override suspend fun listTransactionsForSync(
@@ -336,7 +345,10 @@ class RoomTransactionInboxRepository(
         return fuzzyMatch?.id
     }
 
-    private fun mapInboxItem(row: CapturedAlertWithTransaction): TransactionInboxItem {
+    private fun mapInboxItem(
+        row: CapturedAlertWithTransaction,
+        accountsById: Map<String, AccountEntity>
+    ): TransactionInboxItem {
         val transaction: TransactionEntity? = row.transaction?.takeIf { entity ->
             entity.deletedAtEpochMs == null
         }
@@ -364,6 +376,7 @@ class RoomTransactionInboxRepository(
             isPossibleDuplicate = transaction?.possibleDuplicateOfId != null,
             hasParsedTransaction = row.alert.hasParsedTransaction && transaction != null,
             accountId = transaction?.accountId,
+            accountDisplayName = transaction?.accountId?.let { id -> accountsById[id]?.displayName },
             transferCounterpartyAccountId = transaction?.transferCounterpartyAccountId
         )
     }

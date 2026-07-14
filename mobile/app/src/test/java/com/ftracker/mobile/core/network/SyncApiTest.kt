@@ -247,9 +247,9 @@ class SyncApiTest {
     ) : TransactionInboxRepository {
         override fun observeInbox(): Flow<List<TransactionInboxItem>> = flowOf(emptyList())
         override suspend fun capture(input: TransactionAlertInput, result: TransactionParseResult): Unit = Unit
-        override suspend fun approve(transactionId: String): Unit = Unit
-        override suspend fun editAndApprove(update: TransactionCandidateUpdate): Unit = Unit
-        override suspend fun reject(transactionId: String): Unit = Unit
+        override suspend fun approve(transactionId: String): Boolean = true
+        override suspend fun editAndApprove(update: TransactionCandidateUpdate): Boolean = true
+        override suspend fun reject(transactionId: String): Boolean = true
         override suspend fun exportLedgerCsv(includeUnmatchedAlerts: Boolean, writer: Writer): Int = 0
         override suspend fun listTransactionsForSync(
             cursor: TransactionSyncCursor,

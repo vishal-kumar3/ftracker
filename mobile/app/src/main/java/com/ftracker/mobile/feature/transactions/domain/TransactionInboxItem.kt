@@ -34,5 +34,6 @@ data class TransactionInboxItem(
     val isPossibleDuplicate: Boolean,
     val hasParsedTransaction: Boolean,
     val accountId: String? = null,
+    val accountDisplayName: String? = null,
     val transferCounterpartyAccountId: String? = null
 )

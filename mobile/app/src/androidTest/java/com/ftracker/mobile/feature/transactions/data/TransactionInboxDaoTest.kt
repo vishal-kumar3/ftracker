@@ -151,7 +151,7 @@ class TransactionInboxDaoTest {
         repository.capture(input, parser.parseResult(input))
         val transactionId: String? = repository.observeInbox().first().first().transactionId
         assertNotNull(transactionId)
-        repository.approve(transactionId!!)
+        assertTrue(repository.approve(transactionId!!))
         val item: TransactionInboxItem = repository.observeInbox().first().first()
         assertTrue(item.isReviewed)
     }
@@ -166,15 +166,17 @@ class TransactionInboxDaoTest {
         repository.capture(input, parser.parseResult(input))
         val transactionId: String? = repository.observeInbox().first().first().transactionId
         assertNotNull(transactionId)
-        repository.editAndApprove(
-            TransactionCandidateUpdate(
-                transactionId = transactionId!!,
-                amountMinor = 15000L,
-                merchantName = "OLA CABS EDITED",
-                type = TransactionType.DEBIT,
-                channel = TransactionChannel.UPI,
-                instrumentLastDigits = "4321",
-                accountId = null
+        assertTrue(
+            repository.editAndApprove(
+                TransactionCandidateUpdate(
+                    transactionId = transactionId!!,
+                    amountMinor = 15000L,
+                    merchantName = "OLA CABS EDITED",
+                    type = TransactionType.DEBIT,
+                    channel = TransactionChannel.UPI,
+                    instrumentLastDigits = "4321",
+                    accountId = null
+                )
             )
         )
         val item: TransactionInboxItem = repository.observeInbox().first().first()
@@ -194,7 +196,7 @@ class TransactionInboxDaoTest {
         repository.capture(input, parser.parseResult(input))
         val transactionId: String? = repository.observeInbox().first().first().transactionId
         assertNotNull(transactionId)
-        repository.reject(transactionId!!)
+        assertTrue(repository.reject(transactionId!!))
         assertTrue(repository.observeInbox().first().isEmpty())
         assertEquals(1, database.transactionInboxDao().countAlerts())
         assertEquals(0, database.transactionInboxDao().countActiveTransactions())
@@ -251,6 +253,41 @@ class TransactionInboxDaoTest {
         assertEquals(1, rowCount)
         assertTrue(writer.toString().contains("unmatched_alert"))
         assertTrue(writer.toString().contains("mystery rail XYZ-999"))
+    }
+
+    @Test
+    fun inboxReviewShowsAccountGuessAndConfidence(): Unit = runTest {
+        val input: TransactionAlertInput = createInput(
+            sourceId = "acceptance-visible-fields",
+            title = "HDFCBK",
+            text = "Rs.450.00 debited from A/c XX1234 on 15-APR for UPI/412839-BIGBASKET. Avl Bal: Rs. 23,450.00"
+        )
+        repository.capture(input, parser.parseResult(input))
+        val item: TransactionInboxItem = repository.observeInbox().first().first()
+        assertEquals("BIGBASKET", item.merchantName)
+        assertEquals(45000L, item.amountMinor)
+        assertNotNull(item.accountId)
+        assertEquals("HDFC ••••1234", item.accountDisplayName)
+        assertNotNull(item.confidence)
+        assertTrue(item.confidence!! > 0.0)
+        assertFalse(item.isReviewed)
+    }
+
+    @Test
+    fun failedReviewActionKeepsRawAlertVisible(): Unit = runTest {
+        val input: TransactionAlertInput = createInput(
+            sourceId = "acceptance-failed-action",
+            title = "AXISBK",
+            text = "INR 120 spent on UPI to OLA-CABS on 12-Jul. Ref 339400."
+        )
+        repository.capture(input, parser.parseResult(input))
+        val before: TransactionInboxItem = repository.observeInbox().first().first()
+        assertFalse(repository.approve("missing-transaction-id"))
+        val after: TransactionInboxItem = repository.observeInbox().first().first()
+        assertEquals(before.alertId, after.alertId)
+        assertEquals("AXISBK", after.title)
+        assertTrue(after.text.contains("OLA-CABS"))
+        assertFalse(after.isReviewed)
     }
 
     private fun createInput(

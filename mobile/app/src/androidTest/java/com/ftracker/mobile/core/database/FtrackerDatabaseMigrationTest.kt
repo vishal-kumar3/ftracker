@@ -70,7 +70,7 @@ class FtrackerDatabaseMigrationTest {
 
     @Test
     @Throws(IOException::class)
-    fun migrate2To5AddsAccountsStatementsAndTransferFields(): Unit {
+    fun migrate2To6AddsAccountsStatementsAndTransferFields(): Unit {
         helper.createDatabase(TEST_DB_V2, 2).apply {
             execSQL(
                 """
@@ -102,11 +102,12 @@ class FtrackerDatabaseMigrationTest {
         }
         helper.runMigrationsAndValidate(
             TEST_DB_V2,
-            5,
+            6,
             true,
             FtrackerDatabase.MIGRATION_2_3,
             FtrackerDatabase.MIGRATION_3_4,
-            FtrackerDatabase.MIGRATION_4_5
+            FtrackerDatabase.MIGRATION_4_5,
+            FtrackerDatabase.MIGRATION_5_6
         ).use { db ->
             db.query("SELECT accountId, transferCounterpartyAccountId FROM transactions WHERE id = 'tx-1'")
                 .use { cursor ->

@@ -149,8 +149,10 @@ class TransactionSyncDaoTest {
     private suspend fun captureAndApprove(sourceId: String, title: String, text: String): String {
         val input: TransactionAlertInput = createInput(sourceId = sourceId, title = title, text = text)
         repository.capture(input, parser.parseResult(input))
-        val transactionId: String = repository.observeInbox().first().first().transactionId!!
-        repository.approve(transactionId)
+        val transactionId: String = repository.observeInbox().first()
+            .first { item -> item.title == title }
+            .transactionId!!
+        assertTrue(repository.approve(transactionId))
         return transactionId
     }
 

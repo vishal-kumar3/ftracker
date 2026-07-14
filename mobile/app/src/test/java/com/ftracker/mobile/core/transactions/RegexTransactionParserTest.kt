@@ -22,6 +22,8 @@ class RegexTransactionParserTest {
         assertEquals(TransactionChannel.UPI, actualTransaction.channel)
         assertEquals("1234", actualTransaction.instrument.lastDigits)
         assertEquals("HDFC", actualTransaction.sourceBankCode)
+        assertEquals("BIGBASKET", actualTransaction.merchantName)
+        assertEquals("412839", actualTransaction.reference)
     }
 
     @Test

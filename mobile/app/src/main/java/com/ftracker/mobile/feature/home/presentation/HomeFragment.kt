@@ -76,6 +76,13 @@ class HomeFragment : Fragment() {
                 R.string.home_capture_off
             }
         )
+        viewBinding.captureDetailText.setText(
+            if (state.isListenerEnabled) {
+                R.string.home_capture_on_detail
+            } else {
+                R.string.home_capture_off_detail
+            }
+        )
         viewBinding.enableCaptureButton.isVisible = !state.isListenerEnabled
         viewBinding.pendingCountText.text = if (state.pendingCount > 0) {
             resources.getQuantityString(
