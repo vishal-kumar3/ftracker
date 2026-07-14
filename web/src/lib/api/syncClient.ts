@@ -161,3 +161,22 @@ export function deleteTransaction(
     body: JSON.stringify({ updatedAtEpochMs }),
   });
 }
+
+export function putAccount(
+  session: Session,
+  id: string,
+  body: {
+    displayName: string;
+    creditLimitMinor: number | null;
+    rewardBaseBps: number | null;
+    rewardCategoryJson: string | null;
+    colorHex: string | null;
+    isArchived: boolean;
+    updatedAtEpochMs: number;
+  }
+): Promise<SyncMutation> {
+  return request(session, `/api/v1/accounts/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(body),
+  });
+}

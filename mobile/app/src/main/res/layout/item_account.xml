@@ -21,12 +21,25 @@
         android:id="@+id/accountMetaText"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
+        android:layout_marginTop="@dimen/list_item_inner_spacing"
         android:textAppearance="@style/TextAppearance.Material3.BodySmall"
         android:textColor="?attr/colorOnSurfaceVariant"
         app:layout_constraintEnd_toStartOf="@id/editAccountButton"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/accountNameText" />
+
+    <com.google.android.material.chip.Chip
+        android:id="@+id/archivedChip"
+        style="@style/Widget.Material3.Chip.Assist"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/list_item_inner_spacing"
+        android:clickable="false"
+        android:focusable="false"
+        android:text="@string/accounts_archived_label"
+        android:visibility="gone"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/accountMetaText" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/editAccountButton"

@@ -7,4 +7,9 @@
     <color name="brand_on_surface">#E1E3E5</color>
     <color name="brand_surface_variant">#40484D</color>
     <color name="brand_on_surface_variant">#C0C8CC</color>
+    <color name="brand_error">#FFB4AB</color>
+    <color name="brand_on_error">#690005</color>
+    <color name="brand_outline">#8A9297</color>
+    <color name="finance_income">#7DDA9A</color>
+    <color name="finance_expense">#FFB4AB</color>
 </resources>

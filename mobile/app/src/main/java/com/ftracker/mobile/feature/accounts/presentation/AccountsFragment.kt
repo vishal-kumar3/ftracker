@@ -36,12 +36,24 @@ class AccountsFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?): Unit {
         super.onViewCreated(view, savedInstanceState)
-        binding!!.accountsList.adapter = adapter
+        val viewBinding: FragmentAccountsBinding = binding!!
+        viewBinding.accountsList.adapter = adapter
+        viewBinding.accountsList.addItemDecoration(
+            com.google.android.material.divider.MaterialDividerItemDecoration(
+                requireContext(),
+                com.google.android.material.divider.MaterialDividerItemDecoration.VERTICAL
+            ).apply {
+                isLastItemDecorated = false
+            }
+        )
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.uiState.collect { state ->
                     adapter.submitList(state.accounts)
-                    binding?.emptyText?.isVisible = state.accounts.isEmpty()
+                    val isEmpty: Boolean = state.accounts.isEmpty()
+                    binding?.emptyTitleText?.isVisible = isEmpty
+                    binding?.emptyBodyText?.isVisible = isEmpty
+                    binding?.accountsList?.isVisible = !isEmpty
                 }
             }
         }

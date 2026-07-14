@@ -16,6 +16,7 @@
   import { loadBudgets, totalBudgetMinor } from "../budgets/categoryBudgets";
   import { labelCategory } from "../categories";
   import { formatInrMajor } from "../format/money";
+  import { hrefFor } from "../router";
   import { ledger } from "../store/ledger.svelte";
   import BurnTable from "./BurnTable.svelte";
   import ChartPanel from "./ChartPanel.svelte";
@@ -44,6 +45,7 @@
   );
   const recent = $derived(ledger.activeRows.slice(0, 8));
   const monthTakeaway = $derived(peakMonthTakeaway(monthSeries));
+  const needsSetupCount = $derived(ledger.needsSetupAccounts.length);
 
   function peakMonthTakeaway(series: readonly MonthSpend[]): string {
     if (series.length === 0) {
@@ -107,12 +109,18 @@
       <p class="metric tabular">{formatInrMajor(spendThisMonth)}</p>
       <p class="compare">{momCopy()}</p>
       <p class="cta">
-        <button type="button" class="link" onclick={() => (ledger.view = "budgets")}>
-          Set category budgets to track burn.
-        </button>
+        <a class="link" href={hrefFor({ name: "budgets" })}>Set category budgets to track burn.</a>
       </p>
     {/if}
   </header>
+
+  {#if needsSetupCount > 0}
+    <p class="setup-cta">
+      <a href={hrefFor({ name: "cards" })}>
+        {needsSetupCount} new card{needsSetupCount === 1 ? "" : "s"} need a name
+      </a>
+    </p>
+  {/if}
 
   {#if exceptions.length > 0}
     <section class="exceptions">
@@ -176,11 +184,16 @@
   }
 
   .link {
-    border: none;
-    padding: 0;
-    background: transparent;
     color: var(--brand-primary);
     text-decoration: underline;
+  }
+
+  .setup-cta {
+    margin: 0 0 calc(var(--space) * 3);
+  }
+
+  .setup-cta a {
+    color: var(--brand-primary);
   }
 
   .exceptions {

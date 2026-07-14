@@ -1,0 +1,309 @@
+<script lang="ts">
+  import {
+    categoryBurns,
+    currentMonthBounds,
+    sumSpendByCategory,
+  } from "../analytics/aggregates";
+  import {
+    estimateRewardsMinor,
+    outstandingForAccount,
+  } from "../analytics/cardMetrics";
+  import { accountNeedsSetup } from "../accounts/accountSetup";
+  import { loadBudgets } from "../budgets/categoryBudgets";
+  import { formatInrMajor, formatOccurredAt } from "../format/money";
+  import { hrefFor } from "../router";
+  import { ledger } from "../store/ledger.svelte";
+  import AccountEditForm from "./AccountEditForm.svelte";
+  import BurnTable from "./BurnTable.svelte";
+  import EmptyState from "./EmptyState.svelte";
+  import TransactionRow from "./TransactionRow.svelte";
+
+  type Props = {
+    accountId: string;
+  };
+
+  let { accountId }: Props = $props();
+
+  const now = new Date();
+  const current = currentMonthBounds(now);
+
+  const account = $derived(ledger.accounts.get(accountId) ?? null);
+  const scoped = $derived(ledger.rowsForAccount(accountId));
+  const statements = $derived(
+    ledger.activeStatements
+      .filter((row) => row.accountId === accountId)
+      .sort((a, b) => b.dueDateEpochMs - a.dueDateEpochMs)
+  );
+  const budgets = $derived(loadBudgets());
+  const spends = $derived(sumSpendByCategory(scoped, current.startMs, current.endMs));
+  const burns = $derived(
+    categoryBurns(spends, budgets, now, now.getFullYear(), now.getMonth())
+  );
+  const due = $derived(
+    account !== null
+      ? outstandingForAccount(account, ledger.activeStatements)
+      : { outstandingMinor: null, nextDueEpochMs: null, nextDueStatus: null }
+  );
+  const utilizationPct = $derived.by(() => {
+    if (
+      account === null ||
+      account.kind !== "CREDIT_CARD" ||
+      account.creditLimitMinor === null ||
+      account.creditLimitMinor <= 0 ||
+      due.outstandingMinor === null
+    ) {
+      return null;
+    }
+    return Math.round((due.outstandingMinor / account.creditLimitMinor) * 100);
+  });
+  const rewardsMtd = $derived(
+    account !== null
+      ? estimateRewardsMinor(account, ledger.activeRows, current.startMs, current.endMs)
+      : 0
+  );
+  const needsSetup = $derived(account !== null && accountNeedsSetup(account));
+</script>
+
+{#if account === null || account.deletedAtEpochMs !== null}
+  <EmptyState
+    title="Card not found"
+    body="This account is missing or was removed. Refresh after syncing from the phone."
+    actionLabel="Back to cards"
+    onAction={() => {
+      window.location.hash = hrefFor({ name: "cards" });
+    }}
+  />
+{:else}
+  <section>
+    <p class="back">
+      <a href={hrefFor({ name: "cards" })}>← Cards</a>
+    </p>
+    <header>
+      <h1>{account.displayName}</h1>
+      <p class="meta">
+        {account.kind.replaceAll("_", " ").toLowerCase()}
+        {#if account.lastDigits}
+          · ••••{account.lastDigits}
+        {/if}
+        {#if account.bankCode}
+          · {account.bankCode}
+        {/if}
+      </p>
+    </header>
+
+    {#if needsSetup}
+      <p class="banner" role="status">
+        Name this card to finish setup. Auto-detected from bank alerts as
+        {account.displayName}.
+      </p>
+    {/if}
+
+    <h2>Summary</h2>
+    <dl class="metrics">
+      {#if due.outstandingMinor !== null}
+        <div>
+          <dt>Outstanding</dt>
+          <dd>{formatInrMajor(due.outstandingMinor)}</dd>
+        </div>
+      {/if}
+      {#if utilizationPct !== null}
+        <div>
+          <dt>Utilization</dt>
+          <dd>{utilizationPct}%</dd>
+        </div>
+      {/if}
+      {#if due.nextDueEpochMs !== null}
+        <div>
+          <dt>Next due</dt>
+          <dd>{formatOccurredAt(due.nextDueEpochMs)} · {due.nextDueStatus}</dd>
+        </div>
+      {/if}
+      <div>
+        <dt>Est. rewards MTD</dt>
+        <dd>{formatInrMajor(rewardsMtd)}</dd>
+      </div>
+      <div>
+        <dt>Transactions</dt>
+        <dd>{scoped.length}</dd>
+      </div>
+    </dl>
+    {#if utilizationPct !== null}
+      <div
+        class="bar"
+        role="meter"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        aria-valuenow={utilizationPct}
+        aria-label="Credit utilization"
+      >
+        <span style={`width: ${Math.min(100, utilizationPct)}%`}></span>
+      </div>
+    {/if}
+
+    <h2>Budgets this month</h2>
+    <p class="hint">Showing this card’s spend against your global category budgets.</p>
+    {#if budgets.length === 0}
+      <p class="hint">
+        <a href={hrefFor({ name: "budgets" })}>Set category budgets</a> to track burn on this card.
+      </p>
+    {:else}
+      <BurnTable {burns} />
+    {/if}
+
+    <h2>Activity</h2>
+    {#if scoped.length === 0}
+      <EmptyState
+        title="No transactions on this card"
+        body="Approve alerts linked to this card on the phone, then refresh."
+        actionLabel="Refresh"
+        onAction={() => void ledger.refresh()}
+      />
+    {:else}
+      <div class="list">
+        {#each scoped as row (row.id)}
+          <TransactionRow
+            {row}
+            showCategoryPicker
+            linkAccount={false}
+            onCategoryChange={(categoryId) => void ledger.setCategory(row.id, categoryId)}
+            onDelete={() => ledger.scheduleDelete(row.id)}
+          />
+        {/each}
+      </div>
+    {/if}
+
+    <h2>Statements</h2>
+    {#if statements.length === 0}
+      <p class="hint">No statement alerts captured for this card yet.</p>
+    {:else}
+      <ul class="statements">
+        {#each statements as row (row.id)}
+          <li>
+            <div>
+              <strong>{formatInrMajor(row.totalDueMinor)}</strong>
+              <span class="status">{row.status}</span>
+            </div>
+            <p>
+              Due {formatOccurredAt(row.dueDateEpochMs)}
+              · Paid {formatInrMajor(row.paidMinor)}
+              {#if row.minimumDueMinor !== null}
+                · Min {formatInrMajor(row.minimumDueMinor)}
+              {/if}
+            </p>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+
+    <h2>Settings</h2>
+    <AccountEditForm {account} />
+  </section>
+{/if}
+
+<style>
+  .back {
+    margin: 0 0 calc(var(--space) * 2);
+  }
+
+  .back a {
+    color: var(--brand-on-surface-variant);
+    text-decoration: none;
+  }
+
+  .back a:hover {
+    color: var(--brand-primary);
+  }
+
+  header {
+    margin-bottom: calc(var(--space) * 2);
+  }
+
+  h1 {
+    margin: 0 0 var(--space);
+    font-size: 1.5rem;
+    font-weight: 600;
+  }
+
+  .meta {
+    margin: 0;
+    color: var(--brand-on-surface-variant);
+    text-transform: lowercase;
+  }
+
+  .banner {
+    margin: 0 0 calc(var(--space) * 2);
+    padding: calc(var(--space) * 1.5);
+    border: 1px solid color-mix(in srgb, var(--warning, #b8860b) 40%, transparent);
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--warning, #b8860b) 8%, transparent);
+  }
+
+  h2 {
+    margin: calc(var(--space) * 4) 0 calc(var(--space) * 1.5);
+    font-size: 1.05rem;
+  }
+
+  .hint {
+    margin: 0 0 calc(var(--space) * 1.5);
+    color: var(--brand-on-surface-variant);
+  }
+
+  .hint a {
+    color: var(--brand-primary);
+  }
+
+  .metrics {
+    display: grid;
+    gap: var(--space);
+    margin: 0;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  }
+
+  dt {
+    color: var(--brand-on-surface-variant);
+    font-size: 0.8rem;
+  }
+
+  dd {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .bar {
+    margin-top: calc(var(--space) * 1.5);
+    height: 6px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .bar span {
+    display: block;
+    height: 100%;
+    background: var(--brand-primary);
+  }
+
+  .statements {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .statements li {
+    padding: calc(var(--space) * 1.5) 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .statements p {
+    margin: calc(var(--space) * 0.5) 0 0;
+    color: var(--brand-on-surface-variant);
+    font-size: 0.85rem;
+  }
+
+  .status {
+    margin-left: var(--space);
+    color: var(--brand-on-surface-variant);
+    font-size: 0.85rem;
+    text-transform: lowercase;
+  }
+</style>

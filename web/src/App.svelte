@@ -1,5 +1,6 @@
 <script lang="ts">
   import BudgetsView from "./lib/components/BudgetsView.svelte";
+  import CardDetailView from "./lib/components/CardDetailView.svelte";
   import CardsView from "./lib/components/CardsView.svelte";
   import ConnectForm from "./lib/components/ConnectForm.svelte";
   import LedgerView from "./lib/components/LedgerView.svelte";
@@ -7,7 +8,9 @@
   import ReviewView from "./lib/components/ReviewView.svelte";
   import RulesView from "./lib/components/RulesView.svelte";
   import Toast from "./lib/components/Toast.svelte";
-  import { ledger, type AppView } from "./lib/store/ledger.svelte";
+  import { hrefFor, readRoute, type Route } from "./lib/router";
+  import { ledger } from "./lib/store/ledger.svelte";
+  import { onMount } from "svelte";
 
   let baseUrl = $state(
     typeof window !== "undefined" && window.location.port !== "5173"
@@ -15,15 +18,31 @@
       : ""
   );
   let pin = $state("");
+  let route = $state<Route>(readRoute());
 
-  const nav: { id: AppView; label: string }[] = [
-    { id: "overview", label: "Overview" },
-    { id: "review", label: "Review" },
-    { id: "ledger", label: "Ledger" },
-    { id: "cards", label: "Cards" },
-    { id: "budgets", label: "Budgets" },
-    { id: "rules", label: "Rules" },
+  const nav: { name: Route["name"]; label: string; href: string }[] = [
+    { name: "overview", label: "Overview", href: hrefFor({ name: "overview" }) },
+    { name: "review", label: "Review", href: hrefFor({ name: "review" }) },
+    { name: "ledger", label: "Ledger", href: hrefFor({ name: "ledger" }) },
+    { name: "cards", label: "Cards", href: hrefFor({ name: "cards" }) },
+    { name: "budgets", label: "Budgets", href: hrefFor({ name: "budgets" }) },
+    { name: "rules", label: "Rules", href: hrefFor({ name: "rules" }) },
   ];
+
+  function isNavActive(name: Route["name"]): boolean {
+    if (name === "cards") {
+      return route.name === "cards" || route.name === "card";
+    }
+    return route.name === name;
+  }
+
+  onMount(() => {
+    const onHashChange = (): void => {
+      route = readRoute();
+    };
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  });
 </script>
 
 {#if ledger.session === null}
@@ -42,18 +61,15 @@
       <p class="brand">Ftracker</p>
       <nav aria-label="Primary">
         {#each nav as item}
-          <button
-            type="button"
-            class:active={ledger.view === item.id}
-            onclick={() => {
-              ledger.view = item.id;
-            }}
-          >
+          <a href={item.href} class:active={isNavActive(item.name)}>
             {item.label}
-            {#if item.id === "review" && ledger.pendingReview.length > 0}
+            {#if item.name === "review" && ledger.pendingReview.length > 0}
               <span class="count">{ledger.pendingReview.length}</span>
             {/if}
-          </button>
+            {#if item.name === "cards" && ledger.needsSetupAccounts.length > 0}
+              <span class="count">{ledger.needsSetupAccounts.length}</span>
+            {/if}
+          </a>
         {/each}
       </nav>
       <div class="session">
@@ -67,15 +83,17 @@
       {#if ledger.error}
         <p class="banner" role="alert">{ledger.error}</p>
       {/if}
-      {#if ledger.view === "overview"}
+      {#if route.name === "overview"}
         <OverviewView />
-      {:else if ledger.view === "review"}
+      {:else if route.name === "review"}
         <ReviewView />
-      {:else if ledger.view === "ledger"}
+      {:else if route.name === "ledger"}
         <LedgerView />
-      {:else if ledger.view === "cards"}
+      {:else if route.name === "cards"}
         <CardsView />
-      {:else if ledger.view === "budgets"}
+      {:else if route.name === "card"}
+        <CardDetailView accountId={route.accountId} />
+      {:else if route.name === "budgets"}
         <BudgetsView />
       {:else}
         <RulesView />
@@ -114,20 +132,19 @@
     gap: calc(var(--space) * 0.5);
   }
 
-  nav button {
+  nav a {
     display: flex;
     justify-content: space-between;
     align-items: center;
     width: 100%;
     padding: calc(var(--space) * 1.25) calc(var(--space) * 1.5);
-    border: none;
     border-radius: 4px;
-    background: transparent;
-    text-align: left;
+    color: inherit;
+    text-decoration: none;
   }
 
-  nav button.active,
-  nav button:hover {
+  nav a.active,
+  nav a:hover {
     background: color-mix(in srgb, var(--brand-primary) 12%, transparent);
   }
 

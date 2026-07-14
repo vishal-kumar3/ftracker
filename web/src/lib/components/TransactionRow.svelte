@@ -2,6 +2,7 @@
   import type { SyncTransaction } from "../api/types";
   import { labelCategory } from "../categories";
   import { formatOccurredAt } from "../format/money";
+  import { hrefFor } from "../router";
   import Amount from "./Amount.svelte";
   import CategoryPicker from "./CategoryPicker.svelte";
 
@@ -9,6 +10,7 @@
     row: SyncTransaction;
     accountName?: string | null;
     showCategoryPicker?: boolean;
+    linkAccount?: boolean;
     onCategoryChange?: (categoryId: string | null) => void;
     onDelete?: () => void;
   };
@@ -17,17 +19,19 @@
     row,
     accountName = null,
     showCategoryPicker = false,
+    linkAccount = true,
     onCategoryChange,
     onDelete,
   }: Props = $props();
 
-  const secondary: string = $derived.by(() => {
+  const accountHref: string | null = $derived(
+    linkAccount && row.accountId !== null
+      ? hrefFor({ name: "card", accountId: row.accountId })
+      : null
+  );
+
+  const metaParts: string[] = $derived.by(() => {
     const parts: string[] = [];
-    if (accountName) {
-      parts.push(accountName);
-    } else if (row.sourceBankCode) {
-      parts.push(row.sourceBankCode);
-    }
     if (row.instrumentLastDigits) {
       parts.push(`••••${row.instrumentLastDigits}`);
     }
@@ -36,7 +40,7 @@
       parts.push("transfer");
     }
     parts.push(formatOccurredAt(row.occurredAtEpochMs));
-    return parts.join(" · ");
+    return parts;
   });
 </script>
 
@@ -48,7 +52,23 @@
         <span class="category">{labelCategory(row.categoryId)}</span>
       {/if}
     </div>
-    <div class="meta">{secondary}</div>
+    <div class="meta">
+      {#if accountHref && accountName}
+        <a href={accountHref}>{accountName}</a>
+        {#if metaParts.length > 0}
+          <span> · {metaParts.join(" · ")}</span>
+        {/if}
+      {:else if accountName}
+        <span>{accountName}</span>
+        {#if metaParts.length > 0}
+          <span> · {metaParts.join(" · ")}</span>
+        {/if}
+      {:else if row.sourceBankCode}
+        <span>{[row.sourceBankCode, ...metaParts].join(" · ")}</span>
+      {:else}
+        <span>{metaParts.join(" · ")}</span>
+      {/if}
+    </div>
   </div>
   <div class="actions">
     <Amount amountMinor={row.amountMinor} type={row.type} />
@@ -92,6 +112,15 @@
     margin-top: calc(var(--space) * 0.5);
     color: var(--brand-on-surface-variant);
     font-size: 0.85rem;
+  }
+
+  .meta a {
+    color: var(--brand-primary);
+    text-decoration: none;
+  }
+
+  .meta a:hover {
+    text-decoration: underline;
   }
 
   .actions {

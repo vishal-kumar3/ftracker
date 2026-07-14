@@ -77,3 +77,13 @@ export type SyncMutation = {
   id: string;
   updatedAtEpochMs: number;
 };
+
+export type AccountUpdateRequest = {
+  displayName: string;
+  creditLimitMinor: number | null;
+  rewardBaseBps: number | null;
+  rewardCategoryJson: string | null;
+  colorHex: string | null;
+  isArchived: boolean;
+  updatedAtEpochMs: number;
+};

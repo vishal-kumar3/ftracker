@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { navigate } from "../router";
   import { ledger } from "../store/ledger.svelte";
   import EmptyState from "./EmptyState.svelte";
   import TransactionRow from "./TransactionRow.svelte";
@@ -16,7 +17,7 @@
       body="All active transactions have a category, or the ledger is empty."
       actionLabel="Go to ledger"
       onAction={() => {
-        ledger.view = "ledger";
+        navigate({ name: "ledger" });
       }}
     />
   {:else}
@@ -26,6 +27,7 @@
           {row}
           accountName={ledger.accountName(row.accountId)}
           showCategoryPicker
+          linkAccount
           onCategoryChange={(categoryId) => void ledger.setCategory(row.id, categoryId)}
         />
       {/each}

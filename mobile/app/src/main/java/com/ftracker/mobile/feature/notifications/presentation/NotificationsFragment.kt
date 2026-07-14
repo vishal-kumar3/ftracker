@@ -13,6 +13,7 @@ import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.ftracker.mobile.MainActivity
 import com.ftracker.mobile.R
 import com.ftracker.mobile.core.transactions.TransactionChannel
 import com.ftracker.mobile.core.transactions.TransactionType
@@ -68,10 +69,15 @@ class NotificationsFragment : Fragment() {
         val viewBinding: FragmentNotificationsBinding = binding!!
         viewBinding.notificationsList.adapter = adapter
         viewBinding.enableListenerButton.setOnClickListener {
-            viewModel.onEvent(NotificationsEvent.OpenListenerSettings)
+            showListenerTrustDialog()
         }
-        viewBinding.exportCsvButton.setOnClickListener {
-            showExportConfirmation()
+        viewBinding.inboxToolbar.setOnMenuItemClickListener { menuItem ->
+            if (menuItem.itemId == R.id.action_export_csv) {
+                showExportConfirmation()
+                true
+            } else {
+                false
+            }
         }
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -109,10 +115,16 @@ class NotificationsFragment : Fragment() {
             }
         )
         viewBinding.enableListenerButton.isVisible = !state.isListenerEnabled
-        viewBinding.emptyText.isVisible = state.items.isEmpty()
-        viewBinding.exportCsvButton.isEnabled = !state.isExporting
-        viewBinding.includeUnmatchedAlertsCheckBox.isEnabled = !state.isExporting
+        val isEmpty: Boolean = state.items.isEmpty()
+        viewBinding.emptyTitleText.isVisible = isEmpty
+        viewBinding.emptyBodyText.isVisible = isEmpty
+        viewBinding.notificationsList.isVisible = !isEmpty
+        viewBinding.inboxToolbar.menu.findItem(R.id.action_export_csv)?.isEnabled = !state.isExporting
         adapter.submitList(state.items)
+        val pendingCount: Int = state.items.count { item ->
+            item.hasParsedTransaction && !item.isReviewed
+        }
+        (activity as? MainActivity)?.updateInboxBadge(pendingCount)
     }
 
     private fun handleEffect(effect: NotificationsEffect): Unit {
@@ -125,20 +137,28 @@ class NotificationsFragment : Fragment() {
         }
     }
 
+    private fun showListenerTrustDialog(): Unit {
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.listener_trust_title)
+            .setMessage(R.string.listener_trust_body)
+            .setNegativeButton(R.string.listener_trust_cancel, null)
+            .setPositiveButton(R.string.listener_trust_continue) { _, _ ->
+                viewModel.onEvent(NotificationsEvent.OpenListenerSettings)
+            }
+            .show()
+    }
+
     private fun showExportConfirmation(): Unit {
-        val viewBinding: FragmentNotificationsBinding = binding ?: return
-        val includeUnmatchedAlerts: Boolean = viewBinding.includeUnmatchedAlertsCheckBox.isChecked
-        val messageResId: Int = if (includeUnmatchedAlerts) {
-            R.string.export_csv_confirm_with_unmatched
-        } else {
-            R.string.export_csv_confirm_reviewed_only
-        }
         MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.export_csv_confirm_title)
-            .setMessage(messageResId)
+            .setMessage(R.string.export_csv_confirm_reviewed_only)
             .setNegativeButton(R.string.export_csv_cancel, null)
-            .setPositiveButton(R.string.export_csv_choose_location) { _, _ ->
-                pendingExportIncludesUnmatchedAlerts = includeUnmatchedAlerts
+            .setNeutralButton(R.string.export_csv_include_raw) { _, _ ->
+                pendingExportIncludesUnmatchedAlerts = true
+                createCsvDocument.launch(createExportFileName())
+            }
+            .setPositiveButton(R.string.export_csv_reviewed_only) { _, _ ->
+                pendingExportIncludesUnmatchedAlerts = false
                 createCsvDocument.launch(createExportFileName())
             }
             .show()
@@ -165,7 +185,7 @@ class NotificationsFragment : Fragment() {
             }.orEmpty()
         )
         dialogBinding.merchantInput.setText(item.merchantName.orEmpty())
-        dialogBinding.typeInput.setText(item.type?.name.orEmpty())
+        dialogBinding.typeInput.setText(formatTypeLabel(item.type))
         dialogBinding.channelInput.setText(item.channel?.name.orEmpty())
         dialogBinding.instrumentInput.setText(item.instrumentLastDigits.orEmpty())
         val accounts = viewModel.uiState.value.accounts
@@ -248,9 +268,7 @@ class NotificationsFragment : Fragment() {
             dialogBinding.amountInput.error = getString(R.string.edit_amount_error)
             return null
         }
-        val type: TransactionType? = runCatching {
-            TransactionType.valueOf(typeText.trim().uppercase())
-        }.getOrNull()
+        val type: TransactionType? = parseTransactionType(typeText)
         if (type == null) {
             dialogBinding.typeInput.error = getString(R.string.edit_type_error)
             return null
@@ -277,6 +295,25 @@ class NotificationsFragment : Fragment() {
             accountId = accountId,
             transferCounterpartyAccountId = transferCounterpartyAccountId
         )
+    }
+
+    private fun formatTypeLabel(type: TransactionType?): String {
+        return when (type) {
+            TransactionType.DEBIT -> getString(R.string.type_debit)
+            TransactionType.CREDIT -> getString(R.string.type_credit)
+            TransactionType.TRANSFER -> getString(R.string.type_transfer)
+            null -> ""
+        }
+    }
+
+    private fun parseTransactionType(value: String): TransactionType? {
+        val normalized: String = value.trim().uppercase()
+        return when (normalized) {
+            "DEBIT", "EXPENSE" -> TransactionType.DEBIT
+            "CREDIT", "INCOME" -> TransactionType.CREDIT
+            "TRANSFER" -> TransactionType.TRANSFER
+            else -> null
+        }
     }
 
     private fun parseAmountMinor(value: String): Long? {

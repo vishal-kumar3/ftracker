@@ -4,12 +4,15 @@ import {
   pullAllAccounts,
   pullAllStatements,
   pullAllTransactions,
+  putAccount,
   putCategory,
   SyncApiError,
   type Session,
 } from "../api/syncClient";
 import type { SyncAccount, SyncConflict, SyncStatement, SyncTransaction } from "../api/types";
+import { accountNeedsSetup } from "../accounts/accountSetup";
 import { loadRules, matchRule } from "../rules/merchantRules";
+import { navigate } from "../router";
 
 const DELETE_DELAY_MS = 5000;
 
@@ -19,8 +22,6 @@ export type ToastState = {
   onAction?: () => void;
 } | null;
 
-export type AppView = "overview" | "review" | "ledger" | "budgets" | "rules" | "cards";
-
 class LedgerStore {
   session = $state<Session | null>(null);
   rows = $state<Map<string, SyncTransaction>>(new Map());
@@ -28,7 +29,6 @@ class LedgerStore {
   statements = $state<Map<string, SyncStatement>>(new Map());
   isLoading = $state(false);
   error = $state<string | null>(null);
-  view = $state<AppView>("overview");
   toast = $state<ToastState>(null);
   pendingDeletes = $state<Map<string, ReturnType<typeof setTimeout>>>(new Map());
 
@@ -48,6 +48,16 @@ class LedgerStore {
 
   get pendingReview(): SyncTransaction[] {
     return this.activeRows.filter((row) => row.categoryId === null);
+  }
+
+  get needsSetupAccounts(): SyncAccount[] {
+    return this.activeAccounts
+      .filter((row) => accountNeedsSetup(row))
+      .sort((a, b) => a.displayName.localeCompare(b.displayName));
+  }
+
+  rowsForAccount(accountId: string): SyncTransaction[] {
+    return this.activeRows.filter((row) => row.accountId === accountId);
   }
 
   accountName(accountId: string | null): string | null {
@@ -79,7 +89,7 @@ class LedgerStore {
       await this.loadAll(session);
       this.session = session;
       await this.applyMatchingRules();
-      this.view = "overview";
+      navigate({ name: "overview" });
     } catch (err) {
       this.clearSession();
       this.error = describeError(err);
@@ -143,6 +153,49 @@ class LedgerStore {
       });
     } catch (err) {
       this.patchRow(id, { categoryId: previousCategory });
+      this.handleAuthError(err);
+      this.error = describeError(err);
+    }
+  }
+
+  async updateAccount(
+    id: string,
+    patch: {
+      displayName: string;
+      creditLimitMinor: number | null;
+      rewardBaseBps: number | null;
+      rewardCategoryJson: string | null;
+      colorHex: string | null;
+      isArchived: boolean;
+    }
+  ): Promise<void> {
+    const session = this.session;
+    const current = this.accounts.get(id);
+    if (session === null || current === undefined || current.deletedAtEpochMs !== null) {
+      return;
+    }
+    const snapshot: SyncAccount = { ...current };
+    this.patchAccount(id, { ...patch });
+    try {
+      let updatedAtEpochMs: number = Math.max(Date.now(), current.updatedAtEpochMs + 1);
+      try {
+        const result = await putAccount(session, id, { ...patch, updatedAtEpochMs });
+        this.patchAccount(id, { ...patch, updatedAtEpochMs: result.updatedAtEpochMs });
+      } catch (err) {
+        if (!(err instanceof SyncApiError) || err.status !== 409) {
+          throw err;
+        }
+        const conflict = err.body as SyncConflict | undefined;
+        updatedAtEpochMs = Math.max(
+          Date.now(),
+          (conflict?.currentUpdatedAtEpochMs ?? current.updatedAtEpochMs) + 1
+        );
+        const result = await putAccount(session, id, { ...patch, updatedAtEpochMs });
+        this.patchAccount(id, { ...patch, updatedAtEpochMs: result.updatedAtEpochMs });
+      }
+      this.showToast({ message: "Card updated" });
+    } catch (err) {
+      this.accounts = new Map(this.accounts).set(id, snapshot);
       this.handleAuthError(err);
       this.error = describeError(err);
     }
@@ -251,6 +304,14 @@ class LedgerStore {
       return;
     }
     this.rows = new Map(this.rows).set(id, { ...current, ...patch });
+  }
+
+  private patchAccount(id: string, patch: Partial<SyncAccount>): void {
+    const current = this.accounts.get(id);
+    if (current === undefined) {
+      return;
+    }
+    this.accounts = new Map(this.accounts).set(id, { ...current, ...patch });
   }
 
   private showToast(toast: ToastState): void {

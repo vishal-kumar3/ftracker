@@ -2,20 +2,18 @@ package com.ftracker.mobile.feature.notifications.presentation
 
 import android.view.LayoutInflater
 import android.view.ViewGroup
+import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.ftracker.mobile.R
 import com.ftracker.mobile.core.transactions.TransactionChannel
-import com.ftracker.mobile.core.transactions.TransactionType
+import com.ftracker.mobile.core.ui.MoneyFormats
 import com.ftracker.mobile.databinding.ItemNotificationBinding
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
 import java.text.DateFormat
-import java.text.NumberFormat
-import java.util.Currency
 import java.util.Date
-import java.util.Locale
 
 class NotificationsAdapter(
     private val onApprove: (String) -> Unit,
@@ -42,15 +40,51 @@ class NotificationsAdapter(
         private val onReject: (String) -> Unit
     ) : RecyclerView.ViewHolder(binding.root) {
         fun bind(item: TransactionInboxItem): Unit {
-            binding.packageText.text = item.sourcePackage
-            binding.titleText.text = item.title.ifBlank { "—" }
-            binding.bodyText.text = item.text.ifBlank { "—" }
-            binding.parsedText.text = formatParsedSummary(item)
-            binding.statusText.text = formatStatus(item)
-            binding.timeText.text = DateFormat.getDateTimeInstance(
-                DateFormat.SHORT,
-                DateFormat.MEDIUM
-            ).format(Date(item.postedAtEpochMs))
+            val merchant: String = item.merchantName?.takeIf { value -> value.isNotBlank() }
+                ?: item.title.ifBlank {
+                    binding.root.context.getString(R.string.accounts_digits_unknown)
+                }
+            binding.merchantText.text = merchant
+            val amountMinor: Long? = item.amountMinor
+            if (amountMinor == null || !item.hasParsedTransaction) {
+                binding.amountText.text =
+                    binding.root.context.getString(R.string.notification_unparsed)
+                binding.amountText.setTextColor(
+                    ContextCompat.getColor(
+                        binding.root.context,
+                        R.color.brand_on_surface_variant
+                    )
+                )
+            } else {
+                val currencyCode: String = item.currencyCode ?: "INR"
+                binding.amountText.text = MoneyFormats.formatSignedAmount(
+                    amountMinor = amountMinor,
+                    currencyCode = currencyCode,
+                    type = item.type
+                )
+                binding.amountText.setTextColor(
+                    ContextCompat.getColor(
+                        binding.root.context,
+                        MoneyFormats.amountColorRes(item.type)
+                    )
+                )
+            }
+            binding.metaText.text = formatMeta(item)
+            binding.statusChip.text = formatStatus(item)
+            binding.rawBodyText.text = formatRawAlert(item)
+            binding.rawBodyText.isVisible = false
+            binding.rawToggle.setText(R.string.show_alert_details)
+            binding.rawToggle.setOnClickListener {
+                val expanded: Boolean = !binding.rawBodyText.isVisible
+                binding.rawBodyText.isVisible = expanded
+                binding.rawToggle.setText(
+                    if (expanded) {
+                        R.string.hide_alert_details
+                    } else {
+                        R.string.show_alert_details
+                    }
+                )
+            }
             val canReview: Boolean = item.transactionId != null && !item.isReviewed
             binding.actionsRow.isVisible = canReview
             val transactionId: String? = item.transactionId
@@ -69,46 +103,47 @@ class NotificationsAdapter(
             }
         }
 
-        private fun formatParsedSummary(item: TransactionInboxItem): String {
-            val amountMinor: Long = item.amountMinor ?: return binding.root.context.getString(
-                R.string.notification_unparsed
-            )
-            val type: TransactionType = item.type ?: return binding.root.context.getString(
-                R.string.notification_unparsed
-            )
-            val channel: TransactionChannel = item.channel ?: TransactionChannel.UNKNOWN
-            val currencyCode: String = item.currencyCode ?: "INR"
-            val amount: String = formatAmount(amountMinor, currencyCode)
-            val merchant: String = item.merchantName?.let { value -> " • $value" }.orEmpty()
-            val account: String = item.instrumentLastDigits?.let { value -> " • **$value" }.orEmpty()
-            val confidence: String = item.confidence?.let { value -> " • $value" }.orEmpty()
-            return "$type $amount • $channel$merchant$account$confidence"
+        private fun formatMeta(item: TransactionInboxItem): String {
+            val time: String = DateFormat.getDateTimeInstance(
+                DateFormat.SHORT,
+                DateFormat.SHORT
+            ).format(Date(item.postedAtEpochMs))
+            val channel: String = item.channel?.name ?: TransactionChannel.UNKNOWN.name
+            val digits: String? = item.instrumentLastDigits
+            return if (digits.isNullOrBlank()) {
+                binding.root.context.getString(R.string.inbox_meta_no_account, time, channel)
+            } else {
+                binding.root.context.getString(
+                    R.string.inbox_meta_format,
+                    time,
+                    binding.root.context.getString(R.string.accounts_digits_masked, digits),
+                    channel
+                )
+            }
         }
 
         private fun formatStatus(item: TransactionInboxItem): String {
             if (!item.hasParsedTransaction) {
                 return binding.root.context.getString(R.string.notification_unparsed)
             }
-            val parts: MutableList<String> = mutableListOf()
-            if (item.isReviewed) {
-                parts.add(binding.root.context.getString(R.string.notification_approved))
-            } else {
-                parts.add(binding.root.context.getString(R.string.notification_pending_review))
-            }
             if (item.isPossibleDuplicate) {
-                parts.add(binding.root.context.getString(R.string.notification_possible_duplicate))
+                return binding.root.context.getString(R.string.notification_possible_duplicate)
             }
-            return parts.joinToString(separator = " • ")
+            return if (item.isReviewed) {
+                binding.root.context.getString(R.string.notification_approved)
+            } else {
+                binding.root.context.getString(R.string.notification_pending_review)
+            }
         }
 
-        private fun formatAmount(amountMinor: Long, currencyCode: String): String {
-            val formatter: NumberFormat = NumberFormat.getCurrencyInstance(Locale("en", "IN"))
-            formatter.currency = Currency.getInstance(currencyCode)
-            return formatter.format(amountMinor.toDouble() / MINOR_UNIT_DIVISOR)
-        }
-
-        private companion object {
-            private const val MINOR_UNIT_DIVISOR: Double = 100.0
+        private fun formatRawAlert(item: TransactionInboxItem): String {
+            val title: String = item.title.ifBlank {
+                binding.root.context.getString(R.string.accounts_digits_unknown)
+            }
+            val body: String = item.text.ifBlank {
+                binding.root.context.getString(R.string.accounts_digits_unknown)
+            }
+            return "${item.sourcePackage}\n$title\n$body"
         }
     }
 

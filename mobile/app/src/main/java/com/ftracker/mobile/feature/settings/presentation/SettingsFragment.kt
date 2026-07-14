@@ -75,6 +75,9 @@ class SettingsFragment : Fragment() {
         viewBinding.syncStatusText.setText(state.statusLabelResId)
         viewBinding.startSyncButton.isEnabled = state.isStartEnabled
         viewBinding.stopSyncButton.isEnabled = state.isStopEnabled
+        val hasConnectionDetails: Boolean =
+            state.pin != null || state.baseUrl != null || !state.serviceName.isNullOrBlank()
+        viewBinding.connectionCard.isVisible = hasConnectionDetails
         viewBinding.pinLabel.isVisible = state.pin != null
         viewBinding.pinValue.isVisible = state.pin != null
         viewBinding.pinValue.text = state.pin.orEmpty()

@@ -3,18 +3,21 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:padding="@dimen/screen_padding">
+    android:paddingStart="@dimen/screen_padding"
+    android:paddingEnd="@dimen/screen_padding"
+    android:paddingBottom="@dimen/screen_padding">
 
-    <TextView
-        android:id="@+id/titleText"
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/inboxToolbar"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:text="@string/notifications_title"
-        android:textAppearance="@style/TextAppearance.Material3.HeadlineMedium"
-        android:textColor="?attr/colorOnSurface"
+        android:minHeight="@dimen/min_touch_target"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
+        app:layout_constraintTop_toTopOf="parent"
+        app:menu="@menu/menu_inbox"
+        app:title="@string/notifications_title"
+        app:titleTextAppearance="@style/TextAppearance.Material3.HeadlineMedium" />
 
     <TextView
         android:id="@+id/listenerStatusText"
@@ -25,7 +28,7 @@
         android:textColor="?attr/colorOnSurfaceVariant"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/titleText" />
+        app:layout_constraintTop_toBottomOf="@id/inboxToolbar" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/enableListenerButton"
@@ -34,56 +37,40 @@
         android:layout_marginTop="@dimen/content_spacing"
         android:minHeight="@dimen/min_touch_target"
         android:text="@string/enable_notification_access"
+        android:visibility="gone"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/listenerStatusText" />
 
     <TextView
-        android:id="@+id/exportWarningText"
+        android:id="@+id/emptyTitleText"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/content_spacing"
-        android:text="@string/export_csv_plaintext_warning"
-        android:textAppearance="@style/TextAppearance.Material3.BodySmall"
-        android:textColor="?attr/colorOnSurfaceVariant"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/enableListenerButton" />
-
-    <CheckBox
-        android:id="@+id/includeUnmatchedAlertsCheckBox"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/list_item_inner_spacing"
-        android:minHeight="@dimen/min_touch_target"
-        android:text="@string/export_csv_include_unmatched"
+        android:gravity="center"
+        android:text="@string/notifications_empty_title"
+        android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
         android:textColor="?attr/colorOnSurface"
+        android:visibility="gone"
+        app:layout_constraintBottom_toTopOf="@id/emptyBodyText"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/exportWarningText" />
-
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/exportCsvButton"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/list_item_inner_spacing"
-        android:minHeight="@dimen/min_touch_target"
-        android:text="@string/export_csv_action"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/includeUnmatchedAlertsCheckBox" />
+        app:layout_constraintTop_toBottomOf="@id/enableListenerButton"
+        app:layout_constraintVertical_chainStyle="packed" />
 
     <TextView
-        android:id="@+id/emptyText"
+        android:id="@+id/emptyBodyText"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/content_spacing"
-        android:text="@string/notifications_empty"
-        android:textAppearance="@style/TextAppearance.Material3.BodyLarge"
+        android:gravity="center"
+        android:text="@string/notifications_empty_body"
+        android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
         android:textColor="?attr/colorOnSurfaceVariant"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/exportCsvButton" />
+        app:layout_constraintTop_toBottomOf="@id/emptyTitleText" />
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/notificationsList"
@@ -95,6 +82,6 @@
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/exportCsvButton" />
+        app:layout_constraintTop_toBottomOf="@id/enableListenerButton" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

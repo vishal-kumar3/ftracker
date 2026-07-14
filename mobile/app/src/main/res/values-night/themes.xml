@@ -6,10 +6,14 @@
         <item name="colorPrimary">@color/brand_primary</item>
         <item name="colorOnPrimary">@color/brand_on_primary</item>
         <item name="colorSecondary">@color/brand_secondary</item>
+        <item name="colorTertiary">@color/finance_income</item>
         <item name="colorSurface">@color/brand_surface</item>
         <item name="colorOnSurface">@color/brand_on_surface</item>
         <item name="colorSurfaceVariant">@color/brand_surface_variant</item>
         <item name="colorOnSurfaceVariant">@color/brand_on_surface_variant</item>
+        <item name="colorError">@color/brand_error</item>
+        <item name="colorOnError">@color/brand_on_error</item>
+        <item name="colorOutline">@color/brand_outline</item>
         <item name="android:navigationBarColor">@color/brand_surface</item>
         <item name="android:statusBarColor">@color/brand_surface</item>
         <item name="android:windowLightNavigationBar">false</item>

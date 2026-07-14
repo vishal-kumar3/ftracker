@@ -76,6 +76,7 @@
           {row}
           accountName={ledger.accountName(row.accountId)}
           showCategoryPicker
+          linkAccount
           onCategoryChange={(categoryId) => void ledger.setCategory(row.id, categoryId)}
           onDelete={() => ledger.scheduleDelete(row.id)}
         />

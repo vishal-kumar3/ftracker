@@ -2,9 +2,11 @@ package com.ftracker.mobile.feature.accounts.presentation
 
 import android.view.LayoutInflater
 import android.view.ViewGroup
+import androidx.core.view.isVisible
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
+import com.ftracker.mobile.R
 import com.ftracker.mobile.databinding.ItemAccountBinding
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 
@@ -29,9 +31,15 @@ class AccountsAdapter(
     ) : RecyclerView.ViewHolder(binding.root) {
         fun bind(account: AccountEntity): Unit {
             binding.accountNameText.text = account.displayName
-            val digits: String = account.lastDigits?.let { value -> "••••$value" } ?: "—"
-            val archived: String = if (account.isArchived) " · archived" else ""
-            binding.accountMetaText.text = "${account.kind} · $digits$archived"
+            val digits: String = account.lastDigits?.let { value ->
+                binding.root.context.getString(R.string.accounts_digits_masked, value)
+            } ?: binding.root.context.getString(R.string.accounts_digits_unknown)
+            binding.accountMetaText.text = binding.root.context.getString(
+                R.string.accounts_meta_format,
+                account.kind,
+                digits
+            )
+            binding.archivedChip.isVisible = account.isArchived
             binding.editAccountButton.setOnClickListener { onEdit(account) }
         }
     }
