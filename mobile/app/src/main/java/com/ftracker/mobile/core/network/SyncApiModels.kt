@@ -42,6 +42,7 @@ data class SyncAccountResponse(
     val rewardCategoryJson: String?,
     val colorHex: String?,
     val isArchived: Boolean,
+    val isApproved: Boolean,
     val updatedAtEpochMs: Long,
     val deletedAtEpochMs: Long?
 )
@@ -80,6 +81,28 @@ data class AccountUpdateRequest(
     val rewardCategoryJson: String?,
     val colorHex: String?,
     val isArchived: Boolean,
+    val isApproved: Boolean,
+    val updatedAtEpochMs: Long
+)
+
+@Serializable
+data class AccountCreateBody(
+    val displayName: String,
+    val kind: String,
+    val bankCode: String,
+    val lastDigits: String,
+    val currencyCode: String = "INR",
+    val creditLimitMinor: Long? = null,
+    val rewardBaseBps: Int? = null,
+    val rewardCategoryJson: String? = null,
+    val colorHex: String? = null,
+    val isArchived: Boolean = false,
+    val isApproved: Boolean = true,
+    val updatedAtEpochMs: Long
+)
+
+@Serializable
+data class DeleteAccountRequest(
     val updatedAtEpochMs: Long
 )
 

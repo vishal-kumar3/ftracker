@@ -215,6 +215,9 @@ class SyncApiTest {
     private class FakeAccountRepository : com.ftracker.mobile.feature.accounts.domain.AccountRepository {
         override fun observeAccounts() = flowOf(emptyList<com.ftracker.mobile.feature.accounts.data.local.AccountEntity>())
         override suspend fun listActiveAccounts() = emptyList<com.ftracker.mobile.feature.accounts.data.local.AccountEntity>()
+        override suspend fun createAccount(
+            request: com.ftracker.mobile.feature.accounts.domain.AccountCreateRequest
+        ): SyncMutationResult = SyncMutationResult.NotFound
         override suspend fun updateAccount(
             accountId: String,
             displayName: String,
@@ -222,10 +225,16 @@ class SyncApiTest {
             rewardBaseBps: Int?,
             rewardCategoryJson: String?,
             colorHex: String?,
-            isArchived: Boolean
+            isArchived: Boolean,
+            isApproved: Boolean
         ): Unit = Unit
         override suspend fun updateAccountIfNewer(
             update: com.ftracker.mobile.feature.accounts.domain.AccountMetadataUpdate
+        ): SyncMutationResult = SyncMutationResult.NotFound
+        override suspend fun rejectAccount(accountId: String): Unit = Unit
+        override suspend fun rejectAccountIfNewer(
+            accountId: String,
+            updatedAtEpochMs: Long
         ): SyncMutationResult = SyncMutationResult.NotFound
         override suspend fun listAccountsForSync(
             cursor: TransactionSyncCursor,

@@ -239,7 +239,7 @@ class RegexTransactionParser(
             RegexOption.IGNORE_CASE
         )
         private val instrumentSignal: Regex = Regex(
-            "(?:ending\\s+with|(?:a/c|acct|account|card)[^a-zA-Z0-9]{0,4})([xX*•·\\-\\s]*[0-9]{3,6})",
+            "(?:ending\\s+(?:with\\s+)?|(?:a/c|acct|account|card)[^a-zA-Z0-9]{0,4})([xX*•·\\-\\s]*[0-9]{3,6})",
             RegexOption.IGNORE_CASE
         )
         private const val INSTRUMENT_SIGNAL_GROUP_INDEX: Int = 1
@@ -267,7 +267,8 @@ class RegexTransactionParser(
             "withdrawn",
             "transferred",
             "received",
-            "deposited"
+            "deposited",
+            "has been used"
         )
         private val promotionalSignals: List<String> = listOf(
             "offer",

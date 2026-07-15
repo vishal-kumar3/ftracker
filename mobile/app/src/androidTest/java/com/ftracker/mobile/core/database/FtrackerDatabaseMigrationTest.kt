@@ -125,8 +125,41 @@ class FtrackerDatabaseMigrationTest {
         }
     }
 
+    @Test
+    @Throws(IOException::class)
+    fun migrate6To7AddsIsApproved(): Unit {
+        helper.createDatabase(TEST_DB_V6, 6).apply {
+            execSQL(
+                """
+                INSERT INTO accounts (
+                    id, displayName, kind, bankCode, lastDigits, currencyCode,
+                    creditLimitMinor, rewardBaseBps, rewardCategoryJson, colorHex,
+                    isArchived, createdAtEpochMs, updatedAtEpochMs, deletedAtEpochMs
+                ) VALUES (
+                    'acc-1', 'HDFC ••••1234', 'CREDIT_CARD', 'HDFC', '1234', 'INR',
+                    NULL, NULL, NULL, NULL,
+                    0, 1, 1, NULL
+                )
+                """.trimIndent()
+            )
+            close()
+        }
+        helper.runMigrationsAndValidate(
+            TEST_DB_V6,
+            7,
+            true,
+            FtrackerDatabase.MIGRATION_6_7
+        ).use { db ->
+            db.query("SELECT isApproved FROM accounts WHERE id = 'acc-1'").use { cursor ->
+                assert(cursor.moveToFirst())
+                assert(cursor.getInt(0) == 1)
+            }
+        }
+    }
+
     companion object {
         private const val TEST_DB: String = "migration-test"
         private const val TEST_DB_V2: String = "migration-test-v2"
+        private const val TEST_DB_V6: String = "migration-test-v6"
     }
 }

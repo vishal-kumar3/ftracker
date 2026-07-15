@@ -66,8 +66,8 @@
             {#if item.name === "review" && ledger.pendingReview.length > 0}
               <span class="count">{ledger.pendingReview.length}</span>
             {/if}
-            {#if item.name === "cards" && ledger.needsSetupAccounts.length > 0}
-              <span class="count">{ledger.needsSetupAccounts.length}</span>
+            {#if item.name === "cards" && ledger.needsApprovalAccounts.length > 0}
+              <span class="count">{ledger.needsApprovalAccounts.length}</span>
             {/if}
           </a>
         {/each}

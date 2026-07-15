@@ -145,6 +145,74 @@ class RegexTransactionParserTest {
         assertTrue(statement.dueDateEpochMs > 0L)
     }
 
+    @Test
+    fun parseHdfcCreditCardDebitedTowardsMerchant(): Unit {
+        val input: TransactionAlertInput = createInput(
+            title = "HDFCBK",
+            text = "Rs.2541.00 is debited from your HDFC Bank Credit Card ending 4608 towards Swiggy on 13 Mar, 2026 at 10:07:49."
+        )
+        val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
+        assertEquals(TransactionType.DEBIT, actualTransaction.type)
+        assertEquals(254100L, actualTransaction.amountMinor)
+        assertEquals("HDFC", actualTransaction.sourceBankCode)
+        assertEquals(PaymentInstrumentType.CREDIT_CARD, actualTransaction.instrument.type)
+        assertEquals("4608", actualTransaction.instrument.lastDigits)
+        assertEquals("Swiggy", actualTransaction.merchantName)
+    }
+
+    @Test
+    fun parseHdfcRupayCreditCardUpiDebit(): Unit {
+        val input: TransactionAlertInput = createInput(
+            title = "HDFCBK",
+            text = "Rs.20.00 has been debited from your HDFC Bank RuPay Credit Card XX7333 to paytm.s1h22ek@pty on 01-03-26. Your UPI transaction reference number is 03403763731234."
+        )
+        val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
+        assertEquals(2000L, actualTransaction.amountMinor)
+        assertEquals(PaymentInstrumentType.CREDIT_CARD, actualTransaction.instrument.type)
+        assertEquals("7333", actualTransaction.instrument.lastDigits)
+        assertEquals(TransactionChannel.UPI, actualTransaction.channel)
+    }
+
+    @Test
+    fun parseSbiCreditCardSpentEndingWithoutWithOrRef(): Unit {
+        val input: TransactionAlertInput = createInput(
+            title = "SBICARD",
+            text = "Rs.764.00 spent on your SBI Credit Card ending 2452 at AMAZONPAYINDIAPRIVATET on 01/03/26."
+        )
+        val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
+        assertEquals(76400L, actualTransaction.amountMinor)
+        assertEquals("2452", actualTransaction.instrument.lastDigits)
+        assertEquals("AMAZONPAYINDIAPRIVATET", actualTransaction.merchantName)
+        assertEquals(PaymentInstrumentType.CREDIT_CARD, actualTransaction.instrument.type)
+    }
+
+    @Test
+    fun parseIciciCreditCardUsedForTransaction(): Unit {
+        val input: TransactionAlertInput = createInput(
+            title = "ICICIBK",
+            text = "Dear Customer, Your ICICI Bank Credit Card XX8975 has been used for a transaction of INR 1185.00 on Sep 18, 2023 at 01:46:33. Info: UPI-362xxxxx-2497-PAxxx-SH."
+        )
+        val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
+        assertEquals(118500L, actualTransaction.amountMinor)
+        assertEquals("ICICI", actualTransaction.sourceBankCode)
+        assertEquals("8975", actualTransaction.instrument.lastDigits)
+        assertEquals(PaymentInstrumentType.CREDIT_CARD, actualTransaction.instrument.type)
+    }
+
+    @Test
+    fun parseKotakUpiCreditReceived(): Unit {
+        val input: TransactionAlertInput = createInput(
+            title = "KOTAKB",
+            text = "Received Rs.2000.00 in your Kotak Bank AC X2025 from yesbnk5@ybl on 03-03-26. UPI Ref:262465360489."
+        )
+        val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
+        assertEquals(TransactionType.CREDIT, actualTransaction.type)
+        assertEquals(200000L, actualTransaction.amountMinor)
+        assertEquals("KOTAK", actualTransaction.sourceBankCode)
+        assertEquals("2025", actualTransaction.instrument.lastDigits)
+        assertEquals(TransactionChannel.UPI, actualTransaction.channel)
+    }
+
     private fun createInput(title: String, text: String): TransactionAlertInput {
         return TransactionAlertInput(
             sourceId = "test-key",

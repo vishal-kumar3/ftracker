@@ -1,4 +1,5 @@
 import type {
+  AccountCreateRequest,
   SyncAccount,
   SyncAccountsPage,
   SyncCursor,
@@ -172,11 +173,34 @@ export function putAccount(
     rewardCategoryJson: string | null;
     colorHex: string | null;
     isArchived: boolean;
+    isApproved: boolean;
     updatedAtEpochMs: number;
   }
 ): Promise<SyncMutation> {
   return request(session, `/api/v1/accounts/${id}`, {
     method: "PUT",
     body: JSON.stringify(body),
+  });
+}
+
+export function postAccount(
+  session: Session,
+  id: string,
+  body: AccountCreateRequest
+): Promise<SyncMutation> {
+  return request(session, `/api/v1/accounts/${id}`, {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+}
+
+export function deleteAccount(
+  session: Session,
+  id: string,
+  updatedAtEpochMs: number
+): Promise<SyncMutation> {
+  return request(session, `/api/v1/accounts/${id}`, {
+    method: "DELETE",
+    body: JSON.stringify({ updatedAtEpochMs }),
   });
 }

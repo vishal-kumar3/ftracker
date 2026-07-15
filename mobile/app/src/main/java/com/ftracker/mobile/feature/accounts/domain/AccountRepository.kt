@@ -18,6 +18,7 @@ data class AccountSyncItem(
     val rewardCategoryJson: String?,
     val colorHex: String?,
     val isArchived: Boolean,
+    val isApproved: Boolean,
     val updatedAtEpochMs: Long,
     val deletedAtEpochMs: Long?
 )
@@ -53,12 +54,26 @@ data class AccountMetadataUpdate(
     val rewardCategoryJson: String?,
     val colorHex: String?,
     val isArchived: Boolean,
+    val isApproved: Boolean,
     val updatedAtEpochMs: Long
+)
+
+data class AccountCreateRequest(
+    val id: String,
+    val displayName: String,
+    val kind: String,
+    val bankCode: String,
+    val lastDigits: String,
+    val currencyCode: String = "INR",
+    val creditLimitMinor: Long? = null,
+    val rewardBaseBps: Int? = null,
+    val isApproved: Boolean = true
 )
 
 interface AccountRepository {
     fun observeAccounts(): Flow<List<AccountEntity>>
     suspend fun listActiveAccounts(): List<AccountEntity>
+    suspend fun createAccount(request: AccountCreateRequest): SyncMutationResult
     suspend fun updateAccount(
         accountId: String,
         displayName: String,
@@ -66,9 +81,12 @@ interface AccountRepository {
         rewardBaseBps: Int?,
         rewardCategoryJson: String?,
         colorHex: String?,
-        isArchived: Boolean
+        isArchived: Boolean,
+        isApproved: Boolean
     ): Unit
     suspend fun updateAccountIfNewer(update: AccountMetadataUpdate): SyncMutationResult
+    suspend fun rejectAccount(accountId: String): Unit
+    suspend fun rejectAccountIfNewer(accountId: String, updatedAtEpochMs: Long): SyncMutationResult
     suspend fun listAccountsForSync(cursor: TransactionSyncCursor, limit: Int): AccountSyncPage
     suspend fun listStatementsForSync(cursor: TransactionSyncCursor, limit: Int): StatementSyncPage
     suspend fun listOpenStatements(): List<CardStatementEntity>

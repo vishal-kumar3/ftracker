@@ -60,6 +60,7 @@
         rewardCategoryJson: account.rewardCategoryJson,
         colorHex: account.colorHex,
         isArchived,
+        isApproved: account.isApproved,
       });
     } finally {
       isSaving = false;

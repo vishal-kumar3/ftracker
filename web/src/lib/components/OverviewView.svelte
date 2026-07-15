@@ -45,7 +45,7 @@
   );
   const recent = $derived(ledger.activeRows.slice(0, 8));
   const monthTakeaway = $derived(peakMonthTakeaway(monthSeries));
-  const needsSetupCount = $derived(ledger.needsSetupAccounts.length);
+  const needsApprovalCount = $derived(ledger.needsApprovalAccounts.length);
 
   function peakMonthTakeaway(series: readonly MonthSpend[]): string {
     if (series.length === 0) {
@@ -114,10 +114,10 @@
     {/if}
   </header>
 
-  {#if needsSetupCount > 0}
+  {#if needsApprovalCount > 0}
     <p class="setup-cta">
       <a href={hrefFor({ name: "cards" })}>
-        {needsSetupCount} new card{needsSetupCount === 1 ? "" : "s"} need a name
+        {needsApprovalCount} new card{needsApprovalCount === 1 ? "" : "s"} need approval
       </a>
     </p>
   {/if}

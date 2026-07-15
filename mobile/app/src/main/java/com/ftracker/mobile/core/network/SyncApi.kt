@@ -1,5 +1,6 @@
 package com.ftracker.mobile.core.network
 
+import com.ftracker.mobile.feature.accounts.domain.AccountCreateRequest
 import com.ftracker.mobile.feature.accounts.domain.AccountMetadataUpdate
 import com.ftracker.mobile.feature.accounts.domain.AccountRepository
 import com.ftracker.mobile.feature.accounts.domain.AccountSyncPage
@@ -27,6 +28,7 @@ import io.ktor.server.request.receive
 import io.ktor.server.response.respond
 import io.ktor.server.routing.delete
 import io.ktor.server.routing.get
+import io.ktor.server.routing.post
 import io.ktor.server.routing.put
 import io.ktor.server.routing.route
 import io.ktor.server.routing.routing
@@ -53,6 +55,7 @@ fun Application.configureSyncApi(
         allowMethod(HttpMethod.Options)
         allowMethod(HttpMethod.Get)
         allowMethod(HttpMethod.Put)
+        allowMethod(HttpMethod.Post)
         allowMethod(HttpMethod.Delete)
         allowHeader(HttpHeaders.Authorization)
         allowHeader(HttpHeaders.ContentType)
@@ -171,6 +174,7 @@ fun Application.configureSyncApi(
                                     rewardCategoryJson = item.rewardCategoryJson,
                                     colorHex = item.colorHex,
                                     isArchived = item.isArchived,
+                                    isApproved = item.isApproved,
                                     updatedAtEpochMs = item.updatedAtEpochMs,
                                     deletedAtEpochMs = item.deletedAtEpochMs
                                 )
@@ -181,6 +185,37 @@ fun Application.configureSyncApi(
                                     id = cursor.id
                                 )
                             }
+                        )
+                    )
+                }
+                post("/{id}") {
+                    val accountId: String = call.parameters["id"]
+                        ?: throw IllegalArgumentException("Missing account id")
+                    requireValidUuid(accountId)
+                    val request: AccountCreateBody = call.receive()
+                    require(request.displayName.isNotBlank()) { "displayName must not be blank" }
+                    require(request.bankCode.isNotBlank()) { "bankCode must not be blank" }
+                    require(request.lastDigits.matches(Regex("^[0-9]{3,6}$"))) {
+                        "lastDigits must be 3-6 digits"
+                    }
+                    require(request.kind in setOf("CREDIT_CARD", "DEBIT_CARD", "BANK")) {
+                        "kind must be CREDIT_CARD, DEBIT_CARD, or BANK"
+                    }
+                    validateIncomingTimestamp(request.updatedAtEpochMs, clock)
+                    call.respondMutation(
+                        transactionId = accountId,
+                        result = accountRepository.createAccount(
+                            AccountCreateRequest(
+                                id = accountId,
+                                displayName = request.displayName.trim(),
+                                kind = request.kind,
+                                bankCode = request.bankCode.trim().uppercase(),
+                                lastDigits = request.lastDigits.trim(),
+                                currencyCode = request.currencyCode,
+                                creditLimitMinor = request.creditLimitMinor,
+                                rewardBaseBps = request.rewardBaseBps,
+                                isApproved = request.isApproved
+                            )
                         )
                     )
                 }
@@ -202,8 +237,23 @@ fun Application.configureSyncApi(
                                 rewardCategoryJson = request.rewardCategoryJson,
                                 colorHex = request.colorHex,
                                 isArchived = request.isArchived,
+                                isApproved = request.isApproved,
                                 updatedAtEpochMs = request.updatedAtEpochMs
                             )
+                        )
+                    )
+                }
+                delete("/{id}") {
+                    val accountId: String = call.parameters["id"]
+                        ?: throw IllegalArgumentException("Missing account id")
+                    requireValidUuid(accountId)
+                    val request: DeleteAccountRequest = call.receive()
+                    validateIncomingTimestamp(request.updatedAtEpochMs, clock)
+                    call.respondMutation(
+                        transactionId = accountId,
+                        result = accountRepository.rejectAccountIfNewer(
+                            accountId = accountId,
+                            updatedAtEpochMs = request.updatedAtEpochMs
                         )
                     )
                 }

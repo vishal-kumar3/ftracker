@@ -11,6 +11,7 @@ import com.ftracker.mobile.feature.accounts.data.local.AccountDao
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 import com.ftracker.mobile.feature.accounts.data.local.CardStatementEntity
 import com.ftracker.mobile.feature.accounts.domain.AccountMatcher
+import com.ftracker.mobile.feature.accounts.domain.AccountResolveResult
 import com.ftracker.mobile.feature.transactions.data.export.CsvLedgerExporter
 import com.ftracker.mobile.feature.transactions.data.local.CapturedAlertEntity
 import com.ftracker.mobile.feature.transactions.data.local.CapturedAlertWithTransaction
@@ -276,17 +277,24 @@ class RoomTransactionInboxRepository(
         nowEpochMs: Long
     ): AccountEntity {
         val existing: List<AccountEntity> = accountDao.listActiveAccounts()
-        val (account, isNew) = AccountMatcher.resolveOrCreate(
+        val resolved: AccountResolveResult = AccountMatcher.resolveOrCreate(
             existing = existing,
             bankCode = bankCode,
             instrumentType = instrumentType,
             lastDigits = lastDigits,
             nowEpochMs = nowEpochMs
         )
-        if (isNew) {
-            accountDao.insertAccount(account)
+        if (resolved.isNew) {
+            accountDao.insertAccount(resolved.account)
+        } else if (resolved.shouldPersist) {
+            accountDao.updateAccountKind(
+                id = resolved.account.id,
+                kind = resolved.account.kind,
+                displayName = resolved.account.displayName,
+                updatedAt = nowEpochMs
+            )
         }
-        return account
+        return resolved.account
     }
 
     private suspend fun classifyFailedMutation(

@@ -10,12 +10,6 @@ export function defaultAccountDisplayName(
   return `${bank} ${digits}`;
 }
 
-export function accountNeedsSetup(account: SyncAccount): boolean {
-  if (account.deletedAtEpochMs !== null || account.isArchived) {
-    return false;
-  }
-  return (
-    account.displayName ===
-    defaultAccountDisplayName(account.bankCode, account.kind, account.lastDigits)
-  );
+export function accountNeedsApproval(account: SyncAccount): boolean {
+  return account.deletedAtEpochMs === null && !account.isArchived && !account.isApproved;
 }

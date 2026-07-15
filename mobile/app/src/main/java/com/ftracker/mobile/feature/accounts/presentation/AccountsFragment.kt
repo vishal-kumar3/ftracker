@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ArrayAdapter
 import androidx.appcompat.app.AlertDialog
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
@@ -12,6 +13,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.ftracker.mobile.R
+import com.ftracker.mobile.databinding.DialogAddAccountBinding
 import com.ftracker.mobile.databinding.DialogEditAccountBinding
 import com.ftracker.mobile.databinding.FragmentAccountsBinding
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
@@ -23,7 +25,11 @@ import java.math.RoundingMode
 class AccountsFragment : Fragment() {
     private var binding: FragmentAccountsBinding? = null
     private val viewModel: AccountsViewModel by viewModels()
-    private val adapter: AccountsAdapter = AccountsAdapter { account -> showEditDialog(account) }
+    private val adapter: AccountsAdapter = AccountsAdapter(
+        onEdit = { account -> showEditDialog(account) },
+        onApprove = { account -> showApproveDialog(account) },
+        onReject = { account -> showRejectDialog(account) }
+    )
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -46,6 +52,7 @@ class AccountsFragment : Fragment() {
                 isLastItemDecorated = false
             }
         )
+        viewBinding.addAccountButton.setOnClickListener { showAddDialog() }
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.uiState.collect { state ->
@@ -62,6 +69,141 @@ class AccountsFragment : Fragment() {
     override fun onDestroyView(): Unit {
         binding = null
         super.onDestroyView()
+    }
+
+    private fun showAddDialog(): Unit {
+        val dialogBinding: DialogAddAccountBinding = DialogAddAccountBinding.inflate(layoutInflater)
+        val kinds: List<KindOption> = listOf(
+            KindOption("CREDIT_CARD", getString(R.string.account_kind_credit_card)),
+            KindOption("DEBIT_CARD", getString(R.string.account_kind_debit_card)),
+            KindOption("BANK", getString(R.string.account_kind_bank))
+        )
+        dialogBinding.kindSpinner.adapter = ArrayAdapter(
+            requireContext(),
+            android.R.layout.simple_spinner_dropdown_item,
+            kinds.map { option -> option.label }
+        )
+        val dialog: AlertDialog = MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.add_account_title)
+            .setView(dialogBinding.root)
+            .setNegativeButton(R.string.edit_cancel, null)
+            .setPositiveButton(R.string.add_account_save, null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val displayName: String = dialogBinding.displayNameInput.text?.toString()?.trim().orEmpty()
+                if (displayName.isBlank()) {
+                    dialogBinding.displayNameInput.error = getString(R.string.edit_account_name_error)
+                    return@setOnClickListener
+                }
+                val bankCode: String = dialogBinding.bankCodeInput.text?.toString()?.trim().orEmpty()
+                if (bankCode.isBlank()) {
+                    dialogBinding.bankCodeInput.error = getString(R.string.add_account_bank_error)
+                    return@setOnClickListener
+                }
+                val lastDigits: String = dialogBinding.lastDigitsInput.text?.toString()?.trim().orEmpty()
+                if (!lastDigits.matches(LAST_DIGITS_PATTERN)) {
+                    dialogBinding.lastDigitsInput.error = getString(R.string.add_account_digits_error)
+                    return@setOnClickListener
+                }
+                val creditLimitMinor: Long? = parseOptionalAmountMinor(
+                    dialogBinding.creditLimitInput.text?.toString().orEmpty()
+                )
+                val rewardBpsText: String = dialogBinding.rewardBpsInput.text?.toString()?.trim().orEmpty()
+                val rewardBaseBps: Int? = if (rewardBpsText.isBlank()) {
+                    null
+                } else {
+                    rewardBpsText.toIntOrNull()
+                }
+                if (rewardBpsText.isNotBlank() && rewardBaseBps == null) {
+                    dialogBinding.rewardBpsInput.error = getString(R.string.edit_reward_bps_error)
+                    return@setOnClickListener
+                }
+                val kind: String = kinds[dialogBinding.kindSpinner.selectedItemPosition].code
+                viewModel.onEvent(
+                    AccountsEvent.CreateAccount(
+                        displayName = displayName,
+                        kind = kind,
+                        bankCode = bankCode,
+                        lastDigits = lastDigits,
+                        creditLimitMinor = creditLimitMinor,
+                        rewardBaseBps = rewardBaseBps
+                    )
+                )
+                dialog.dismiss()
+            }
+        }
+        dialog.show()
+    }
+
+    private fun showApproveDialog(account: AccountEntity): Unit {
+        val dialogBinding: DialogEditAccountBinding = DialogEditAccountBinding.inflate(layoutInflater)
+        dialogBinding.displayNameInput.setText(account.displayName)
+        dialogBinding.creditLimitInput.setText(
+            account.creditLimitMinor?.let { value ->
+                BigDecimal(value).divide(MINOR_UNIT_MULTIPLIER).toPlainString()
+            }.orEmpty()
+        )
+        dialogBinding.rewardBpsInput.setText(account.rewardBaseBps?.toString().orEmpty())
+        dialogBinding.archivedSwitch.isVisible = false
+        val dialog: AlertDialog = MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.approve_account_title)
+            .setMessage(
+                getString(
+                    R.string.accounts_meta_format,
+                    account.bankCode ?: account.kind,
+                    account.lastDigits?.let { digits ->
+                        getString(R.string.accounts_digits_masked, digits)
+                    } ?: getString(R.string.accounts_digits_unknown)
+                )
+            )
+            .setView(dialogBinding.root)
+            .setNegativeButton(R.string.edit_cancel, null)
+            .setPositiveButton(R.string.approve_account_save, null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val displayName: String = dialogBinding.displayNameInput.text?.toString()?.trim().orEmpty()
+                if (displayName.isBlank()) {
+                    dialogBinding.displayNameInput.error = getString(R.string.edit_account_name_error)
+                    return@setOnClickListener
+                }
+                val creditLimitMinor: Long? = parseOptionalAmountMinor(
+                    dialogBinding.creditLimitInput.text?.toString().orEmpty()
+                )
+                val rewardBpsText: String = dialogBinding.rewardBpsInput.text?.toString()?.trim().orEmpty()
+                val rewardBaseBps: Int? = if (rewardBpsText.isBlank()) {
+                    null
+                } else {
+                    rewardBpsText.toIntOrNull()
+                }
+                if (rewardBpsText.isNotBlank() && rewardBaseBps == null) {
+                    dialogBinding.rewardBpsInput.error = getString(R.string.edit_reward_bps_error)
+                    return@setOnClickListener
+                }
+                viewModel.onEvent(
+                    AccountsEvent.ApproveAccount(
+                        accountId = account.id,
+                        displayName = displayName,
+                        creditLimitMinor = creditLimitMinor,
+                        rewardBaseBps = rewardBaseBps
+                    )
+                )
+                dialog.dismiss()
+            }
+        }
+        dialog.show()
+    }
+
+    private fun showRejectDialog(account: AccountEntity): Unit {
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.reject_account_title)
+            .setMessage(R.string.reject_account_message)
+            .setNegativeButton(R.string.edit_cancel, null)
+            .setPositiveButton(R.string.reject_account_confirm) { _, _ ->
+                viewModel.onEvent(AccountsEvent.RejectAccount(accountId = account.id))
+            }
+            .show()
     }
 
     private fun showEditDialog(account: AccountEntity): Unit {
@@ -106,7 +248,8 @@ class AccountsFragment : Fragment() {
                         displayName = displayName,
                         creditLimitMinor = creditLimitMinor,
                         rewardBaseBps = rewardBaseBps,
-                        isArchived = dialogBinding.archivedSwitch.isChecked
+                        isArchived = dialogBinding.archivedSwitch.isChecked,
+                        isApproved = account.isApproved
                     )
                 )
                 dialog.dismiss()
@@ -129,7 +272,10 @@ class AccountsFragment : Fragment() {
             .longValueExact()
     }
 
+    private data class KindOption(val code: String, val label: String)
+
     private companion object {
         private val MINOR_UNIT_MULTIPLIER: BigDecimal = BigDecimal("100")
+        private val LAST_DIGITS_PATTERN: Regex = Regex("^[0-9]{3,6}$")
     }
 }

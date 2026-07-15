@@ -18,7 +18,7 @@ interface AccountDao {
         """
         SELECT * FROM accounts
         WHERE deletedAtEpochMs IS NULL
-        ORDER BY isArchived ASC, displayName ASC
+        ORDER BY isApproved ASC, isArchived ASC, displayName ASC
         """
     )
     fun observeAccounts(): Flow<List<AccountEntity>>
@@ -27,7 +27,7 @@ interface AccountDao {
         """
         SELECT * FROM accounts
         WHERE deletedAtEpochMs IS NULL
-        ORDER BY isArchived ASC, displayName ASC
+        ORDER BY isApproved ASC, isArchived ASC, displayName ASC
         """
     )
     suspend fun listActiveAccounts(): List<AccountEntity>
@@ -50,24 +50,16 @@ interface AccountDao {
     @Query(
         """
         UPDATE accounts
-        SET displayName = :displayName,
-            creditLimitMinor = :creditLimitMinor,
-            rewardBaseBps = :rewardBaseBps,
-            rewardCategoryJson = :rewardCategoryJson,
-            colorHex = :colorHex,
-            isArchived = :isArchived,
+        SET kind = :kind,
+            displayName = :displayName,
             updatedAtEpochMs = :updatedAt
         WHERE id = :id AND deletedAtEpochMs IS NULL
         """
     )
-    suspend fun updateAccountMetadata(
+    suspend fun updateAccountKind(
         id: String,
+        kind: String,
         displayName: String,
-        creditLimitMinor: Long?,
-        rewardBaseBps: Int?,
-        rewardCategoryJson: String?,
-        colorHex: String?,
-        isArchived: Boolean,
         updatedAt: Long
     ): Int
 
@@ -80,6 +72,33 @@ interface AccountDao {
             rewardCategoryJson = :rewardCategoryJson,
             colorHex = :colorHex,
             isArchived = :isArchived,
+            isApproved = :isApproved,
+            updatedAtEpochMs = :updatedAt
+        WHERE id = :id AND deletedAtEpochMs IS NULL
+        """
+    )
+    suspend fun updateAccountMetadata(
+        id: String,
+        displayName: String,
+        creditLimitMinor: Long?,
+        rewardBaseBps: Int?,
+        rewardCategoryJson: String?,
+        colorHex: String?,
+        isArchived: Boolean,
+        isApproved: Boolean,
+        updatedAt: Long
+    ): Int
+
+    @Query(
+        """
+        UPDATE accounts
+        SET displayName = :displayName,
+            creditLimitMinor = :creditLimitMinor,
+            rewardBaseBps = :rewardBaseBps,
+            rewardCategoryJson = :rewardCategoryJson,
+            colorHex = :colorHex,
+            isArchived = :isArchived,
+            isApproved = :isApproved,
             updatedAtEpochMs = :incomingUpdatedAtEpochMs
         WHERE id = :id
           AND deletedAtEpochMs IS NULL
@@ -94,8 +113,30 @@ interface AccountDao {
         rewardCategoryJson: String?,
         colorHex: String?,
         isArchived: Boolean,
+        isApproved: Boolean,
         incomingUpdatedAtEpochMs: Long
     ): Int
+
+    @Query(
+        """
+        UPDATE accounts
+        SET deletedAtEpochMs = :deletedAt, updatedAtEpochMs = :deletedAt
+        WHERE id = :id AND deletedAtEpochMs IS NULL
+        """
+    )
+    suspend fun softDeleteAccount(id: String, deletedAt: Long): Int
+
+    @Query(
+        """
+        UPDATE accounts
+        SET deletedAtEpochMs = :incomingUpdatedAtEpochMs,
+            updatedAtEpochMs = :incomingUpdatedAtEpochMs
+        WHERE id = :id
+          AND deletedAtEpochMs IS NULL
+          AND :incomingUpdatedAtEpochMs > updatedAtEpochMs
+        """
+    )
+    suspend fun softDeleteAccountIfNewer(id: String, incomingUpdatedAtEpochMs: Long): Int
 
     @Query(
         """
@@ -110,6 +151,7 @@ interface AccountDao {
                rewardCategoryJson,
                colorHex,
                isArchived,
+               isApproved,
                updatedAtEpochMs,
                deletedAtEpochMs
         FROM accounts
@@ -244,6 +286,7 @@ data class AccountSyncRow(
     val rewardCategoryJson: String?,
     val colorHex: String?,
     val isArchived: Boolean,
+    val isApproved: Boolean,
     val updatedAtEpochMs: Long,
     val deletedAtEpochMs: Long?
 )

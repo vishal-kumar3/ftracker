@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { accountNeedsSetup, defaultAccountDisplayName } from "./accountSetup";
+import { accountNeedsApproval, defaultAccountDisplayName } from "./accountSetup";
 import type { SyncAccount } from "../api/types";
 
 function account(patch: Partial<SyncAccount>): SyncAccount {
@@ -15,16 +15,19 @@ function account(patch: Partial<SyncAccount>): SyncAccount {
     rewardCategoryJson: null,
     colorHex: null,
     isArchived: false,
+    isApproved: false,
     updatedAtEpochMs: 1,
     deletedAtEpochMs: null,
     ...patch,
   };
 }
 
-describe("accountNeedsSetup", () => {
-  it("flags auto default names and clears after rename", () => {
+describe("accountNeedsApproval", () => {
+  it("flags unapproved active accounts", () => {
     expect(defaultAccountDisplayName("HDFC", "CREDIT_CARD", "1234")).toBe("HDFC ••••1234");
-    expect(accountNeedsSetup(account({}))).toBe(true);
-    expect(accountNeedsSetup(account({ displayName: "HDFC Millennia" }))).toBe(false);
+    expect(accountNeedsApproval(account({}))).toBe(true);
+    expect(accountNeedsApproval(account({ isApproved: true }))).toBe(false);
+    expect(accountNeedsApproval(account({ isArchived: true }))).toBe(false);
+    expect(accountNeedsApproval(account({ deletedAtEpochMs: 2 }))).toBe(false);
   });
 });

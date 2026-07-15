@@ -8,16 +8,16 @@
 <section>
   <header>
     <h1>Pending review</h1>
-    <p>Reviewed on the phone but still missing a category.</p>
+    <p>Reviewed on the phone but still missing a category. Only transactions from approved cards.</p>
   </header>
 
   {#if ledger.pendingReview.length === 0}
     <EmptyState
       title="Nothing to categorize"
-      body="All active transactions have a category, or the ledger is empty."
-      actionLabel="Go to ledger"
+      body="All approved-card transactions have a category, or cards still need approval."
+      actionLabel="Go to cards"
       onAction={() => {
-        navigate({ name: "ledger" });
+        navigate({ name: "cards" });
       }}
     />
   {:else}

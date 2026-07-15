@@ -1,6 +1,8 @@
 import {
+  deleteAccount,
   deleteTransaction,
   getHealth,
+  postAccount,
   pullAllAccounts,
   pullAllStatements,
   pullAllTransactions,
@@ -10,7 +12,7 @@ import {
   type Session,
 } from "../api/syncClient";
 import type { SyncAccount, SyncConflict, SyncStatement, SyncTransaction } from "../api/types";
-import { accountNeedsSetup } from "../accounts/accountSetup";
+import { accountNeedsApproval } from "../accounts/accountSetup";
 import { loadRules, matchRule } from "../rules/merchantRules";
 import { navigate } from "../router";
 
@@ -47,13 +49,30 @@ class LedgerStore {
   }
 
   get pendingReview(): SyncTransaction[] {
-    return this.activeRows.filter((row) => row.categoryId === null);
+    return this.activeRows.filter((row) => {
+      if (row.categoryId !== null) {
+        return false;
+      }
+      if (row.accountId === null) {
+        return true;
+      }
+      const account = this.accounts.get(row.accountId);
+      return (
+        account !== undefined &&
+        account.deletedAtEpochMs === null &&
+        account.isApproved
+      );
+    });
   }
 
-  get needsSetupAccounts(): SyncAccount[] {
+  get needsApprovalAccounts(): SyncAccount[] {
     return this.activeAccounts
-      .filter((row) => accountNeedsSetup(row))
+      .filter((row) => accountNeedsApproval(row))
       .sort((a, b) => a.displayName.localeCompare(b.displayName));
+  }
+
+  get approvedAccounts(): SyncAccount[] {
+    return this.activeAccounts.filter((row) => row.isApproved && !row.isArchived);
   }
 
   rowsForAccount(accountId: string): SyncTransaction[] {
@@ -167,6 +186,7 @@ class LedgerStore {
       rewardCategoryJson: string | null;
       colorHex: string | null;
       isArchived: boolean;
+      isApproved: boolean;
     }
   ): Promise<void> {
     const session = this.session;
@@ -194,6 +214,128 @@ class LedgerStore {
         this.patchAccount(id, { ...patch, updatedAtEpochMs: result.updatedAtEpochMs });
       }
       this.showToast({ message: "Card updated" });
+    } catch (err) {
+      this.accounts = new Map(this.accounts).set(id, snapshot);
+      this.handleAuthError(err);
+      this.error = describeError(err);
+    }
+  }
+
+  async createAccount(input: {
+    displayName: string;
+    kind: string;
+    bankCode: string;
+    lastDigits: string;
+    creditLimitMinor: number | null;
+    rewardBaseBps: number | null;
+  }): Promise<void> {
+    const session = this.session;
+    if (session === null) {
+      return;
+    }
+    const id: string = crypto.randomUUID();
+    const updatedAtEpochMs: number = Date.now();
+    const created: SyncAccount = {
+      id,
+      displayName: input.displayName,
+      kind: input.kind,
+      bankCode: input.bankCode,
+      lastDigits: input.lastDigits,
+      currencyCode: "INR",
+      creditLimitMinor: input.creditLimitMinor,
+      rewardBaseBps: input.rewardBaseBps,
+      rewardCategoryJson: null,
+      colorHex: null,
+      isArchived: false,
+      isApproved: true,
+      updatedAtEpochMs,
+      deletedAtEpochMs: null,
+    };
+    this.accounts = new Map(this.accounts).set(id, created);
+    try {
+      const result = await postAccount(session, id, {
+        displayName: input.displayName,
+        kind: input.kind,
+        bankCode: input.bankCode,
+        lastDigits: input.lastDigits,
+        currencyCode: "INR",
+        creditLimitMinor: input.creditLimitMinor,
+        rewardBaseBps: input.rewardBaseBps,
+        rewardCategoryJson: null,
+        colorHex: null,
+        isArchived: false,
+        isApproved: true,
+        updatedAtEpochMs,
+      });
+      this.patchAccount(id, { updatedAtEpochMs: result.updatedAtEpochMs });
+      this.showToast({ message: "Card added" });
+    } catch (err) {
+      const next = new Map(this.accounts);
+      next.delete(id);
+      this.accounts = next;
+      this.handleAuthError(err);
+      this.error = describeError(err);
+      if (err instanceof SyncApiError && err.status === 409) {
+        await this.refresh();
+      }
+    }
+  }
+
+  async approveAccount(
+    id: string,
+    patch: {
+      displayName: string;
+      creditLimitMinor: number | null;
+      rewardBaseBps: number | null;
+    }
+  ): Promise<void> {
+    const current = this.accounts.get(id);
+    if (current === undefined) {
+      return;
+    }
+    await this.updateAccount(id, {
+      displayName: patch.displayName,
+      creditLimitMinor: patch.creditLimitMinor,
+      rewardBaseBps: patch.rewardBaseBps,
+      rewardCategoryJson: current.rewardCategoryJson,
+      colorHex: current.colorHex,
+      isArchived: false,
+      isApproved: true,
+    });
+  }
+
+  async rejectAccount(id: string): Promise<void> {
+    const session = this.session;
+    const current = this.accounts.get(id);
+    if (session === null || current === undefined || current.deletedAtEpochMs !== null) {
+      return;
+    }
+    const snapshot: SyncAccount = { ...current };
+    this.patchAccount(id, { deletedAtEpochMs: Date.now() });
+    try {
+      let updatedAtEpochMs: number = Math.max(Date.now(), current.updatedAtEpochMs + 1);
+      try {
+        const result = await deleteAccount(session, id, updatedAtEpochMs);
+        this.patchAccount(id, {
+          deletedAtEpochMs: result.updatedAtEpochMs,
+          updatedAtEpochMs: result.updatedAtEpochMs,
+        });
+      } catch (err) {
+        if (!(err instanceof SyncApiError) || err.status !== 409) {
+          throw err;
+        }
+        const conflict = err.body as SyncConflict | undefined;
+        updatedAtEpochMs = Math.max(
+          Date.now(),
+          (conflict?.currentUpdatedAtEpochMs ?? current.updatedAtEpochMs) + 1
+        );
+        const result = await deleteAccount(session, id, updatedAtEpochMs);
+        this.patchAccount(id, {
+          deletedAtEpochMs: result.updatedAtEpochMs,
+          updatedAtEpochMs: result.updatedAtEpochMs,
+        });
+      }
+      this.showToast({ message: "Card rejected" });
     } catch (err) {
       this.accounts = new Map(this.accounts).set(id, snapshot);
       this.handleAuthError(err);

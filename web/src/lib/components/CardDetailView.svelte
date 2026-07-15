@@ -8,7 +8,7 @@
     estimateRewardsMinor,
     outstandingForAccount,
   } from "../analytics/cardMetrics";
-  import { accountNeedsSetup } from "../accounts/accountSetup";
+  import { accountNeedsApproval } from "../accounts/accountSetup";
   import { loadBudgets } from "../budgets/categoryBudgets";
   import { formatInrMajor, formatOccurredAt } from "../format/money";
   import { hrefFor } from "../router";
@@ -61,7 +61,51 @@
       ? estimateRewardsMinor(account, ledger.activeRows, current.startMs, current.endMs)
       : 0
   );
-  const needsSetup = $derived(account !== null && accountNeedsSetup(account));
+  const needsApproval = $derived(account !== null && accountNeedsApproval(account));
+  let isApproving = $state(false);
+  let approveName = $state("");
+  let approveLimit = $state("");
+  let syncedApproveId = $state<string | null>(null);
+
+  $effect(() => {
+    if (account === null || syncedApproveId === account.id) {
+      return;
+    }
+    approveName = account.displayName;
+    approveLimit =
+      account.creditLimitMinor !== null ? String(account.creditLimitMinor / 100) : "";
+    syncedApproveId = account.id;
+  });
+
+  async function onApprove(event: Event): Promise<void> {
+    event.preventDefault();
+    if (account === null || isApproving) {
+      return;
+    }
+    const name: string = approveName.trim();
+    if (name.length === 0) {
+      return;
+    }
+    let creditLimitMinor: number | null = null;
+    const limitText: string = approveLimit.trim();
+    if (limitText !== "") {
+      const major: number = Number(limitText);
+      if (!Number.isFinite(major) || major < 0) {
+        return;
+      }
+      creditLimitMinor = Math.round(major * 100);
+    }
+    isApproving = true;
+    try {
+      await ledger.approveAccount(account.id, {
+        displayName: name,
+        creditLimitMinor,
+        rewardBaseBps: account.rewardBaseBps,
+      });
+    } finally {
+      isApproving = false;
+    }
+  }
 </script>
 
 {#if account === null || account.deletedAtEpochMs !== null}
@@ -91,11 +135,41 @@
       </p>
     </header>
 
-    {#if needsSetup}
-      <p class="banner" role="status">
-        Name this card to finish setup. Auto-detected from bank alerts as
-        {account.displayName}.
-      </p>
+    {#if needsApproval}
+      <div class="banner" role="status">
+        <p>
+          Approve this card before its transactions appear in Review.
+          {#if account.bankCode}
+            Company: {account.bankCode}.
+          {/if}
+          {#if account.lastDigits}
+            Number: ••••{account.lastDigits}.
+          {/if}
+        </p>
+        <form class="approve-form" onsubmit={(event) => void onApprove(event)}>
+          <label>
+            <span>Display name</span>
+            <input type="text" bind:value={approveName} required maxlength="80" />
+          </label>
+          <label>
+            <span>Credit limit (₹, optional)</span>
+            <input type="number" min="0" step="1" bind:value={approveLimit} />
+          </label>
+          <div class="approve-actions">
+            <button type="submit" disabled={isApproving || approveName.trim().length === 0}>
+              {isApproving ? "Approving…" : "Approve card"}
+            </button>
+            <button
+              type="button"
+              class="reject"
+              disabled={isApproving}
+              onclick={() => void ledger.rejectAccount(account.id)}
+            >
+              Reject
+            </button>
+          </div>
+        </form>
+      </div>
     {/if}
 
     <h2>Summary</h2>
@@ -196,7 +270,11 @@
     {/if}
 
     <h2>Settings</h2>
-    <AccountEditForm {account} />
+    {#if !needsApproval}
+      <AccountEditForm {account} />
+    {:else}
+      <p class="hint">Approve this card first to edit rewards and archive settings.</p>
+    {/if}
   </section>
 {/if}
 
@@ -236,6 +314,59 @@
     border: 1px solid color-mix(in srgb, var(--warning, #b8860b) 40%, transparent);
     border-radius: 4px;
     background: color-mix(in srgb, var(--warning, #b8860b) 8%, transparent);
+  }
+
+  .banner p {
+    margin: 0 0 calc(var(--space) * 1.5);
+  }
+
+  .approve-form {
+    display: grid;
+    gap: calc(var(--space) * 1.5);
+    max-width: 28rem;
+  }
+
+  .approve-form label {
+    display: grid;
+    gap: calc(var(--space) * 0.5);
+  }
+
+  .approve-form label span {
+    color: var(--brand-on-surface-variant);
+    font-size: 0.85rem;
+  }
+
+  .approve-form input {
+    padding: calc(var(--space) * 1.25) calc(var(--space) * 1.5);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--brand-surface);
+    color: inherit;
+    font: inherit;
+  }
+
+  .approve-actions {
+    display: flex;
+    gap: calc(var(--space) * 1.5);
+    align-items: center;
+  }
+
+  .approve-actions button[type="submit"] {
+    padding: calc(var(--space) * 1.25) calc(var(--space) * 2);
+    border: none;
+    border-radius: 4px;
+    background: var(--brand-primary);
+    color: var(--brand-on-primary, #fff);
+    font: inherit;
+  }
+
+  .approve-actions .reject {
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--brand-primary);
+    font: inherit;
+    cursor: pointer;
   }
 
   h2 {

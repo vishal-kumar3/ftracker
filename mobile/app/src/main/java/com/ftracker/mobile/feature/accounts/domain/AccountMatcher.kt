@@ -4,7 +4,15 @@ import com.ftracker.mobile.core.transactions.PaymentInstrumentType
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 import java.util.UUID
 
+data class AccountResolveResult(
+    val account: AccountEntity,
+    val isNew: Boolean,
+    val shouldPersist: Boolean
+)
+
 object AccountMatcher {
+    private val CARD_COMPATIBLE_KINDS: Set<String> = setOf("CREDIT_CARD", "DEBIT_CARD", "BANK")
+
     fun kindFromInstrument(type: PaymentInstrumentType): String {
         return when (type) {
             PaymentInstrumentType.CREDIT_CARD -> "CREDIT_CARD"
@@ -34,17 +42,30 @@ object AccountMatcher {
         instrumentType: PaymentInstrumentType,
         lastDigits: String?,
         nowEpochMs: Long
-    ): Pair<AccountEntity, Boolean> {
+    ): AccountResolveResult {
         val kind: String = kindFromInstrument(instrumentType)
-        val match: AccountEntity? = existing.firstOrNull { account ->
-            account.deletedAtEpochMs == null &&
-                account.kind == kind &&
-                account.bankCode == bankCode &&
-                account.lastDigits == lastDigits &&
-                lastDigits != null
-        }
+        val match: AccountEntity? = findMatch(
+            existing = existing,
+            bankCode = bankCode,
+            kind = kind,
+            lastDigits = lastDigits
+        )
         if (match != null) {
-            return match to false
+            if (!isMoreSpecificKind(existingKind = match.kind, incomingKind = kind)) {
+                return AccountResolveResult(account = match, isNew = false, shouldPersist = false)
+            }
+            val autoName: String = defaultDisplayName(match.bankCode, match.kind, match.lastDigits)
+            val displayName: String = if (match.displayName == autoName) {
+                defaultDisplayName(bankCode, kind, lastDigits)
+            } else {
+                match.displayName
+            }
+            val upgraded: AccountEntity = match.copy(
+                kind = kind,
+                displayName = displayName,
+                updatedAtEpochMs = nowEpochMs
+            )
+            return AccountResolveResult(account = upgraded, isNew = false, shouldPersist = true)
         }
         val created: AccountEntity = AccountEntity(
             id = UUID.randomUUID().toString(),
@@ -58,10 +79,45 @@ object AccountMatcher {
             rewardCategoryJson = null,
             colorHex = null,
             isArchived = false,
+            isApproved = false,
             createdAtEpochMs = nowEpochMs,
             updatedAtEpochMs = nowEpochMs,
             deletedAtEpochMs = null
         )
-        return created to true
+        return AccountResolveResult(account = created, isNew = true, shouldPersist = true)
+    }
+
+    private fun findMatch(
+        existing: List<AccountEntity>,
+        bankCode: String?,
+        kind: String,
+        lastDigits: String?
+    ): AccountEntity? {
+        if (lastDigits == null) {
+            return null
+        }
+        val active: List<AccountEntity> = existing.filter { account ->
+            account.deletedAtEpochMs == null &&
+                account.bankCode == bankCode &&
+                account.lastDigits == lastDigits
+        }
+        if (active.isEmpty()) {
+            return null
+        }
+        active.firstOrNull { account -> account.kind == kind }?.let { match -> return match }
+        if (bankCode == null || kind !in CARD_COMPATIBLE_KINDS) {
+            return null
+        }
+        return when (kind) {
+            "CREDIT_CARD", "DEBIT_CARD" -> active.firstOrNull { account -> account.kind == "BANK" }
+            "BANK" -> active.firstOrNull { account -> account.kind == "CREDIT_CARD" }
+                ?: active.firstOrNull { account -> account.kind == "DEBIT_CARD" }
+            else -> null
+        }
+    }
+
+    private fun isMoreSpecificKind(existingKind: String, incomingKind: String): Boolean {
+        return existingKind == "BANK" &&
+            (incomingKind == "CREDIT_CARD" || incomingKind == "DEBIT_CARD")
     }
 }

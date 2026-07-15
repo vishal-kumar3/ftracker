@@ -23,6 +23,7 @@ data class AccountEntity(
     val rewardCategoryJson: String?,
     val colorHex: String?,
     val isArchived: Boolean,
+    val isApproved: Boolean,
     val createdAtEpochMs: Long,
     val updatedAtEpochMs: Long,
     val deletedAtEpochMs: Long?

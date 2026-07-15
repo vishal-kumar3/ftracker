@@ -10,6 +10,25 @@ sealed interface AccountsEvent {
         val displayName: String,
         val creditLimitMinor: Long?,
         val rewardBaseBps: Int?,
-        val isArchived: Boolean
+        val isArchived: Boolean,
+        val isApproved: Boolean
     ) : AccountsEvent
+
+    data class CreateAccount(
+        val displayName: String,
+        val kind: String,
+        val bankCode: String,
+        val lastDigits: String,
+        val creditLimitMinor: Long?,
+        val rewardBaseBps: Int?
+    ) : AccountsEvent
+
+    data class ApproveAccount(
+        val accountId: String,
+        val displayName: String,
+        val creditLimitMinor: Long?,
+        val rewardBaseBps: Int?
+    ) : AccountsEvent
+
+    data class RejectAccount(val accountId: String) : AccountsEvent
 }

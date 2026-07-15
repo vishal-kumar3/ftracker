@@ -46,6 +46,16 @@ Pattern ids:
   icici-debit
   generic-debit
   generic-credit
+  hdfc-credit-card-debit
+  hdfc-rupay-cc-upi
+  sbi-credit-card-ending
+  icici-credit-card-used
+  kotak-upi-credit
+  matcher-merge-vague
+  matcher-merge-credit
+  matcher-separate-last4
+  matcher-credit-vs-debit-cc
+  matcher-credit-vs-debit-dc
   promo-offer
   sale
 
@@ -54,7 +64,8 @@ Env:
 
 Examples:
   ./post_test_notifications.sh
-  ./post_test_notifications.sh hdfc-upi-debit
+  ./post_test_notifications.sh hdfc-credit-card-debit
+  ./post_test_notifications.sh matcher-merge-vague
   DELAY_SEC=1 ./post_test_notifications.sh all
 EOF
 }
@@ -88,6 +99,40 @@ post "generic-debit" "BANK" "generic_debit" \
 
 post "generic-credit" "BANK" "generic_credit" \
   "INR 2,000.50 credited to A/c XX9876. Available Bal INR 10,000.75"
+
+# === A) Real bank SMS (manual parse check) ===
+post "hdfc-credit-card-debit" "HDFCBK" "hdfc_cc" \
+  "Rs.2541.00 is debited from your HDFC Bank Credit Card ending 4608 towards Swiggy on 13 Mar, 2026 at 10:07:49."
+
+post "hdfc-rupay-cc-upi" "HDFCBK" "hdfc_rupay" \
+  "Rs.20.00 has been debited from your HDFC Bank RuPay Credit Card XX7333 to paytm.s1h22ek@pty on 01-03-26. Your UPI transaction reference number is 03403763731234."
+
+post "sbi-credit-card-ending" "SBICARD" "sbi_cc_short" \
+  "Rs.764.00 spent on your SBI Credit Card ending 2452 at AMAZONPAYINDIAPRIVATET on 01/03/26."
+
+post "icici-credit-card-used" "ICICIBK" "icici_cc" \
+  "Dear Customer, Your ICICI Bank Credit Card XX8975 has been used for a transaction of INR 1185.00 on Sep 18, 2023 at 01:46:33. Info: UPI-362xxxxx-2497-PAxxx-SH."
+
+post "kotak-upi-credit" "KOTAKB" "kotak_upi_cr" \
+  "Received Rs.2000.00 in your Kotak Bank AC X2025 from yesbnk5@ybl on 03-03-26. UPI Ref:262465360489."
+
+# === B) AccountMatcher manual scenarios (Accounts screen) ===
+# expect: one HDFC ••••8888 account; kind upgrades BANK → CREDIT_CARD after second post
+post "matcher-merge-vague" "HDFCBK" "matcher_merge_vague" \
+  "INR 10.00 debited from A/c XX8888. Avl Bal INR 1,000.00"
+post "matcher-merge-credit" "HDFCBK" "matcher_merge_cc" \
+  "Rs.99.00 is debited from your HDFC Bank Credit Card ending 8888 towards TESTMERGE on 14 Jul, 2026 at 12:00:00."
+
+# expect: second account HDFC ••••7777 (different last4 stays separate)
+post "matcher-separate-last4" "HDFCBK" "matcher_sep_last4" \
+  "Rs.50.00 is debited from your HDFC Bank Credit Card ending 7777 towards TESTSEP on 14 Jul, 2026 at 12:01:00."
+
+# expect: two accounts for HDFC ••••9999 — CREDIT_CARD and DEBIT_CARD stay separate
+post "matcher-credit-vs-debit-cc" "HDFCBK" "matcher_cvd_cc" \
+  "Rs.30.00 is debited from your HDFC Bank Credit Card ending 9999 towards TESTCC on 14 Jul, 2026 at 12:02:00."
+# generic-debit + "Debit Card" keyword → PaymentInstrumentType.DEBIT_CARD
+post "matcher-credit-vs-debit-dc" "HDFCBK" "matcher_cvd_dc" \
+  "INR 40.00 debited from Debit Card XX9999. Avl Bal INR 900.00"
 
 # Gate rejects
 post "promo-offer" "BANK" "promo_offer" \

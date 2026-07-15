@@ -6,9 +6,11 @@ import com.ftracker.mobile.core.transactions.PaymentInstrumentType
 import com.ftracker.mobile.feature.accounts.data.local.AccountDao
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 import com.ftracker.mobile.feature.accounts.data.local.CardStatementEntity
+import com.ftracker.mobile.feature.accounts.domain.AccountCreateRequest
 import com.ftracker.mobile.feature.accounts.domain.AccountMatcher
 import com.ftracker.mobile.feature.accounts.domain.AccountMetadataUpdate
 import com.ftracker.mobile.feature.accounts.domain.AccountRepository
+import com.ftracker.mobile.feature.accounts.domain.AccountResolveResult
 import com.ftracker.mobile.feature.accounts.domain.AccountSyncItem
 import com.ftracker.mobile.feature.accounts.domain.AccountSyncPage
 import com.ftracker.mobile.feature.accounts.domain.StatementSyncItem
@@ -31,6 +33,52 @@ class RoomAccountRepository(
         return dao.listActiveAccounts()
     }
 
+    override suspend fun createAccount(request: AccountCreateRequest): SyncMutationResult {
+        require(request.displayName.isNotBlank()) { "displayName must not be blank" }
+        require(request.bankCode.isNotBlank()) { "bankCode must not be blank" }
+        require(request.lastDigits.matches(LAST_DIGITS_PATTERN)) { "lastDigits must be 3-6 digits" }
+        require(request.kind in ALLOWED_KINDS) { "kind must be CREDIT_CARD, DEBIT_CARD, or BANK" }
+        val existingById: AccountEntity? = dao.findAccountById(request.id)
+        if (existingById != null) {
+            return SyncMutationResult.Conflict(currentUpdatedAtEpochMs = existingById.updatedAtEpochMs)
+        }
+        val existingByKey: AccountEntity? = dao.findByMatchKey(
+            kind = request.kind,
+            bankCode = request.bankCode,
+            lastDigits = request.lastDigits
+        )
+        if (existingByKey != null) {
+            return SyncMutationResult.Conflict(currentUpdatedAtEpochMs = existingByKey.updatedAtEpochMs)
+        }
+        val nowEpochMs: Long = clock.millis()
+        val inserted: Long = dao.insertAccount(
+            AccountEntity(
+                id = request.id,
+                displayName = request.displayName.trim(),
+                kind = request.kind,
+                bankCode = request.bankCode.trim().uppercase(),
+                lastDigits = request.lastDigits.trim(),
+                currencyCode = request.currencyCode,
+                creditLimitMinor = request.creditLimitMinor,
+                rewardBaseBps = request.rewardBaseBps,
+                rewardCategoryJson = null,
+                colorHex = null,
+                isArchived = false,
+                isApproved = request.isApproved,
+                createdAtEpochMs = nowEpochMs,
+                updatedAtEpochMs = nowEpochMs,
+                deletedAtEpochMs = null
+            )
+        )
+        if (inserted == -1L) {
+            val conflict: AccountEntity = dao.findAccountById(request.id)
+                ?: dao.findByMatchKey(request.kind, request.bankCode, request.lastDigits)
+                ?: return SyncMutationResult.Conflict(currentUpdatedAtEpochMs = nowEpochMs)
+            return SyncMutationResult.Conflict(currentUpdatedAtEpochMs = conflict.updatedAtEpochMs)
+        }
+        return SyncMutationResult.Applied(updatedAtEpochMs = nowEpochMs)
+    }
+
     override suspend fun updateAccount(
         accountId: String,
         displayName: String,
@@ -38,7 +86,8 @@ class RoomAccountRepository(
         rewardBaseBps: Int?,
         rewardCategoryJson: String?,
         colorHex: String?,
-        isArchived: Boolean
+        isArchived: Boolean,
+        isApproved: Boolean
     ): Unit {
         dao.updateAccountMetadata(
             id = accountId,
@@ -48,6 +97,7 @@ class RoomAccountRepository(
             rewardCategoryJson = rewardCategoryJson,
             colorHex = colorHex,
             isArchived = isArchived,
+            isApproved = isApproved,
             updatedAt = clock.millis()
         )
     }
@@ -61,12 +111,36 @@ class RoomAccountRepository(
             rewardCategoryJson = update.rewardCategoryJson,
             colorHex = update.colorHex,
             isArchived = update.isArchived,
+            isApproved = update.isApproved,
             incomingUpdatedAtEpochMs = update.updatedAtEpochMs
         )
         if (affectedRows > 0) {
             return SyncMutationResult.Applied(updatedAtEpochMs = update.updatedAtEpochMs)
         }
         val existing: AccountEntity = dao.findAccountById(update.accountId)
+            ?: return SyncMutationResult.NotFound
+        if (existing.deletedAtEpochMs != null) {
+            return SyncMutationResult.NotReviewable
+        }
+        return SyncMutationResult.Conflict(currentUpdatedAtEpochMs = existing.updatedAtEpochMs)
+    }
+
+    override suspend fun rejectAccount(accountId: String): Unit {
+        dao.softDeleteAccount(id = accountId, deletedAt = clock.millis())
+    }
+
+    override suspend fun rejectAccountIfNewer(
+        accountId: String,
+        updatedAtEpochMs: Long
+    ): SyncMutationResult {
+        val affectedRows: Int = dao.softDeleteAccountIfNewer(
+            id = accountId,
+            incomingUpdatedAtEpochMs = updatedAtEpochMs
+        )
+        if (affectedRows > 0) {
+            return SyncMutationResult.Applied(updatedAtEpochMs = updatedAtEpochMs)
+        }
+        val existing: AccountEntity = dao.findAccountById(accountId)
             ?: return SyncMutationResult.NotFound
         if (existing.deletedAtEpochMs != null) {
             return SyncMutationResult.NotReviewable
@@ -93,6 +167,7 @@ class RoomAccountRepository(
                 rewardCategoryJson = row.rewardCategoryJson,
                 colorHex = row.colorHex,
                 isArchived = row.isArchived,
+                isApproved = row.isApproved,
                 updatedAtEpochMs = row.updatedAtEpochMs,
                 deletedAtEpochMs = row.deletedAtEpochMs
             )
@@ -159,19 +234,30 @@ class RoomAccountRepository(
                 val instrumentType: PaymentInstrumentType = runCatching {
                     PaymentInstrumentType.valueOf(key.instrumentType)
                 }.getOrDefault(PaymentInstrumentType.UNKNOWN)
-                val (account, isNew) = AccountMatcher.resolveOrCreate(
+                val resolved: AccountResolveResult = AccountMatcher.resolveOrCreate(
                     existing = existing,
                     bankCode = key.sourceBankCode,
                     instrumentType = instrumentType,
                     lastDigits = key.instrumentLastDigits,
                     nowEpochMs = nowEpochMs
                 )
-                if (isNew) {
-                    dao.insertAccount(account)
-                    existing.add(account)
+                if (resolved.isNew) {
+                    dao.insertAccount(resolved.account)
+                    existing.add(resolved.account)
+                } else if (resolved.shouldPersist) {
+                    dao.updateAccountKind(
+                        id = resolved.account.id,
+                        kind = resolved.account.kind,
+                        displayName = resolved.account.displayName,
+                        updatedAt = nowEpochMs
+                    )
+                    val index: Int = existing.indexOfFirst { account -> account.id == resolved.account.id }
+                    if (index >= 0) {
+                        existing[index] = resolved.account
+                    }
                 }
                 dao.backfillAccountId(
-                    accountId = account.id,
+                    accountId = resolved.account.id,
                     bankCode = key.sourceBankCode,
                     instrumentType = key.instrumentType,
                     lastDigits = key.instrumentLastDigits
@@ -183,5 +269,10 @@ class RoomAccountRepository(
     override suspend fun refreshOverdueStatuses(): Unit {
         val nowEpochMs: Long = clock.millis()
         dao.markOverdueStatements(nowEpochMs = nowEpochMs, updatedAt = nowEpochMs)
+    }
+
+    private companion object {
+        private val ALLOWED_KINDS: Set<String> = setOf("CREDIT_CARD", "DEBIT_CARD", "BANK")
+        private val LAST_DIGITS_PATTERN: Regex = Regex("^[0-9]{3,6}$")
     }
 }

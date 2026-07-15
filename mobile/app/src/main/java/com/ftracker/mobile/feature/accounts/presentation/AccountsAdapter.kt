@@ -11,7 +11,9 @@ import com.ftracker.mobile.databinding.ItemAccountBinding
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 
 class AccountsAdapter(
-    private val onEdit: (AccountEntity) -> Unit
+    private val onEdit: (AccountEntity) -> Unit,
+    private val onApprove: (AccountEntity) -> Unit,
+    private val onReject: (AccountEntity) -> Unit
 ) : ListAdapter<AccountEntity, AccountsAdapter.AccountViewHolder>(Diff) {
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): AccountViewHolder {
         val binding: ItemAccountBinding = ItemAccountBinding.inflate(
@@ -39,7 +41,12 @@ class AccountsAdapter(
                 account.kind,
                 digits
             )
+            binding.pendingChip.isVisible = !account.isApproved
             binding.archivedChip.isVisible = account.isArchived
+            binding.pendingActions.isVisible = !account.isApproved
+            binding.editAccountButton.isVisible = account.isApproved
+            binding.approveAccountButton.setOnClickListener { onApprove(account) }
+            binding.rejectAccountButton.setOnClickListener { onReject(account) }
             binding.editAccountButton.setOnClickListener { onEdit(account) }
         }
     }

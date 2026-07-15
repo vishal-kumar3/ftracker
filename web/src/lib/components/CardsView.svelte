@@ -6,26 +6,121 @@
   import EmptyState from "./EmptyState.svelte";
 
   const rows = $derived(
-    buildCardStack(ledger.activeAccounts, ledger.activeStatements, ledger.activeRows)
+    buildCardStack(ledger.approvedAccounts, ledger.activeStatements, ledger.activeRows)
   );
-  const needsSetup = $derived(ledger.needsSetupAccounts);
+  const needsApproval = $derived(ledger.needsApprovalAccounts);
+
+  let showAdd = $state(false);
+  let displayName = $state("");
+  let bankCode = $state("");
+  let kind = $state("CREDIT_CARD");
+  let lastDigits = $state("");
+  let creditLimitMajor = $state("");
+  let isSaving = $state(false);
+
+  async function onCreate(event: Event): Promise<void> {
+    event.preventDefault();
+    const name: string = displayName.trim();
+    const bank: string = bankCode.trim().toUpperCase();
+    const digits: string = lastDigits.trim();
+    if (name.length === 0 || bank.length === 0 || !/^[0-9]{3,6}$/.test(digits) || isSaving) {
+      return;
+    }
+    let creditLimitMinor: number | null = null;
+    const limitText: string = creditLimitMajor.trim();
+    if (limitText !== "") {
+      const major: number = Number(limitText);
+      if (!Number.isFinite(major) || major < 0) {
+        return;
+      }
+      creditLimitMinor = Math.round(major * 100);
+    }
+    isSaving = true;
+    try {
+      await ledger.createAccount({
+        displayName: name,
+        kind,
+        bankCode: bank,
+        lastDigits: digits,
+        creditLimitMinor,
+        rewardBaseBps: null,
+      });
+      displayName = "";
+      bankCode = "";
+      lastDigits = "";
+      creditLimitMajor = "";
+      kind = "CREDIT_CARD";
+      showAdd = false;
+    } finally {
+      isSaving = false;
+    }
+  }
 </script>
 
 <section>
   <header>
     <h1>Cards</h1>
     <p>Accounts, utilization, due dates, and estimated rewards.</p>
+    <button type="button" class="add-toggle" onclick={() => (showAdd = !showAdd)}>
+      {showAdd ? "Cancel" : "Add card"}
+    </button>
   </header>
 
-  {#if needsSetup.length > 0}
-    <div class="needs" role="region" aria-label="Cards that need setup">
-      <h2>Needs setup</h2>
-      <p class="hint">New cards from bank alerts — give them a name to finish setup.</p>
+  {#if showAdd}
+    <form class="add-form" onsubmit={(event) => void onCreate(event)}>
+      <label>
+        <span>Display name</span>
+        <input type="text" bind:value={displayName} required maxlength="80" />
+      </label>
+      <label>
+        <span>Bank or card company</span>
+        <input type="text" bind:value={bankCode} required maxlength="32" />
+      </label>
+      <label>
+        <span>Type</span>
+        <select bind:value={kind}>
+          <option value="CREDIT_CARD">Credit card</option>
+          <option value="DEBIT_CARD">Debit card</option>
+          <option value="BANK">Bank account</option>
+        </select>
+      </label>
+      <label>
+        <span>Last 4 digits</span>
+        <input type="text" inputmode="numeric" bind:value={lastDigits} required pattern="[0-9]{{3,6}}" maxlength="6" />
+      </label>
+      <label>
+        <span>Credit limit (₹, optional)</span>
+        <input type="number" min="0" step="1" bind:value={creditLimitMajor} />
+      </label>
+      <button type="submit" disabled={isSaving}>
+        {isSaving ? "Adding…" : "Add card"}
+      </button>
+    </form>
+  {/if}
+
+  {#if needsApproval.length > 0}
+    <div class="needs" role="region" aria-label="Cards that need approval">
+      <h2>Needs approval</h2>
+      <p class="hint">New cards from bank alerts — approve before their transactions appear in Review.</p>
       <ul>
-        {#each needsSetup as account (account.id)}
+        {#each needsApproval as account (account.id)}
           <li>
-            <span>{account.displayName}</span>
-            <a href={hrefFor({ name: "card", accountId: account.id })}>Set up</a>
+            <div>
+              <strong>{account.displayName}</strong>
+              <span class="meta">
+                {account.bankCode ?? "Unknown"}
+                {#if account.lastDigits}
+                  · ••••{account.lastDigits}
+                {/if}
+                · {account.kind.replaceAll("_", " ").toLowerCase()}
+              </span>
+            </div>
+            <div class="actions">
+              <a href={hrefFor({ name: "card", accountId: account.id })}>Approve</a>
+              <button type="button" class="link" onclick={() => void ledger.rejectAccount(account.id)}>
+                Reject
+              </button>
+            </div>
           </li>
         {/each}
       </ul>
@@ -34,8 +129,8 @@
 
   {#if rows.length === 0}
     <EmptyState
-      title="No accounts yet"
-      body="Approve transactions with card or account digits on the phone, then refresh."
+      title="No approved accounts yet"
+      body="Add a card here, or approve a detected card from bank alerts."
       actionLabel="Refresh"
       onAction={() => void ledger.refresh()}
     />
@@ -107,6 +202,53 @@
     color: var(--brand-on-surface-variant);
   }
 
+  .add-toggle {
+    margin-top: calc(var(--space) * 1.5);
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--brand-primary);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .add-form {
+    display: grid;
+    gap: calc(var(--space) * 1.5);
+    max-width: 28rem;
+    margin-bottom: calc(var(--space) * 3);
+  }
+
+  .add-form label {
+    display: grid;
+    gap: calc(var(--space) * 0.5);
+  }
+
+  .add-form label span {
+    color: var(--brand-on-surface-variant);
+    font-size: 0.85rem;
+  }
+
+  .add-form input,
+  .add-form select {
+    padding: calc(var(--space) * 1.25) calc(var(--space) * 1.5);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--brand-surface);
+    color: inherit;
+    font: inherit;
+  }
+
+  .add-form button[type="submit"] {
+    justify-self: start;
+    padding: calc(var(--space) * 1.25) calc(var(--space) * 2);
+    border: none;
+    border-radius: 4px;
+    background: var(--brand-primary);
+    color: var(--brand-on-primary, #fff);
+    font: inherit;
+  }
+
   .needs {
     margin-bottom: calc(var(--space) * 3);
     padding: calc(var(--space) * 2);
@@ -141,8 +283,29 @@
     align-items: center;
   }
 
-  .needs a {
+  .meta {
+    display: block;
+    color: var(--brand-on-surface-variant);
+    font-size: 0.85rem;
+  }
+
+  .actions {
+    display: flex;
+    gap: calc(var(--space) * 1.5);
+    align-items: center;
+  }
+
+  .needs a,
+  .link {
     color: var(--brand-primary);
+  }
+
+  .link {
+    padding: 0;
+    border: none;
+    background: none;
+    font: inherit;
+    cursor: pointer;
   }
 
   .stack {

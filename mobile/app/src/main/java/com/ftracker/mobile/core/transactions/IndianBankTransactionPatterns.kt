@@ -24,10 +24,24 @@ object IndianBankTransactionPatterns {
             confidenceBonus = 0.2
         ),
         BankTransactionPattern(
+            id = "hdfc-credit-card-debit",
+            bankCode = "HDFC",
+            bodyPattern = Regex(
+                """(?:rs\.?|inr)\s*$amount\s+(?:is|has\s+been)\s+debited\s+from\s+your\s+hdfc\s+bank(?:\s+rupay)?\s+credit\s+card\s*(?:ending\s+(?:with\s+)?)?$instrument.*?(?:towards|to|at)\s*$merchant(?:\s+on|\.|,|;|$)""",
+                options
+            ),
+            type = TransactionType.DEBIT,
+            channel = TransactionChannel.UNKNOWN,
+            instrumentType = PaymentInstrumentType.CREDIT_CARD,
+            merchantGroup = "merchant",
+            instrumentGroup = "instrument",
+            confidenceBonus = 0.2
+        ),
+        BankTransactionPattern(
             id = "sbi-credit-card-spent",
             bankCode = "SBI",
             bodyPattern = Regex(
-                """(?:rs\.?|inr)\s*$amount\s+spent\s+on\s+your\s+sbi\s+credit\s+card\s+ending\s+with\s*$instrument\s+at\s*$merchant\s+on\b.*?ref\s*no\.?\s*$reference""",
+                """(?:rs\.?|inr)\s*$amount\s+spent\s+on\s+your\s+(?:add-on\s+)?sbi\s+credit\s+card\s+(?:ending\s+(?:with\s+)?|xx)$instrument\s+at\s*$merchant(?:\s+on\b.*?ref\s*no\.?\s*$reference|(?=\s+on\b|\.|,|;|$))""",
                 options
             ),
             type = TransactionType.DEBIT,
@@ -63,6 +77,19 @@ object IndianBankTransactionPatterns {
             confidenceBonus = 0.18
         ),
         BankTransactionPattern(
+            id = "icici-credit-card-used",
+            bankCode = "ICICI",
+            bodyPattern = Regex(
+                """(?:icici\s+bank\s+)?credit\s+card\s*$instrument\s+has\s+been\s+used\s+for\s+a\s+transaction\s+of\s+(?:rs\.?|inr)\s*$amount""",
+                options
+            ),
+            type = TransactionType.DEBIT,
+            channel = TransactionChannel.CARD,
+            instrumentType = PaymentInstrumentType.CREDIT_CARD,
+            instrumentGroup = "instrument",
+            confidenceBonus = 0.18
+        ),
+        BankTransactionPattern(
             id = "icici-debit",
             bankCode = "ICICI",
             bodyPattern = Regex(
@@ -71,6 +98,20 @@ object IndianBankTransactionPatterns {
             ),
             type = TransactionType.DEBIT,
             channel = TransactionChannel.UNKNOWN,
+            merchantGroup = "merchant",
+            instrumentGroup = "instrument",
+            confidenceBonus = 0.16
+        ),
+        BankTransactionPattern(
+            id = "kotak-upi-credit",
+            bankCode = "KOTAK",
+            bodyPattern = Regex(
+                """received\s+(?:rs\.?|inr)\s*$amount\s+in\s+your\s+kotak\s+bank\s+(?:ac|a/c|acct|account)\s*$instrument.*?from\s*$merchant(?:\s+on|\.|,|;|$)""",
+                options
+            ),
+            type = TransactionType.CREDIT,
+            channel = TransactionChannel.UPI,
+            instrumentType = PaymentInstrumentType.ACCOUNT,
             merchantGroup = "merchant",
             instrumentGroup = "instrument",
             confidenceBonus = 0.16

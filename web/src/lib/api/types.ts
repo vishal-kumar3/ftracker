@@ -31,6 +31,7 @@ export type SyncAccount = {
   rewardCategoryJson: string | null;
   colorHex: string | null;
   isArchived: boolean;
+  isApproved: boolean;
   updatedAtEpochMs: number;
   deletedAtEpochMs: number | null;
 };
@@ -85,5 +86,21 @@ export type AccountUpdateRequest = {
   rewardCategoryJson: string | null;
   colorHex: string | null;
   isArchived: boolean;
+  isApproved: boolean;
+  updatedAtEpochMs: number;
+};
+
+export type AccountCreateRequest = {
+  displayName: string;
+  kind: string;
+  bankCode: string;
+  lastDigits: string;
+  currencyCode?: string;
+  creditLimitMinor: number | null;
+  rewardBaseBps: number | null;
+  rewardCategoryJson: string | null;
+  colorHex: string | null;
+  isArchived: boolean;
+  isApproved: boolean;
   updatedAtEpochMs: number;
 };

@@ -28,7 +28,7 @@ adb shell "cmd notification post -t \"Amazon Wow\" sale \"Get Rs.500 off on shoe
 Before any bank regex runs, the NFKC-normalized `title + body` must:
 
 1. Contain an INR amount (`Rs.` / `Rs` / `INR` + number).
-2. Contain a strong verb: `debited`, `credited`, `deducted`, `spent`, `paid`, `withdrawn`, `transferred`, `received`, `deposited`.
+2. Contain a strong verb: `debited`, `credited`, `deducted`, `spent`, `paid`, `withdrawn`, `transferred`, `received`, `deposited`, `has been used`.
 3. Not contain a promo signal: `offer`, `cashback offer`, `apply now`, `pre-approved`, `pre approved`, `sale`, `discount`.
 
 Fail the gate → UI shows `Not parsed as a transaction`.
@@ -40,12 +40,15 @@ Without NFKC, alerts whose verbs are Unicode lookalikes (e.g. Mathematical Sans-
 First match wins. Bank-specific rules sit above generics:
 
 1. `hdfc-upi-debit`
-2. `sbi-credit-card-spent`
-3. `axis-upi-debit`
-4. `sbi-upi-debit`
-5. `icici-debit`
-6. `generic-debit`
-7. `generic-credit`
+2. `hdfc-credit-card-debit`
+3. `sbi-credit-card-spent`
+4. `axis-upi-debit`
+5. `sbi-upi-debit`
+6. `icici-credit-card-used`
+7. `icici-debit`
+8. `kotak-upi-credit`
+9. `generic-debit`
+10. `generic-credit`
 
 `sbi-credit-card-spent` must stay above `axis-upi-debit`. After NFKC, `spent … at MERCHANT` matches the Axis rule and would mis-label SBI Credit Card alerts as Axis.
 
@@ -61,7 +64,7 @@ First match wins. Bank-specific rules sit above generics:
 
 Amounts are stored as paise (`Rs.450.00` → `45000`).
 
-Instrument last digits are also recovered by a shared fallback in `RegexTransactionParser` when a pattern does not capture `instrument`: masks after `a/c|acct|account|card`, and bare digits after `ending with`.
+Instrument last digits are also recovered by a shared fallback in `RegexTransactionParser` when a pattern does not capture `instrument`: masks after `a/c|acct|account|card`, and bare digits after `ending` / `ending with`.
 
 ---
 
@@ -82,13 +85,35 @@ Merchant capture is noisy on this fixture because `-` / `for` can bind early in 
 
 ---
 
-## 2. `sbi-credit-card-spent`
+## 2. `hdfc-credit-card-debit`
+
+**Bank:** `HDFC` · **Type:** `DEBIT` · **Channel:** resolved (`CARD` / `UPI` from keywords) · **Instrument:** `CREDIT_CARD`
+
+**Matches:** amount + `is|has been debited from your HDFC Bank (RuPay) Credit Card` + last digits + merchant after `towards|to|at`.
+
+**ADB example (real TechnoFino wording):**
+
+```shell
+adb shell "cmd notification post -t \"HDFCBK\" hdfc_cc \"Rs.2541.00 is debited from your HDFC Bank Credit Card ending 4608 towards Swiggy on 13 Mar, 2026 at 10:07:49.\""
+```
+
+**Expected parse:** `DEBIT ₹2,541.00 • CARD • Swiggy • **4608`
+
+RuPay UPI variant (same pattern):
+
+```shell
+adb shell "cmd notification post -t \"HDFCBK\" hdfc_rupay \"Rs.20.00 has been debited from your HDFC Bank RuPay Credit Card XX7333 to paytm.s1h22ek@pty on 01-03-26. Your UPI transaction reference number is 03403763731234.\""
+```
+
+---
+
+## 3. `sbi-credit-card-spent`
 
 **Bank:** `SBI` · **Type:** `DEBIT` · **Channel:** `UPI` · **Instrument:** `CREDIT_CARD`
 
-**Matches:** amount + `spent on your SBI Credit Card ending with` last digits + merchant after `at` + date `on` + `Ref No.` reference. Lives above `axis-upi-debit` so `spent … at MERCHANT` is not mis-labeled as Axis.
+**Matches:** amount + `spent on your (Add-on) SBI Credit Card ending [with] / XX` last digits + merchant after `at` + optional date + optional `Ref No.` reference. Lives above `axis-upi-debit` so `spent … at MERCHANT` is not mis-labeled as Axis.
 
-Captures: `amount`, `instrument` (e.g. `4028`), `merchant`, `reference` (e.g. `619347360282`).
+Captures: `amount`, `instrument` (e.g. `4028`), `merchant`, optional `reference` (e.g. `619347360282`).
 
 **ADB example (ASCII body — host shells often mangle lookalike Unicode):**
 
@@ -97,6 +122,12 @@ adb shell "cmd notification post -t \"SBICARD\" sbi_cc \"Rs.70.00 spent on your 
 ```
 
 **Expected parse:** `DEBIT ₹70.00 • UPI • MANISHKUMARSOSUNILKU • **4028 • Ref 619347360282`
+
+Short real variant (no `with`, no Ref — TechnoFino):
+
+```shell
+adb shell "cmd notification post -t \"SBICARD\" sbi_cc_short \"Rs.764.00 spent on your SBI Credit Card ending 2452 at AMAZONPAYINDIAPRIVATET on 01/03/26.\""
+```
 
 **Lookalike note:** Real SBICARD SMS may use Mathematical Sans-Serif letters (`𝗌𝗉𝖾𝗇𝗍`, `𝗈𝗇`, `𝖢𝖺𝗋𝖽`, …). Unit test `parseSbiCreditCardSpentWithLookalikeUnicode` covers that path via NFKC. For ADB prefer the ASCII body above, or write the body to a device file first so the host shell does not corrupt code points:
 
@@ -109,7 +140,7 @@ adb shell 'BODY=$(cat /data/local/tmp/sbi_cc_body.txt); cmd notification post -t
 
 ---
 
-## 3. `axis-upi-debit`
+## 4. `axis-upi-debit`
 
 **Bank:** `AXIS` · **Type:** `DEBIT` · **Channel:** `UPI`
 
@@ -127,7 +158,7 @@ adb shell "cmd notification post -t \"AXISBK\" axis_upi \"INR 120 spent on UPI t
 
 ---
 
-## 4. `sbi-upi-debit`
+## 5. `sbi-upi-debit`
 
 **Bank:** `SBI` · **Type:** `DEBIT` · **Channel:** `UPI`
 
@@ -143,7 +174,23 @@ adb shell "cmd notification post -t \"SBIBNK\" sbi_upi \"Rs.500 transferred thro
 
 ---
 
-## 5. `icici-debit`
+## 6. `icici-credit-card-used`
+
+**Bank:** `ICICI` · **Type:** `DEBIT` · **Channel:** `CARD` · **Instrument:** `CREDIT_CARD`
+
+**Matches:** `ICICI Bank Credit Card XX… has been used for a transaction of INR|Rs amount` (DesiDime / TechnoFino wording). Gate requires phrase `has been used`.
+
+**ADB example:**
+
+```shell
+adb shell "cmd notification post -t \"ICICIBK\" icici_cc \"Dear Customer, Your ICICI Bank Credit Card XX8975 has been used for a transaction of INR 1185.00 on Sep 18, 2023 at 01:46:33. Info: UPI-362xxxxx-2497-PAxxx-SH.\""
+```
+
+**Expected parse:** `DEBIT ₹1,185.00 • CARD • **8975`
+
+---
+
+## 7. `icici-debit`
 
 **Bank:** `ICICI` · **Type:** `DEBIT` · **Channel:** pattern `UNKNOWN` (then keyword resolution may set `UPI` / `CARD` / etc.)
 
@@ -161,7 +208,23 @@ Use a fixture without bare `to`/`at` tokens if you need to exercise the ICICI ru
 
 ---
 
-## 6. `generic-debit`
+## 8. `kotak-upi-credit`
+
+**Bank:** `KOTAK` · **Type:** `CREDIT` · **Channel:** `UPI` · **Instrument:** `ACCOUNT`
+
+**Matches:** `Received Rs|INR amount in your Kotak Bank AC|A/c … from MERCHANT`.
+
+**ADB example (real TechnoFino SMS paste):**
+
+```shell
+adb shell "cmd notification post -t \"KOTAKB\" kotak_upi_cr \"Received Rs.2000.00 in your Kotak Bank AC X2025 from yesbnk5@ybl on 03-03-26. UPI Ref:262465360489.\""
+```
+
+**Expected parse:** `CREDIT ₹2,000.00 • UPI • **2025`
+
+---
+
+## 9. `generic-debit`
 
 **Bank:** detected from title/text when possible · **Type:** `DEBIT`
 
@@ -177,7 +240,7 @@ adb shell "cmd notification post -t \"BANK\" generic_debit \"INR 750.00 debited 
 
 ---
 
-## 7. `generic-credit`
+## 10. `generic-credit`
 
 **Bank:** detected from title/text when possible · **Type:** `CREDIT`
 
@@ -190,6 +253,18 @@ adb shell "cmd notification post -t \"BANK\" generic_credit \"INR 2,000.50 credi
 ```
 
 **Device result:** `CREDIT ₹2,000.50 • UNKNOWN • **9876 • 0.69`
+
+---
+
+## Manual AccountMatcher ADB
+
+Run via `./post_test_notifications.sh` (ids below). Open **Accounts** after posting.
+
+| Id | Expect |
+| --- | --- |
+| `matcher-merge-vague` then `matcher-merge-credit` | One `HDFC ••••8888`; kind upgrades `BANK` → `CREDIT_CARD` |
+| `matcher-separate-last4` | Separate `HDFC ••••7777` |
+| `matcher-credit-vs-debit-cc` then `matcher-credit-vs-debit-dc` | Two accounts for last4 `9999`: `CREDIT_CARD` and `DEBIT_CARD` |
 
 ---
 

@@ -29,17 +29,58 @@
         app:layout_constraintTop_toBottomOf="@id/accountNameText" />
 
     <com.google.android.material.chip.Chip
-        android:id="@+id/archivedChip"
+        android:id="@+id/pendingChip"
         style="@style/Widget.Material3.Chip.Assist"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/list_item_inner_spacing"
         android:clickable="false"
         android:focusable="false"
-        android:text="@string/accounts_archived_label"
+        android:text="@string/accounts_pending_label"
         android:visibility="gone"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/accountMetaText" />
+
+    <com.google.android.material.chip.Chip
+        android:id="@+id/archivedChip"
+        style="@style/Widget.Material3.Chip.Assist"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/list_item_inner_spacing"
+        android:layout_marginTop="@dimen/list_item_inner_spacing"
+        android:clickable="false"
+        android:focusable="false"
+        android:text="@string/accounts_archived_label"
+        android:visibility="gone"
+        app:layout_constraintStart_toEndOf="@id/pendingChip"
+        app:layout_constraintTop_toBottomOf="@id/accountMetaText" />
+
+    <LinearLayout
+        android:id="@+id/pendingActions"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/list_item_inner_spacing"
+        android:gravity="end"
+        android:orientation="horizontal"
+        android:visibility="gone"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/pendingChip">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/rejectAccountButton"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="@dimen/min_touch_target"
+            android:text="@string/action_reject" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/approveAccountButton"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="@dimen/min_touch_target"
+            android:text="@string/action_approve" />
+    </LinearLayout>
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/editAccountButton"
