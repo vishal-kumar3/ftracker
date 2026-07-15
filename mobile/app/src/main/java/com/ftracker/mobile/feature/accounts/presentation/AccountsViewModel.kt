@@ -5,11 +5,14 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.ftracker.mobile.FtrackerApplication
 import com.ftracker.mobile.feature.accounts.domain.AccountCreateRequest
+import com.ftracker.mobile.feature.accounts.domain.AccountListItem
+import com.ftracker.mobile.feature.accounts.domain.AccountMetrics
 import com.ftracker.mobile.feature.accounts.domain.AccountRepository
+import com.ftracker.mobile.feature.accounts.domain.DueTimeline
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import java.util.UUID
 
@@ -23,8 +26,24 @@ class AccountsViewModel(
 
     init {
         viewModelScope.launch {
-            accountRepository.observeAccounts().collect { accounts ->
-                _uiState.update { state -> state.copy(accounts = accounts) }
+            combine(
+                accountRepository.observeAccounts(),
+                accountRepository.observeStatements()
+            ) { accounts, statements ->
+                val rows: List<AccountListItem> = accounts.map { account ->
+                    AccountListItem(
+                        account = account,
+                        metrics = AccountMetrics.forAccount(account, statements)
+                    )
+                }
+                val dueGroups = DueTimeline.build(
+                    statements = statements,
+                    accounts = accounts,
+                    nowEpochMs = System.currentTimeMillis()
+                )
+                AccountsUiState(accounts = rows, dueGroups = dueGroups)
+            }.collect { state ->
+                _uiState.value = state
             }
         }
     }
@@ -71,6 +90,12 @@ class AccountsViewModel(
             }
             is AccountsEvent.RejectAccount -> viewModelScope.launch {
                 accountRepository.rejectAccount(event.accountId)
+            }
+            is AccountsEvent.MarkStatementPaid -> viewModelScope.launch {
+                accountRepository.markStatementPaid(event.statementId)
+            }
+            is AccountsEvent.ReopenStatement -> viewModelScope.launch {
+                accountRepository.reopenStatement(event.statementId)
             }
         }
     }

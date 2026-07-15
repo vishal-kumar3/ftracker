@@ -15,6 +15,7 @@
   import { ledger } from "../store/ledger.svelte";
   import AccountEditForm from "./AccountEditForm.svelte";
   import BurnTable from "./BurnTable.svelte";
+  import DueTimeline from "./DueTimeline.svelte";
   import EmptyState from "./EmptyState.svelte";
   import TransactionRow from "./TransactionRow.svelte";
 
@@ -29,11 +30,6 @@
 
   const account = $derived(ledger.accounts.get(accountId) ?? null);
   const scoped = $derived(ledger.rowsForAccount(accountId));
-  const statements = $derived(
-    ledger.activeStatements
-      .filter((row) => row.accountId === accountId)
-      .sort((a, b) => b.dueDateEpochMs - a.dueDateEpochMs)
-  );
   const budgets = $derived(loadBudgets());
   const spends = $derived(sumSpendByCategory(scoped, current.startMs, current.endMs));
   const burns = $derived(
@@ -247,27 +243,8 @@
     {/if}
 
     <h2>Statements</h2>
-    {#if statements.length === 0}
-      <p class="hint">No statement alerts captured for this card yet.</p>
-    {:else}
-      <ul class="statements">
-        {#each statements as row (row.id)}
-          <li>
-            <div>
-              <strong>{formatInrMajor(row.totalDueMinor)}</strong>
-              <span class="status">{row.status}</span>
-            </div>
-            <p>
-              Due {formatOccurredAt(row.dueDateEpochMs)}
-              · Paid {formatInrMajor(row.paidMinor)}
-              {#if row.minimumDueMinor !== null}
-                · Min {formatInrMajor(row.minimumDueMinor)}
-              {/if}
-            </p>
-          </li>
-        {/each}
-      </ul>
-    {/if}
+    <p class="hint">Mark paid when you clear a bill outside the app. Ftracker does not process payments.</p>
+    <DueTimeline accountId={account.id} />
 
     <h2>Settings</h2>
     {#if !needsApproval}
@@ -412,29 +389,5 @@
     display: block;
     height: 100%;
     background: var(--brand-primary);
-  }
-
-  .statements {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-  }
-
-  .statements li {
-    padding: calc(var(--space) * 1.5) 0;
-    border-bottom: 1px solid var(--border);
-  }
-
-  .statements p {
-    margin: calc(var(--space) * 0.5) 0 0;
-    color: var(--brand-on-surface-variant);
-    font-size: 0.85rem;
-  }
-
-  .status {
-    margin-left: var(--space);
-    color: var(--brand-on-surface-variant);
-    font-size: 0.85rem;
-    text-transform: lowercase;
   }
 </style>

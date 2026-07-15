@@ -4,6 +4,7 @@ import com.ftracker.mobile.feature.accounts.domain.AccountCreateRequest
 import com.ftracker.mobile.feature.accounts.domain.AccountMetadataUpdate
 import com.ftracker.mobile.feature.accounts.domain.AccountRepository
 import com.ftracker.mobile.feature.accounts.domain.AccountSyncPage
+import com.ftracker.mobile.feature.accounts.domain.StatementPaymentUpdate
 import com.ftracker.mobile.feature.accounts.domain.StatementSyncPage
 import com.ftracker.mobile.feature.transactions.domain.CategorySyncUpdate
 import com.ftracker.mobile.feature.transactions.domain.DeleteSyncUpdate
@@ -296,6 +297,28 @@ fun Application.configureSyncApi(
                                     id = cursor.id
                                 )
                             }
+                        )
+                    )
+                }
+                put("/{id}/payment") {
+                    val statementId: String = call.parameters["id"]
+                        ?: throw IllegalArgumentException("Missing statement id")
+                    requireValidUuid(statementId)
+                    val request: StatementPaymentRequest = call.receive()
+                    require(request.paidMinor >= 0L) { "paidMinor must be >= 0" }
+                    require(request.status in setOf("OPEN", "PARTIAL", "OVERDUE", "PAID")) {
+                        "status must be OPEN, PARTIAL, OVERDUE, or PAID"
+                    }
+                    validateIncomingTimestamp(request.updatedAtEpochMs, clock)
+                    call.respondMutation(
+                        transactionId = statementId,
+                        result = accountRepository.updateStatementPaymentIfNewer(
+                            StatementPaymentUpdate(
+                                statementId = statementId,
+                                paidMinor = request.paidMinor,
+                                status = request.status,
+                                updatedAtEpochMs = request.updatedAtEpochMs
+                            )
                         )
                     )
                 }

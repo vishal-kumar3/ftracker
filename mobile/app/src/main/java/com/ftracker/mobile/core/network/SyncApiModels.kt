@@ -107,6 +107,13 @@ data class DeleteAccountRequest(
 )
 
 @Serializable
+data class StatementPaymentRequest(
+    val paidMinor: Long,
+    val status: String,
+    val updatedAtEpochMs: Long
+)
+
+@Serializable
 data class SyncTransactionsPageResponse(
     val items: List<SyncTransactionResponse>,
     val nextCursor: SyncCursorResponse?

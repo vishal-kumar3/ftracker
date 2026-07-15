@@ -28,6 +28,18 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/accountNameText" />
 
+    <TextView
+        android:id="@+id/accountMetricsText"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/list_item_inner_spacing"
+        android:textAppearance="@style/TextAppearance.Material3.BodySmall"
+        android:textColor="?attr/colorOnSurface"
+        android:visibility="gone"
+        app:layout_constraintEnd_toStartOf="@id/editAccountButton"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/accountMetaText" />
+
     <com.google.android.material.chip.Chip
         android:id="@+id/pendingChip"
         style="@style/Widget.Material3.Chip.Assist"
@@ -39,7 +51,7 @@
         android:text="@string/accounts_pending_label"
         android:visibility="gone"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/accountMetaText" />
+        app:layout_constraintTop_toBottomOf="@id/accountMetricsText" />
 
     <com.google.android.material.chip.Chip
         android:id="@+id/archivedChip"
@@ -53,7 +65,7 @@
         android:text="@string/accounts_archived_label"
         android:visibility="gone"
         app:layout_constraintStart_toEndOf="@id/pendingChip"
-        app:layout_constraintTop_toBottomOf="@id/accountMetaText" />
+        app:layout_constraintTop_toBottomOf="@id/accountMetricsText" />
 
     <LinearLayout
         android:id="@+id/pendingActions"
@@ -81,6 +93,17 @@
             android:layout_height="@dimen/min_touch_target"
             android:text="@string/action_approve" />
     </LinearLayout>
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/markPaidButton"
+        style="@style/Widget.Material3.Button.TextButton"
+        android:layout_width="wrap_content"
+        android:layout_height="@dimen/min_touch_target"
+        android:text="@string/action_mark_paid"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toStartOf="@id/editAccountButton"
+        app:layout_constraintTop_toTopOf="parent" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/editAccountButton"

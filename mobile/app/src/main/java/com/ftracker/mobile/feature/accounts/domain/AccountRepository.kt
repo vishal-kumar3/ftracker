@@ -70,8 +70,16 @@ data class AccountCreateRequest(
     val isApproved: Boolean = true
 )
 
+data class StatementPaymentUpdate(
+    val statementId: String,
+    val paidMinor: Long,
+    val status: String,
+    val updatedAtEpochMs: Long
+)
+
 interface AccountRepository {
     fun observeAccounts(): Flow<List<AccountEntity>>
+    fun observeStatements(): Flow<List<CardStatementEntity>>
     suspend fun listActiveAccounts(): List<AccountEntity>
     suspend fun createAccount(request: AccountCreateRequest): SyncMutationResult
     suspend fun updateAccount(
@@ -87,6 +95,9 @@ interface AccountRepository {
     suspend fun updateAccountIfNewer(update: AccountMetadataUpdate): SyncMutationResult
     suspend fun rejectAccount(accountId: String): Unit
     suspend fun rejectAccountIfNewer(accountId: String, updatedAtEpochMs: Long): SyncMutationResult
+    suspend fun markStatementPaid(statementId: String): Unit
+    suspend fun reopenStatement(statementId: String): Unit
+    suspend fun updateStatementPaymentIfNewer(update: StatementPaymentUpdate): SyncMutationResult
     suspend fun listAccountsForSync(cursor: TransactionSyncCursor, limit: Int): AccountSyncPage
     suspend fun listStatementsForSync(cursor: TransactionSyncCursor, limit: Int): StatementSyncPage
     suspend fun listOpenStatements(): List<CardStatementEntity>

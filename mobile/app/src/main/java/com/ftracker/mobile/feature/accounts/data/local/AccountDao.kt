@@ -180,6 +180,18 @@ interface AccountDao {
         """
         SELECT * FROM card_statements
         WHERE deletedAtEpochMs IS NULL
+        ORDER BY dueDateEpochMs ASC
+        """
+    )
+    fun observeStatements(): Flow<List<CardStatementEntity>>
+
+    @Query("SELECT * FROM card_statements WHERE id = :id LIMIT 1")
+    suspend fun findStatementById(id: String): CardStatementEntity?
+
+    @Query(
+        """
+        SELECT * FROM card_statements
+        WHERE deletedAtEpochMs IS NULL
           AND accountId = :accountId
           AND status IN ('OPEN', 'PARTIAL', 'OVERDUE')
         ORDER BY dueDateEpochMs ASC
@@ -197,7 +209,25 @@ interface AccountDao {
         WHERE id = :id AND deletedAtEpochMs IS NULL
         """
     )
-    suspend fun updateStatementPayment(id: String, paidMinor: Long, status: String, updatedAt: Long)
+    suspend fun updateStatementPayment(id: String, paidMinor: Long, status: String, updatedAt: Long): Int
+
+    @Query(
+        """
+        UPDATE card_statements
+        SET paidMinor = :paidMinor,
+            status = :status,
+            updatedAtEpochMs = :incomingUpdatedAtEpochMs
+        WHERE id = :id
+          AND deletedAtEpochMs IS NULL
+          AND updatedAtEpochMs < :incomingUpdatedAtEpochMs
+        """
+    )
+    suspend fun updateStatementPaymentIfNewer(
+        id: String,
+        paidMinor: Long,
+        status: String,
+        incomingUpdatedAtEpochMs: Long
+    ): Int
 
     @Query(
         """

@@ -8,6 +8,7 @@ import {
   pullAllTransactions,
   putAccount,
   putCategory,
+  putStatementPayment,
   SyncApiError,
   type Session,
 } from "../api/syncClient";
@@ -343,6 +344,74 @@ class LedgerStore {
     }
   }
 
+  async markStatementPaid(id: string): Promise<void> {
+    const current = this.statements.get(id);
+    if (current === undefined || current.deletedAtEpochMs !== null || current.status === "PAID") {
+      return;
+    }
+    await this.updateStatementPayment(id, {
+      paidMinor: current.totalDueMinor,
+      status: "PAID",
+    });
+  }
+
+  async reopenStatement(id: string): Promise<void> {
+    const current = this.statements.get(id);
+    if (current === undefined || current.deletedAtEpochMs !== null || current.status !== "PAID") {
+      return;
+    }
+    const status: string = current.dueDateEpochMs < Date.now() ? "OVERDUE" : "OPEN";
+    await this.updateStatementPayment(id, {
+      paidMinor: 0,
+      status,
+    });
+  }
+
+  private async updateStatementPayment(
+    id: string,
+    patch: { paidMinor: number; status: string }
+  ): Promise<void> {
+    const session = this.session;
+    const current = this.statements.get(id);
+    if (session === null || current === undefined) {
+      return;
+    }
+    const snapshot: SyncStatement = { ...current };
+    this.patchStatement(id, patch);
+    try {
+      let updatedAtEpochMs: number = Math.max(Date.now(), current.updatedAtEpochMs + 1);
+      try {
+        const result = await putStatementPayment(session, id, { ...patch, updatedAtEpochMs });
+        this.patchStatement(id, { ...patch, updatedAtEpochMs: result.updatedAtEpochMs });
+      } catch (err) {
+        if (!(err instanceof SyncApiError) || err.status !== 409) {
+          throw err;
+        }
+        const conflict = err.body as SyncConflict | undefined;
+        updatedAtEpochMs = Math.max(
+          Date.now(),
+          (conflict?.currentUpdatedAtEpochMs ?? current.updatedAtEpochMs) + 1
+        );
+        const result = await putStatementPayment(session, id, { ...patch, updatedAtEpochMs });
+        this.patchStatement(id, { ...patch, updatedAtEpochMs: result.updatedAtEpochMs });
+      }
+      this.showToast({
+        message: patch.status === "PAID" ? "Marked as paid" : "Payment cleared",
+        actionLabel: patch.status === "PAID" ? "Undo" : undefined,
+        onAction:
+          patch.status === "PAID"
+            ? () => {
+                void this.reopenStatement(id);
+              }
+            : undefined,
+      });
+    } catch (err) {
+      this.statements = new Map(this.statements).set(id, snapshot);
+      this.handleAuthError(err);
+      this.error = describeError(err);
+    }
+  }
+
   scheduleDelete(id: string): void {
     const session = this.session;
     const current = this.rows.get(id);
@@ -454,6 +523,14 @@ class LedgerStore {
       return;
     }
     this.accounts = new Map(this.accounts).set(id, { ...current, ...patch });
+  }
+
+  private patchStatement(id: string, patch: Partial<SyncStatement>): void {
+    const current = this.statements.get(id);
+    if (current === undefined) {
+      return;
+    }
+    this.statements = new Map(this.statements).set(id, { ...current, ...patch });
   }
 
   private showToast(toast: ToastState): void {

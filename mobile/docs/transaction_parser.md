@@ -266,4 +266,6 @@ Full export contract and safety rules: [`csv_export.md`](./csv_export.md).
 - Each transaction is linked to an `accounts` row matched by bank + last digits + instrument kind.
 - Credit-card statement notifications create `card_statements` with total due, min due, and due date.
 - `TRANSFER` transactions can pay down an open statement via `transferCounterpartyAccountId`.
+- Manual mark-paid (and undo) updates `paidMinor` + `status` locally and over sync via `PUT /api/v1/statements/{id}/payment`.
+- Due timeline groups statements as Overdue / Due soon (7 days) / Later / Paid on mobile Accounts and web Cards.
 - Utilization uses statement outstanding ÷ `creditLimitMinor`. Estimated rewards use `rewardBaseBps` × debit spend.

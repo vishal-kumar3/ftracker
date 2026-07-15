@@ -13,6 +13,7 @@ import com.ftracker.mobile.feature.accounts.domain.AccountRepository
 import com.ftracker.mobile.feature.accounts.domain.AccountResolveResult
 import com.ftracker.mobile.feature.accounts.domain.AccountSyncItem
 import com.ftracker.mobile.feature.accounts.domain.AccountSyncPage
+import com.ftracker.mobile.feature.accounts.domain.StatementPaymentUpdate
 import com.ftracker.mobile.feature.accounts.domain.StatementSyncItem
 import com.ftracker.mobile.feature.accounts.domain.StatementSyncPage
 import com.ftracker.mobile.feature.transactions.domain.SyncMutationResult
@@ -27,6 +28,10 @@ class RoomAccountRepository(
 ) : AccountRepository {
     override fun observeAccounts(): Flow<List<AccountEntity>> {
         return dao.observeAccounts()
+    }
+
+    override fun observeStatements(): Flow<List<CardStatementEntity>> {
+        return dao.observeStatements()
     }
 
     override suspend fun listActiveAccounts(): List<AccountEntity> {
@@ -225,6 +230,64 @@ class RoomAccountRepository(
         return dao.listOpenStatements()
     }
 
+    override suspend fun markStatementPaid(statementId: String): Unit {
+        val existing: CardStatementEntity = dao.findStatementById(statementId)
+            ?: return
+        if (existing.deletedAtEpochMs != null) {
+            return
+        }
+        dao.updateStatementPayment(
+            id = statementId,
+            paidMinor = existing.totalDueMinor,
+            status = "PAID",
+            updatedAt = clock.millis()
+        )
+    }
+
+    override suspend fun reopenStatement(statementId: String): Unit {
+        val existing: CardStatementEntity = dao.findStatementById(statementId)
+            ?: return
+        if (existing.deletedAtEpochMs != null) {
+            return
+        }
+        val nowEpochMs: Long = clock.millis()
+        val status: String = if (existing.dueDateEpochMs < nowEpochMs) {
+            "OVERDUE"
+        } else {
+            "OPEN"
+        }
+        dao.updateStatementPayment(
+            id = statementId,
+            paidMinor = 0L,
+            status = status,
+            updatedAt = nowEpochMs
+        )
+    }
+
+    override suspend fun updateStatementPaymentIfNewer(
+        update: StatementPaymentUpdate
+    ): SyncMutationResult {
+        require(update.status in ALLOWED_STATEMENT_STATUSES) {
+            "status must be OPEN, PARTIAL, OVERDUE, or PAID"
+        }
+        require(update.paidMinor >= 0L) { "paidMinor must be >= 0" }
+        val affectedRows: Int = dao.updateStatementPaymentIfNewer(
+            id = update.statementId,
+            paidMinor = update.paidMinor,
+            status = update.status,
+            incomingUpdatedAtEpochMs = update.updatedAtEpochMs
+        )
+        if (affectedRows > 0) {
+            return SyncMutationResult.Applied(updatedAtEpochMs = update.updatedAtEpochMs)
+        }
+        val existing: CardStatementEntity = dao.findStatementById(update.statementId)
+            ?: return SyncMutationResult.NotFound
+        if (existing.deletedAtEpochMs != null) {
+            return SyncMutationResult.NotReviewable
+        }
+        return SyncMutationResult.Conflict(currentUpdatedAtEpochMs = existing.updatedAtEpochMs)
+    }
+
     override suspend fun backfillAccountsFromTransactions(): Unit {
         database.withTransaction {
             val keys = dao.listUnlinkedInstrumentKeys()
@@ -273,6 +336,8 @@ class RoomAccountRepository(
 
     private companion object {
         private val ALLOWED_KINDS: Set<String> = setOf("CREDIT_CARD", "DEBIT_CARD", "BANK")
+        private val ALLOWED_STATEMENT_STATUSES: Set<String> =
+            setOf("OPEN", "PARTIAL", "OVERDUE", "PAID")
         private val LAST_DIGITS_PATTERN: Regex = Regex("^[0-9]{3,6}$")
     }
 }

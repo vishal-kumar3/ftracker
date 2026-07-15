@@ -13,9 +13,10 @@
     type CategoryBurn,
     type MonthSpend,
   } from "../analytics/aggregates";
+  import { buildDueTimeline, countNeedsAttentionDues } from "../analytics/dueTimeline";
   import { loadBudgets, totalBudgetMinor } from "../budgets/categoryBudgets";
   import { labelCategory } from "../categories";
-  import { formatInrMajor } from "../format/money";
+  import { formatInrMajor, formatOccurredAt } from "../format/money";
   import { hrefFor } from "../router";
   import { ledger } from "../store/ledger.svelte";
   import BurnTable from "./BurnTable.svelte";
@@ -46,6 +47,11 @@
   const recent = $derived(ledger.activeRows.slice(0, 8));
   const monthTakeaway = $derived(peakMonthTakeaway(monthSeries));
   const needsApprovalCount = $derived(ledger.needsApprovalAccounts.length);
+  const dueGroups = $derived(buildDueTimeline(ledger.activeStatements, ledger.activeAccounts));
+  const dueAttentionCount = $derived(countNeedsAttentionDues(dueGroups));
+  const nextDueItem = $derived(
+    dueGroups.find((group) => group.id === "overdue" || group.id === "due_soon")?.items[0] ?? null
+  );
 
   function peakMonthTakeaway(series: readonly MonthSpend[]): string {
     if (series.length === 0) {
@@ -122,10 +128,20 @@
     </p>
   {/if}
 
-  {#if exceptions.length > 0}
+  {#if dueAttentionCount > 0 || exceptions.length > 0}
     <section class="exceptions">
       <h2>Needs attention</h2>
       <ul>
+        {#if nextDueItem !== null}
+          <li class:over={nextDueItem.group === "overdue"} class:at-risk={nextDueItem.group === "due_soon"}>
+            <a href={hrefFor({ name: "cards" })}>
+              {dueAttentionCount} statement{dueAttentionCount === 1 ? "" : "s"} overdue or due soon.
+              Next: {nextDueItem.account?.displayName ?? "Card"} ·
+              {formatInrMajor(nextDueItem.outstandingMinor)} by
+              {formatOccurredAt(nextDueItem.statement.dueDateEpochMs)}.
+            </a>
+          </li>
+        {/if}
         {#each exceptions as row (row.categoryId)}
           <li class:over={row.status === "over"} class:at-risk={row.status === "at_risk"}>
             {exceptionCopy(row)}
@@ -217,6 +233,15 @@
 
   .exceptions li.at-risk {
     color: var(--warning);
+  }
+
+  .exceptions a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .exceptions a:hover {
+    text-decoration: underline;
   }
 
   h2 {

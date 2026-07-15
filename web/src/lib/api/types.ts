@@ -104,3 +104,9 @@ export type AccountCreateRequest = {
   isApproved: boolean;
   updatedAtEpochMs: number;
 };
+
+export type StatementPaymentRequest = {
+  paidMinor: number;
+  status: string;
+  updatedAtEpochMs: number;
+};

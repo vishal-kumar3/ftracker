@@ -1,7 +1,11 @@
 package com.ftracker.mobile.feature.accounts.presentation
 
+import com.ftracker.mobile.feature.accounts.domain.AccountListItem
+import com.ftracker.mobile.feature.accounts.domain.DueTimelineGroup
+
 data class AccountsUiState(
-    val accounts: List<com.ftracker.mobile.feature.accounts.data.local.AccountEntity> = emptyList()
+    val accounts: List<AccountListItem> = emptyList(),
+    val dueGroups: List<DueTimelineGroup> = emptyList()
 )
 
 sealed interface AccountsEvent {
@@ -31,4 +35,8 @@ sealed interface AccountsEvent {
     ) : AccountsEvent
 
     data class RejectAccount(val accountId: String) : AccountsEvent
+
+    data class MarkStatementPaid(val statementId: String) : AccountsEvent
+
+    data class ReopenStatement(val statementId: String) : AccountsEvent
 }

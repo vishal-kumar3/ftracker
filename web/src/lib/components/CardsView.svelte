@@ -1,14 +1,19 @@
 <script lang="ts">
   import { buildCardStack } from "../analytics/cardMetrics";
+  import { buildDueTimeline, countNeedsAttentionDues } from "../analytics/dueTimeline";
   import { formatInrMajor, formatOccurredAt } from "../format/money";
   import { hrefFor } from "../router";
   import { ledger } from "../store/ledger.svelte";
+  import DueTimeline from "./DueTimeline.svelte";
   import EmptyState from "./EmptyState.svelte";
 
   const rows = $derived(
     buildCardStack(ledger.approvedAccounts, ledger.activeStatements, ledger.activeRows)
   );
   const needsApproval = $derived(ledger.needsApprovalAccounts);
+  const dueAttention = $derived(
+    countNeedsAttentionDues(buildDueTimeline(ledger.activeStatements, ledger.activeAccounts))
+  );
 
   let showAdd = $state(false);
   let displayName = $state("");
@@ -126,6 +131,22 @@
       </ul>
     </div>
   {/if}
+
+  <section class="dues" aria-labelledby="dues-heading">
+    <h2 id="dues-heading">Due timeline</h2>
+    <p class="hint">
+      {#if dueAttention > 0}
+        {dueAttention} statement{dueAttention === 1 ? "" : "s"} need attention. Mark paid when you
+        clear a bill outside the app — Ftracker does not pay banks.
+      {:else}
+        Grouped by overdue, due soon, later, and paid. Mark paid when you clear a bill outside the
+        app — Ftracker does not pay banks.
+      {/if}
+    </p>
+    <DueTimeline />
+  </section>
+
+  <h2 class="stack-heading">Cards</h2>
 
   {#if rows.length === 0}
     <EmptyState
@@ -306,6 +327,16 @@
     background: none;
     font: inherit;
     cursor: pointer;
+  }
+
+  .dues {
+    margin-bottom: calc(var(--space) * 4);
+  }
+
+  .dues h2,
+  .stack-heading {
+    margin: 0 0 var(--space);
+    font-size: 1rem;
   }
 
   .stack {

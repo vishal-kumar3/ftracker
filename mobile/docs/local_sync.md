@@ -21,7 +21,6 @@ Not in this phase:
 - Encrypted backup
 - Phone-side rules / category catalog API (browser `localStorage` rules live in `web/`)
 - PDF statement import
-- Due-date calendars
 - TLS / HTTPS
 
 ## Dashboard
@@ -102,6 +101,16 @@ Body:
 ```
 
 Soft-deletes when the incoming timestamp is strictly newer.
+
+### `PUT /api/v1/statements/{id}/payment`
+
+Body:
+
+```json
+{"paidMinor":1250000,"status":"PAID","updatedAtEpochMs":1783890000000}
+```
+
+`status` must be `OPEN`, `PARTIAL`, `OVERDUE`, or `PAID`. LWW applies when the incoming timestamp is strictly newer. Dashboard mark-paid / undo-paid use this route.
 
 ### Status codes
 

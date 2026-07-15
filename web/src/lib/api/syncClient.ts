@@ -204,3 +204,18 @@ export function deleteAccount(
     body: JSON.stringify({ updatedAtEpochMs }),
   });
 }
+
+export function putStatementPayment(
+  session: Session,
+  id: string,
+  body: {
+    paidMinor: number;
+    status: string;
+    updatedAtEpochMs: number;
+  }
+): Promise<SyncMutation> {
+  return request(session, `/api/v1/statements/${id}/payment`, {
+    method: "PUT",
+    body: JSON.stringify(body),
+  });
+}

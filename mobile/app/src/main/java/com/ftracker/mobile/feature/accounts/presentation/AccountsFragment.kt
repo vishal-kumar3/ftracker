@@ -5,6 +5,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
+import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
@@ -13,22 +14,32 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.ftracker.mobile.R
+import com.ftracker.mobile.core.ui.MoneyFormats
 import com.ftracker.mobile.databinding.DialogAddAccountBinding
 import com.ftracker.mobile.databinding.DialogEditAccountBinding
 import com.ftracker.mobile.databinding.FragmentAccountsBinding
+import com.ftracker.mobile.databinding.ItemDueStatementBinding
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
+import com.ftracker.mobile.feature.accounts.domain.DueGroupId
+import com.ftracker.mobile.feature.accounts.domain.DueTimelineGroup
+import com.ftracker.mobile.feature.accounts.domain.DueTimelineItem
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.launch
 import java.math.BigDecimal
 import java.math.RoundingMode
+import java.text.DateFormat
+import java.util.Date
 
 class AccountsFragment : Fragment() {
     private var binding: FragmentAccountsBinding? = null
     private val viewModel: AccountsViewModel by viewModels()
     private val adapter: AccountsAdapter = AccountsAdapter(
-        onEdit = { account -> showEditDialog(account) },
-        onApprove = { account -> showApproveDialog(account) },
-        onReject = { account -> showRejectDialog(account) }
+        onEdit = { item -> showEditDialog(item.account) },
+        onApprove = { item -> showApproveDialog(item.account) },
+        onReject = { item -> showRejectDialog(item.account) },
+        onMarkPaid = { statementId ->
+            viewModel.onEvent(AccountsEvent.MarkStatementPaid(statementId))
+        }
     )
 
     override fun onCreateView(
@@ -57,6 +68,7 @@ class AccountsFragment : Fragment() {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.uiState.collect { state ->
                     adapter.submitList(state.accounts)
+                    renderDueTimeline(state.dueGroups)
                     val isEmpty: Boolean = state.accounts.isEmpty()
                     binding?.emptyTitleText?.isVisible = isEmpty
                     binding?.emptyBodyText?.isVisible = isEmpty
@@ -69,6 +81,88 @@ class AccountsFragment : Fragment() {
     override fun onDestroyView(): Unit {
         binding = null
         super.onDestroyView()
+    }
+
+    private fun renderDueTimeline(groups: List<DueTimelineGroup>): Unit {
+        val viewBinding: FragmentAccountsBinding = binding ?: return
+        val hasDues: Boolean = groups.isNotEmpty()
+        viewBinding.dueTimelineTitle.isVisible = hasDues
+        viewBinding.dueTimelineHint.isVisible = hasDues
+        viewBinding.dueTimelineContainer.isVisible = hasDues
+        viewBinding.dueTimelineContainer.removeAllViews()
+        if (!hasDues) {
+            return
+        }
+        val inflater: LayoutInflater = layoutInflater
+        for (group in groups) {
+            val header: TextView = TextView(requireContext()).apply {
+                text = groupLabel(group.id)
+                setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_TitleSmall)
+                setPadding(0, resources.getDimensionPixelSize(R.dimen.section_spacing), 0, 0)
+            }
+            viewBinding.dueTimelineContainer.addView(header)
+            for (item in group.items) {
+                val itemBinding: ItemDueStatementBinding =
+                    ItemDueStatementBinding.inflate(inflater, viewBinding.dueTimelineContainer, false)
+                bindDueItem(itemBinding, item)
+                viewBinding.dueTimelineContainer.addView(itemBinding.root)
+            }
+        }
+    }
+
+    private fun bindDueItem(itemBinding: ItemDueStatementBinding, item: DueTimelineItem): Unit {
+        val cardName: String = item.account?.displayName
+            ?: getString(R.string.accounts_digits_unknown)
+        itemBinding.dueCardNameText.text = cardName
+        val dueDate: String = DateFormat.getDateInstance(DateFormat.MEDIUM)
+            .format(Date(item.statement.dueDateEpochMs))
+        val currencyCode: String = item.account?.currencyCode ?: "INR"
+        val parts: MutableList<String> = mutableListOf(
+            getString(
+                R.string.due_total_format,
+                MoneyFormats.formatAbsolute(item.statement.totalDueMinor, currencyCode)
+            ),
+            getString(R.string.due_date_format, dueDate),
+            item.statement.status.lowercase()
+        )
+        item.statement.minimumDueMinor?.let { minimum ->
+            parts.add(
+                1,
+                getString(
+                    R.string.due_minimum_format,
+                    MoneyFormats.formatAbsolute(minimum, currencyCode)
+                )
+            )
+        }
+        if (item.statement.paidMinor > 0L) {
+            parts.add(
+                getString(
+                    R.string.due_paid_format,
+                    MoneyFormats.formatAbsolute(item.statement.paidMinor, currencyCode)
+                )
+            )
+        }
+        itemBinding.dueMetaText.text = parts.joinToString(" · ")
+        val isPaid: Boolean = item.group == DueGroupId.PAID
+        itemBinding.dueActionButton.setText(
+            if (isPaid) R.string.action_undo_paid else R.string.action_mark_paid
+        )
+        itemBinding.dueActionButton.setOnClickListener {
+            if (isPaid) {
+                viewModel.onEvent(AccountsEvent.ReopenStatement(item.statement.id))
+            } else {
+                viewModel.onEvent(AccountsEvent.MarkStatementPaid(item.statement.id))
+            }
+        }
+    }
+
+    private fun groupLabel(groupId: DueGroupId): String {
+        return when (groupId) {
+            DueGroupId.OVERDUE -> getString(R.string.due_group_overdue)
+            DueGroupId.DUE_SOON -> getString(R.string.due_group_due_soon)
+            DueGroupId.LATER -> getString(R.string.due_group_later)
+            DueGroupId.PAID -> getString(R.string.due_group_paid)
+        }
     }
 
     private fun showAddDialog(): Unit {

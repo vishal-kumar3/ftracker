@@ -20,4 +20,8 @@ Same-origin (after `npm run build` and an Android assemble that copies `web/dist
 
 - `npm run dev` — Vite on `:5173` (CORS allowed on the phone)
 - `npm run build` — output to `dist/` (packaged into the Android APK)
-- `npm test` — aggregates + rules checks
+- `npm test` — aggregates, account setup, and due-timeline checks
+
+## Due clarity
+
+Cards includes a due timeline (Overdue / Due soon / Later / Paid) with mark-paid. Mark paid calls `PUT /api/v1/statements/{id}/payment` on the phone; it records status only and does not pay banks.

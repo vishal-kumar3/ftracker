@@ -38,6 +38,34 @@ class SyncApiTest {
     private val transactionId: String = "11111111-1111-1111-1111-111111111111"
 
     @Test
+    fun statementPaymentMapsApplied(): Unit = testApplication {
+        val pin: SyncPin = SyncPin(clock = fixedClock)
+        val pinValue: String = pin.rotate()
+        val statementId: String = "22222222-2222-2222-2222-222222222222"
+        application {
+            configureSyncApi(
+                repository = FakeRepository(),
+                accountRepository = FakeAccountRepository(
+                    paymentResult = SyncMutationResult.Applied(updatedAtEpochMs = 42L)
+                ),
+                syncPin = pin,
+                clock = fixedClock
+            )
+        }
+        val response = client.put("/api/v1/statements/$statementId/payment") {
+            header(HttpHeaders.Authorization, "Bearer $pinValue")
+            contentType(ContentType.Application.Json)
+            setBody(
+                """
+                {"paidMinor":10000,"status":"PAID","updatedAtEpochMs":42}
+                """.trimIndent()
+            )
+        }
+        assertEquals(HttpStatusCode.OK, response.status)
+        assertTrue(response.bodyAsText().contains("\"updatedAtEpochMs\":42"))
+    }
+
+    @Test
     fun healthIsPublic(): Unit = testApplication {
         val pin: SyncPin = SyncPin(clock = fixedClock).also { value -> value.rotate() }
         application {
@@ -212,8 +240,12 @@ class SyncApiTest {
         )
     }
 
-    private class FakeAccountRepository : com.ftracker.mobile.feature.accounts.domain.AccountRepository {
+    private class FakeAccountRepository(
+        private val paymentResult: SyncMutationResult = SyncMutationResult.NotFound
+    ) : com.ftracker.mobile.feature.accounts.domain.AccountRepository {
         override fun observeAccounts() = flowOf(emptyList<com.ftracker.mobile.feature.accounts.data.local.AccountEntity>())
+        override fun observeStatements() =
+            flowOf(emptyList<com.ftracker.mobile.feature.accounts.data.local.CardStatementEntity>())
         override suspend fun listActiveAccounts() = emptyList<com.ftracker.mobile.feature.accounts.data.local.AccountEntity>()
         override suspend fun createAccount(
             request: com.ftracker.mobile.feature.accounts.domain.AccountCreateRequest
@@ -236,6 +268,11 @@ class SyncApiTest {
             accountId: String,
             updatedAtEpochMs: Long
         ): SyncMutationResult = SyncMutationResult.NotFound
+        override suspend fun markStatementPaid(statementId: String): Unit = Unit
+        override suspend fun reopenStatement(statementId: String): Unit = Unit
+        override suspend fun updateStatementPaymentIfNewer(
+            update: com.ftracker.mobile.feature.accounts.domain.StatementPaymentUpdate
+        ): SyncMutationResult = paymentResult
         override suspend fun listAccountsForSync(
             cursor: TransactionSyncCursor,
             limit: Int
