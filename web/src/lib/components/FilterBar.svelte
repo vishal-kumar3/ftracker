@@ -3,11 +3,13 @@
   import { CATEGORIES, labelCategory } from "../categories";
 
   type Props = {
+    searchQuery: string;
     categoryFilter: string;
     monthFilter: string;
     accountFilter: string;
     accounts: SyncAccount[];
     uncategorizedOnly: boolean;
+    onSearchQuery: (value: string) => void;
     onCategoryFilter: (value: string) => void;
     onMonthFilter: (value: string) => void;
     onAccountFilter: (value: string) => void;
@@ -15,11 +17,13 @@
   };
 
   let {
+    searchQuery,
     categoryFilter,
     monthFilter,
     accountFilter,
     accounts,
     uncategorizedOnly,
+    onSearchQuery,
     onCategoryFilter,
     onMonthFilter,
     onAccountFilter,
@@ -40,6 +44,15 @@
 </script>
 
 <div class="filters">
+  <label class="search">
+    Search
+    <input
+      type="search"
+      value={searchQuery}
+      placeholder="Merchant, reference, bank, or digits"
+      oninput={(event) => onSearchQuery((event.currentTarget as HTMLInputElement).value)}
+    />
+  </label>
   <label>
     Month
     <select
@@ -102,11 +115,19 @@
     color: var(--brand-on-surface-variant);
   }
 
-  select {
+  .search {
+    flex: 1 1 14rem;
+    min-width: 12rem;
+  }
+
+  select,
+  input[type="search"] {
     padding: calc(var(--space) * 0.75) var(--space);
     border: 1px solid var(--border);
     border-radius: 4px;
     background: var(--brand-surface);
+    color: inherit;
+    font: inherit;
   }
 
   .check {

@@ -91,7 +91,7 @@
       </label>
       <label>
         <span>Last 4 digits</span>
-        <input type="text" inputmode="numeric" bind:value={lastDigits} required pattern="[0-9]{{3,6}}" maxlength="6" />
+        <input type="text" inputmode="numeric" bind:value={lastDigits} required pattern={"[0-9]{3,6}"} maxlength="6" />
       </label>
       <label>
         <span>Credit limit (₹, optional)</span>

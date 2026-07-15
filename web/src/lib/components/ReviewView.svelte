@@ -3,12 +3,34 @@
   import { ledger } from "../store/ledger.svelte";
   import EmptyState from "./EmptyState.svelte";
   import TransactionRow from "./TransactionRow.svelte";
+
+  let isApplyingRules = $state(false);
+
+  async function onApplyRules(): Promise<void> {
+    if (isApplyingRules) {
+      return;
+    }
+    isApplyingRules = true;
+    try {
+      await ledger.applyMatchingRules({ announce: true });
+    } finally {
+      isApplyingRules = false;
+    }
+  }
 </script>
 
 <section>
   <header>
     <h1>Pending review</h1>
-    <p>Reviewed on the phone but still missing a category. Only transactions from approved cards.</p>
+    <p>
+      {ledger.pendingReview.length} transaction{ledger.pendingReview.length === 1 ? "" : "s"} from
+      approved cards still need a category. Categorize here with undo, or apply merchant rules.
+    </p>
+    {#if ledger.pendingReview.length > 0}
+      <button type="button" class="rules" disabled={isApplyingRules} onclick={() => void onApplyRules()}>
+        {isApplyingRules ? "Applying rules…" : "Apply merchant rules"}
+      </button>
+    {/if}
   </header>
 
   {#if ledger.pendingReview.length === 0}
@@ -49,5 +71,25 @@
   p {
     margin: 0;
     color: var(--brand-on-surface-variant);
+  }
+
+  .rules {
+    margin-top: calc(var(--space) * 1.5);
+    padding: calc(var(--space) * 1) calc(var(--space) * 1.5);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--brand-surface);
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .rules:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+
+  .list {
+    display: grid;
   }
 </style>

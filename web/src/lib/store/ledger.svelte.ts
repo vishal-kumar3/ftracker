@@ -31,6 +31,7 @@ class LedgerStore {
   accounts = $state<Map<string, SyncAccount>>(new Map());
   statements = $state<Map<string, SyncStatement>>(new Map());
   isLoading = $state(false);
+  lastSyncedAtEpochMs = $state<number | null>(null);
   error = $state<string | null>(null);
   toast = $state<ToastState>(null);
   pendingDeletes = $state<Map<string, ReturnType<typeof setTimeout>>>(new Map());
@@ -98,6 +99,7 @@ class LedgerStore {
     this.statements = new Map();
     this.error = null;
     this.toast = null;
+    this.lastSyncedAtEpochMs = null;
   }
 
   async connect(baseUrl: string, pin: string): Promise<void> {
@@ -146,6 +148,7 @@ class LedgerStore {
     this.rows = new Map(items.map((item) => [item.id, item]));
     this.accounts = new Map(accounts.map((item) => [item.id, item]));
     this.statements = new Map(statements.map((item) => [item.id, item]));
+    this.lastSyncedAtEpochMs = Date.now();
   }
 
   async setCategory(id: string, categoryId: string | null): Promise<void> {
@@ -472,22 +475,39 @@ class LedgerStore {
     }
   }
 
-  async applyMatchingRules(): Promise<void> {
+  async applyMatchingRules(options: { announce?: boolean } = {}): Promise<number> {
     const session = this.session;
     if (session === null) {
-      return;
+      return 0;
     }
     const rules = loadRules();
     if (rules.length === 0) {
-      return;
+      if (options.announce) {
+        this.showToast({ message: "No merchant rules saved yet" });
+      }
+      return 0;
     }
-    for (const row of this.pendingReview) {
+    let applied: number = 0;
+    for (const row of [...this.pendingReview]) {
       const match = matchRule(row.merchantName, rules);
       if (match === null) {
         continue;
       }
+      const before: string | null | undefined = this.rows.get(row.id)?.categoryId;
       await this.setCategoryQuiet(row.id, match.categoryId);
+      if (before === null && this.rows.get(row.id)?.categoryId === match.categoryId) {
+        applied += 1;
+      }
     }
+    if (options.announce) {
+      this.showToast({
+        message:
+          applied === 0
+            ? "No pending rows matched your rules"
+            : `Applied rules to ${applied} transaction${applied === 1 ? "" : "s"}`,
+      });
+    }
+    return applied;
   }
 
   private async setCategoryQuiet(id: string, categoryId: string): Promise<void> {

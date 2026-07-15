@@ -1,10 +1,12 @@
 <script lang="ts">
   import type { SyncTransaction } from "../api/types";
+  import { matchesLedgerSearch } from "../analytics/ledgerSearch";
   import { ledger } from "../store/ledger.svelte";
   import EmptyState from "./EmptyState.svelte";
   import FilterBar from "./FilterBar.svelte";
   import TransactionRow from "./TransactionRow.svelte";
 
+  let searchQuery = $state("");
   let categoryFilter = $state("all");
   let monthFilter = $state("all");
   let accountFilter = $state("all");
@@ -12,6 +14,9 @@
 
   const filtered: SyncTransaction[] = $derived.by(() => {
     return ledger.activeRows.filter((row) => {
+      if (!matchesLedgerSearch(row, searchQuery)) {
+        return false;
+      }
       if (uncategorizedOnly && row.categoryId !== null) {
         return false;
       }
@@ -43,11 +48,15 @@
   </header>
 
   <FilterBar
+    {searchQuery}
     {categoryFilter}
     {monthFilter}
     {accountFilter}
     accounts={ledger.activeAccounts}
     {uncategorizedOnly}
+    onSearchQuery={(value) => {
+      searchQuery = value;
+    }}
     onCategoryFilter={(value) => {
       categoryFilter = value;
     }}
@@ -65,7 +74,7 @@
   {#if filtered.length === 0}
     <EmptyState
       title="No matching transactions"
-      body="Try clearing filters, or refresh after approving more items on the phone."
+      body="Try clearing search or filters, or refresh after approving more items on the phone."
       actionLabel="Refresh"
       onAction={() => void ledger.refresh()}
     />
@@ -102,7 +111,6 @@
   }
 
   .list {
-    display: flex;
-    flex-direction: column;
+    display: grid;
   }
 </style>

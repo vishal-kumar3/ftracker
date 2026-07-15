@@ -73,6 +73,14 @@
         {/each}
       </nav>
       <div class="session">
+        {#if ledger.lastSyncedAtEpochMs !== null}
+          <p class="synced">
+            Last synced {new Date(ledger.lastSyncedAtEpochMs).toLocaleTimeString("en-IN", {
+              hour: "2-digit",
+              minute: "2-digit",
+            })}
+          </p>
+        {/if}
         <button type="button" class="link" onclick={() => void ledger.refresh()} disabled={ledger.isLoading}>
           {ledger.isLoading ? "Refreshing…" : "Refresh"}
         </button>
@@ -162,6 +170,12 @@
     margin-top: auto;
     display: grid;
     gap: var(--space);
+  }
+
+  .synced {
+    margin: 0;
+    color: var(--brand-on-surface-variant);
+    font-size: 0.75rem;
   }
 
   .link {
