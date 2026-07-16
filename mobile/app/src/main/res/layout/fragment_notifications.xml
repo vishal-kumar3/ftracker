@@ -30,6 +30,18 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/inboxToolbar" />
 
+    <TextView
+        android:id="@+id/parserMissHintText"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/content_spacing"
+        android:text="@string/parser_miss_hint"
+        android:textAppearance="@style/TextAppearance.Material3.BodySmall"
+        android:textColor="?attr/colorOnSurfaceVariant"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/listenerStatusText" />
+
     <com.google.android.material.button.MaterialButton
         android:id="@+id/enableListenerButton"
         android:layout_width="0dp"
@@ -40,7 +52,7 @@
         android:visibility="gone"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/listenerStatusText" />
+        app:layout_constraintTop_toBottomOf="@id/parserMissHintText" />
 
     <TextView
         android:id="@+id/emptyTitleText"

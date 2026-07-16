@@ -82,6 +82,8 @@ class AccountsAdapter(
             val canMarkPaid: Boolean =
                 account.isApproved && metrics.openStatementId != null
             binding.markPaidButton.isVisible = canMarkPaid
+            binding.markPaidButton.contentDescription =
+                binding.root.context.getString(R.string.action_mark_paid_content_description)
             binding.approveAccountButton.setOnClickListener { onApprove(item) }
             binding.rejectAccountButton.setOnClickListener { onReject(item) }
             binding.editAccountButton.setOnClickListener { onEdit(item) }

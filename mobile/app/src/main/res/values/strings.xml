@@ -50,6 +50,10 @@
     <string name="due_paid_format">Paid %1$s</string>
     <string name="action_mark_paid">Mark paid</string>
     <string name="action_undo_paid">Undo paid</string>
+    <string name="action_mark_paid_content_description">Mark statement as paid</string>
+    <string name="action_undo_paid_content_description">Undo mark paid for statement</string>
+    <string name="home_open_accounts_content_description">Open accounts to review statement dues</string>
+    <string name="parser_miss_hint">Unsupported alerts stay in Inbox as raw text. Data is still on this phone.</string>
     <string name="home_dues_title">Statement dues</string>
     <string name="home_dues_none">No open statement dues.</string>
     <plurals name="home_dues_attention_count">
@@ -143,6 +147,8 @@
         <item quantity="other">CSV export complete: %d rows.</item>
     </plurals>
     <string name="settings_title">Settings</string>
+    <string name="settings_reliability_section">Capture reliability</string>
+    <string name="settings_reliability_body">Some OEMs pause background apps. If alerts stop arriving, exempt Ftracker from battery optimization and keep notification access on. Unsupported bank formats stay in Inbox as raw text — data never leaves this phone. Sync Mode failures keep the Room ledger intact; tap Refresh on the dashboard after reconnecting.</string>
     <string name="sync_privacy_warning">Sync Mode starts a temporary local HTTP server on Wi‑Fi only. Use it on a trusted network. Room data stays on this phone if sync fails.</string>
     <string name="sync_status_off">Sync Mode is off.</string>
     <string name="sync_status_starting">Starting Sync Mode…</string>

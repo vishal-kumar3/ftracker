@@ -56,6 +56,13 @@ select {
 
 button {
   cursor: pointer;
+  min-height: 44px;
+}
+
+button.link,
+.add-toggle,
+.rules {
+  min-height: unset;
 }
 
 a {
@@ -82,3 +89,20 @@ a {
   white-space: nowrap;
   border: 0;
 }
+
+:focus-visible {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+

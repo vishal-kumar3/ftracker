@@ -193,3 +193,11 @@ The next implementation phase should add one vertical slice at a time:
 3. Add richer category metadata on mobile after the dashboard write path stays stable.
 
 Each slice should include its smallest relevant test or build check. The project must not claim notification data is complete until it has a reconciliation path for parser misses.
+
+## Capture reliability (Phase 5)
+
+- Unsupported bank formats remain in Inbox as raw text; data stays on-device (`parser_miss_hint` on Inbox).
+- Some OEMs pause background apps — exempt Ftracker from battery optimization if alerts stop (Settings → Capture reliability).
+- Sync Mode failures do not wipe Room; reconnect and Refresh the dashboard.
+- Web dashboard honors `prefers-reduced-motion` and visible keyboard focus.
+

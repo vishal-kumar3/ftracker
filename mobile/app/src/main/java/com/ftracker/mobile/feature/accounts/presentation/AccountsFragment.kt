@@ -147,6 +147,13 @@ class AccountsFragment : Fragment() {
         itemBinding.dueActionButton.setText(
             if (isPaid) R.string.action_undo_paid else R.string.action_mark_paid
         )
+        itemBinding.dueActionButton.contentDescription = getString(
+            if (isPaid) {
+                R.string.action_undo_paid_content_description
+            } else {
+                R.string.action_mark_paid_content_description
+            }
+        )
         itemBinding.dueActionButton.setOnClickListener {
             if (isPaid) {
                 viewModel.onEvent(AccountsEvent.ReopenStatement(item.statement.id))

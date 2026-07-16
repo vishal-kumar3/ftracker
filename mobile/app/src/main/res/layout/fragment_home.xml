@@ -150,6 +150,7 @@
                     android:layout_marginTop="@dimen/content_spacing"
                     android:minHeight="@dimen/min_touch_target"
                     android:text="@string/home_open_accounts"
+                    android:contentDescription="@string/home_open_accounts_content_description"
                     android:visibility="gone" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
