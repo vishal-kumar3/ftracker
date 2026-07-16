@@ -301,6 +301,7 @@
   main {
     min-width: 0;
     padding: var(--page-pad-y) var(--page-pad-x);
+    padding-bottom: max(var(--page-pad-y), env(safe-area-inset-bottom, 0px));
   }
 
   .banner {

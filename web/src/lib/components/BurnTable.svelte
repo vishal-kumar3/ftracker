@@ -11,8 +11,7 @@
 
   const visible = $derived(
     burns.filter(
-      (row: CategoryBurn): boolean =>
-        row.budgetMinor !== null || row.spentMinor > 0
+      (row: CategoryBurn): boolean => row.budgetMinor !== null || row.spentMinor > 0
     )
   );
 
@@ -31,71 +30,46 @@
 </script>
 
 {#if visible.length > 0}
-  <section class="panel burn">
+  <section class="panel">
     <h2 class="section-title">Category burn</h2>
-    <table>
-      <caption class="sr-only">Category spend versus budget</caption>
-      <thead>
-        <tr>
-          <th scope="col">Category</th>
-          <th scope="col">Spent</th>
-          <th scope="col">Budget</th>
-          <th scope="col">Remaining</th>
-          <th scope="col">Status</th>
-        </tr>
-      </thead>
-      <tbody>
-        {#each visible as row (row.categoryId)}
+    <div class="table-scroll">
+      <table class="data-table">
+        <caption class="sr-only">Category spend versus budget</caption>
+        <thead>
           <tr>
-            <td>{labelCategory(row.categoryId)}</td>
-            <td class="tabular">{formatInrMajor(row.spentMinor)}</td>
-            <td class="tabular">
-              {row.budgetMinor === null ? "—" : formatInrMajor(row.budgetMinor)}
-            </td>
-            <td class="tabular">
-              {row.remainingMinor === null ? "—" : formatInrMajor(row.remainingMinor)}
-            </td>
-            <td
-              class:over={row.status === "over"}
-              class:at-risk={row.status === "at_risk"}
-            >
-              {statusLabel(row.status)}
-            </td>
+            <th scope="col">Category</th>
+            <th scope="col">Spent</th>
+            <th scope="col">Budget</th>
+            <th scope="col">Remaining</th>
+            <th scope="col">Status</th>
           </tr>
-        {/each}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {#each visible as row (row.categoryId)}
+            <tr>
+              <td>{labelCategory(row.categoryId)}</td>
+              <td class="tabular">{formatInrMajor(row.spentMinor)}</td>
+              <td class="tabular">
+                {row.budgetMinor === null ? "—" : formatInrMajor(row.budgetMinor)}
+              </td>
+              <td class="tabular">
+                {row.remainingMinor === null ? "—" : formatInrMajor(row.remainingMinor)}
+              </td>
+              <td
+                class:over={row.status === "over"}
+                class:at-risk={row.status === "at_risk"}
+              >
+                {statusLabel(row.status)}
+              </td>
+            </tr>
+          {/each}
+        </tbody>
+      </table>
+    </div>
   </section>
 {/if}
 
 <style>
-  .burn {
-    overflow-x: auto;
-  }
-
-  table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 0.95rem;
-  }
-
-  th,
-  td {
-    padding: calc(var(--space) * 1.25) 0;
-    border-bottom: 1px solid var(--border);
-    text-align: left;
-  }
-
-  th:not(:first-child),
-  td.tabular {
-    text-align: right;
-  }
-
-  th:last-child,
-  td:last-child {
-    text-align: right;
-  }
-
   .over {
     color: var(--danger);
   }

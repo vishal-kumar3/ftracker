@@ -53,7 +53,13 @@
         {
           type: "bar",
           data: series.map((item) => item.amountMinor),
-          itemStyle: { color: "#315c72" },
+          // ponytail: read theme token once; dark mode still uses brand primary via CSS var
+          itemStyle: {
+            color:
+              getComputedStyle(document.documentElement)
+                .getPropertyValue("--brand-primary")
+                .trim() || "#315c72",
+          },
           barMaxWidth: 36,
         },
       ],
@@ -83,23 +89,25 @@
   <p class="takeaway">{takeaway}</p>
   {#if series.length > 0}
     <div class="chart" bind:this={chartEl} role="img" aria-label={takeaway}></div>
-    <table>
-      <caption class="sr-only">Monthly spend for the last 6 months</caption>
-      <thead>
-        <tr>
-          <th scope="col">Month</th>
-          <th scope="col">Spend</th>
-        </tr>
-      </thead>
-      <tbody>
-        {#each series as item}
+    <div class="table-scroll">
+      <table class="data-table">
+        <caption class="sr-only">Monthly spend for the last 6 months</caption>
+        <thead>
           <tr>
-            <td>{item.label}</td>
-            <td class="tabular">{formatInrMajor(item.amountMinor)}</td>
+            <th scope="col">Month</th>
+            <th scope="col">Spend</th>
           </tr>
-        {/each}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {#each series as item}
+            <tr>
+              <td>{item.label}</td>
+              <td class="tabular">{formatInrMajor(item.amountMinor)}</td>
+            </tr>
+          {/each}
+        </tbody>
+      </table>
+    </div>
   {/if}
 </section>
 
@@ -111,28 +119,7 @@
 
   .chart {
     width: 100%;
-    height: 220px;
+    height: min(220px, 48vw);
     margin-bottom: calc(var(--space) * 2);
-  }
-
-  table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 0.95rem;
-  }
-
-  th,
-  td {
-    padding: calc(var(--space) * 1.25) 0;
-    border-bottom: 1px solid var(--border);
-    text-align: left;
-  }
-
-  td.tabular {
-    text-align: right;
-  }
-
-  th:last-child {
-    text-align: right;
   }
 </style>

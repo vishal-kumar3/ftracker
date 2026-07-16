@@ -304,6 +304,43 @@ a {
   color: var(--brand-on-surface);
 }
 
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+.data-table th,
+.data-table td {
+  padding: calc(var(--space) * 1.1) 0;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.data-table tbody tr:last-child th,
+.data-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.data-table th {
+  color: var(--brand-on-surface-variant);
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.data-table .tabular,
+.data-table th:not(:first-child),
+.data-table td:not(:first-child) {
+  text-align: right;
+}
+
+.table-scroll {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
 @media (max-width: 800px) {
   :root {
     --page-pad-x: calc(var(--space) * 2.5);

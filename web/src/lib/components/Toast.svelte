@@ -10,12 +10,13 @@
 </script>
 
 {#if toast}
-  <div class="toast" role="status">
+  <div class="toast panel" role="status">
     <span>{toast.message}</span>
     <div class="actions">
       {#if toast.actionLabel && toast.onAction}
         <button
           type="button"
+          class="btn btn-ghost action"
           onclick={() => {
             toast?.onAction?.();
             onDismiss();
@@ -24,7 +25,9 @@
           {toast.actionLabel}
         </button>
       {/if}
-      <button type="button" class="dismiss" onclick={onDismiss} aria-label="Dismiss">×</button>
+      <button type="button" class="btn btn-ghost dismiss" onclick={onDismiss} aria-label="Dismiss"
+        >×</button
+      >
     </div>
   </div>
 {/if}
@@ -32,29 +35,30 @@
 <style>
   .toast {
     position: fixed;
-    right: calc(var(--space) * 3);
-    bottom: calc(var(--space) * 3);
+    right: max(var(--page-pad-x), calc(var(--space) * 2));
+    bottom: max(var(--page-pad-y), calc(var(--space) * 2));
+    z-index: 60;
     display: flex;
-    gap: calc(var(--space) * 2);
+    gap: calc(var(--space) * 1.5);
     align-items: center;
-    max-width: min(24rem, calc(100vw - 3rem));
-    padding: calc(var(--space) * 1.5) calc(var(--space) * 2);
-    border: 1px solid var(--border);
-    border-radius: 4px;
-    background: var(--brand-surface);
-    box-shadow: 0 8px 24px color-mix(in srgb, var(--brand-on-surface) 12%, transparent);
-    z-index: 20;
+    max-width: min(24rem, calc(100vw - 2rem));
+    padding: calc(var(--space) * 1.5) calc(var(--space) * 1.75);
   }
 
   .actions {
     display: flex;
-    gap: var(--space);
+    gap: calc(var(--space) * 0.25);
     align-items: center;
+    margin-left: auto;
   }
 
-  button {
-    border: none;
-    background: transparent;
+  .action,
+  .dismiss {
+    min-height: 36px;
+    padding: calc(var(--space) * 0.5) calc(var(--space) * 0.75);
+  }
+
+  .action {
     color: var(--brand-primary);
     font-weight: 500;
   }
