@@ -3,8 +3,10 @@ package com.ftracker.mobile
 import android.os.Bundle
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.navigation.NavController
 import androidx.navigation.fragment.NavHostFragment
-import androidx.navigation.ui.setupWithNavController
+import androidx.navigation.ui.NavigationUI
+import com.ftracker.mobile.core.ui.HapticFeedbacks
 import com.ftracker.mobile.core.ui.applySystemBarInsets
 import com.ftracker.mobile.databinding.ActivityMainBinding
 import com.google.android.material.bottomnavigation.BottomNavigationView
@@ -24,7 +26,18 @@ class MainActivity : AppCompatActivity() {
         binding.bottomNavigation.applySystemBarInsets(applyTop = false)
         val navHostFragment: NavHostFragment =
             supportFragmentManager.findFragmentById(binding.navHostFragment.id) as NavHostFragment
-        binding.bottomNavigation.setupWithNavController(navHostFragment.navController)
+        val navController: NavController = navHostFragment.navController
+        binding.bottomNavigation.setOnItemSelectedListener { menuItem ->
+            HapticFeedbacks.performClick(binding.bottomNavigation)
+            NavigationUI.onNavDestinationSelected(menuItem, navController)
+        }
+        navController.addOnDestinationChangedListener { _, destination, _ ->
+            val menu = binding.bottomNavigation.menu
+            for (index in 0 until menu.size()) {
+                val item = menu.getItem(index)
+                item.isChecked = item.itemId == destination.id
+            }
+        }
     }
 
     fun updateInboxBadge(pendingCount: Int): Unit {

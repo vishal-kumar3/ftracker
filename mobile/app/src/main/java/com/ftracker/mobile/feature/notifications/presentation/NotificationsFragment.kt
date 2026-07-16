@@ -248,6 +248,7 @@ class NotificationsFragment : Fragment() {
                     dialogBinding = dialogBinding
                 )
                 if (update != null) {
+                    HapticFeedbacks.performConfirm(dialog.getButton(AlertDialog.BUTTON_POSITIVE))
                     viewModel.onEvent(NotificationsEvent.EditAndApprove(update))
                     dialog.dismiss()
                 }

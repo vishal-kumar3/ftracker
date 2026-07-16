@@ -1,105 +1,117 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="vertical"
-    android:padding="@dimen/screen_padding">
+    android:fillViewport="true"
+    android:overScrollMode="ifContentScrolls">
 
-    <com.google.android.material.textfield.TextInputLayout
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:hint="@string/edit_amount_hint">
+        android:orientation="vertical"
+        android:padding="@dimen/screen_padding">
 
-        <com.google.android.material.textfield.TextInputEditText
-            android:id="@+id/amountInput"
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.Ftracker.TextInputLayout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:inputType="numberDecimal"
-            android:minHeight="@dimen/min_touch_target" />
-    </com.google.android.material.textfield.TextInputLayout>
+            android:hint="@string/edit_amount_hint">
 
-    <com.google.android.material.textfield.TextInputLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/content_spacing"
-        android:hint="@string/edit_merchant_hint">
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/amountInput"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="numberDecimal"
+                android:minHeight="@dimen/min_touch_target"
+                android:textAppearance="@style/TextAppearance.Ftracker.Money" />
+        </com.google.android.material.textfield.TextInputLayout>
 
-        <com.google.android.material.textfield.TextInputEditText
-            android:id="@+id/merchantInput"
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.Ftracker.TextInputLayout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:inputType="text"
-            android:minHeight="@dimen/min_touch_target" />
-    </com.google.android.material.textfield.TextInputLayout>
+            android:layout_marginTop="@dimen/section_spacing"
+            android:hint="@string/edit_merchant_hint">
 
-    <com.google.android.material.textfield.TextInputLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/content_spacing"
-        android:hint="@string/edit_type_hint">
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/merchantInput"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="text"
+                android:minHeight="@dimen/min_touch_target" />
+        </com.google.android.material.textfield.TextInputLayout>
 
-        <com.google.android.material.textfield.TextInputEditText
-            android:id="@+id/typeInput"
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.Ftracker.TextInputLayout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:inputType="textCapCharacters"
-            android:minHeight="@dimen/min_touch_target" />
-    </com.google.android.material.textfield.TextInputLayout>
+            android:layout_marginTop="@dimen/content_spacing"
+            android:hint="@string/edit_type_hint">
 
-    <com.google.android.material.textfield.TextInputLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/content_spacing"
-        android:hint="@string/edit_channel_hint">
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/typeInput"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="textCapCharacters"
+                android:minHeight="@dimen/min_touch_target" />
+        </com.google.android.material.textfield.TextInputLayout>
 
-        <com.google.android.material.textfield.TextInputEditText
-            android:id="@+id/channelInput"
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.Ftracker.TextInputLayout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:inputType="textCapCharacters"
-            android:minHeight="@dimen/min_touch_target" />
-    </com.google.android.material.textfield.TextInputLayout>
+            android:layout_marginTop="@dimen/content_spacing"
+            android:hint="@string/edit_channel_hint">
 
-    <com.google.android.material.textfield.TextInputLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/content_spacing"
-        android:hint="@string/edit_instrument_hint">
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/channelInput"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="textCapCharacters"
+                android:minHeight="@dimen/min_touch_target" />
+        </com.google.android.material.textfield.TextInputLayout>
 
-        <com.google.android.material.textfield.TextInputEditText
-            android:id="@+id/instrumentInput"
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.Ftracker.TextInputLayout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:inputType="number"
+            android:layout_marginTop="@dimen/content_spacing"
+            android:hint="@string/edit_instrument_hint">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/instrumentInput"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="number"
+                android:minHeight="@dimen/min_touch_target" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/section_spacing"
+            android:text="@string/edit_account_hint"
+            android:textAppearance="@style/TextAppearance.Ftracker.SectionTitle" />
+
+        <Spinner
+            android:id="@+id/accountSpinner"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/min_touch_target"
+            android:layout_marginTop="@dimen/content_spacing"
             android:minHeight="@dimen/min_touch_target" />
-    </com.google.android.material.textfield.TextInputLayout>
 
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/content_spacing"
-        android:text="@string/edit_account_hint"
-        android:textAppearance="@style/TextAppearance.Material3.BodySmall" />
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/section_spacing"
+            android:text="@string/edit_transfer_counterparty_hint"
+            android:textAppearance="@style/TextAppearance.Ftracker.SectionTitle" />
 
-    <Spinner
-        android:id="@+id/accountSpinner"
-        android:layout_width="match_parent"
-        android:layout_height="@dimen/min_touch_target"
-        android:layout_marginTop="4dp"
-        android:minHeight="@dimen/min_touch_target" />
-
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/content_spacing"
-        android:text="@string/edit_transfer_counterparty_hint"
-        android:textAppearance="@style/TextAppearance.Material3.BodySmall" />
-
-    <Spinner
-        android:id="@+id/transferCounterpartySpinner"
-        android:layout_width="match_parent"
-        android:layout_height="@dimen/min_touch_target"
-        android:layout_marginTop="4dp"
-        android:minHeight="@dimen/min_touch_target" />
-
-</LinearLayout>
+        <Spinner
+            android:id="@+id/transferCounterpartySpinner"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/min_touch_target"
+            android:layout_marginTop="@dimen/content_spacing"
+            android:minHeight="@dimen/min_touch_target" />
+    </LinearLayout>
+</ScrollView>

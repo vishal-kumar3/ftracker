@@ -243,6 +243,7 @@ class AccountsFragment : Fragment() {
                         rewardBaseBps = rewardBaseBps
                     )
                 )
+                HapticFeedbacks.performConfirm(dialog.getButton(AlertDialog.BUTTON_POSITIVE))
                 dialog.dismiss()
             }
         }
@@ -302,6 +303,7 @@ class AccountsFragment : Fragment() {
                         rewardBaseBps = rewardBaseBps
                     )
                 )
+                HapticFeedbacks.performConfirm(dialog.getButton(AlertDialog.BUTTON_POSITIVE))
                 dialog.dismiss()
             }
         }
@@ -313,7 +315,10 @@ class AccountsFragment : Fragment() {
             .setTitle(R.string.reject_account_title)
             .setMessage(R.string.reject_account_message)
             .setNegativeButton(R.string.edit_cancel, null)
-            .setPositiveButton(R.string.reject_account_confirm) { _, _ ->
+            .setPositiveButton(R.string.reject_account_confirm) { dialogInterface, _ ->
+                HapticFeedbacks.performConfirm(
+                    (dialogInterface as AlertDialog).getButton(AlertDialog.BUTTON_POSITIVE)
+                )
                 viewModel.onEvent(AccountsEvent.RejectAccount(accountId = account.id))
             }
             .show()
@@ -365,6 +370,7 @@ class AccountsFragment : Fragment() {
                         isApproved = account.isApproved
                     )
                 )
+                HapticFeedbacks.performConfirm(dialog.getButton(AlertDialog.BUTTON_POSITIVE))
                 dialog.dismiss()
             }
         }
