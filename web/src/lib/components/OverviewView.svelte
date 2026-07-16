@@ -295,7 +295,6 @@
   }
 
   .list {
-    padding-top: calc(var(--space) * 0.5);
-    padding-bottom: calc(var(--space) * 0.5);
+    padding: calc(var(--space) * 0.5) calc(var(--space) * 2);
   }
 </style>
