@@ -6,9 +6,13 @@
     <string name="nav_accounts">Accounts</string>
     <string name="nav_settings">Settings</string>
     <string name="home_title">Home</string>
-    <string name="home_capture_on">Capture is on. New bank alerts land in Inbox.</string>
-    <string name="home_capture_off">Capture is off. Ftracker cannot read finance alerts yet.</string>
-    <string name="home_capture_on_detail">Listening for bank and UPI alerts on this phone. Review anything waiting below.</string>
+    <string name="home_attention_capture_off">Turn on capture to start tracking</string>
+    <string name="home_attention_pending">Review waiting transactions</string>
+    <string name="home_attention_dues">Statement dues need attention</string>
+    <string name="home_attention_clear">All clear for now</string>
+    <string name="home_capture_on">Capture is on</string>
+    <string name="home_capture_off">Capture is off</string>
+    <string name="home_capture_on_detail">Bank and UPI alerts stay on this phone and land in Inbox.</string>
     <string name="home_capture_off_detail">Turn on notification access after the privacy note to start local capture.</string>
     <string name="home_enable_capture">Turn on capture</string>
     <string name="home_pending_title">Needs review</string>
@@ -19,7 +23,8 @@
     <string name="home_pending_none">Inbox is clear.</string>
     <string name="home_open_inbox">Review inbox</string>
     <string name="home_recent_title">Recent</string>
-    <string name="home_recent_empty">No alerts yet. When banks notify you, they show up here.</string>
+    <string name="home_recent_empty_title">No recent activity</string>
+    <string name="home_recent_empty">When banks notify you, alerts show up here for a quick glance.</string>
     <string name="listener_trust_title">Allow notification access?</string>
     <string name="listener_trust_body">Ftracker reads finance notifications on this phone to extract amount, merchant, and account digits. Alerts stay on-device. You can revoke access anytime in system settings.</string>
     <string name="listener_trust_continue">Continue</string>

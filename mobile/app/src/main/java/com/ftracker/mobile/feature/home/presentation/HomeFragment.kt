@@ -39,6 +39,9 @@ class HomeFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
         val viewBinding: FragmentHomeBinding = binding!!
         viewBinding.recentList.adapter = adapter
+        viewBinding.recentEmptyState.emptyStateTitle.setText(R.string.home_recent_empty_title)
+        viewBinding.recentEmptyState.emptyStateBody.setText(R.string.home_recent_empty)
+        viewBinding.recentEmptyState.emptyStateAction.isVisible = false
         viewBinding.enableCaptureButton.setOnClickListener { button ->
             HapticFeedbacks.performConfirm(button)
             showListenerTrustDialog()
@@ -79,6 +82,13 @@ class HomeFragment : Fragment() {
 
     private fun render(state: HomeUiState): Unit {
         val viewBinding: FragmentHomeBinding = binding ?: return
+        viewBinding.attentionHeadline.setText(
+            HomeAttention.resolveHeadlineRes(
+                isListenerEnabled = state.isListenerEnabled,
+                pendingCount = state.pendingCount,
+                dueAttentionCount = state.dueAttentionCount
+            )
+        )
         viewBinding.captureStatusText.setText(
             if (state.isListenerEnabled) {
                 R.string.home_capture_on
@@ -93,6 +103,7 @@ class HomeFragment : Fragment() {
                 R.string.home_capture_off_detail
             }
         )
+        viewBinding.captureDetailText.isVisible = !state.isListenerEnabled
         viewBinding.enableCaptureButton.isVisible = !state.isListenerEnabled
         viewBinding.pendingCountText.text = if (state.pendingCount > 0) {
             resources.getQuantityString(
@@ -103,7 +114,6 @@ class HomeFragment : Fragment() {
         } else {
             getString(R.string.home_pending_none)
         }
-        viewBinding.openInboxButton.isVisible = state.pendingCount > 0
         if (state.dueAttentionCount > 0) {
             viewBinding.duesSummaryText.text = resources.getQuantityString(
                 R.plurals.home_dues_attention_count,
@@ -118,6 +128,8 @@ class HomeFragment : Fragment() {
             val dueDate: String = state.nextDueEpochMs?.let { epochMs ->
                 DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(epochMs))
             } ?: getString(R.string.accounts_digits_unknown)
+            viewBinding.duesAmountText.isVisible = state.nextDueAmountMinor != null
+            viewBinding.duesAmountText.text = amount
             viewBinding.duesDetailText.isVisible = true
             viewBinding.duesDetailText.text = getString(
                 R.string.home_dues_next_format,
@@ -125,14 +137,15 @@ class HomeFragment : Fragment() {
                 amount,
                 dueDate
             )
-            viewBinding.openAccountsButton.isVisible = true
+            viewBinding.openAccountsButton.setText(R.string.home_open_accounts)
         } else {
             viewBinding.duesSummaryText.text = getString(R.string.home_dues_none)
+            viewBinding.duesAmountText.isVisible = false
             viewBinding.duesDetailText.isVisible = false
-            viewBinding.openAccountsButton.isVisible = false
+            viewBinding.openAccountsButton.setText(R.string.home_open_accounts)
         }
         val isEmpty: Boolean = state.recentItems.isEmpty()
-        viewBinding.recentEmptyText.isVisible = isEmpty
+        viewBinding.recentEmptyState.root.isVisible = isEmpty
         viewBinding.recentList.isVisible = !isEmpty
         adapter.submitList(state.recentItems)
         (activity as? MainActivity)?.updateInboxBadge(state.pendingCount)
