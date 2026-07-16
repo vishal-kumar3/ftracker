@@ -8,10 +8,6 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
-import android.net.ConnectivityManager
-import android.net.Network
-import android.net.NetworkCapabilities
-import android.net.NetworkRequest
 import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
@@ -27,7 +23,6 @@ class SyncForegroundService : Service() {
     private lateinit var nsdServiceRegistrar: NsdServiceRegistrar
     private lateinit var syncPin: SyncPin
     private lateinit var syncServer: KtorSyncServer
-    private var networkCallback: ConnectivityManager.NetworkCallback? = null
     private var boundAddress: Inet4Address? = null
     private var isStopping: Boolean = false
 
@@ -69,16 +64,11 @@ class SyncForegroundService : Service() {
         isStopping = false
         sessionStore.update(SyncSessionState.Starting)
         startForegroundNotification()
-        val address: Inet4Address? = wifiAddressResolver.resolveActiveWifiIpv4Address()
-        if (address == null) {
-            stopSyncSession(errorMessage = getString(R.string.sync_error_no_wifi))
-            return
-        }
+        val address: Inet4Address = wifiAddressResolver.resolveActiveWifiIpv4Address()
         val pin: String = syncPin.rotate()
         boundAddress = address
         runCatching {
-            syncServer.start(address)
-            registerNetworkCallback()
+            syncServer.start()
             val baseUrl: String = "http://${address.hostAddress}:${KtorSyncServer.PORT}"
             sessionStore.update(
                 SyncSessionState.Active(
@@ -120,7 +110,6 @@ class SyncForegroundService : Service() {
     }
 
     private fun tearDownSession(publishOff: Boolean): Unit {
-        unregisterNetworkCallback()
         nsdServiceRegistrar.unregister()
         syncServer.stop()
         syncPin.clear()
@@ -128,38 +117,6 @@ class SyncForegroundService : Service() {
         if (publishOff) {
             sessionStore.update(SyncSessionState.Off)
         }
-    }
-
-    private fun registerNetworkCallback(): Unit {
-        val connectivityManager: ConnectivityManager =
-            getSystemService(ConnectivityManager::class.java) ?: return
-        val request: NetworkRequest = NetworkRequest.Builder()
-            .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
-            .build()
-        val callback: ConnectivityManager.NetworkCallback = object : ConnectivityManager.NetworkCallback() {
-            override fun onLost(network: Network): Unit {
-                stopSyncSession(errorMessage = getString(R.string.sync_error_wifi_lost))
-            }
-
-            override fun onCapabilitiesChanged(
-                network: Network,
-                networkCapabilities: NetworkCapabilities
-            ): Unit {
-                if (!networkCapabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) {
-                    stopSyncSession(errorMessage = getString(R.string.sync_error_wifi_lost))
-                }
-            }
-        }
-        networkCallback = callback
-        connectivityManager.registerNetworkCallback(request, callback)
-    }
-
-    private fun unregisterNetworkCallback(): Unit {
-        val callback: ConnectivityManager.NetworkCallback = networkCallback ?: return
-        val connectivityManager: ConnectivityManager =
-            getSystemService(ConnectivityManager::class.java) ?: return
-        runCatching { connectivityManager.unregisterNetworkCallback(callback) }
-        networkCallback = null
     }
 
     private fun startForegroundNotification(): Unit {

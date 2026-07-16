@@ -1,6 +1,6 @@
 # Local Sync Mode
 
-Phase 2 turns the phone into a temporary local host so a laptop can pull and update the reviewed ledger over Wi‑Fi. Phase 3 serves the Svelte dashboard from the same origin and allows Vite on `localhost:5173` via CORS.
+Phase 2 turns the phone into a temporary local host so a laptop (or the same phone’s browser) can pull and update the reviewed ledger. Phase 3 serves the Svelte dashboard from the same origin and allows Vite on `localhost:5173` via CORS.
 
 ## Status
 
@@ -8,7 +8,7 @@ Implemented:
 
 - Explicit Sync Mode start/stop from Settings
 - Foreground service with ongoing notification and Stop action
-- Ktor CIO server bound to the active Wi‑Fi IPv4 address on port `8080`
+- Ktor CIO server bound to `0.0.0.0` on port `8080` (display URL prefers LAN / hotspot, else `127.0.0.1`)
 - Temporary 4-digit PIN with bearer auth and lockout
 - DNS-SD advertisement (`Ftracker` / `_http._tcp.`) with IP URL fallback
 - Reviewed Room ledger reads, including soft-deleted rows
@@ -28,7 +28,7 @@ Not in this phase:
 1. Open **Settings** and tap **Start Sync Mode**.
 2. Copy the displayed IP URL and PIN.
 3. Open the dashboard in one of two ways:
-   - **Same-origin:** browse to `http://PHONE_WIFI_IP:8080/` (requires a prior `npm run build` in `web/` so assets are copied into the APK).
+   - **Same-origin:** browse to the displayed URL (LAN/hotspot IP, or `http://127.0.0.1:8080/` on this phone). Requires a prior `npm run build` in `web/` so assets are copied into the APK.
    - **Vite dev:** `cd web && npm run dev`, open `http://localhost:5173`, enter the phone URL + PIN (CORS allows this origin).
 4. Browsers generally cannot resolve mDNS. Always use the displayed IP URL, not a `.local` hostname.
 5. Tap **Stop Sync** when finished.
@@ -38,14 +38,13 @@ Not in this phase:
 ## Lifecycle
 
 1. Open **Settings**.
-2. Tap **Start Sync Mode**.
+2. Tap **Start Sync Mode** (allowed anytime — Wi‑Fi, hotspot, or offline).
 3. Grant notification permission if prompted (Android 13+). Denial does not block Sync Mode; the drawer stop control may be hidden.
-4. Connect the phone to trusted Wi‑Fi.
-5. Copy the displayed URL and PIN.
-6. Use curl or the dashboard against that URL.
-7. Tap **Stop Sync** (or the notification action) when finished.
+4. Copy the displayed URL and PIN (LAN/hotspot IP when available, otherwise `http://127.0.0.1:8080`).
+5. Use curl or the dashboard against that URL (same-device browser works via loopback).
+6. Tap **Stop Sync** (or the notification action) when finished.
 
-Sync Mode does not start on boot or app launch. Losing Wi‑Fi stops the session.
+Sync Mode does not start on boot or app launch. Losing Wi‑Fi does not stop the session.
 
 ## API
 
@@ -150,12 +149,12 @@ If discovery fails, Sync Mode still works through the IP fallback URL.
 
 ## Binding note
 
-The server binds the active Wi‑Fi IPv4 site-local address, not `0.0.0.0`, so it does not listen on VPN/USB/cellular interfaces.
+The server binds `0.0.0.0:8080` so loopback, Wi‑Fi, and hotspot interfaces are reachable. The Settings URL prefers a site-local LAN IPv4 when one exists; otherwise it shows `http://127.0.0.1:8080` for same-device browsing.
 
 ## Troubleshooting
 
-- **Laptop cannot connect:** disable router AP/client isolation; confirm both devices are on the same LAN; check laptop firewall.
-- **No Wi‑Fi address:** Sync Mode refuses to start until Wi‑Fi is connected.
+- **Laptop cannot connect:** disable router AP/client isolation; confirm both devices are on the same LAN or hotspot; check laptop firewall.
+- **No LAN address:** Sync Mode still starts; open `http://127.0.0.1:8080` on this phone.
 - **401:** copy the current PIN from Settings; PINs rotate every start.
 - **429:** wait 30 seconds after repeated wrong PIN attempts.
 - **Android 17 follow-up:** when targeting API 37+, local-network permission (`ACCESS_LOCAL_NETWORK`) will need an explicit runtime flow.
@@ -176,4 +175,4 @@ Physical-device checks:
 3. PUT a newer category, then PUT an equal/older timestamp and expect `409`.
 4. DELETE with a newer timestamp and confirm the tombstone appears in the next GET.
 5. Stop Sync Mode and confirm the port no longer answers.
-6. Disconnect Wi‑Fi during an active session and confirm Sync Mode stops.
+6. Disconnect Wi‑Fi during an active session and confirm Sync Mode keeps running; same-device loopback still works.

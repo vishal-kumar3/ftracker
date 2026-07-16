@@ -4,7 +4,6 @@ import com.ftracker.mobile.feature.transactions.domain.TransactionInboxRepositor
 import io.ktor.server.cio.CIO
 import io.ktor.server.engine.EmbeddedServer
 import io.ktor.server.engine.embeddedServer
-import java.net.Inet4Address
 import java.time.Clock
 import java.util.concurrent.atomic.AtomicReference
 
@@ -16,15 +15,13 @@ class KtorSyncServer(
 ) {
     private val serverRef: AtomicReference<EmbeddedServer<*, *>?> = AtomicReference(null)
 
-    fun start(address: Inet4Address): Unit {
+    fun start(): Unit {
         if (serverRef.get() != null) {
             return
         }
-        val host: String = address.hostAddress
-            ?: throw IllegalStateException("Wi-Fi address has no host")
         val server: EmbeddedServer<*, *> = embeddedServer(
             factory = CIO,
-            host = host,
+            host = "0.0.0.0",
             port = PORT,
             module = {
                 configureSyncApi(

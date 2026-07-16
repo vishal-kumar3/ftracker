@@ -49,7 +49,7 @@ class FtrackerApplication : Application() {
         SyncPin(clock = Clock.systemUTC())
     }
     val wifiAddressResolver: WifiAddressResolver by lazy {
-        ConnectivityWifiAddressResolver(this)
+        ConnectivityWifiAddressResolver()
     }
     val nsdServiceRegistrar: NsdServiceRegistrar by lazy {
         AndroidNsdServiceRegistrar(this)

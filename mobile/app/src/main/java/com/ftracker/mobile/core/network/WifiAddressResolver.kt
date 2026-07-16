@@ -1,40 +1,39 @@
 package com.ftracker.mobile.core.network
 
-import android.content.Context
-import android.net.ConnectivityManager
-import android.net.Network
-import android.net.NetworkCapabilities
 import java.net.Inet4Address
 import java.net.InetAddress
+import java.net.NetworkInterface
 
 interface WifiAddressResolver {
-    fun resolveActiveWifiIpv4Address(): Inet4Address?
+    /** Preferred LAN IPv4 for the Sync URL, or loopback when offline. */
+    fun resolveActiveWifiIpv4Address(): Inet4Address
 }
 
-class ConnectivityWifiAddressResolver(
-    private val context: Context
-) : WifiAddressResolver {
-    override fun resolveActiveWifiIpv4Address(): Inet4Address? {
-        val connectivityManager: ConnectivityManager =
-            context.getSystemService(ConnectivityManager::class.java) ?: return null
-        val networks: Array<Network> = connectivityManager.allNetworks
-        for (network in networks) {
-            val capabilities: NetworkCapabilities =
-                connectivityManager.getNetworkCapabilities(network) ?: continue
-            if (!capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) {
-                continue
-            }
-            if (!capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)) {
-                continue
-            }
-            val linkAddresses = connectivityManager.getLinkProperties(network)?.linkAddresses ?: continue
-            for (linkAddress in linkAddresses) {
-                val address: InetAddress = linkAddress.address
-                if (address is Inet4Address && !address.isLoopbackAddress && address.isSiteLocalAddress) {
-                    return address
-                }
-            }
+object SyncReachabilityAddresses {
+    fun pickPreferredIpv4(candidates: Sequence<Inet4Address>): Inet4Address {
+        val lan: Inet4Address? = candidates.firstOrNull { address ->
+            !address.isLoopbackAddress && address.isSiteLocalAddress
         }
-        return null
+        if (lan != null) {
+            return lan
+        }
+        return InetAddress.getByName("127.0.0.1") as Inet4Address
+    }
+
+    fun enumerateIpv4Addresses(): Sequence<Inet4Address> {
+        return NetworkInterface.getNetworkInterfaces()
+            ?.asSequence()
+            ?.filter { networkInterface -> networkInterface.isUp && !networkInterface.isLoopback }
+            ?.flatMap { networkInterface -> networkInterface.inetAddresses.asSequence() }
+            ?.filterIsInstance<Inet4Address>()
+            ?: emptySequence()
+    }
+}
+
+class ConnectivityWifiAddressResolver : WifiAddressResolver {
+    override fun resolveActiveWifiIpv4Address(): Inet4Address {
+        return SyncReachabilityAddresses.pickPreferredIpv4(
+            SyncReachabilityAddresses.enumerateIpv4Addresses()
+        )
     }
 }
