@@ -52,6 +52,22 @@ object IndianBankTransactionPatterns {
             referenceGroup = "reference",
             confidenceBonus = 0.2
         ),
+        // Above axis-upi-debit: "spent … at MERCHANT" would otherwise mis-label Slice CC as Axis.
+        BankTransactionPattern(
+            id = "slice-credit-card-spent",
+            bankCode = "SLICE",
+            bodyPattern = Regex(
+                """(?:rs\.?|inr)\s*$amount\s+spent\s+on\s+your\s+credit\s+card\s+(?:ending\s+(?:with\s+)?)?$instrument\s+at\s*$merchant(?:\s+on\b.*?(?:upi\s+)?ref:?\s*$reference|(?=\s+on\b|\.|,|;|$))""",
+                options
+            ),
+            type = TransactionType.DEBIT,
+            channel = TransactionChannel.UPI,
+            instrumentType = PaymentInstrumentType.CREDIT_CARD,
+            merchantGroup = "merchant",
+            instrumentGroup = "instrument",
+            referenceGroup = "reference",
+            confidenceBonus = 0.2
+        ),
         BankTransactionPattern(
             id = "axis-upi-debit",
             bankCode = "AXIS",

@@ -33,7 +33,7 @@
       return;
     }
     let creditLimitMinor: number | null = null;
-    const limitText: string = creditLimitMajor.trim();
+    const limitText: string = String(creditLimitMajor ?? "").trim();
     if (limitText !== "") {
       const major: number = Number(limitText);
       if (!Number.isFinite(major) || major < 0) {
@@ -152,7 +152,7 @@
         onAction={() => void ledger.refresh()}
       />
     {:else}
-      <ul class="stack">
+      <ul class="stack responsive-grid">
         {#each rows as row (row.account.id)}
           <li>
             <CardStackTile {row} />
@@ -232,8 +232,5 @@
     list-style: none;
     margin: 0;
     padding: 0;
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(16.5rem, 1fr));
-    gap: calc(var(--space) * 1.5);
   }
 </style>

@@ -63,7 +63,7 @@ function txn(overrides: Partial<SyncTransaction> = {}): SyncTransaction {
 }
 
 describe("buildCardStack", () => {
-  it("exposes limit usage, available credit, billing and due dates", () => {
+  it("keeps billed floor when txn net is below statement outstanding", () => {
     const now = new Date(Date.UTC(2026, 6, 15));
     const actual = buildCardStack([account()], [statement()], [txn()], now);
     expect(actual).toHaveLength(1);
@@ -74,6 +74,58 @@ describe("buildCardStack", () => {
     expect(row.nextDueEpochMs).toBe(Date.UTC(2026, 6, 20));
     expect(row.statementDateEpochMs).toBe(Date.UTC(2026, 6, 1));
     expect(row.spendMtdMinor).toBe(1_000_00);
+  });
+
+  it("raises usage when debit net exceeds statement outstanding", () => {
+    const now = new Date(Date.UTC(2026, 6, 15));
+    const actual = buildCardStack(
+      [account()],
+      [statement()],
+      [txn({ id: "big", amountMinor: 55_000_00 })],
+      now
+    );
+    const row = actual[0];
+    expect(row.outstandingMinor).toBe(40_000_00);
+    expect(row.availableMinor).toBe(145_000_00);
+    expect(row.utilizationPct).toBe(28);
+  });
+
+  it("uses net debit minus credit when there is no open statement", () => {
+    const now = new Date(Date.UTC(2026, 6, 15));
+    const actual = buildCardStack(
+      [account()],
+      [],
+      [
+        txn({ id: "d", amountMinor: 10_000_00 }),
+        txn({ id: "c", amountMinor: 2_000_00, type: "CREDIT" }),
+      ],
+      now
+    );
+    const row = actual[0];
+    expect(row.outstandingMinor).toBeNull();
+    expect(row.availableMinor).toBe(192_000_00);
+    expect(row.utilizationPct).toBe(4);
+  });
+
+  it("prefers latest bank-reported available balance", () => {
+    const now = new Date(Date.UTC(2026, 6, 15));
+    const actual = buildCardStack(
+      [account()],
+      [statement()],
+      [
+        txn({ id: "old", amountMinor: 55_000_00, occurredAtEpochMs: Date.UTC(2026, 6, 8) }),
+        txn({
+          id: "bal",
+          amountMinor: 100_00,
+          availableBalanceMinor: 150_000_00,
+          occurredAtEpochMs: Date.UTC(2026, 6, 12),
+        }),
+      ],
+      now
+    );
+    const row = actual[0];
+    expect(row.availableMinor).toBe(150_000_00);
+    expect(row.utilizationPct).toBe(25);
   });
 });
 

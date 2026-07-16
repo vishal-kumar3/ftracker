@@ -12,6 +12,9 @@ sealed interface AccountsEvent {
     data class SaveAccount(
         val accountId: String,
         val displayName: String,
+        val kind: String,
+        val bankCode: String,
+        val lastDigits: String,
         val creditLimitMinor: Long?,
         val rewardBaseBps: Int?,
         val isArchived: Boolean,
@@ -39,4 +42,8 @@ sealed interface AccountsEvent {
     data class MarkStatementPaid(val statementId: String) : AccountsEvent
 
     data class ReopenStatement(val statementId: String) : AccountsEvent
+}
+
+sealed interface AccountsEffect {
+    data class ShowMessage(val messageResId: Int) : AccountsEffect
 }

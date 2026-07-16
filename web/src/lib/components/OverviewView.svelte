@@ -164,7 +164,7 @@
     <BurnTable {burns} />
   </div>
 
-  <div class="section-block insights">
+  <div class="section-block insights responsive-grid responsive-grid--insights">
     <ChartPanel title="Category distribution" {takeaway} {spends} />
     <MonthlySpendChart series={monthSeries} takeaway={monthTakeaway} />
   </div>
@@ -275,9 +275,6 @@
   }
 
   .insights {
-    display: grid;
-    gap: calc(var(--space) * 1.5);
-    grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
     align-items: start;
   }
 

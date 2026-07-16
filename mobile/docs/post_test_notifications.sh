@@ -41,6 +41,7 @@ Usage: post_test_notifications.sh [all|<pattern-id>]
 Pattern ids:
   hdfc-upi-debit
   sbi-credit-card-spent
+  slice-credit-card-spent
   axis-upi-debit
   sbi-upi-debit
   icici-debit
@@ -83,6 +84,10 @@ post "hdfc-upi-debit" "HDFCBK" "hdfc_upi" \
 
 post "sbi-credit-card-spent" "SBICARD" "sbi_cc" \
   "Rs.70.00 spent on your SBI Credit Card ending with 4028 at MANISHKUMARSOSUNILKU on 12-07-26 via UPI (Ref No. 619347360282)."
+
+# Slice CC (real last4 7878) — must stay above axis-upi-debit
+post "slice-credit-card-spent" "SLICE" "slice_cc" \
+  "Rs. 124 spent on your credit card xx7878 at TESTMERCHANT on 16-Jul-26 (UPI Ref: 616982957103). Not you? Call 080-4832-9999 - slice"
 
 post "axis-upi-debit" "AXISBK" "axis_upi" \
   "INR 120 spent on UPI to OLA-CABS on 12-Jul. Ref 339400."

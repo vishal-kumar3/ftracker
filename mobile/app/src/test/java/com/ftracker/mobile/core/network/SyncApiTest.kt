@@ -246,6 +246,8 @@ class SyncApiTest {
         override fun observeAccounts() = flowOf(emptyList<com.ftracker.mobile.feature.accounts.data.local.AccountEntity>())
         override fun observeStatements() =
             flowOf(emptyList<com.ftracker.mobile.feature.accounts.data.local.CardStatementEntity>())
+        override fun observeActiveTransactions() =
+            flowOf(emptyList<com.ftracker.mobile.feature.transactions.data.local.TransactionEntity>())
         override suspend fun listActiveAccounts() = emptyList<com.ftracker.mobile.feature.accounts.data.local.AccountEntity>()
         override suspend fun createAccount(
             request: com.ftracker.mobile.feature.accounts.domain.AccountCreateRequest
@@ -253,13 +255,16 @@ class SyncApiTest {
         override suspend fun updateAccount(
             accountId: String,
             displayName: String,
+            kind: String?,
+            bankCode: String?,
+            lastDigits: String?,
             creditLimitMinor: Long?,
             rewardBaseBps: Int?,
             rewardCategoryJson: String?,
             colorHex: String?,
             isArchived: Boolean,
             isApproved: Boolean
-        ): Unit = Unit
+        ): Boolean = true
         override suspend fun updateAccountIfNewer(
             update: com.ftracker.mobile.feature.accounts.domain.AccountMetadataUpdate
         ): SyncMutationResult = SyncMutationResult.NotFound
@@ -296,6 +301,8 @@ class SyncApiTest {
         override suspend fun approve(transactionId: String): Boolean = true
         override suspend fun editAndApprove(update: TransactionCandidateUpdate): Boolean = true
         override suspend fun reject(transactionId: String): Boolean = true
+        override suspend fun dismiss(alertId: String): Boolean = true
+        override suspend fun clearInbox(): Int = 0
         override suspend fun exportLedgerCsv(includeUnmatchedAlerts: Boolean, writer: Writer): Int = 0
         override suspend fun listTransactionsForSync(
             cursor: TransactionSyncCursor,

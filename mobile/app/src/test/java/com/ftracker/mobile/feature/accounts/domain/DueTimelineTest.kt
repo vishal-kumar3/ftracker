@@ -50,6 +50,20 @@ class DueTimelineTest {
         assertEquals(3, DueTimeline.countNeedsAttention(groups))
     }
 
+    @Test
+    fun buildSkipsStatementsForUnapprovedAccounts(): Unit {
+        val unapproved: AccountEntity = sampleAccount().copy(isApproved = false)
+        val groups: List<DueTimelineGroup> = DueTimeline.build(
+            statements = listOf(
+                sampleStatement(id = "over", dueDateEpochMs = nowEpochMs - dayMs, status = "OPEN"),
+                sampleStatement(id = "paid", dueDateEpochMs = nowEpochMs - 10L, status = "PAID", paidMinor = 10_000L)
+            ),
+            accounts = listOf(unapproved),
+            nowEpochMs = nowEpochMs
+        )
+        assertEquals(emptyList(), groups)
+    }
+
     private fun sampleAccount(): AccountEntity {
         return AccountEntity(
             id = "acc-1",

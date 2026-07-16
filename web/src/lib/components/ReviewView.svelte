@@ -2,8 +2,10 @@
   import type { SyncTransaction } from "../api/types";
   import { navigate } from "../router";
   import { ledger } from "../store/ledger.svelte";
+  import { paginate } from "../ui/paginate";
   import EmptyState from "./EmptyState.svelte";
   import PageHeader from "./PageHeader.svelte";
+  import PaginationBar from "./PaginationBar.svelte";
   import TransactionRow from "./TransactionRow.svelte";
 
   type ReviewGroup = {
@@ -12,7 +14,10 @@
     rows: SyncTransaction[];
   };
 
+  const PAGE_SIZE = 15;
+
   let isApplyingRules = $state(false);
+  let pagesByGroup: Record<string, number> = $state({});
   const description: string = $derived(
     `${ledger.pendingReview.length} transaction${ledger.pendingReview.length === 1 ? "" : "s"} from approved cards still need a category. Categorize here with undo, or apply merchant rules.`
   );
@@ -76,13 +81,14 @@
   {:else}
     <div class="groups">
       {#each groups as group (group.key)}
+        {@const paged = paginate(group.rows, pagesByGroup[group.key] ?? 1, PAGE_SIZE)}
         <section class="group" aria-labelledby={`review-${group.key}`}>
           <div class="group-head">
             <h2 id={`review-${group.key}`} class="section-title">{group.label}</h2>
             <span class="count">{group.rows.length}</span>
           </div>
           <div class="list-stack panel list">
-            {#each group.rows as row (row.id)}
+            {#each paged.items as row (row.id)}
               <TransactionRow
                 {row}
                 accountName={null}
@@ -91,6 +97,17 @@
                 onCategoryChange={(categoryId) => void ledger.setCategory(row.id, categoryId)}
               />
             {/each}
+            <PaginationBar
+              page={paged.page}
+              pageCount={paged.pageCount}
+              from={paged.from}
+              to={paged.to}
+              total={paged.total}
+              label={`Pagination for ${group.label}`}
+              onPageChange={(next) => {
+                pagesByGroup = { ...pagesByGroup, [group.key]: next };
+              }}
+            />
           </div>
         </section>
       {/each}

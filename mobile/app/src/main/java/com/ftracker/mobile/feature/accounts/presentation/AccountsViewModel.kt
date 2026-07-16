@@ -4,13 +4,17 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.ftracker.mobile.FtrackerApplication
+import com.ftracker.mobile.R
 import com.ftracker.mobile.feature.accounts.domain.AccountCreateRequest
 import com.ftracker.mobile.feature.accounts.domain.AccountListItem
 import com.ftracker.mobile.feature.accounts.domain.AccountMetrics
 import com.ftracker.mobile.feature.accounts.domain.AccountRepository
 import com.ftracker.mobile.feature.accounts.domain.DueTimeline
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
@@ -23,17 +27,20 @@ class AccountsViewModel(
         (application as FtrackerApplication).accountRepository
     private val _uiState: MutableStateFlow<AccountsUiState> = MutableStateFlow(AccountsUiState())
     val uiState: StateFlow<AccountsUiState> = _uiState.asStateFlow()
+    private val mutableEffects: MutableSharedFlow<AccountsEffect> = MutableSharedFlow()
+    val effects: SharedFlow<AccountsEffect> = mutableEffects.asSharedFlow()
 
     init {
         viewModelScope.launch {
             combine(
                 accountRepository.observeAccounts(),
-                accountRepository.observeStatements()
-            ) { accounts, statements ->
+                accountRepository.observeStatements(),
+                accountRepository.observeActiveTransactions()
+            ) { accounts, statements, transactions ->
                 val rows: List<AccountListItem> = accounts.map { account ->
                     AccountListItem(
                         account = account,
-                        metrics = AccountMetrics.forAccount(account, statements)
+                        metrics = AccountMetrics.forAccount(account, statements, transactions)
                     )
                 }
                 val dueGroups = DueTimeline.build(
@@ -51,9 +58,12 @@ class AccountsViewModel(
     fun onEvent(event: AccountsEvent): Unit {
         when (event) {
             is AccountsEvent.SaveAccount -> viewModelScope.launch {
-                accountRepository.updateAccount(
+                val applied: Boolean = accountRepository.updateAccount(
                     accountId = event.accountId,
                     displayName = event.displayName,
+                    kind = event.kind,
+                    bankCode = event.bankCode,
+                    lastDigits = event.lastDigits,
                     creditLimitMinor = event.creditLimitMinor,
                     rewardBaseBps = event.rewardBaseBps,
                     rewardCategoryJson = null,
@@ -61,6 +71,11 @@ class AccountsViewModel(
                     isArchived = event.isArchived,
                     isApproved = event.isApproved
                 )
+                if (!applied) {
+                    mutableEffects.emit(
+                        AccountsEffect.ShowMessage(R.string.edit_account_identity_conflict)
+                    )
+                }
             }
             is AccountsEvent.CreateAccount -> viewModelScope.launch {
                 accountRepository.createAccount(

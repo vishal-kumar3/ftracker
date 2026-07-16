@@ -67,6 +67,9 @@ interface AccountDao {
         """
         UPDATE accounts
         SET displayName = :displayName,
+            kind = :kind,
+            bankCode = :bankCode,
+            lastDigits = :lastDigits,
             creditLimitMinor = :creditLimitMinor,
             rewardBaseBps = :rewardBaseBps,
             rewardCategoryJson = :rewardCategoryJson,
@@ -80,6 +83,9 @@ interface AccountDao {
     suspend fun updateAccountMetadata(
         id: String,
         displayName: String,
+        kind: String,
+        bankCode: String?,
+        lastDigits: String?,
         creditLimitMinor: Long?,
         rewardBaseBps: Int?,
         rewardCategoryJson: String?,
@@ -93,6 +99,9 @@ interface AccountDao {
         """
         UPDATE accounts
         SET displayName = :displayName,
+            kind = :kind,
+            bankCode = :bankCode,
+            lastDigits = :lastDigits,
             creditLimitMinor = :creditLimitMinor,
             rewardBaseBps = :rewardBaseBps,
             rewardCategoryJson = :rewardCategoryJson,
@@ -108,6 +117,9 @@ interface AccountDao {
     suspend fun updateAccountIfNewer(
         id: String,
         displayName: String,
+        kind: String,
+        bankCode: String?,
+        lastDigits: String?,
         creditLimitMinor: Long?,
         rewardBaseBps: Int?,
         rewardCategoryJson: String?,
@@ -116,6 +128,15 @@ interface AccountDao {
         isApproved: Boolean,
         incomingUpdatedAtEpochMs: Long
     ): Int
+
+    @Query(
+        """
+        UPDATE accounts
+        SET isApproved = 1, updatedAtEpochMs = :updatedAt
+        WHERE id = :id AND deletedAtEpochMs IS NULL AND isApproved = 0
+        """
+    )
+    suspend fun markAccountApproved(id: String, updatedAt: Long): Int
 
     @Query(
         """

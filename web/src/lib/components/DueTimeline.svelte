@@ -7,12 +7,17 @@
   import { formatDateOnly, formatInrMajor } from "../format/money";
   import { hrefFor } from "../router";
   import { ledger } from "../store/ledger.svelte";
+  import { paginate } from "../ui/paginate";
+  import PaginationBar from "./PaginationBar.svelte";
 
   type Props = {
     accountId?: string | null;
   };
 
   let { accountId = null }: Props = $props();
+
+  const PAGE_SIZE = 10;
+  let pagesByGroup: Record<string, number> = $state({});
 
   const groups = $derived.by((): DueTimelineGroup[] => {
     const statements =
@@ -39,10 +44,11 @@
 {:else}
   <div class="timeline" role="region" aria-label="Statement due timeline">
     {#each groups as group (group.id)}
+      {@const paged = paginate(group.items, pagesByGroup[group.id] ?? 1, PAGE_SIZE)}
       <section class="group panel" data-group={group.id}>
         <h3>{group.label}</h3>
         <ul>
-          {#each group.items as item (item.statement.id)}
+          {#each paged.items as item (item.statement.id)}
             <li>
               <div class="row">
                 <div class="copy">
@@ -92,6 +98,17 @@
             </li>
           {/each}
         </ul>
+        <PaginationBar
+          page={paged.page}
+          pageCount={paged.pageCount}
+          from={paged.from}
+          to={paged.to}
+          total={paged.total}
+          label={`Pagination for ${group.label}`}
+          onPageChange={(next) => {
+            pagesByGroup = { ...pagesByGroup, [group.id]: next };
+          }}
+        />
       </section>
     {/each}
   </div>
@@ -176,6 +193,7 @@
     margin: calc(var(--space) * 0.5) 0 0;
     color: var(--brand-on-surface-variant);
     font-size: 0.85rem;
+    overflow-wrap: anywhere;
   }
 
   .actions {

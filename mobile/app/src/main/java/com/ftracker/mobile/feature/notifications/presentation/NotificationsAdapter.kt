@@ -1,13 +1,13 @@
 package com.ftracker.mobile.feature.notifications.presentation
 
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
-import android.view.View
 import com.ftracker.mobile.R
 import com.ftracker.mobile.core.transactions.TransactionChannel
 import com.ftracker.mobile.core.ui.MoneyFormats
@@ -21,6 +21,7 @@ class NotificationsAdapter(
     private val onApprove: (String) -> Unit,
     private val onEdit: (TransactionInboxItem) -> Unit,
     private val onReject: (String) -> Unit,
+    private val onDismiss: (String) -> Unit,
     private val onActionHaptic: (View) -> Unit = { }
 ) : ListAdapter<TransactionInboxItem, NotificationsAdapter.NotificationViewHolder>(DiffCallback) {
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): NotificationViewHolder {
@@ -29,7 +30,14 @@ class NotificationsAdapter(
             parent,
             false
         )
-        return NotificationViewHolder(binding, onApprove, onEdit, onReject, onActionHaptic)
+        return NotificationViewHolder(
+            binding,
+            onApprove,
+            onEdit,
+            onReject,
+            onDismiss,
+            onActionHaptic
+        )
     }
 
     override fun onBindViewHolder(holder: NotificationViewHolder, position: Int): Unit {
@@ -41,6 +49,7 @@ class NotificationsAdapter(
         private val onApprove: (String) -> Unit,
         private val onEdit: (TransactionInboxItem) -> Unit,
         private val onReject: (String) -> Unit,
+        private val onDismiss: (String) -> Unit,
         private val onActionHaptic: (View) -> Unit
     ) : RecyclerView.ViewHolder(binding.root) {
         fun bind(item: TransactionInboxItem): Unit {
@@ -52,7 +61,7 @@ class NotificationsAdapter(
             val amountMinor: Long? = item.amountMinor
             if (amountMinor == null || !item.hasParsedTransaction) {
                 binding.amountText.text =
-                    binding.root.context.getString(R.string.notification_unparsed)
+                    binding.root.context.getString(R.string.notification_unparsed_amount)
                 binding.amountText.setTextColor(
                     ContextCompat.getColor(
                         binding.root.context,
@@ -92,7 +101,11 @@ class NotificationsAdapter(
                 )
             }
             val canReview: Boolean = item.transactionId != null && !item.isReviewed
-            binding.actionsRow.isVisible = canReview
+            binding.actionsRow.isVisible = true
+            binding.approveButton.isVisible = canReview
+            binding.editButton.isVisible = canReview
+            binding.rejectButton.isVisible = canReview
+            binding.dismissButton.isVisible = true
             val transactionId: String? = item.transactionId
             binding.approveButton.setOnClickListener { button ->
                 onActionHaptic(button)
@@ -109,6 +122,10 @@ class NotificationsAdapter(
                 if (transactionId != null) {
                     onReject(transactionId)
                 }
+            }
+            binding.dismissButton.setOnClickListener { button ->
+                onActionHaptic(button)
+                onDismiss(item.alertId)
             }
         }
 
@@ -175,7 +192,12 @@ class NotificationsAdapter(
             val body: String = item.text.ifBlank {
                 binding.root.context.getString(R.string.accounts_digits_unknown)
             }
-            return "${item.sourcePackage}\n$title\n$body"
+            val detailPrefix: String = if (!item.hasParsedTransaction) {
+                binding.root.context.getString(R.string.notification_unparsed_detail) + "\n"
+            } else {
+                ""
+            }
+            return "$detailPrefix${item.sourcePackage}\n$title\n$body"
         }
 
         private companion object {

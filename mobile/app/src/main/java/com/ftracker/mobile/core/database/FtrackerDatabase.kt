@@ -20,7 +20,7 @@ import com.ftracker.mobile.feature.transactions.data.local.TransactionInboxDao
         AccountEntity::class,
         CardStatementEntity::class
     ],
-    version = 7,
+    version = 8,
     exportSchema = true
 )
 abstract class FtrackerDatabase : RoomDatabase() {
@@ -192,6 +192,13 @@ abstract class FtrackerDatabase : RoomDatabase() {
                 )
             }
         }
+        val MIGRATION_7_8: Migration = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase): Unit {
+                db.execSQL(
+                    "ALTER TABLE captured_alerts ADD COLUMN dismissedAtEpochMs INTEGER"
+                )
+            }
+        }
 
         fun create(context: Context): FtrackerDatabase {
             return Room.databaseBuilder(
@@ -205,7 +212,8 @@ abstract class FtrackerDatabase : RoomDatabase() {
                     MIGRATION_3_4,
                     MIGRATION_4_5,
                     MIGRATION_5_6,
-                    MIGRATION_6_7
+                    MIGRATION_6_7,
+                    MIGRATION_7_8
                 )
                 .build()
         }

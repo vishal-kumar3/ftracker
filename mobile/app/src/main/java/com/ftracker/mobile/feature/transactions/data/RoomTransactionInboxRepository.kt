@@ -173,6 +173,7 @@ class RoomTransactionInboxRepository(
     override suspend fun approve(transactionId: String): Boolean {
         val wasUpdated: Boolean = dao.approve(id = transactionId, updatedAt = clock.millis()) > 0
         if (wasUpdated) {
+            approveLinkedAccount(transactionId)
             linkPaymentIfTransfer(transactionId)
         }
         return wasUpdated
@@ -191,14 +192,41 @@ class RoomTransactionInboxRepository(
             updatedAt = clock.millis()
         ) > 0
         if (wasUpdated) {
+            val accountId: String? = update.accountId
+                ?: dao.findTransactionById(update.transactionId)?.accountId
+            if (accountId != null) {
+                accountDao.markAccountApproved(id = accountId, updatedAt = clock.millis())
+            }
             linkPaymentIfTransfer(update.transactionId)
         }
         return wasUpdated
     }
 
+    private suspend fun approveLinkedAccount(transactionId: String): Unit {
+        val accountId: String = dao.findTransactionById(transactionId)?.accountId ?: return
+        accountDao.markAccountApproved(id = accountId, updatedAt = clock.millis())
+    }
+
     override suspend fun reject(transactionId: String): Boolean {
         val deletedAt: Long = clock.millis()
-        return dao.reject(id = transactionId, deletedAt = deletedAt) > 0
+        val wasRejected: Boolean = dao.reject(id = transactionId, deletedAt = deletedAt) > 0
+        if (wasRejected) {
+            val transaction: TransactionEntity? = dao.findTransactionById(transactionId)
+            if (transaction != null) {
+                dao.dismissAlert(alertId = transaction.sourceAlertId, dismissedAt = deletedAt)
+            }
+        }
+        return wasRejected
+    }
+
+    override suspend fun dismiss(alertId: String): Boolean {
+        val dismissedAt: Long = clock.millis()
+        return dao.dismissAlert(alertId = alertId, dismissedAt = dismissedAt) > 0
+    }
+
+    override suspend fun clearInbox(): Int {
+        val dismissedAt: Long = clock.millis()
+        return dao.dismissAllAlerts(dismissedAt = dismissedAt)
     }
 
     override suspend fun listTransactionsForSync(

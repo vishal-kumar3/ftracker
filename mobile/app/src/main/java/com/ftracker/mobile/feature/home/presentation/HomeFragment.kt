@@ -10,21 +10,26 @@ import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import androidx.navigation.fragment.findNavController
 import com.ftracker.mobile.MainActivity
 import com.ftracker.mobile.R
 import com.ftracker.mobile.core.ui.HapticFeedbacks
-import com.ftracker.mobile.core.ui.MoneyFormats
 import com.ftracker.mobile.databinding.FragmentHomeBinding
+import com.ftracker.mobile.feature.transactions.presentation.EditTransactionDialog
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.launch
-import java.text.DateFormat
-import java.util.Date
 
 class HomeFragment : Fragment() {
     private var binding: FragmentHomeBinding? = null
     private val viewModel: HomeViewModel by viewModels()
-    private val adapter: HomeRecentAdapter = HomeRecentAdapter()
+    private val adapter: HomeRecentAdapter = HomeRecentAdapter { item ->
+        EditTransactionDialog.show(
+            fragment = this,
+            item = item,
+            accounts = viewModel.uiState.value.accounts,
+            onSave = { update -> viewModel.onEvent(HomeEvent.EditAndApprove(update)) }
+        )
+    }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -45,14 +50,6 @@ class HomeFragment : Fragment() {
         viewBinding.enableCaptureButton.setOnClickListener { button ->
             HapticFeedbacks.performConfirm(button)
             showListenerTrustDialog()
-        }
-        viewBinding.openInboxButton.setOnClickListener { button ->
-            HapticFeedbacks.performClick(button)
-            viewModel.onEvent(HomeEvent.OpenInbox)
-        }
-        viewBinding.openAccountsButton.setOnClickListener { button ->
-            HapticFeedbacks.performClick(button)
-            viewModel.onEvent(HomeEvent.OpenAccounts)
         }
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -105,45 +102,6 @@ class HomeFragment : Fragment() {
         )
         viewBinding.captureDetailText.isVisible = !state.isListenerEnabled
         viewBinding.enableCaptureButton.isVisible = !state.isListenerEnabled
-        viewBinding.pendingCountText.text = if (state.pendingCount > 0) {
-            resources.getQuantityString(
-                R.plurals.home_pending_count,
-                state.pendingCount,
-                state.pendingCount
-            )
-        } else {
-            getString(R.string.home_pending_none)
-        }
-        if (state.dueAttentionCount > 0) {
-            viewBinding.duesSummaryText.text = resources.getQuantityString(
-                R.plurals.home_dues_attention_count,
-                state.dueAttentionCount,
-                state.dueAttentionCount
-            )
-            val cardName: String = state.nextDueCardName
-                ?: getString(R.string.accounts_digits_unknown)
-            val amount: String = state.nextDueAmountMinor?.let { minor ->
-                MoneyFormats.formatAbsolute(minor, "INR")
-            } ?: getString(R.string.accounts_digits_unknown)
-            val dueDate: String = state.nextDueEpochMs?.let { epochMs ->
-                DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(epochMs))
-            } ?: getString(R.string.accounts_digits_unknown)
-            viewBinding.duesAmountText.isVisible = state.nextDueAmountMinor != null
-            viewBinding.duesAmountText.text = amount
-            viewBinding.duesDetailText.isVisible = true
-            viewBinding.duesDetailText.text = getString(
-                R.string.home_dues_next_format,
-                cardName,
-                amount,
-                dueDate
-            )
-            viewBinding.openAccountsButton.setText(R.string.home_open_accounts)
-        } else {
-            viewBinding.duesSummaryText.text = getString(R.string.home_dues_none)
-            viewBinding.duesAmountText.isVisible = false
-            viewBinding.duesDetailText.isVisible = false
-            viewBinding.openAccountsButton.setText(R.string.home_open_accounts)
-        }
         val isEmpty: Boolean = state.recentItems.isEmpty()
         viewBinding.recentEmptyState.root.isVisible = isEmpty
         viewBinding.recentList.isVisible = !isEmpty
@@ -154,8 +112,14 @@ class HomeFragment : Fragment() {
     private fun handleEffect(effect: HomeEffect): Unit {
         when (effect) {
             is HomeEffect.OpenIntent -> startActivity(effect.intent)
-            HomeEffect.NavigateToInbox -> findNavController().navigate(R.id.notificationsFragment)
-            HomeEffect.NavigateToAccounts -> findNavController().navigate(R.id.accountsFragment)
+            is HomeEffect.ShowMessage -> {
+                val viewBinding: FragmentHomeBinding = binding ?: return
+                Snackbar.make(
+                    viewBinding.root,
+                    effect.messageResId,
+                    Snackbar.LENGTH_LONG
+                ).show()
+            }
         }
     }
 

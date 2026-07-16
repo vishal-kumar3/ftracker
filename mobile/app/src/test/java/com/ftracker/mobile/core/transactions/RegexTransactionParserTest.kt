@@ -83,6 +83,23 @@ class RegexTransactionParserTest {
     }
 
     @Test
+    fun parseSliceCreditCardSpent(): Unit {
+        val input: TransactionAlertInput = createInput(
+            title = "SLICE",
+            text = "Rs. 124 spent on your credit card xx7878 at TESTMERCHANT on 16-Jul-26 (UPI Ref: 616982957103). Not you? Call 080-4832-9999 - slice"
+        )
+        val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
+        assertEquals(TransactionType.DEBIT, actualTransaction.type)
+        assertEquals(12400L, actualTransaction.amountMinor)
+        assertEquals("SLICE", actualTransaction.sourceBankCode)
+        assertEquals(PaymentInstrumentType.CREDIT_CARD, actualTransaction.instrument.type)
+        assertEquals("7878", actualTransaction.instrument.lastDigits)
+        assertEquals("TESTMERCHANT", actualTransaction.merchantName)
+        assertEquals("616982957103", actualTransaction.reference)
+        assertEquals(TransactionChannel.UPI, actualTransaction.channel)
+    }
+
+    @Test
     fun parseGenericCreditWithBalance(): Unit {
         val input: TransactionAlertInput = createInput(
             title = "BANK",

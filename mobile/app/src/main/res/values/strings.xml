@@ -117,7 +117,18 @@
     <string name="listener_disabled">Notification access is off. Enable Ftracker in system settings.</string>
     <string name="enable_notification_access">Enable notification access</string>
     <string name="notifications_empty">Waiting for finance alerts…</string>
-    <string name="notification_unparsed">Unsupported format — raw alert retained</string>
+    <string name="notification_unparsed">Unsupported</string>
+    <string name="notification_unparsed_amount">—</string>
+    <string name="notification_unparsed_detail">Unsupported format — raw alert retained</string>
+    <string name="action_dismiss">Remove</string>
+    <string name="action_clear_inbox">Clear inbox</string>
+    <string name="clear_inbox_title">Clear inbox?</string>
+    <string name="clear_inbox_message">Remove all items from the inbox. Approved ledger transactions stay in your history.</string>
+    <string name="clear_inbox_confirm">Clear</string>
+    <string name="delete_account_title">Delete account?</string>
+    <string name="delete_account_message">This removes the card from Accounts. Linked statements stop showing in the due list.</string>
+    <string name="delete_account_confirm">Delete</string>
+    <string name="edit_account_identity_conflict">Another account already uses this bank, digits, and type.</string>
     <string name="notification_approved">Approved</string>
     <string name="notification_pending_review">Needs review</string>
     <string name="notification_possible_duplicate">Possible duplicate</string>
@@ -127,6 +138,7 @@
     <string name="action_edit">Edit</string>
     <string name="action_reject">Reject</string>
     <string name="edit_transaction_title">Edit transaction</string>
+    <string name="edit_notification_content_title">Notification</string>
     <string name="edit_amount_hint">Amount</string>
     <string name="edit_merchant_hint">Merchant</string>
     <string name="edit_type_hint">Type (Expense, Income, or Transfer)</string>

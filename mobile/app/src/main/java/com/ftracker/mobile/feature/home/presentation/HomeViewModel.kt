@@ -7,8 +7,10 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.ftracker.mobile.FtrackerApplication
+import com.ftracker.mobile.R
+import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 import com.ftracker.mobile.feature.accounts.domain.DueTimeline
-import com.ftracker.mobile.feature.accounts.domain.DueTimelineItem
+import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxRepository
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -43,8 +45,17 @@ class HomeViewModel(
                 val pendingCount: Int = items.count { item ->
                     item.hasParsedTransaction && !item.isReviewed
                 }
-                val recentItems = items
-                    .filter { item -> item.hasParsedTransaction }
+                val approvedAccountIds: Set<String> = accounts
+                    .asSequence()
+                    .filter { account -> account.isApproved }
+                    .map { account -> account.id }
+                    .toSet()
+                val recentItems: List<TransactionInboxItem> = items
+                    .filter { item ->
+                        item.hasParsedTransaction &&
+                            item.accountId != null &&
+                            item.accountId in approvedAccountIds
+                    }
                     .take(RECENT_LIMIT)
                 val dueGroups = DueTimeline.build(
                     statements = statements,
@@ -52,24 +63,20 @@ class HomeViewModel(
                     nowEpochMs = System.currentTimeMillis()
                 )
                 val dueAttentionCount: Int = DueTimeline.countNeedsAttention(dueGroups)
-                val nextDue: DueTimelineItem? = dueGroups
-                    .firstOrNull { group ->
-                        group.id == com.ftracker.mobile.feature.accounts.domain.DueGroupId.OVERDUE ||
-                            group.id == com.ftracker.mobile.feature.accounts.domain.DueGroupId.DUE_SOON
-                    }
-                    ?.items
-                    ?.firstOrNull()
-                Triple(pendingCount, recentItems, Pair(dueAttentionCount, nextDue))
-            }.collect { (pendingCount, recentItems, dues) ->
-                val (dueAttentionCount, nextDue) = dues
+                val editableAccounts = accounts.filter { account -> !account.isArchived }
+                HomeCombineResult(
+                    pendingCount = pendingCount,
+                    recentItems = recentItems,
+                    dueAttentionCount = dueAttentionCount,
+                    accounts = editableAccounts
+                )
+            }.collect { result ->
                 mutableUiState.update { currentState ->
                     currentState.copy(
-                        pendingCount = pendingCount,
-                        recentItems = recentItems,
-                        dueAttentionCount = dueAttentionCount,
-                        nextDueCardName = nextDue?.account?.displayName,
-                        nextDueAmountMinor = nextDue?.outstandingMinor,
-                        nextDueEpochMs = nextDue?.statement?.dueDateEpochMs
+                        pendingCount = result.pendingCount,
+                        recentItems = result.recentItems,
+                        dueAttentionCount = result.dueAttentionCount,
+                        accounts = result.accounts
                     )
                 }
             }
@@ -84,11 +91,10 @@ class HomeViewModel(
                     HomeEffect.OpenIntent(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
                 )
             }
-            HomeEvent.OpenInbox -> viewModelScope.launch {
-                mutableEffects.emit(HomeEffect.NavigateToInbox)
-            }
-            HomeEvent.OpenAccounts -> viewModelScope.launch {
-                mutableEffects.emit(HomeEffect.NavigateToAccounts)
+            is HomeEvent.EditAndApprove -> viewModelScope.launch {
+                if (!repository.editAndApprove(event.update)) {
+                    mutableEffects.emit(HomeEffect.ShowMessage(R.string.notification_action_failed))
+                }
             }
         }
     }
@@ -101,6 +107,13 @@ class HomeViewModel(
             currentState.copy(isListenerEnabled = isEnabled)
         }
     }
+
+    private data class HomeCombineResult(
+        val pendingCount: Int,
+        val recentItems: List<TransactionInboxItem>,
+        val dueAttentionCount: Int,
+        val accounts: List<AccountEntity>
+    )
 
     private companion object {
         private const val RECENT_LIMIT: Int = 5

@@ -6,16 +6,24 @@
     type MerchantRule,
   } from "../rules/merchantRules";
   import { ledger } from "../store/ledger.svelte";
+  import { paginate } from "../ui/paginate";
   import EmptyState from "./EmptyState.svelte";
   import PageHeader from "./PageHeader.svelte";
+  import PaginationBar from "./PaginationBar.svelte";
+
+  const PAGE_SIZE = 20;
 
   let rules = $state<MerchantRule[]>(loadRules());
   let merchantContains = $state("");
   let categoryId = $state(CATEGORIES[0]);
+  let page = $state(1);
+
+  const paged = $derived(paginate(rules, page, PAGE_SIZE));
 
   function persist(next: MerchantRule[]): void {
     rules = next;
     saveRules(next);
+    page = 1;
   }
 
   function addRule(event: Event): void {
@@ -45,7 +53,7 @@
     description="Stored in this browser only. Matching uncategorized transactions are categorized on connect and refresh."
   />
 
-  <form class="add panel" onsubmit={addRule}>
+  <form class="add panel responsive-grid responsive-grid--form" onsubmit={addRule}>
     <label class="field">
       Merchant contains
       <input type="text" bind:value={merchantContains} placeholder="dominos" required />
@@ -68,9 +76,9 @@
     />
   {:else}
     <ul class="panel list">
-      {#each rules as rule (rule.id)}
+      {#each paged.items as rule (rule.id)}
         <li>
-          <span>
+          <span class="copy">
             If merchant contains <strong>{rule.merchantContains}</strong> →
             {labelCategory(rule.categoryId)}
           </span>
@@ -79,16 +87,25 @@
           >
         </li>
       {/each}
+      <li class="pager-row">
+        <PaginationBar
+          page={paged.page}
+          pageCount={paged.pageCount}
+          from={paged.from}
+          to={paged.to}
+          total={paged.total}
+          label="Rules pagination"
+          onPageChange={(next) => {
+            page = next;
+          }}
+        />
+      </li>
     </ul>
   {/if}
 </section>
 
 <style>
   .add {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-    gap: calc(var(--space) * 1.5);
-    align-items: end;
     margin-bottom: calc(var(--space) * 3);
   }
 
@@ -104,6 +121,7 @@
 
   li {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     gap: calc(var(--space) * 2);
     align-items: center;
@@ -112,6 +130,22 @@
   }
 
   li:last-child {
+    border-bottom: none;
+  }
+
+  .copy {
+    min-width: 0;
+    flex: 1 1 12rem;
+    overflow-wrap: anywhere;
+  }
+
+  .btn-danger {
+    flex-shrink: 0;
+  }
+
+  .pager-row {
+    display: block;
+    padding: 0;
     border-bottom: none;
   }
 </style>

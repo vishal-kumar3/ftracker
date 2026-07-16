@@ -113,7 +113,7 @@
     </p>
   </div>
 
-  <div class="secondary">
+  <div class="secondary responsive-grid responsive-grid--filters">
     <label class="field">
       <span>Month</span>
       <select
@@ -264,13 +264,6 @@
     font-size: 0.75rem;
   }
 
-  .secondary {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
-    gap: calc(var(--space) * 1.5);
-    align-items: end;
-  }
-
   .check {
     display: flex;
     align-items: center;
@@ -306,7 +299,7 @@
     }
 
     .secondary {
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: 1fr;
     }
 
     .check {

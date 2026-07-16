@@ -1,0 +1,195 @@
+package com.ftracker.mobile.feature.transactions.presentation
+
+import android.content.Context
+import android.widget.ArrayAdapter
+import androidx.appcompat.app.AlertDialog
+import androidx.fragment.app.Fragment
+import com.ftracker.mobile.R
+import com.ftracker.mobile.core.transactions.TransactionChannel
+import com.ftracker.mobile.core.transactions.TransactionType
+import com.ftracker.mobile.core.ui.HapticFeedbacks
+import com.ftracker.mobile.databinding.DialogEditTransactionBinding
+import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
+import com.ftracker.mobile.feature.transactions.domain.TransactionCandidateUpdate
+import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import java.math.BigDecimal
+import java.math.RoundingMode
+
+object EditTransactionDialog {
+    fun show(
+        fragment: Fragment,
+        item: TransactionInboxItem,
+        accounts: List<AccountEntity>,
+        onSave: (TransactionCandidateUpdate) -> Unit
+    ): Unit {
+        val transactionId: String = item.transactionId ?: return
+        val context: Context = fragment.requireContext()
+        val dialogBinding: DialogEditTransactionBinding = DialogEditTransactionBinding.inflate(
+            fragment.layoutInflater
+        )
+        val title: String = item.title.ifBlank {
+            context.getString(R.string.accounts_digits_unknown)
+        }
+        val body: String = item.text.ifBlank {
+            context.getString(R.string.accounts_digits_unknown)
+        }
+        dialogBinding.notificationContentText.text = "${item.sourcePackage}\n$title\n$body"
+        dialogBinding.amountInput.setText(
+            item.amountMinor?.let { value ->
+                BigDecimal(value).divide(MINOR_UNIT_MULTIPLIER).toPlainString()
+            }.orEmpty()
+        )
+        dialogBinding.merchantInput.setText(item.merchantName.orEmpty())
+        dialogBinding.typeInput.setText(formatTypeLabel(context, item.type))
+        dialogBinding.channelInput.setText(item.channel?.name.orEmpty())
+        dialogBinding.instrumentInput.setText(item.instrumentLastDigits.orEmpty())
+        val accountLabels: List<String> = listOf("(none)") + accounts.map { account ->
+            account.displayName
+        }
+        val accountAdapter: ArrayAdapter<String> = ArrayAdapter(
+            context,
+            android.R.layout.simple_spinner_dropdown_item,
+            accountLabels
+        )
+        dialogBinding.accountSpinner.adapter = accountAdapter
+        val selectedAccountIndex: Int = accounts.indexOfFirst { account ->
+            account.id == item.accountId
+        }.let { index -> if (index >= 0) index + 1 else 0 }
+        dialogBinding.accountSpinner.setSelection(selectedAccountIndex)
+        dialogBinding.transferCounterpartySpinner.adapter = accountAdapter
+        val selectedCounterpartyIndex: Int = accounts.indexOfFirst { account ->
+            account.id == item.transferCounterpartyAccountId
+        }.let { index -> if (index >= 0) index + 1 else 0 }
+        dialogBinding.transferCounterpartySpinner.setSelection(selectedCounterpartyIndex)
+        val dialog: AlertDialog = MaterialAlertDialogBuilder(context)
+            .setTitle(R.string.edit_transaction_title)
+            .setView(dialogBinding.root)
+            .setNegativeButton(R.string.edit_cancel, null)
+            .setPositiveButton(R.string.edit_save, null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val accountPosition: Int = dialogBinding.accountSpinner.selectedItemPosition
+                val accountId: String? = if (accountPosition <= 0) {
+                    null
+                } else {
+                    accounts.getOrNull(accountPosition - 1)?.id
+                }
+                val counterpartyPosition: Int =
+                    dialogBinding.transferCounterpartySpinner.selectedItemPosition
+                val transferCounterpartyAccountId: String? = if (counterpartyPosition <= 0) {
+                    null
+                } else {
+                    accounts.getOrNull(counterpartyPosition - 1)?.id
+                }
+                val update: TransactionCandidateUpdate? = validateEdit(
+                    context = context,
+                    transactionId = transactionId,
+                    amountText = dialogBinding.amountInput.text?.toString().orEmpty(),
+                    merchantText = dialogBinding.merchantInput.text?.toString().orEmpty(),
+                    typeText = dialogBinding.typeInput.text?.toString().orEmpty(),
+                    channelText = dialogBinding.channelInput.text?.toString().orEmpty(),
+                    instrumentText = dialogBinding.instrumentInput.text?.toString().orEmpty(),
+                    accountId = accountId,
+                    transferCounterpartyAccountId = transferCounterpartyAccountId,
+                    dialogBinding = dialogBinding
+                )
+                if (update != null) {
+                    HapticFeedbacks.performConfirm(dialog.getButton(AlertDialog.BUTTON_POSITIVE))
+                    onSave(update)
+                    dialog.dismiss()
+                }
+            }
+        }
+        dialog.show()
+    }
+
+    private fun validateEdit(
+        context: Context,
+        transactionId: String,
+        amountText: String,
+        merchantText: String,
+        typeText: String,
+        channelText: String,
+        instrumentText: String,
+        accountId: String?,
+        transferCounterpartyAccountId: String?,
+        dialogBinding: DialogEditTransactionBinding
+    ): TransactionCandidateUpdate? {
+        dialogBinding.amountInput.error = null
+        dialogBinding.typeInput.error = null
+        dialogBinding.channelInput.error = null
+        dialogBinding.instrumentInput.error = null
+        val amountMinor: Long? = parseAmountMinor(amountText)
+        if (amountMinor == null) {
+            dialogBinding.amountInput.error = context.getString(R.string.edit_amount_error)
+            return null
+        }
+        val type: TransactionType? = parseTransactionType(typeText)
+        if (type == null) {
+            dialogBinding.typeInput.error = context.getString(R.string.edit_type_error)
+            return null
+        }
+        val channel: TransactionChannel? = runCatching {
+            TransactionChannel.valueOf(channelText.trim().uppercase())
+        }.getOrNull()
+        if (channel == null) {
+            dialogBinding.channelInput.error = context.getString(R.string.edit_channel_error)
+            return null
+        }
+        val instrumentDigits: String? = instrumentText.trim().ifBlank { null }
+        if (instrumentDigits != null && !INSTRUMENT_DIGITS.matches(instrumentDigits)) {
+            dialogBinding.instrumentInput.error = context.getString(R.string.edit_instrument_error)
+            return null
+        }
+        return TransactionCandidateUpdate(
+            transactionId = transactionId,
+            amountMinor = amountMinor,
+            merchantName = merchantText.trim().ifBlank { null },
+            type = type,
+            channel = channel,
+            instrumentLastDigits = instrumentDigits,
+            accountId = accountId,
+            transferCounterpartyAccountId = transferCounterpartyAccountId
+        )
+    }
+
+    private fun formatTypeLabel(
+        context: Context,
+        type: TransactionType?
+    ): String {
+        return when (type) {
+            TransactionType.DEBIT -> context.getString(R.string.type_debit)
+            TransactionType.CREDIT -> context.getString(R.string.type_credit)
+            TransactionType.TRANSFER -> context.getString(R.string.type_transfer)
+            null -> ""
+        }
+    }
+
+    private fun parseTransactionType(value: String): TransactionType? {
+        val normalized: String = value.trim().uppercase()
+        return when (normalized) {
+            "DEBIT", "EXPENSE" -> TransactionType.DEBIT
+            "CREDIT", "INCOME" -> TransactionType.CREDIT
+            "TRANSFER" -> TransactionType.TRANSFER
+            else -> null
+        }
+    }
+
+    private fun parseAmountMinor(value: String): Long? {
+        val parsed: BigDecimal = value.trim().toBigDecimalOrNull() ?: return null
+        if (parsed <= BigDecimal.ZERO) {
+            return null
+        }
+        if (parsed.scale() > 2) {
+            return null
+        }
+        return parsed.multiply(MINOR_UNIT_MULTIPLIER)
+            .setScale(0, RoundingMode.UNNECESSARY)
+            .longValueExact()
+    }
+
+    private val MINOR_UNIT_MULTIPLIER: BigDecimal = BigDecimal("100")
+    private val INSTRUMENT_DIGITS: Regex = Regex("^[0-9]{3,6}$")
+}

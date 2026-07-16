@@ -13,7 +13,9 @@ import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
 import java.text.DateFormat
 import java.util.Date
 
-class HomeRecentAdapter : ListAdapter<TransactionInboxItem, HomeRecentAdapter.RecentViewHolder>(
+class HomeRecentAdapter(
+    private val onItemClick: (TransactionInboxItem) -> Unit
+) : ListAdapter<TransactionInboxItem, HomeRecentAdapter.RecentViewHolder>(
     DiffCallback
 ) {
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecentViewHolder {
@@ -22,7 +24,7 @@ class HomeRecentAdapter : ListAdapter<TransactionInboxItem, HomeRecentAdapter.Re
             parent,
             false
         )
-        return RecentViewHolder(binding)
+        return RecentViewHolder(binding, onItemClick)
     }
 
     override fun onBindViewHolder(holder: RecentViewHolder, position: Int): Unit {
@@ -30,25 +32,29 @@ class HomeRecentAdapter : ListAdapter<TransactionInboxItem, HomeRecentAdapter.Re
     }
 
     class RecentViewHolder(
-        private val binding: ItemHomeRecentBinding
+        private val binding: ItemHomeRecentBinding,
+        private val onItemClick: (TransactionInboxItem) -> Unit
     ) : RecyclerView.ViewHolder(binding.root) {
         fun bind(item: TransactionInboxItem): Unit {
             val merchant: String = item.merchantName?.takeIf { value -> value.isNotBlank() }
                 ?: item.title.ifBlank { binding.root.context.getString(R.string.accounts_digits_unknown) }
             binding.merchantText.text = merchant
             val amountMinor: Long? = item.amountMinor
+            val amountLabel: String
             if (amountMinor == null || !item.hasParsedTransaction) {
-                binding.amountText.text = binding.root.context.getString(R.string.notification_unparsed)
+                amountLabel = binding.root.context.getString(R.string.notification_unparsed_amount)
+                binding.amountText.text = amountLabel
                 binding.amountText.setTextColor(
                     ContextCompat.getColor(binding.root.context, R.color.brand_on_surface_variant)
                 )
             } else {
                 val currencyCode: String = item.currencyCode ?: "INR"
-                binding.amountText.text = MoneyFormats.formatSignedAmount(
+                amountLabel = MoneyFormats.formatSignedAmount(
                     amountMinor = amountMinor,
                     currencyCode = currencyCode,
                     type = item.type
                 )
+                binding.amountText.text = amountLabel
                 binding.amountText.setTextColor(
                     ContextCompat.getColor(
                         binding.root.context,
@@ -69,6 +75,8 @@ class HomeRecentAdapter : ListAdapter<TransactionInboxItem, HomeRecentAdapter.Re
                     binding.root.context.getString(R.string.notification_pending_review)
             }
             binding.metaText.text = "$time · $status"
+            binding.root.contentDescription = "$merchant, $amountLabel"
+            binding.root.setOnClickListener { onItemClick(item) }
         }
     }
 

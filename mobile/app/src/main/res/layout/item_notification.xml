@@ -127,6 +127,14 @@
             android:layout_height="wrap_content"
             android:minHeight="@dimen/min_touch_target"
             android:text="@string/action_reject" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/dismissButton"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minHeight="@dimen/min_touch_target"
+            android:text="@string/action_dismiss" />
     </LinearLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

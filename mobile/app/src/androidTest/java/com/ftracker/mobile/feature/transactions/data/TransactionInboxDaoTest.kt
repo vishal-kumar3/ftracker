@@ -9,6 +9,8 @@ import com.ftracker.mobile.core.transactions.RegexTransactionParser
 import com.ftracker.mobile.core.transactions.TransactionAlertInput
 import com.ftracker.mobile.core.transactions.TransactionChannel
 import com.ftracker.mobile.core.transactions.TransactionType
+import com.ftracker.mobile.feature.accounts.data.RoomAccountRepository
+import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 import com.ftracker.mobile.feature.transactions.domain.TransactionCandidateUpdate
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
 import kotlinx.coroutines.flow.first
@@ -288,6 +290,44 @@ class TransactionInboxDaoTest {
         assertEquals("AXISBK", after.title)
         assertTrue(after.text.contains("OLA-CABS"))
         assertFalse(after.isReviewed)
+    }
+
+    @Test
+    fun approveAutoApprovesLinkedAccount(): Unit = runTest {
+        val input: TransactionAlertInput = createInput(
+            sourceId = "approve-auto-card",
+            title = "HDFCBK",
+            text = "Rs.450.00 debited from A/c XX1234 on 15-APR for UPI/412839-BIGBASKET. Avl Bal: Rs. 23,450.00"
+        )
+        repository.capture(input, parser.parseResult(input))
+        val item: TransactionInboxItem = repository.observeInbox().first().first()
+        val accountId: String? = item.accountId
+        assertNotNull(accountId)
+        val before: AccountEntity? = database.accountDao().findAccountById(accountId!!)
+        assertNotNull(before)
+        assertFalse(before!!.isApproved)
+        assertTrue(repository.approve(item.transactionId!!))
+        val after: AccountEntity? = database.accountDao().findAccountById(accountId)
+        assertNotNull(after)
+        assertTrue(after!!.isApproved)
+    }
+
+    @Test
+    fun rejectAccountHidesLinkedInboxTransactions(): Unit = runTest {
+        val input: TransactionAlertInput = createInput(
+            sourceId = "reject-card-cascade",
+            title = "HDFCBK",
+            text = "Rs.450.00 debited from A/c XX1234 on 15-APR for UPI/412839-BIGBASKET. Avl Bal: Rs. 23,450.00"
+        )
+        repository.capture(input, parser.parseResult(input))
+        val accountId: String? = repository.observeInbox().first().first().accountId
+        assertNotNull(accountId)
+        RoomAccountRepository(database = database, clock = fixedClock).rejectAccount(accountId!!)
+        assertTrue(repository.observeInbox().first().isEmpty())
+        assertEquals(0, database.transactionInboxDao().countActiveTransactions())
+        val account: AccountEntity? = database.accountDao().findAccountById(accountId)
+        assertNotNull(account)
+        assertNotNull(account!!.deletedAtEpochMs)
     }
 
     private fun createInput(

@@ -79,6 +79,74 @@ export function spendMtdForAccount(
   return total;
 }
 
+/** Net card activity: DEBIT increases usage, CREDIT decreases. TRANSFER ignored. */
+export function netCardActivityMinor(
+  accountId: string,
+  rows: readonly SyncTransaction[],
+  afterEpochMs: number | null = null
+): number {
+  let net: number = 0;
+  for (const row of rows) {
+    if (row.deletedAtEpochMs !== null || row.accountId !== accountId) {
+      continue;
+    }
+    if (afterEpochMs !== null && row.occurredAtEpochMs <= afterEpochMs) {
+      continue;
+    }
+    if (row.type === "DEBIT") {
+      net += row.amountMinor;
+    } else if (row.type === "CREDIT") {
+      net -= row.amountMinor;
+    }
+  }
+  return net;
+}
+
+export function latestAvailableBalanceMinor(
+  accountId: string,
+  rows: readonly SyncTransaction[]
+): number | null {
+  let latestEpochMs: number = -1;
+  let availableMinor: number | null = null;
+  for (const row of rows) {
+    if (
+      row.deletedAtEpochMs !== null ||
+      row.accountId !== accountId ||
+      row.availableBalanceMinor === null ||
+      row.occurredAtEpochMs < latestEpochMs
+    ) {
+      continue;
+    }
+    latestEpochMs = row.occurredAtEpochMs;
+    availableMinor = row.availableBalanceMinor;
+  }
+  return availableMinor;
+}
+
+export function usedCreditMinor(
+  creditLimitMinor: number,
+  billedOutstandingMinor: number,
+  transactions: readonly SyncTransaction[],
+  accountId: string
+): { usedMinor: number; availableMinor: number; utilizationPct: number } {
+  const reportedAvailable: number | null = latestAvailableBalanceMinor(accountId, transactions);
+  if (reportedAvailable !== null) {
+    const usedMinor: number = Math.max(0, creditLimitMinor - reportedAvailable);
+    return {
+      usedMinor,
+      availableMinor: Math.max(0, reportedAvailable),
+      utilizationPct: Math.round((usedMinor * 100) / creditLimitMinor),
+    };
+  }
+  const txnNet: number = Math.max(0, netCardActivityMinor(accountId, transactions, null));
+  const usedMinor: number = Math.max(billedOutstandingMinor, txnNet);
+  return {
+    usedMinor,
+    availableMinor: Math.max(0, creditLimitMinor - usedMinor),
+    utilizationPct: Math.round((usedMinor * 100) / creditLimitMinor),
+  };
+}
+
 export function outstandingForAccount(
   account: SyncAccount,
   statements: readonly SyncStatement[]
@@ -131,9 +199,15 @@ export function buildCardStack(
         account.creditLimitMinor !== null &&
         account.creditLimitMinor > 0
       ) {
-        const used: number = due.outstandingMinor ?? 0;
-        utilizationPct = Math.round((used / account.creditLimitMinor) * 100);
-        availableMinor = Math.max(0, account.creditLimitMinor - used);
+        const billed: number = due.outstandingMinor ?? 0;
+        const credit = usedCreditMinor(
+          account.creditLimitMinor,
+          billed,
+          transactions,
+          account.id
+        );
+        utilizationPct = credit.utilizationPct;
+        availableMinor = credit.availableMinor;
       }
       return {
         account,

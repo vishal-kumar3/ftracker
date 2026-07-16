@@ -10,12 +10,14 @@
   import { formatInrMajor } from "../format/money";
   import { hrefFor, navigate } from "../router";
   import { ledger } from "../store/ledger.svelte";
+  import { paginate } from "../ui/paginate";
   import AccountEditForm from "./AccountEditForm.svelte";
   import BurnTable from "./BurnTable.svelte";
   import CardStackTile from "./CardStackTile.svelte";
   import DueTimeline from "./DueTimeline.svelte";
   import EmptyState from "./EmptyState.svelte";
   import PageHeader from "./PageHeader.svelte";
+  import PaginationBar from "./PaginationBar.svelte";
   import TransactionRow from "./TransactionRow.svelte";
 
   type Props = {
@@ -24,11 +26,14 @@
 
   let { accountId }: Props = $props();
 
+  const PAGE_SIZE = 25;
   const now = new Date();
   const current = currentMonthBounds(now);
 
+  let page = $state(1);
   const account = $derived(ledger.accounts.get(accountId) ?? null);
   const scoped = $derived(ledger.rowsForAccount(accountId));
+  const paged = $derived(paginate(scoped, page, PAGE_SIZE));
   const budgets = $derived(loadBudgets());
   const spends = $derived(sumSpendByCategory(scoped, current.startMs, current.endMs));
   const burns = $derived(
@@ -71,6 +76,11 @@
     syncedApproveId = account.id;
   });
 
+  $effect(() => {
+    accountId;
+    page = 1;
+  });
+
   async function onApprove(event: Event): Promise<void> {
     event.preventDefault();
     if (account === null || isApproving) {
@@ -81,7 +91,7 @@
       return;
     }
     let creditLimitMinor: number | null = null;
-    const limitText: string = approveLimit.trim();
+    const limitText: string = String(approveLimit ?? "").trim();
     if (limitText !== "") {
       const major: number = Number(limitText);
       if (!Number.isFinite(major) || major < 0) {
@@ -194,7 +204,7 @@
         />
       {:else}
         <div class="list-stack panel list">
-          {#each scoped as row (row.id)}
+          {#each paged.items as row (row.id)}
             <TransactionRow
               {row}
               showCategoryPicker
@@ -203,6 +213,17 @@
               onDelete={() => ledger.scheduleDelete(row.id)}
             />
           {/each}
+          <PaginationBar
+            page={paged.page}
+            pageCount={paged.pageCount}
+            from={paged.from}
+            to={paged.to}
+            total={paged.total}
+            label="Card activity pagination"
+            onPageChange={(next) => {
+              page = next;
+            }}
+          />
         </div>
       {/if}
     </section>

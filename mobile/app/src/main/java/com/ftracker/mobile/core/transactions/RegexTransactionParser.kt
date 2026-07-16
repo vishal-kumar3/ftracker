@@ -279,7 +279,18 @@ class RegexTransactionParser(
             "sale",
             "discount"
         )
-        private val knownBankCodes: List<String> = listOf("HDFC", "AXIS", "SBI", "ICICI", "KOTAK", "IDFC", "YES", "BOB", "PNB")
+        private val knownBankCodes: List<String> = listOf(
+            "HDFC",
+            "AXIS",
+            "SBI",
+            "ICICI",
+            "KOTAK",
+            "SLICE",
+            "IDFC",
+            "YES",
+            "BOB",
+            "PNB"
+        )
         private val channelRules: List<ChannelRule> = listOf(
             ChannelRule("upi", TransactionChannel.UPI),
             ChannelRule("imps", TransactionChannel.IMPS),

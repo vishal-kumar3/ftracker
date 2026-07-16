@@ -157,9 +157,40 @@ class FtrackerDatabaseMigrationTest {
         }
     }
 
+    @Test
+    @Throws(IOException::class)
+    fun migrate7To8AddsDismissedAtEpochMs(): Unit {
+        helper.createDatabase(TEST_DB_V7, 7).apply {
+            execSQL(
+                """
+                INSERT INTO captured_alerts (
+                    id, fingerprint, notificationKey, sourcePackage, title, text, normalizedText,
+                    postedAtEpochMs, firstSeenAtEpochMs, lastSeenAtEpochMs, parserVersion, hasParsedTransaction
+                ) VALUES (
+                    'alert-1', 'fp-1', 'key-1', 'com.bank', 'HDFCBK', 'text', 'text',
+                    1, 1, 1, 1, 0
+                )
+                """.trimIndent()
+            )
+            close()
+        }
+        helper.runMigrationsAndValidate(
+            TEST_DB_V7,
+            8,
+            true,
+            FtrackerDatabase.MIGRATION_7_8
+        ).use { db ->
+            db.query("SELECT dismissedAtEpochMs FROM captured_alerts WHERE id = 'alert-1'").use { cursor ->
+                assert(cursor.moveToFirst())
+                assert(cursor.isNull(0))
+            }
+        }
+    }
+
     companion object {
         private const val TEST_DB: String = "migration-test"
         private const val TEST_DB_V2: String = "migration-test-v2"
         private const val TEST_DB_V6: String = "migration-test-v6"
+        private const val TEST_DB_V7: String = "migration-test-v7"
     }
 }

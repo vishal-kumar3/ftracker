@@ -60,6 +60,10 @@ object DueTimeline {
             if (statement.deletedAtEpochMs != null) {
                 continue
             }
+            val account: AccountEntity? = accountById[statement.accountId]
+            if (account == null || !account.isApproved) {
+                continue
+            }
             val group: DueGroupId = classify(
                 status = statement.status,
                 dueDateEpochMs = statement.dueDateEpochMs,
@@ -68,7 +72,7 @@ object DueTimeline {
             buckets.getValue(group).add(
                 DueTimelineItem(
                     statement = statement,
-                    account = accountById[statement.accountId],
+                    account = account,
                     group = group,
                     outstandingMinor = (statement.totalDueMinor - statement.paidMinor).coerceAtLeast(0L)
                 )

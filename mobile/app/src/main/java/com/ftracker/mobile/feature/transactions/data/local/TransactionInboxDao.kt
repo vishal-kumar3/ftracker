@@ -22,7 +22,8 @@ interface TransactionInboxDao {
     @Query(
         """
         SELECT * FROM captured_alerts
-        WHERE NOT EXISTS (
+        WHERE dismissedAtEpochMs IS NULL
+          AND NOT EXISTS (
             SELECT 1 FROM transactions
             WHERE transactions.sourceAlertId = captured_alerts.id
               AND transactions.deletedAtEpochMs IS NOT NULL
@@ -31,6 +32,33 @@ interface TransactionInboxDao {
         """
     )
     fun observeInbox(): Flow<List<CapturedAlertWithTransaction>>
+
+    @Query(
+        """
+        UPDATE captured_alerts
+        SET dismissedAtEpochMs = :dismissedAt
+        WHERE id = :alertId AND dismissedAtEpochMs IS NULL
+        """
+    )
+    suspend fun dismissAlert(alertId: String, dismissedAt: Long): Int
+
+    @Query(
+        """
+        UPDATE captured_alerts
+        SET dismissedAtEpochMs = :dismissedAt
+        WHERE dismissedAtEpochMs IS NULL
+        """
+    )
+    suspend fun dismissAllAlerts(dismissedAt: Long): Int
+
+    @Query(
+        """
+        SELECT * FROM transactions
+        WHERE deletedAtEpochMs IS NULL
+        ORDER BY occurredAtEpochMs DESC, createdAtEpochMs DESC
+        """
+    )
+    fun observeActiveTransactions(): Flow<List<TransactionEntity>>
 
     @Query(
         """
@@ -103,6 +131,27 @@ interface TransactionInboxDao {
         """
     )
     suspend fun reject(id: String, deletedAt: Long): Int
+
+    @Query(
+        """
+        UPDATE transactions
+        SET isReviewed = 1, deletedAtEpochMs = :deletedAt, updatedAtEpochMs = :deletedAt
+        WHERE accountId = :accountId AND deletedAtEpochMs IS NULL
+        """
+    )
+    suspend fun rejectByAccountId(accountId: String, deletedAt: Long): Int
+
+    @Query(
+        """
+        UPDATE captured_alerts
+        SET dismissedAtEpochMs = :dismissedAt
+        WHERE dismissedAtEpochMs IS NULL
+          AND id IN (
+            SELECT sourceAlertId FROM transactions WHERE accountId = :accountId
+          )
+        """
+    )
+    suspend fun dismissAlertsForAccount(accountId: String, dismissedAt: Long): Int
 
     @Query("SELECT * FROM captured_alerts WHERE fingerprint = :fingerprint LIMIT 1")
     suspend fun findAlertByFingerprint(fingerprint: String): CapturedAlertEntity?

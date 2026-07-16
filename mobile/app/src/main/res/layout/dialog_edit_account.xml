@@ -26,6 +26,54 @@
         </com.google.android.material.textfield.TextInputLayout>
 
         <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/bankCodeLayout"
+            style="@style/Widget.Ftracker.TextInputLayout"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/section_spacing"
+            android:hint="@string/add_account_bank_hint">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/bankCodeInput"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="textCapCharacters"
+                android:minHeight="@dimen/min_touch_target" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <TextView
+            android:id="@+id/kindLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/section_spacing"
+            android:text="@string/add_account_kind_hint"
+            android:textAppearance="@style/TextAppearance.Ftracker.SectionTitle" />
+
+        <Spinner
+            android:id="@+id/kindSpinner"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/min_touch_target"
+            android:layout_marginTop="@dimen/content_spacing"
+            android:minHeight="@dimen/min_touch_target" />
+
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/lastDigitsLayout"
+            style="@style/Widget.Ftracker.TextInputLayout"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/section_spacing"
+            android:hint="@string/add_account_last_digits_hint">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/lastDigitsInput"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="number"
+                android:maxLength="6"
+                android:minHeight="@dimen/min_touch_target" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <com.google.android.material.textfield.TextInputLayout
             style="@style/Widget.Ftracker.TextInputLayout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

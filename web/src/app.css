@@ -209,6 +209,35 @@ a {
   display: grid;
 }
 
+/* Overflow-safe wrapping: track min never exceeds container width. */
+.responsive-grid {
+  display: grid;
+  gap: calc(var(--space) * 1.5);
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(min(100%, var(--grid-min, 16.5rem)), 1fr)
+  );
+}
+
+.responsive-grid--metrics {
+  --grid-min: 7.5rem;
+  gap: calc(var(--space) * 1.25) calc(var(--space) * 1.5);
+}
+
+.responsive-grid--form {
+  --grid-min: 12rem;
+  align-items: end;
+}
+
+.responsive-grid--filters {
+  --grid-min: 10rem;
+  align-items: end;
+}
+
+.responsive-grid--insights {
+  --grid-min: 18rem;
+}
+
 .field {
   display: grid;
   gap: calc(var(--space) * 0.5);

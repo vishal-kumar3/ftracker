@@ -11,6 +11,8 @@ interface TransactionInboxRepository {
     suspend fun approve(transactionId: String): Boolean
     suspend fun editAndApprove(update: TransactionCandidateUpdate): Boolean
     suspend fun reject(transactionId: String): Boolean
+    suspend fun dismiss(alertId: String): Boolean
+    suspend fun clearInbox(): Int
     suspend fun exportLedgerCsv(includeUnmatchedAlerts: Boolean, writer: Writer): Int
     suspend fun listTransactionsForSync(cursor: TransactionSyncCursor, limit: Int): TransactionSyncPage
     suspend fun updateCategoryIfNewer(update: CategorySyncUpdate): SyncMutationResult

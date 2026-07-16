@@ -42,15 +42,16 @@ First match wins. Bank-specific rules sit above generics:
 1. `hdfc-upi-debit`
 2. `hdfc-credit-card-debit`
 3. `sbi-credit-card-spent`
-4. `axis-upi-debit`
-5. `sbi-upi-debit`
-6. `icici-credit-card-used`
-7. `icici-debit`
-8. `kotak-upi-credit`
-9. `generic-debit`
-10. `generic-credit`
+4. `slice-credit-card-spent`
+5. `axis-upi-debit`
+6. `sbi-upi-debit`
+7. `icici-credit-card-used`
+8. `icici-debit`
+9. `kotak-upi-credit`
+10. `generic-debit`
+11. `generic-credit`
 
-`sbi-credit-card-spent` must stay above `axis-upi-debit`. After NFKC, `spent … at MERCHANT` matches the Axis rule and would mis-label SBI Credit Card alerts as Axis.
+`sbi-credit-card-spent` and `slice-credit-card-spent` must stay above `axis-upi-debit`. After NFKC, `spent … at MERCHANT` matches the Axis rule and would mis-label those credit-card alerts as Axis.
 
 ## Shared capture fragments
 
@@ -140,7 +141,23 @@ adb shell 'BODY=$(cat /data/local/tmp/sbi_cc_body.txt); cmd notification post -t
 
 ---
 
-## 4. `axis-upi-debit`
+## 4. `slice-credit-card-spent`
+
+**Bank:** `SLICE` · **Type:** `DEBIT` · **Channel:** `UPI` · **Instrument:** `CREDIT_CARD`
+
+**Matches:** amount + `spent on your credit card` + last digits (`xx7878` / `ending with`) + merchant after `at` + optional `UPI Ref`. Lives above `axis-upi-debit` so Slice CC is not mis-labeled as Axis.
+
+**ADB example (device card ••••7878):**
+
+```shell
+adb shell "cmd notification post -t \"SLICE\" slice_cc \"Rs. 124 spent on your credit card xx7878 at TESTMERCHANT on 16-Jul-26 (UPI Ref: 616982957103). Not you? Call 080-4832-9999 - slice\""
+```
+
+**Expected parse:** `DEBIT ₹124.00 • UPI • TESTMERCHANT • **7878 • Ref 616982957103`
+
+---
+
+## 5. `axis-upi-debit`
 
 **Bank:** `AXIS` · **Type:** `DEBIT` · **Channel:** `UPI`
 
@@ -154,7 +171,7 @@ adb shell "cmd notification post -t \"AXISBK\" axis_upi \"INR 120 spent on UPI t
 
 **Device result:** `DEBIT ₹120.00 • UPI • OLA-CABS • 0.91`
 
-**Note:** `to` / `at` are substring matches (no word boundary). Texts with `at MERCHANT` from other banks often hit this rule before `icici-debit`. SBI Credit Card spent is intentionally ordered above Axis so those alerts are not claimed here.
+**Note:** `to` / `at` are substring matches (no word boundary). Texts with `at MERCHANT` from other banks often hit this rule before `icici-debit`. SBI and Slice credit-card spent rules are intentionally ordered above Axis so those alerts are not claimed here.
 
 ---
 

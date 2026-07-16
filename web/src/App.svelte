@@ -203,7 +203,7 @@
       </div>
     </aside>
 
-    <main>
+    <main id="main-content" tabindex="-1">
       <div class="page">
         {#if ledger.error}
           <p class="banner" role="alert">{ledger.error}</p>

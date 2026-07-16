@@ -20,5 +20,6 @@ data class CapturedAlertEntity(
     val firstSeenAtEpochMs: Long,
     val lastSeenAtEpochMs: Long,
     val parserVersion: Int,
-    val hasParsedTransaction: Boolean
+    val hasParsedTransaction: Boolean,
+    val dismissedAtEpochMs: Long? = null
 )

@@ -46,7 +46,7 @@
     </span>
   </div>
 
-  <dl class="metrics">
+  <dl class="metrics responsive-grid responsive-grid--metrics">
     {#if isCredit && row.account.creditLimitMinor !== null}
       <div>
         <dt>Limit</dt>
@@ -161,9 +161,6 @@
   }
 
   .metrics {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
-    gap: calc(var(--space) * 1.25) calc(var(--space) * 1.5);
     margin: 0;
   }
 

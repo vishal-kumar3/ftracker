@@ -53,6 +53,8 @@ ConnectForm ──connect──► App shell
 | Analytics | Spend, dues, card metrics | `src/lib/analytics/*` |
 | Views | One screen each | `src/lib/components/*View.svelte` |
 
+**Pagination and grids:** Long lists use client-side pagination (`src/lib/ui/paginate.ts` + `PaginationBar`): Ledger / card activity 25, Review 15 per account group, Due timeline 10 per group, Rules 20. Card/form/insight layouts use overflow-safe `.responsive-grid` (`minmax(min(100%, …), 1fr)`) so columns wrap instead of crowding or overflowing. Overview recent stays capped at 8.
+
 ---
 
 ## Shared design system
@@ -255,6 +257,8 @@ Charts always ship a text takeaway plus an accessible `.data-table` alternative 
 ## Card metrics and tiles
 
 Card limit / usage / billing is computed once in analytics, then rendered by a shared tile on Overview, Cards, and Card detail (`asLink={false}` on detail).
+
+**Usage / available:** prefer the latest non-deleted txn `availableBalanceMinor` when present; otherwise `used = max(open-statement outstanding, max(0, net DEBIT − CREDIT))`, then `available = max(0, limit − used)`. Outstanding on the tile stays the statement bill (`totalDue − paid`), not the running balance.
 
 ```4:14:web/src/lib/analytics/cardMetrics.ts
 export type CardStackRow = {

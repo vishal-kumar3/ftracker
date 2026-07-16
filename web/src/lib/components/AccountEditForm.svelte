@@ -33,7 +33,7 @@
     if (name.length === 0 || isSaving) {
       return;
     }
-    const limitText: string = creditLimitMajor.trim();
+    const limitText: string = String(creditLimitMajor ?? "").trim();
     let creditLimitMinor: number | null = null;
     if (limitText !== "") {
       const major: number = Number(limitText);
@@ -42,7 +42,7 @@
       }
       creditLimitMinor = Math.round(major * 100);
     }
-    const bpsText: string = rewardBaseBps.trim();
+    const bpsText: string = String(rewardBaseBps ?? "").trim();
     let rewardBps: number | null = null;
     if (bpsText !== "") {
       const parsed: number = Number(bpsText);

@@ -78,6 +78,14 @@ class NotificationsViewModel(
                     mutableEffects.emit(NotificationsEffect.ShowMessage(R.string.notification_action_failed))
                 }
             }
+            is NotificationsEvent.Dismiss -> viewModelScope.launch {
+                if (!repository.dismiss(event.alertId)) {
+                    mutableEffects.emit(NotificationsEffect.ShowMessage(R.string.notification_action_failed))
+                }
+            }
+            NotificationsEvent.ClearInbox -> viewModelScope.launch {
+                repository.clearInbox()
+            }
             is NotificationsEvent.ExportCsv -> exportCsv(
                 uri = event.uri,
                 includeUnmatchedAlerts = event.includeUnmatchedAlerts

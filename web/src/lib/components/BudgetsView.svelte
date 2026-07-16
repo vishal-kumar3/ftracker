@@ -42,7 +42,7 @@
     description="Stored in this browser only. Monthly caps for the calendar month."
   />
 
-  <form class="add panel" onsubmit={saveBudget}>
+  <form class="add panel responsive-grid responsive-grid--form" onsubmit={saveBudget}>
     <label class="field">
       Category
       <select bind:value={categoryId}>
@@ -74,7 +74,7 @@
     <ul class="panel list">
       {#each budgets as budget (budget.categoryId)}
         <li>
-          <span>
+          <span class="copy">
             {labelCategory(budget.categoryId)} —
             <span class="tabular">{formatInrMajor(budget.amountMinor)}</span>
           </span>
@@ -89,10 +89,6 @@
 
 <style>
   .add {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-    gap: calc(var(--space) * 1.5);
-    align-items: end;
     margin-bottom: calc(var(--space) * 3);
   }
 
@@ -108,6 +104,7 @@
 
   li {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     gap: calc(var(--space) * 2);
     align-items: center;
@@ -117,5 +114,15 @@
 
   li:last-child {
     border-bottom: none;
+  }
+
+  .copy {
+    min-width: 0;
+    flex: 1 1 12rem;
+    overflow-wrap: anywhere;
+  }
+
+  .btn-danger {
+    flex-shrink: 0;
   }
 </style>

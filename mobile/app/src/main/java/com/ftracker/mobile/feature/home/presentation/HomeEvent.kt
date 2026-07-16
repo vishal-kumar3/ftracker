@@ -1,8 +1,9 @@
 package com.ftracker.mobile.feature.home.presentation
 
+import com.ftracker.mobile.feature.transactions.domain.TransactionCandidateUpdate
+
 sealed interface HomeEvent {
     data object RefreshListenerStatus : HomeEvent
     data object OpenListenerSettings : HomeEvent
-    data object OpenInbox : HomeEvent
-    data object OpenAccounts : HomeEvent
+    data class EditAndApprove(val update: TransactionCandidateUpdate) : HomeEvent
 }

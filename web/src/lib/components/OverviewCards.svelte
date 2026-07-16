@@ -46,7 +46,7 @@
       onAction={() => navigate({ name: "cards" })}
     />
   {:else}
-    <ul class="grid">
+    <ul class="grid responsive-grid">
       {#each rows as row (row.account.id)}
         <li>
           <CardStackTile {row} />
@@ -78,8 +78,5 @@
     list-style: none;
     margin: 0;
     padding: 0;
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(16.5rem, 1fr));
-    gap: calc(var(--space) * 1.5);
   }
 </style>

@@ -2,6 +2,7 @@ package com.ftracker.mobile.feature.accounts.domain
 
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 import com.ftracker.mobile.feature.accounts.data.local.CardStatementEntity
+import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
 import com.ftracker.mobile.feature.transactions.domain.SyncMutationResult
 import com.ftracker.mobile.feature.transactions.domain.TransactionSyncCursor
 import kotlinx.coroutines.flow.Flow
@@ -49,6 +50,9 @@ data class StatementSyncPage(
 data class AccountMetadataUpdate(
     val accountId: String,
     val displayName: String,
+    val kind: String? = null,
+    val bankCode: String? = null,
+    val lastDigits: String? = null,
     val creditLimitMinor: Long?,
     val rewardBaseBps: Int?,
     val rewardCategoryJson: String?,
@@ -80,18 +84,22 @@ data class StatementPaymentUpdate(
 interface AccountRepository {
     fun observeAccounts(): Flow<List<AccountEntity>>
     fun observeStatements(): Flow<List<CardStatementEntity>>
+    fun observeActiveTransactions(): Flow<List<TransactionEntity>>
     suspend fun listActiveAccounts(): List<AccountEntity>
     suspend fun createAccount(request: AccountCreateRequest): SyncMutationResult
     suspend fun updateAccount(
         accountId: String,
         displayName: String,
+        kind: String? = null,
+        bankCode: String? = null,
+        lastDigits: String? = null,
         creditLimitMinor: Long?,
         rewardBaseBps: Int?,
         rewardCategoryJson: String?,
         colorHex: String?,
         isArchived: Boolean,
         isApproved: Boolean
-    ): Unit
+    ): Boolean
     suspend fun updateAccountIfNewer(update: AccountMetadataUpdate): SyncMutationResult
     suspend fun rejectAccount(accountId: String): Unit
     suspend fun rejectAccountIfNewer(accountId: String, updatedAtEpochMs: Long): SyncMutationResult

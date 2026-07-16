@@ -2,12 +2,15 @@
   import type { SyncTransaction } from "../api/types";
   import { matchesLedgerSearch } from "../analytics/ledgerSearch";
   import { ledger } from "../store/ledger.svelte";
+  import { paginate } from "../ui/paginate";
   import EmptyState from "./EmptyState.svelte";
   import FilterBar from "./FilterBar.svelte";
   import PageHeader from "./PageHeader.svelte";
+  import PaginationBar from "./PaginationBar.svelte";
   import TransactionRow from "./TransactionRow.svelte";
 
   const FILTERS_KEY = "ftracker.ledger.filters";
+  const PAGE_SIZE = 25;
 
   type StoredFilters = {
     searchQuery: string;
@@ -49,6 +52,7 @@
   let monthFilter = $state(initial.monthFilter);
   let accountFilter = $state(initial.accountFilter);
   let uncategorizedOnly = $state(initial.uncategorizedOnly);
+  let page = $state(1);
 
   $effect(() => {
     const payload: StoredFilters = {
@@ -68,6 +72,15 @@
     ) {
       accountFilter = "all";
     }
+  });
+
+  $effect(() => {
+    searchQuery;
+    categoryFilter;
+    monthFilter;
+    accountFilter;
+    uncategorizedOnly;
+    page = 1;
   });
 
   const hasActiveFilters: boolean = $derived(
@@ -105,6 +118,8 @@
       return true;
     });
   });
+
+  const paged = $derived(paginate(filtered, page, PAGE_SIZE));
 
   function clearFilters(): void {
     searchQuery = "";
@@ -164,7 +179,7 @@
     {/if}
   {:else}
     <div class="list-stack panel list">
-      {#each filtered as row (row.id)}
+      {#each paged.items as row (row.id)}
         <TransactionRow
           {row}
           accountName={ledger.accountName(row.accountId)}
@@ -174,6 +189,17 @@
           onDelete={() => ledger.scheduleDelete(row.id)}
         />
       {/each}
+      <PaginationBar
+        page={paged.page}
+        pageCount={paged.pageCount}
+        from={paged.from}
+        to={paged.to}
+        total={paged.total}
+        label="Ledger pagination"
+        onPageChange={(next) => {
+          page = next;
+        }}
+      />
     </div>
   {/if}
 </section>

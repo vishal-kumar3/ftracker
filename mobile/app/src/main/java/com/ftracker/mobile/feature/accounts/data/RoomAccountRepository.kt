@@ -16,6 +16,8 @@ import com.ftracker.mobile.feature.accounts.domain.AccountSyncPage
 import com.ftracker.mobile.feature.accounts.domain.StatementPaymentUpdate
 import com.ftracker.mobile.feature.accounts.domain.StatementSyncItem
 import com.ftracker.mobile.feature.accounts.domain.StatementSyncPage
+import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
+import com.ftracker.mobile.feature.transactions.data.local.TransactionInboxDao
 import com.ftracker.mobile.feature.transactions.domain.SyncMutationResult
 import com.ftracker.mobile.feature.transactions.domain.TransactionSyncCursor
 import kotlinx.coroutines.flow.Flow
@@ -24,6 +26,7 @@ import java.time.Clock
 class RoomAccountRepository(
     private val database: FtrackerDatabase,
     private val dao: AccountDao = database.accountDao(),
+    private val transactionInboxDao: TransactionInboxDao = database.transactionInboxDao(),
     private val clock: Clock = Clock.systemUTC()
 ) : AccountRepository {
     override fun observeAccounts(): Flow<List<AccountEntity>> {
@@ -32,6 +35,10 @@ class RoomAccountRepository(
 
     override fun observeStatements(): Flow<List<CardStatementEntity>> {
         return dao.observeStatements()
+    }
+
+    override fun observeActiveTransactions(): Flow<List<TransactionEntity>> {
+        return transactionInboxDao.observeActiveTransactions()
     }
 
     override suspend fun listActiveAccounts(): List<AccountEntity> {
@@ -87,16 +94,51 @@ class RoomAccountRepository(
     override suspend fun updateAccount(
         accountId: String,
         displayName: String,
+        kind: String?,
+        bankCode: String?,
+        lastDigits: String?,
         creditLimitMinor: Long?,
         rewardBaseBps: Int?,
         rewardCategoryJson: String?,
         colorHex: String?,
         isArchived: Boolean,
         isApproved: Boolean
-    ): Unit {
+    ): Boolean {
+        require(displayName.isNotBlank()) { "displayName must not be blank" }
+        val existing: AccountEntity = dao.findAccountById(accountId) ?: return false
+        if (existing.deletedAtEpochMs != null) {
+            return false
+        }
+        val nextKind: String = kind ?: existing.kind
+        val nextBank: String? = bankCode?.trim()?.uppercase() ?: existing.bankCode
+        val nextDigits: String? = lastDigits?.trim() ?: existing.lastDigits
+        require(nextKind in ALLOWED_KINDS) { "kind must be CREDIT_CARD, DEBIT_CARD, or BANK" }
+        if (bankCode != null) {
+            require(bankCode.isNotBlank()) { "bankCode must not be blank" }
+        }
+        if (nextDigits != null) {
+            require(nextDigits.matches(LAST_DIGITS_PATTERN)) { "lastDigits must be 3-6 digits" }
+        }
+        val matchKeyChanged: Boolean =
+            existing.kind != nextKind ||
+                existing.bankCode != nextBank ||
+                existing.lastDigits != nextDigits
+        if (matchKeyChanged) {
+            val conflict: AccountEntity? = dao.findByMatchKey(
+                kind = nextKind,
+                bankCode = nextBank,
+                lastDigits = nextDigits
+            )
+            if (conflict != null && conflict.id != accountId) {
+                return false
+            }
+        }
         dao.updateAccountMetadata(
             id = accountId,
-            displayName = displayName,
+            displayName = displayName.trim(),
+            kind = nextKind,
+            bankCode = nextBank,
+            lastDigits = nextDigits,
             creditLimitMinor = creditLimitMinor,
             rewardBaseBps = rewardBaseBps,
             rewardCategoryJson = rewardCategoryJson,
@@ -105,12 +147,38 @@ class RoomAccountRepository(
             isApproved = isApproved,
             updatedAt = clock.millis()
         )
+        return true
     }
 
     override suspend fun updateAccountIfNewer(update: AccountMetadataUpdate): SyncMutationResult {
+        val existing: AccountEntity = dao.findAccountById(update.accountId)
+            ?: return SyncMutationResult.NotFound
+        if (existing.deletedAtEpochMs != null) {
+            return SyncMutationResult.NotReviewable
+        }
+        val kind: String = update.kind ?: existing.kind
+        val bankCode: String? = update.bankCode ?: existing.bankCode
+        val lastDigits: String? = update.lastDigits ?: existing.lastDigits
+        val matchKeyChanged: Boolean =
+            existing.kind != kind ||
+                existing.bankCode != bankCode ||
+                existing.lastDigits != lastDigits
+        if (matchKeyChanged && bankCode != null && lastDigits != null) {
+            val conflict: AccountEntity? = dao.findByMatchKey(
+                kind = kind,
+                bankCode = bankCode,
+                lastDigits = lastDigits
+            )
+            if (conflict != null && conflict.id != update.accountId) {
+                return SyncMutationResult.Conflict(currentUpdatedAtEpochMs = existing.updatedAtEpochMs)
+            }
+        }
         val affectedRows: Int = dao.updateAccountIfNewer(
             id = update.accountId,
             displayName = update.displayName,
+            kind = kind,
+            bankCode = bankCode,
+            lastDigits = lastDigits,
             creditLimitMinor = update.creditLimitMinor,
             rewardBaseBps = update.rewardBaseBps,
             rewardCategoryJson = update.rewardCategoryJson,
@@ -122,35 +190,45 @@ class RoomAccountRepository(
         if (affectedRows > 0) {
             return SyncMutationResult.Applied(updatedAtEpochMs = update.updatedAtEpochMs)
         }
-        val existing: AccountEntity = dao.findAccountById(update.accountId)
-            ?: return SyncMutationResult.NotFound
-        if (existing.deletedAtEpochMs != null) {
-            return SyncMutationResult.NotReviewable
-        }
         return SyncMutationResult.Conflict(currentUpdatedAtEpochMs = existing.updatedAtEpochMs)
     }
 
     override suspend fun rejectAccount(accountId: String): Unit {
-        dao.softDeleteAccount(id = accountId, deletedAt = clock.millis())
+        val deletedAt: Long = clock.millis()
+        database.withTransaction {
+            dao.softDeleteAccount(id = accountId, deletedAt = deletedAt)
+            transactionInboxDao.rejectByAccountId(accountId = accountId, deletedAt = deletedAt)
+            transactionInboxDao.dismissAlertsForAccount(accountId = accountId, dismissedAt = deletedAt)
+        }
     }
 
     override suspend fun rejectAccountIfNewer(
         accountId: String,
         updatedAtEpochMs: Long
     ): SyncMutationResult {
-        val affectedRows: Int = dao.softDeleteAccountIfNewer(
-            id = accountId,
-            incomingUpdatedAtEpochMs = updatedAtEpochMs
-        )
-        if (affectedRows > 0) {
-            return SyncMutationResult.Applied(updatedAtEpochMs = updatedAtEpochMs)
+        return database.withTransaction {
+            val affectedRows: Int = dao.softDeleteAccountIfNewer(
+                id = accountId,
+                incomingUpdatedAtEpochMs = updatedAtEpochMs
+            )
+            if (affectedRows > 0) {
+                transactionInboxDao.rejectByAccountId(
+                    accountId = accountId,
+                    deletedAt = updatedAtEpochMs
+                )
+                transactionInboxDao.dismissAlertsForAccount(
+                    accountId = accountId,
+                    dismissedAt = updatedAtEpochMs
+                )
+                return@withTransaction SyncMutationResult.Applied(updatedAtEpochMs = updatedAtEpochMs)
+            }
+            val existing: AccountEntity = dao.findAccountById(accountId)
+                ?: return@withTransaction SyncMutationResult.NotFound
+            if (existing.deletedAtEpochMs != null) {
+                return@withTransaction SyncMutationResult.NotReviewable
+            }
+            SyncMutationResult.Conflict(currentUpdatedAtEpochMs = existing.updatedAtEpochMs)
         }
-        val existing: AccountEntity = dao.findAccountById(accountId)
-            ?: return SyncMutationResult.NotFound
-        if (existing.deletedAtEpochMs != null) {
-            return SyncMutationResult.NotReviewable
-        }
-        return SyncMutationResult.Conflict(currentUpdatedAtEpochMs = existing.updatedAtEpochMs)
     }
 
     override suspend fun listAccountsForSync(cursor: TransactionSyncCursor, limit: Int): AccountSyncPage {

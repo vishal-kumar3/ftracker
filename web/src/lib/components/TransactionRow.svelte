@@ -108,6 +108,7 @@
 
   .title strong {
     font-weight: 600;
+    overflow-wrap: anywhere;
   }
 
   .category {
@@ -119,6 +120,7 @@
     margin-top: calc(var(--space) * 0.25);
     color: var(--brand-on-surface-variant);
     font-size: 0.8rem;
+    overflow-wrap: anywhere;
   }
 
   .meta a {
@@ -146,13 +148,15 @@
 
   @media (max-width: 720px) {
     .row {
-      grid-template-columns: minmax(0, 1fr) auto;
-      align-items: start;
+      grid-template-columns: 1fr;
+      align-items: stretch;
     }
 
     .actions {
-      flex-direction: column;
-      align-items: flex-end;
+      flex-direction: row;
+      flex-wrap: wrap;
+      justify-content: flex-start;
+      align-items: center;
     }
   }
 </style>

@@ -35,7 +35,10 @@ class MainActivity : AppCompatActivity() {
             val menu = binding.bottomNavigation.menu
             for (index in 0 until menu.size()) {
                 val item = menu.getItem(index)
-                item.isChecked = item.itemId == destination.id
+                if (item.itemId == destination.id) {
+                    item.isChecked = true
+                    break
+                }
             }
         }
     }
