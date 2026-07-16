@@ -52,9 +52,20 @@
     return route.name === name;
   }
 
-  function closeNav(): void {
-    isNavOpen = false;
+  function setNavOpen(next: boolean): void {
+    isNavOpen = next;
+    document.body.style.overflow = next ? "hidden" : "";
   }
+
+  function closeNav(): void {
+    setNavOpen(false);
+  }
+
+  $effect(() => {
+    return () => {
+      document.body.style.overflow = "";
+    };
+  });
 
   function titleForRoute(current: Route): string {
     switch (current.name) {
@@ -122,7 +133,7 @@
         class="menu btn btn-ghost"
         aria-expanded={isNavOpen}
         aria-controls="primary-nav"
-        onclick={() => (isNavOpen = !isNavOpen)}
+        onclick={() => setNavOpen(!isNavOpen)}
       >
         {isNavOpen ? "Close" : "Menu"}
       </button>

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { onMount } from "svelte";
+
   type Props = {
     baseUrl: string;
     pin: string;
@@ -9,9 +11,25 @@
 
   let { baseUrl = $bindable(), pin = $bindable(), isLoading, error, onSubmit }: Props = $props();
 
+  const URL_KEY = "ftracker.sync.baseUrl";
+
+  onMount(() => {
+    if (baseUrl.trim() !== "") {
+      return;
+    }
+    const saved = localStorage.getItem(URL_KEY);
+    if (saved !== null && saved.trim() !== "") {
+      baseUrl = saved;
+    }
+  });
+
   async function handleSubmit(event: Event): Promise<void> {
     event.preventDefault();
-    await onSubmit(baseUrl.trim(), pin.trim());
+    const nextUrl: string = baseUrl.trim();
+    if (nextUrl !== "") {
+      localStorage.setItem(URL_KEY, nextUrl);
+    }
+    await onSubmit(nextUrl, pin.trim());
   }
 </script>
 
