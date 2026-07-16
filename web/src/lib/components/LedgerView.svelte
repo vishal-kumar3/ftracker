@@ -61,6 +61,15 @@
     sessionStorage.setItem(FILTERS_KEY, JSON.stringify(payload));
   });
 
+  $effect(() => {
+    if (
+      accountFilter !== "all" &&
+      !ledger.activeAccounts.some((account) => account.id === accountFilter)
+    ) {
+      accountFilter = "all";
+    }
+  });
+
   const hasActiveFilters: boolean = $derived(
     searchQuery.trim() !== "" ||
       categoryFilter !== "all" ||

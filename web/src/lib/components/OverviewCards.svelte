@@ -28,7 +28,7 @@
           {#if totalDue > 0}
             {formatInrMajor(totalDue)} outstanding across {cardsWithDue} card{cardsWithDue === 1
               ? ""
-              : "s"}.
+              : "s"}. Cards needing attention appear first.
           {:else}
             Limit, usage, billing, and due dates at a glance.
           {/if}

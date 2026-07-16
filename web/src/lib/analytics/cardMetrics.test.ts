@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SyncAccount, SyncStatement, SyncTransaction } from "../api/types";
-import { buildCardStack, spendMtdForAccount } from "./cardMetrics";
+import { buildCardStack, compareCardAttention, spendMtdForAccount } from "./cardMetrics";
 
 function account(overrides: Partial<SyncAccount> = {}): SyncAccount {
   return {
@@ -74,6 +74,24 @@ describe("buildCardStack", () => {
     expect(row.nextDueEpochMs).toBe(Date.UTC(2026, 6, 20));
     expect(row.statementDateEpochMs).toBe(Date.UTC(2026, 6, 1));
     expect(row.spendMtdMinor).toBe(1_000_00);
+  });
+});
+
+describe("compareCardAttention", () => {
+  it("orders overdue and high usage ahead of quiet cards", () => {
+    const quiet = buildCardStack(
+      [account({ id: "quiet", displayName: "Quiet" })],
+      [],
+      [],
+      new Date(Date.UTC(2026, 6, 15))
+    )[0];
+    const hot = buildCardStack(
+      [account({ id: "hot", displayName: "Hot", creditLimitMinor: 100_00 })],
+      [statement({ accountId: "hot", totalDueMinor: 95_00, paidMinor: 0, status: "OVERDUE" })],
+      [],
+      new Date(Date.UTC(2026, 6, 15))
+    )[0];
+    expect(compareCardAttention(hot, quiet)).toBeLessThan(0);
   });
 });
 

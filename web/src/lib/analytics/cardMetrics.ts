@@ -147,7 +147,36 @@ export function buildCardStack(
         estimatedRewardsMtdMinor: estimateRewardsMinor(account, transactions, startMs, endMs),
       };
     })
-    .sort((a, b) => a.account.displayName.localeCompare(b.account.displayName));
+    .sort((a, b) => compareCardAttention(a, b));
+}
+
+/** Overdue / high usage first so Overview surfaces decisions before quiet cards. */
+export function compareCardAttention(a: CardStackRow, b: CardStackRow): number {
+  const rank = (row: CardStackRow): number => {
+    if (row.nextDueStatus === "OVERDUE") {
+      return 0;
+    }
+    if (row.utilizationPct !== null && row.utilizationPct >= 90) {
+      return 1;
+    }
+    if (row.nextDueStatus === "OPEN" || row.nextDueStatus === "PARTIAL") {
+      return 2;
+    }
+    if (row.utilizationPct !== null && row.utilizationPct >= 70) {
+      return 3;
+    }
+    return 4;
+  };
+  const byRank: number = rank(a) - rank(b);
+  if (byRank !== 0) {
+    return byRank;
+  }
+  const aDue: number = a.nextDueEpochMs ?? Number.MAX_SAFE_INTEGER;
+  const bDue: number = b.nextDueEpochMs ?? Number.MAX_SAFE_INTEGER;
+  if (aDue !== bDue) {
+    return aDue - bDue;
+  }
+  return a.account.displayName.localeCompare(b.account.displayName);
 }
 
 export function totalOutstandingMinor(rows: readonly CardStackRow[]): number {
