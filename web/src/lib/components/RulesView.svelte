@@ -6,6 +6,7 @@
     type MerchantRule,
   } from "../rules/merchantRules";
   import { ledger } from "../store/ledger.svelte";
+  import EmptyState from "./EmptyState.svelte";
   import PageHeader from "./PageHeader.svelte";
 
   let rules = $state<MerchantRule[]>(loadRules());
@@ -61,7 +62,10 @@
   </form>
 
   {#if rules.length === 0}
-    <p class="empty">No rules yet.</p>
+    <EmptyState
+      title="No merchant rules yet"
+      body="Add a contains-match above. Matching uncategorized transactions update on connect and refresh."
+    />
   {:else}
     <ul class="panel list">
       {#each rules as rule (rule.id)}
@@ -109,10 +113,5 @@
 
   li:last-child {
     border-bottom: none;
-  }
-
-  .empty {
-    margin: 0;
-    color: var(--brand-on-surface-variant);
   }
 </style>

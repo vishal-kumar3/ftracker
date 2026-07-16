@@ -8,6 +8,7 @@
     type CategoryBudget,
   } from "../budgets/categoryBudgets";
   import { formatInrMajor } from "../format/money";
+  import EmptyState from "./EmptyState.svelte";
   import PageHeader from "./PageHeader.svelte";
 
   let budgets = $state<CategoryBudget[]>(loadBudgets());
@@ -65,7 +66,10 @@
   </form>
 
   {#if budgets.length === 0}
-    <p class="empty">No category budgets yet.</p>
+    <EmptyState
+      title="No category budgets yet"
+      body="Add a monthly cap above. Overview uses these to track burn and exceptions."
+    />
   {:else}
     <ul class="panel list">
       {#each budgets as budget (budget.categoryId)}
@@ -113,10 +117,5 @@
 
   li:last-child {
     border-bottom: none;
-  }
-
-  .empty {
-    margin: 0;
-    color: var(--brand-on-surface-variant);
   }
 </style>

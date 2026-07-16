@@ -11,7 +11,7 @@
 </script>
 
 <select
-  class="control picker"
+  class="control control-compact picker"
   {disabled}
   value={value ?? ""}
   aria-label="Category"
@@ -28,13 +28,19 @@
 
 <style>
   .picker {
-    min-width: 10rem;
-    min-height: 36px;
-    padding: calc(var(--space) * 0.5) calc(var(--space) * 1);
-    font-size: 0.9rem;
+    min-width: 8.5rem;
+    max-width: 12rem;
   }
 
   .picker:disabled {
     opacity: 0.6;
+  }
+
+  @media (max-width: 720px) {
+    .picker {
+      min-width: 7.5rem;
+      max-width: none;
+      width: 100%;
+    }
   }
 </style>

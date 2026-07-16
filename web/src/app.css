@@ -37,6 +37,8 @@
     --danger: #ffb4ab;
     --warning: #f0c060;
     --success: #a8f0a8;
+    --border: color-mix(in srgb, var(--brand-on-surface) 16%, transparent);
+    --border-strong: color-mix(in srgb, var(--brand-on-surface) 28%, transparent);
     --shadow-soft: none;
   }
 }
@@ -219,6 +221,12 @@ a {
 .control:focus {
   border-color: var(--brand-primary);
   outline: none;
+}
+
+.control-compact {
+  min-height: 36px;
+  padding: calc(var(--space) * 0.45) calc(var(--space) * 0.9);
+  font-size: 0.875rem;
 }
 
 .btn {

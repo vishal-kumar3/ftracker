@@ -59,7 +59,9 @@
     display: grid;
     place-items: center;
     min-height: 100vh;
+    min-height: 100dvh;
     padding: calc(var(--space) * 4) calc(var(--space) * 3);
+    padding-bottom: max(calc(var(--space) * 4), env(safe-area-inset-bottom, 0px));
   }
 
   .card {

@@ -91,6 +91,10 @@
     border-bottom: 1px solid var(--border);
   }
 
+  .row:last-child {
+    border-bottom: none;
+  }
+
   .main {
     min-width: 0;
   }

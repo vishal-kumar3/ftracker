@@ -10,8 +10,8 @@
 </script>
 
 <section class="empty panel" role="status">
-  <h2>{title}</h2>
-  <p>{body}</p>
+  <h2 class="section-title">{title}</h2>
+  <p class="section-hint">{body}</p>
   {#if actionLabel && onAction}
     <button type="button" class="btn btn-primary" onclick={onAction}>{actionLabel}</button>
   {/if}
@@ -19,18 +19,19 @@
 
 <style>
   .empty {
-    padding: calc(var(--space) * 3);
+    padding: calc(var(--space) * 2.5);
   }
 
-  h2 {
-    margin: 0 0 var(--space);
-    font-size: 1.05rem;
-    font-weight: 600;
+  .section-title {
+    margin-bottom: calc(var(--space) * 0.75);
   }
 
-  p {
-    margin: 0 0 calc(var(--space) * 2);
-    color: var(--brand-on-surface-variant);
+  .section-hint {
+    margin: 0 0 calc(var(--space) * 1.75);
     max-width: 36rem;
+  }
+
+  .empty:not(:has(.btn)) .section-hint {
+    margin-bottom: 0;
   }
 </style>
