@@ -23,6 +23,7 @@
   import ChartPanel from "./ChartPanel.svelte";
   import EmptyState from "./EmptyState.svelte";
   import MonthlySpendChart from "./MonthlySpendChart.svelte";
+  import OverviewCards from "./OverviewCards.svelte";
   import TransactionRow from "./TransactionRow.svelte";
 
   const now = new Date();
@@ -127,6 +128,8 @@
       </a>
     </p>
   {/if}
+
+  <OverviewCards />
 
   {#if dueAttentionCount > 0 || exceptions.length > 0}
     <section class="section-block exceptions panel">

@@ -4,9 +4,12 @@ import { currentMonthBounds } from "./aggregates";
 export type CardStackRow = {
   account: SyncAccount;
   outstandingMinor: number | null;
+  availableMinor: number | null;
   utilizationPct: number | null;
   nextDueEpochMs: number | null;
   nextDueStatus: string | null;
+  statementDateEpochMs: number | null;
+  spendMtdMinor: number;
   estimatedRewardsMtdMinor: number;
 };
 
@@ -54,10 +57,37 @@ export function estimateRewardsMinor(
   return total;
 }
 
+export function spendMtdForAccount(
+  accountId: string,
+  rows: readonly SyncTransaction[],
+  startMs: number,
+  endMs: number
+): number {
+  let total: number = 0;
+  for (const row of rows) {
+    if (
+      row.deletedAtEpochMs !== null ||
+      row.type !== "DEBIT" ||
+      row.accountId !== accountId ||
+      row.occurredAtEpochMs < startMs ||
+      row.occurredAtEpochMs >= endMs
+    ) {
+      continue;
+    }
+    total += row.amountMinor;
+  }
+  return total;
+}
+
 export function outstandingForAccount(
   account: SyncAccount,
   statements: readonly SyncStatement[]
-): { outstandingMinor: number | null; nextDueEpochMs: number | null; nextDueStatus: string | null } {
+): {
+  outstandingMinor: number | null;
+  nextDueEpochMs: number | null;
+  nextDueStatus: string | null;
+  statementDateEpochMs: number | null;
+} {
   const open = statements
     .filter(
       (row) =>
@@ -68,12 +98,18 @@ export function outstandingForAccount(
     .sort((a, b) => a.dueDateEpochMs - b.dueDateEpochMs);
   const next = open[0];
   if (next === undefined) {
-    return { outstandingMinor: null, nextDueEpochMs: null, nextDueStatus: null };
+    return {
+      outstandingMinor: null,
+      nextDueEpochMs: null,
+      nextDueStatus: null,
+      statementDateEpochMs: null,
+    };
   }
   return {
     outstandingMinor: Math.max(0, next.totalDueMinor - next.paidMinor),
     nextDueEpochMs: next.dueDateEpochMs,
     nextDueStatus: next.status,
+    statementDateEpochMs: next.statementDateEpochMs,
   };
 }
 
@@ -89,22 +125,31 @@ export function buildCardStack(
     .map((account) => {
       const due = outstandingForAccount(account, statements);
       let utilizationPct: number | null = null;
+      let availableMinor: number | null = null;
       if (
         account.kind === "CREDIT_CARD" &&
         account.creditLimitMinor !== null &&
-        account.creditLimitMinor > 0 &&
-        due.outstandingMinor !== null
+        account.creditLimitMinor > 0
       ) {
-        utilizationPct = Math.round((due.outstandingMinor / account.creditLimitMinor) * 100);
+        const used: number = due.outstandingMinor ?? 0;
+        utilizationPct = Math.round((used / account.creditLimitMinor) * 100);
+        availableMinor = Math.max(0, account.creditLimitMinor - used);
       }
       return {
         account,
         outstandingMinor: due.outstandingMinor,
+        availableMinor,
         utilizationPct,
         nextDueEpochMs: due.nextDueEpochMs,
         nextDueStatus: due.nextDueStatus,
+        statementDateEpochMs: due.statementDateEpochMs,
+        spendMtdMinor: spendMtdForAccount(account.id, transactions, startMs, endMs),
         estimatedRewardsMtdMinor: estimateRewardsMinor(account, transactions, startMs, endMs),
       };
     })
     .sort((a, b) => a.account.displayName.localeCompare(b.account.displayName));
+}
+
+export function totalOutstandingMinor(rows: readonly CardStackRow[]): number {
+  return rows.reduce((sum, row) => sum + (row.outstandingMinor ?? 0), 0);
 }

@@ -1,9 +1,9 @@
 <script lang="ts">
   import { buildCardStack } from "../analytics/cardMetrics";
   import { buildDueTimeline, countNeedsAttentionDues } from "../analytics/dueTimeline";
-  import { formatInrMajor, formatOccurredAt } from "../format/money";
   import { hrefFor } from "../router";
   import { ledger } from "../store/ledger.svelte";
+  import CardStackTile from "./CardStackTile.svelte";
   import DueTimeline from "./DueTimeline.svelte";
   import EmptyState from "./EmptyState.svelte";
   import PageHeader from "./PageHeader.svelte";
@@ -168,49 +168,8 @@
   {:else}
     <ul class="stack">
       {#each rows as row (row.account.id)}
-        <li class="panel card-item">
-          <a class="card-link" href={hrefFor({ name: "card", accountId: row.account.id })}>
-            <div class="title">
-              <strong>{row.account.displayName}</strong>
-              <span class="kind">{row.account.kind.replaceAll("_", " ")}</span>
-            </div>
-            <dl>
-              {#if row.outstandingMinor !== null}
-                <div>
-                  <dt>Outstanding</dt>
-                  <dd>{formatInrMajor(row.outstandingMinor)}</dd>
-                </div>
-              {/if}
-              {#if row.utilizationPct !== null}
-                <div>
-                  <dt>Utilization</dt>
-                  <dd>{row.utilizationPct}%</dd>
-                </div>
-              {/if}
-              {#if row.nextDueEpochMs !== null}
-                <div>
-                  <dt>Next due</dt>
-                  <dd>{formatOccurredAt(row.nextDueEpochMs)} · {row.nextDueStatus}</dd>
-                </div>
-              {/if}
-              <div>
-                <dt>Est. rewards MTD</dt>
-                <dd>{formatInrMajor(row.estimatedRewardsMtdMinor)}</dd>
-              </div>
-            </dl>
-            {#if row.utilizationPct !== null}
-              <div
-                class="bar"
-                role="meter"
-                aria-valuemin="0"
-                aria-valuemax="100"
-                aria-valuenow={row.utilizationPct}
-                aria-label="Credit utilization"
-              >
-                <span style={`width: ${Math.min(100, row.utilizationPct)}%`}></span>
-              </div>
-            {/if}
-          </a>
+        <li>
+          <CardStackTile {row} />
         </li>
       {/each}
     </ul>
@@ -273,63 +232,7 @@
     margin: 0;
     padding: 0;
     display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16.5rem, 1fr));
     gap: calc(var(--space) * 1.5);
-  }
-
-  .card-item {
-    padding: calc(var(--space) * 2);
-  }
-
-  .card-link {
-    display: block;
-    color: inherit;
-    text-decoration: none;
-  }
-
-  .card-link:hover .title strong {
-    color: var(--brand-primary);
-  }
-
-  .title {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space);
-    align-items: baseline;
-  }
-
-  .kind {
-    color: var(--brand-on-surface-variant);
-    font-size: 0.85rem;
-    text-transform: lowercase;
-  }
-
-  dl {
-    display: grid;
-    gap: var(--space);
-    margin: calc(var(--space) * 1.5) 0;
-    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  }
-
-  dt {
-    color: var(--brand-on-surface-variant);
-    font-size: 0.8rem;
-  }
-
-  dd {
-    margin: 0;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .bar {
-    height: 6px;
-    background: var(--border);
-    border-radius: 2px;
-    overflow: hidden;
-  }
-
-  .bar span {
-    display: block;
-    height: 100%;
-    background: var(--brand-primary);
   }
 </style>
