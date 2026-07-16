@@ -1,12 +1,14 @@
 package com.ftracker.mobile.feature.accounts.presentation
 
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.ftracker.mobile.R
+import com.ftracker.mobile.core.ui.HapticFeedbacks
 import com.ftracker.mobile.core.ui.MoneyFormats
 import com.ftracker.mobile.databinding.ItemAccountBinding
 import com.ftracker.mobile.feature.accounts.domain.AccountListItem
@@ -47,15 +49,15 @@ class AccountsAdapter(
                 account.kind,
                 digits
             )
-            val metricsParts: MutableList<String> = mutableListOf()
-            metrics.outstandingMinor?.let { outstanding ->
-                metricsParts.add(
-                    binding.root.context.getString(
-                        R.string.accounts_outstanding_format,
-                        MoneyFormats.formatAbsolute(outstanding, account.currencyCode)
-                    )
+            val outstandingMinor: Long? = metrics.outstandingMinor
+            binding.accountOutstandingText.isVisible = outstandingMinor != null
+            if (outstandingMinor != null) {
+                binding.accountOutstandingText.text = MoneyFormats.formatAbsolute(
+                    outstandingMinor,
+                    account.currencyCode
                 )
             }
+            val metricsParts: MutableList<String> = mutableListOf()
             metrics.nextDueEpochMs?.let { dueAt ->
                 val dueLabel: String = DateFormat.getDateInstance(DateFormat.MEDIUM)
                     .format(Date(dueAt))
@@ -84,12 +86,30 @@ class AccountsAdapter(
             binding.markPaidButton.isVisible = canMarkPaid
             binding.markPaidButton.contentDescription =
                 binding.root.context.getString(R.string.action_mark_paid_content_description)
-            binding.approveAccountButton.setOnClickListener { onApprove(item) }
-            binding.rejectAccountButton.setOnClickListener { onReject(item) }
-            binding.editAccountButton.setOnClickListener { onEdit(item) }
-            binding.markPaidButton.setOnClickListener {
+            binding.approveAccountButton.setOnClickListener { button ->
+                performConfirm(button)
+                onApprove(item)
+            }
+            binding.rejectAccountButton.setOnClickListener { button ->
+                performClick(button)
+                onReject(item)
+            }
+            binding.editAccountButton.setOnClickListener { button ->
+                performClick(button)
+                onEdit(item)
+            }
+            binding.markPaidButton.setOnClickListener { button ->
+                performConfirm(button)
                 metrics.openStatementId?.let(onMarkPaid)
             }
+        }
+
+        private fun performClick(view: View): Unit {
+            HapticFeedbacks.performClick(view)
+        }
+
+        private fun performConfirm(view: View): Unit {
+            HapticFeedbacks.performConfirm(view)
         }
     }
 

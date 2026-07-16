@@ -3,18 +3,28 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:minHeight="@dimen/min_touch_target"
-    android:paddingTop="@dimen/content_spacing"
-    android:paddingBottom="@dimen/content_spacing">
+    android:paddingTop="@dimen/list_item_spacing"
+    android:paddingBottom="@dimen/list_item_spacing">
 
     <TextView
         android:id="@+id/accountNameText"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:textAppearance="@style/TextAppearance.Material3.BodyLarge"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
         android:textColor="?attr/colorOnSurface"
         app:layout_constraintEnd_toStartOf="@id/editAccountButton"
         app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/editAccountButton"
+        style="@style/Widget.Material3.Button.TextButton"
+        android:layout_width="wrap_content"
+        android:layout_height="@dimen/min_touch_target"
+        android:text="@string/action_edit"
+        app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
     <TextView
@@ -24,9 +34,21 @@
         android:layout_marginTop="@dimen/list_item_inner_spacing"
         android:textAppearance="@style/TextAppearance.Material3.BodySmall"
         android:textColor="?attr/colorOnSurfaceVariant"
-        app:layout_constraintEnd_toStartOf="@id/editAccountButton"
+        app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/accountNameText" />
+
+    <TextView
+        android:id="@+id/accountOutstandingText"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/content_spacing"
+        android:textAppearance="@style/TextAppearance.Ftracker.Money"
+        android:textColor="?attr/colorOnSurface"
+        android:visibility="gone"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/accountMetaText" />
 
     <TextView
         android:id="@+id/accountMetricsText"
@@ -34,18 +56,18 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/list_item_inner_spacing"
         android:textAppearance="@style/TextAppearance.Material3.BodySmall"
-        android:textColor="?attr/colorOnSurface"
+        android:textColor="?attr/colorOnSurfaceVariant"
         android:visibility="gone"
-        app:layout_constraintEnd_toStartOf="@id/editAccountButton"
+        app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/accountMetaText" />
+        app:layout_constraintTop_toBottomOf="@id/accountOutstandingText" />
 
     <com.google.android.material.chip.Chip
         android:id="@+id/pendingChip"
         style="@style/Widget.Material3.Chip.Assist"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/list_item_inner_spacing"
+        android:layout_marginTop="@dimen/content_spacing"
         android:clickable="false"
         android:focusable="false"
         android:text="@string/accounts_pending_label"
@@ -59,7 +81,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginStart="@dimen/list_item_inner_spacing"
-        android:layout_marginTop="@dimen/list_item_inner_spacing"
+        android:layout_marginTop="@dimen/content_spacing"
         android:clickable="false"
         android:focusable="false"
         android:text="@string/accounts_archived_label"
@@ -71,7 +93,7 @@
         android:id="@+id/pendingActions"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/list_item_inner_spacing"
+        android:layout_marginTop="@dimen/content_spacing"
         android:gravity="end"
         android:orientation="horizontal"
         android:visibility="gone"
@@ -83,35 +105,26 @@
             android:id="@+id/rejectAccountButton"
             style="@style/Widget.Material3.Button.TextButton"
             android:layout_width="wrap_content"
-            android:layout_height="@dimen/min_touch_target"
+            android:layout_height="wrap_content"
+            android:minHeight="@dimen/min_touch_target"
             android:text="@string/action_reject" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/approveAccountButton"
-            style="@style/Widget.Material3.Button.TextButton"
+            style="@style/Widget.Ftracker.Button.Secondary"
             android:layout_width="wrap_content"
-            android:layout_height="@dimen/min_touch_target"
+            android:layout_height="wrap_content"
             android:text="@string/action_approve" />
     </LinearLayout>
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/markPaidButton"
-        style="@style/Widget.Material3.Button.TextButton"
+        style="@style/Widget.Ftracker.Button.Secondary"
         android:layout_width="wrap_content"
-        android:layout_height="@dimen/min_touch_target"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/content_spacing"
         android:text="@string/action_mark_paid"
         android:visibility="gone"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toStartOf="@id/editAccountButton"
-        app:layout_constraintTop_toTopOf="parent" />
-
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/editAccountButton"
-        style="@style/Widget.Material3.Button.TextButton"
-        android:layout_width="wrap_content"
-        android:layout_height="@dimen/min_touch_target"
-        android:text="@string/action_edit"
-        app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
+        app:layout_constraintTop_toBottomOf="@id/pendingActions" />
 </androidx.constraintlayout.widget.ConstraintLayout>

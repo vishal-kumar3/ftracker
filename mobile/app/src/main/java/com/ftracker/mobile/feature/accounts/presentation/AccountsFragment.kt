@@ -108,7 +108,7 @@ class AccountsFragment : Fragment() {
         for (group in groups) {
             val header: TextView = TextView(requireContext()).apply {
                 text = groupLabel(group.id)
-                setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_TitleSmall)
+                setTextAppearance(R.style.TextAppearance_Ftracker_SectionTitle)
                 setPadding(0, resources.getDimensionPixelSize(R.dimen.section_spacing), 0, 0)
             }
             viewBinding.dueTimelineContainer.addView(header)
@@ -128,17 +128,17 @@ class AccountsFragment : Fragment() {
         val dueDate: String = DateFormat.getDateInstance(DateFormat.MEDIUM)
             .format(Date(item.statement.dueDateEpochMs))
         val currencyCode: String = item.account?.currencyCode ?: "INR"
+        itemBinding.dueAmountText.text = MoneyFormats.formatAbsolute(
+            item.outstandingMinor,
+            currencyCode
+        )
         val parts: MutableList<String> = mutableListOf(
-            getString(
-                R.string.due_total_format,
-                MoneyFormats.formatAbsolute(item.statement.totalDueMinor, currencyCode)
-            ),
             getString(R.string.due_date_format, dueDate),
             item.statement.status.lowercase()
         )
         item.statement.minimumDueMinor?.let { minimum ->
             parts.add(
-                1,
+                0,
                 getString(
                     R.string.due_minimum_format,
                     MoneyFormats.formatAbsolute(minimum, currencyCode)
@@ -165,7 +165,8 @@ class AccountsFragment : Fragment() {
                 R.string.action_mark_paid_content_description
             }
         )
-        itemBinding.dueActionButton.setOnClickListener {
+        itemBinding.dueActionButton.setOnClickListener { button ->
+            HapticFeedbacks.performConfirm(button)
             if (isPaid) {
                 viewModel.onEvent(AccountsEvent.ReopenStatement(item.statement.id))
             } else {
