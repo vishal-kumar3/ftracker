@@ -13,6 +13,14 @@
   let accountFilter = $state("all");
   let uncategorizedOnly = $state(false);
 
+  const hasActiveFilters: boolean = $derived(
+    searchQuery.trim() !== "" ||
+      categoryFilter !== "all" ||
+      monthFilter !== "all" ||
+      accountFilter !== "all" ||
+      uncategorizedOnly
+  );
+
   const filtered: SyncTransaction[] = $derived.by(() => {
     return ledger.activeRows.filter((row) => {
       if (!matchesLedgerSearch(row, searchQuery)) {
@@ -40,6 +48,14 @@
       return true;
     });
   });
+
+  function clearFilters(): void {
+    searchQuery = "";
+    categoryFilter = "all";
+    monthFilter = "all";
+    accountFilter = "all";
+    uncategorizedOnly = false;
+  }
 </script>
 
 <section>
@@ -74,12 +90,21 @@
   />
 
   {#if filtered.length === 0}
-    <EmptyState
-      title="No matching transactions"
-      body="Try clearing search or filters, or refresh after approving more items on the phone."
-      actionLabel="Refresh"
-      onAction={() => void ledger.refresh()}
-    />
+    {#if hasActiveFilters}
+      <EmptyState
+        title="No matching transactions"
+        body="Nothing matches the current search or filters."
+        actionLabel="Clear filters"
+        onAction={clearFilters}
+      />
+    {:else}
+      <EmptyState
+        title="No reviewed transactions yet"
+        body="Approve transactions on the phone, then refresh this dashboard."
+        actionLabel="Refresh"
+        onAction={() => void ledger.refresh()}
+      />
+    {/if}
   {:else}
     <div class="list-stack panel list">
       {#each filtered as row (row.id)}

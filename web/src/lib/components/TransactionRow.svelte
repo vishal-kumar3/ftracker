@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { SyncTransaction } from "../api/types";
   import { labelCategory } from "../categories";
-  import { formatOccurredAt } from "../format/money";
+  import { formatOccurredCompact } from "../format/money";
   import { hrefFor } from "../router";
   import Amount from "./Amount.svelte";
   import CategoryPicker from "./CategoryPicker.svelte";
@@ -39,7 +39,7 @@
     if (row.type === "TRANSFER") {
       parts.push("transfer");
     }
-    parts.push(formatOccurredAt(row.occurredAtEpochMs));
+    parts.push(formatOccurredCompact(row.occurredAtEpochMs));
     return parts;
   });
 </script>

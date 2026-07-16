@@ -32,3 +32,23 @@ export function formatDateOnly(epochMs: number): string {
     year: "numeric",
   });
 }
+
+/** Compact list timestamp: omit year when it matches the current year. */
+export function formatOccurredCompact(epochMs: number, now: Date = new Date()): string {
+  const date = new Date(epochMs);
+  if (date.getFullYear() === now.getFullYear()) {
+    return date.toLocaleString("en-IN", {
+      day: "2-digit",
+      month: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  }
+  return date.toLocaleString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
