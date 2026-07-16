@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { SyncAccount } from "../api/types";
   import { CATEGORIES, labelCategory } from "../categories";
+  import { onMount } from "svelte";
 
   type Props = {
     searchQuery: string;
@@ -31,6 +32,30 @@
     onAccountFilter,
     onUncategorizedOnly,
   }: Props = $props();
+
+  let searchInput: HTMLInputElement | undefined = $state();
+
+  onMount(() => {
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey) {
+        return;
+      }
+      const target = event.target;
+      if (
+        target instanceof HTMLElement &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      event.preventDefault();
+      searchInput?.focus();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  });
 
   const months: { value: string; label: string }[] = $derived.by(() => {
     const now = new Date();
@@ -76,6 +101,7 @@
       <input
         class="control"
         type="search"
+        bind:this={searchInput}
         value={searchQuery}
         placeholder="Search merchant, reference, bank, or digits"
         oninput={(event) => onSearchQuery((event.currentTarget as HTMLInputElement).value)}
@@ -83,6 +109,7 @@
     </label>
     <p class="count" aria-live="polite">
       {resultCount} result{resultCount === 1 ? "" : "s"}
+      <span class="shortcut" title="Press / to focus search">/</span>
     </p>
   </div>
 
@@ -188,14 +215,18 @@
 
 <style>
   .filters {
+    position: sticky;
+    top: calc(var(--space) * 1);
+    z-index: 12;
     display: grid;
     gap: calc(var(--space) * 1.5);
     margin-bottom: calc(var(--space) * 2.5);
     padding: calc(var(--space) * 2);
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    background: var(--brand-surface-elevated);
+    background: color-mix(in srgb, var(--brand-surface-elevated) 94%, transparent);
     box-shadow: var(--shadow-soft);
+    backdrop-filter: blur(8px);
   }
 
   .primary {
@@ -211,10 +242,26 @@
   }
 
   .count {
+    display: flex;
+    gap: calc(var(--space) * 0.75);
+    align-items: center;
     margin: 0;
     color: var(--brand-on-surface-variant);
     font-size: 0.85rem;
     white-space: nowrap;
+  }
+
+  .shortcut {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.35rem;
+    height: 1.35rem;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--brand-on-surface-variant);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
   }
 
   .secondary {
@@ -247,6 +294,12 @@
     font-size: 0.85rem;
   }
 
+  @media (max-width: 900px) {
+    .filters {
+      top: 3.75rem;
+    }
+  }
+
   @media (max-width: 720px) {
     .filters {
       padding: calc(var(--space) * 1.5);
@@ -258,6 +311,13 @@
 
     .check {
       grid-column: 1 / -1;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .filters {
+      backdrop-filter: none;
+      background: var(--brand-surface-elevated);
     }
   }
 </style>

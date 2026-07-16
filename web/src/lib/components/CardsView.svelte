@@ -142,6 +142,26 @@
     </div>
   {/if}
 
+  <section class="section-block" aria-labelledby="cards-stack-heading">
+    <h2 id="cards-stack-heading" class="section-title stack-heading">Your cards</h2>
+    {#if rows.length === 0}
+      <EmptyState
+        title="No approved accounts yet"
+        body="Add a card here, or approve a detected card from bank alerts."
+        actionLabel="Refresh"
+        onAction={() => void ledger.refresh()}
+      />
+    {:else}
+      <ul class="stack">
+        {#each rows as row (row.account.id)}
+          <li>
+            <CardStackTile {row} />
+          </li>
+        {/each}
+      </ul>
+    {/if}
+  </section>
+
   <section class="section-block dues" aria-labelledby="dues-heading">
     <h2 id="dues-heading" class="section-title">Due timeline</h2>
     <p class="section-hint">
@@ -155,25 +175,6 @@
     </p>
     <DueTimeline />
   </section>
-
-  <h2 class="section-title stack-heading">Your cards</h2>
-
-  {#if rows.length === 0}
-    <EmptyState
-      title="No approved accounts yet"
-      body="Add a card here, or approve a detected card from bank alerts."
-      actionLabel="Refresh"
-      onAction={() => void ledger.refresh()}
-    />
-  {:else}
-    <ul class="stack">
-      {#each rows as row (row.account.id)}
-        <li>
-          <CardStackTile {row} />
-        </li>
-      {/each}
-    </ul>
-  {/if}
 </section>
 
 <style>

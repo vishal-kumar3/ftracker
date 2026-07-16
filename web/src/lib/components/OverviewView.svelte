@@ -16,7 +16,7 @@
   import { buildDueTimeline, countNeedsAttentionDues } from "../analytics/dueTimeline";
   import { loadBudgets, totalBudgetMinor } from "../budgets/categoryBudgets";
   import { labelCategory } from "../categories";
-  import { formatInrMajor, formatOccurredAt } from "../format/money";
+  import { formatDateOnly, formatInrMajor } from "../format/money";
   import { hrefFor } from "../router";
   import { ledger } from "../store/ledger.svelte";
   import BurnTable from "./BurnTable.svelte";
@@ -24,6 +24,7 @@
   import EmptyState from "./EmptyState.svelte";
   import MonthlySpendChart from "./MonthlySpendChart.svelte";
   import OverviewCards from "./OverviewCards.svelte";
+  import PageHeader from "./PageHeader.svelte";
   import TransactionRow from "./TransactionRow.svelte";
 
   const now = new Date();
@@ -95,6 +96,11 @@
 </script>
 
 <section>
+  <PageHeader
+    title="Overview"
+    description="This month’s spend, cards, and anything that needs a decision."
+  />
+
   <header class="hero panel">
     {#if budgetTotal > 0}
       <p class="label">This month’s spend vs budget</p>
@@ -129,8 +135,6 @@
     </p>
   {/if}
 
-  <OverviewCards />
-
   {#if dueAttentionCount > 0 || exceptions.length > 0}
     <section class="section-block exceptions panel">
       <h2 class="section-title">Needs attention</h2>
@@ -141,7 +145,7 @@
               {dueAttentionCount} statement{dueAttentionCount === 1 ? "" : "s"} overdue or due soon.
               Next: {nextDueItem.account?.displayName ?? "Card"} ·
               {formatInrMajor(nextDueItem.outstandingMinor)} by
-              {formatOccurredAt(nextDueItem.statement.dueDateEpochMs)}.
+              {formatDateOnly(nextDueItem.statement.dueDateEpochMs)}.
             </a>
           </li>
         {/if}
@@ -154,15 +158,14 @@
     </section>
   {/if}
 
+  <OverviewCards />
+
   <div class="section-block">
     <BurnTable {burns} />
   </div>
 
-  <div class="section-block">
+  <div class="section-block insights">
     <ChartPanel title="Category distribution" {takeaway} {spends} />
-  </div>
-
-  <div class="section-block">
     <MonthlySpendChart series={monthSeries} takeaway={monthTakeaway} />
   </div>
 
@@ -269,6 +272,13 @@
 
   .exceptions a:hover {
     text-decoration: underline;
+  }
+
+  .insights {
+    display: grid;
+    gap: calc(var(--space) * 1.5);
+    grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+    align-items: start;
   }
 
   .recent-head {
