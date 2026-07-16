@@ -125,6 +125,7 @@
     }}
   />
 {:else}
+  <a class="skip-link" href="#main-content">Skip to content</a>
   <div class="shell" class:nav-open={isNavOpen} class:is-loading={ledger.isLoading}>
     <div class="progress" aria-hidden={!ledger.isLoading}></div>
     <header class="topbar">
