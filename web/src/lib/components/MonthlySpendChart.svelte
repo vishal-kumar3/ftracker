@@ -78,8 +78,8 @@
   });
 </script>
 
-<section class="panel">
-  <h2>Last 6 months</h2>
+<section class="panel chart-panel">
+  <h2 class="section-title">Last 6 months</h2>
   <p class="takeaway">{takeaway}</p>
   {#if series.length > 0}
     <div class="chart" bind:this={chartEl} role="img" aria-label={takeaway}></div>
@@ -104,16 +104,6 @@
 </section>
 
 <style>
-  .panel {
-    margin: calc(var(--space) * 3) 0;
-  }
-
-  h2 {
-    margin: 0 0 var(--space);
-    font-size: 1.05rem;
-    font-weight: 600;
-  }
-
   .takeaway {
     margin: 0 0 calc(var(--space) * 2);
     color: var(--brand-on-surface-variant);

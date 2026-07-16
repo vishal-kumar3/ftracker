@@ -6,6 +6,7 @@
     type MerchantRule,
   } from "../rules/merchantRules";
   import { ledger } from "../store/ledger.svelte";
+  import PageHeader from "./PageHeader.svelte";
 
   let rules = $state<MerchantRule[]>(loadRules());
   let merchantContains = $state("");
@@ -38,20 +39,17 @@
 </script>
 
 <section>
-  <header>
-    <h1>Merchant rules</h1>
-    <p>
-      Stored in this browser only. Matching uncategorized transactions are categorized on connect
-      and refresh.
-    </p>
-  </header>
+  <PageHeader
+    title="Rules"
+    description="Stored in this browser only. Matching uncategorized transactions are categorized on connect and refresh."
+  />
 
-  <form class="add" onsubmit={addRule}>
-    <label>
+  <form class="add panel" onsubmit={addRule}>
+    <label class="field">
       Merchant contains
       <input type="text" bind:value={merchantContains} placeholder="dominos" required />
     </label>
-    <label>
+    <label class="field">
       Category
       <select bind:value={categoryId}>
         {#each CATEGORIES as category}
@@ -59,20 +57,22 @@
         {/each}
       </select>
     </label>
-    <button type="submit">Add rule</button>
+    <button type="submit" class="btn btn-primary">Add rule</button>
   </form>
 
   {#if rules.length === 0}
     <p class="empty">No rules yet.</p>
   {:else}
-    <ul>
+    <ul class="panel list">
       {#each rules as rule (rule.id)}
         <li>
           <span>
             If merchant contains <strong>{rule.merchantContains}</strong> →
             {labelCategory(rule.categoryId)}
           </span>
-          <button type="button" onclick={() => removeRule(rule.id)}>Remove</button>
+          <button type="button" class="btn btn-danger" onclick={() => removeRule(rule.id)}
+            >Remove</button
+          >
         </li>
       {/each}
     </ul>
@@ -80,73 +80,39 @@
 </section>
 
 <style>
-  header {
-    margin-bottom: calc(var(--space) * 3);
-  }
-
-  h1 {
-    margin: 0 0 var(--space);
-    font-size: 1.4rem;
-    font-weight: 600;
-  }
-
-  p {
-    margin: 0;
-    color: var(--brand-on-surface-variant);
-    max-width: 40rem;
-  }
-
   .add {
-    display: flex;
-    flex-wrap: wrap;
-    gap: calc(var(--space) * 2);
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+    gap: calc(var(--space) * 1.5);
     align-items: end;
     margin-bottom: calc(var(--space) * 3);
   }
 
-  label {
-    display: grid;
-    gap: calc(var(--space) * 0.5);
-    font-size: 0.85rem;
-    color: var(--brand-on-surface-variant);
+  .add .btn-primary {
+    justify-self: start;
   }
 
-  input,
-  select {
-    padding: calc(var(--space) * 0.75) var(--space);
-    border: 1px solid var(--border);
-    border-radius: 4px;
-    background: var(--brand-surface);
-  }
-
-  button {
-    padding: calc(var(--space) * 1) calc(var(--space) * 1.5);
-    border: 1px solid var(--border);
-    border-radius: 4px;
-    background: transparent;
-  }
-
-  .add button {
-    border: none;
-    background: var(--brand-primary);
-    color: var(--brand-on-primary);
-  }
-
-  ul {
+  .list {
     list-style: none;
     margin: 0;
-    padding: 0;
+    padding: calc(var(--space) * 0.5) calc(var(--space) * 2);
   }
 
   li {
     display: flex;
     justify-content: space-between;
     gap: calc(var(--space) * 2);
+    align-items: center;
     padding: calc(var(--space) * 1.5) 0;
     border-bottom: 1px solid var(--border);
   }
 
+  li:last-child {
+    border-bottom: none;
+  }
+
   .empty {
-    margin-top: calc(var(--space) * 2);
+    margin: 0;
+    color: var(--brand-on-surface-variant);
   }
 </style>

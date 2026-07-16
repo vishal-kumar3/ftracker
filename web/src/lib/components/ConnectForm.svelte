@@ -16,47 +16,55 @@
 </script>
 
 <section class="connect">
-  <p class="brand">Ftracker</p>
-  <h1>Connect to Sync Mode</h1>
-  <p class="hint">
-    Start Sync Mode on the phone, then enter the IP URL and PIN shown in Settings.
-  </p>
-  <form onsubmit={handleSubmit}>
-    <label>
-      Sync URL
-      <input
-        type="url"
-        bind:value={baseUrl}
-        placeholder="http://192.168.1.20:8080"
-        required
-        autocomplete="off"
-      />
-    </label>
-    <label>
-      PIN
-      <input
-        type="text"
-        maxlength="4"
-        bind:value={pin}
-        placeholder="0427"
-        required
-        autocomplete="one-time-code"
-      />
-    </label>
-    {#if error}
-      <p class="error" role="alert">{error}</p>
-    {/if}
-    <button type="submit" disabled={isLoading}>
-      {isLoading ? "Connecting…" : "Connect"}
-    </button>
-  </form>
+  <div class="card panel">
+    <p class="brand">Ftracker</p>
+    <h1>Connect to Sync Mode</h1>
+    <p class="hint">
+      Start Sync Mode on the phone, then enter the IP URL and PIN shown in Settings.
+    </p>
+    <form onsubmit={handleSubmit}>
+      <label class="field">
+        Sync URL
+        <input
+          type="url"
+          bind:value={baseUrl}
+          placeholder="http://192.168.1.20:8080"
+          required
+          autocomplete="off"
+        />
+      </label>
+      <label class="field">
+        PIN
+        <input
+          type="text"
+          maxlength="4"
+          bind:value={pin}
+          placeholder="0427"
+          required
+          autocomplete="one-time-code"
+        />
+      </label>
+      {#if error}
+        <p class="error" role="alert">{error}</p>
+      {/if}
+      <button type="submit" class="btn btn-primary" disabled={isLoading}>
+        {isLoading ? "Connecting…" : "Connect"}
+      </button>
+    </form>
+  </div>
 </section>
 
 <style>
   .connect {
-    max-width: 28rem;
-    margin: 0 auto;
-    padding: calc(var(--space) * 6) calc(var(--space) * 3);
+    display: grid;
+    place-items: center;
+    min-height: 100vh;
+    padding: calc(var(--space) * 4) calc(var(--space) * 3);
+  }
+
+  .card {
+    width: 100%;
+    max-width: 26rem;
   }
 
   .brand {
@@ -69,7 +77,7 @@
 
   h1 {
     margin: 0 0 var(--space);
-    font-size: 1.25rem;
+    font-size: 1.2rem;
     font-weight: 500;
   }
 
@@ -83,33 +91,8 @@
     gap: calc(var(--space) * 2);
   }
 
-  label {
-    display: grid;
-    gap: calc(var(--space) * 0.75);
-    font-size: 0.9rem;
-    color: var(--brand-on-surface-variant);
-  }
-
-  input {
-    padding: calc(var(--space) * 1.25) calc(var(--space) * 1.5);
-    border: 1px solid var(--border);
-    border-radius: 4px;
-    background: var(--brand-surface);
-    color: var(--brand-on-surface);
-  }
-
-  button {
+  .btn-primary {
     margin-top: var(--space);
-    padding: calc(var(--space) * 1.5) calc(var(--space) * 2);
-    border: none;
-    border-radius: 4px;
-    background: var(--brand-primary);
-    color: var(--brand-on-primary);
-    font-weight: 500;
-  }
-
-  button:disabled {
-    opacity: 0.7;
   }
 
   .error {

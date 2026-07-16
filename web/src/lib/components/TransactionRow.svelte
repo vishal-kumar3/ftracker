@@ -76,7 +76,7 @@
       <CategoryPicker value={row.categoryId} onChange={onCategoryChange} />
     {/if}
     {#if onDelete}
-      <button type="button" class="delete" onclick={onDelete}>Delete</button>
+      <button type="button" class="btn btn-danger delete" onclick={onDelete}>Delete</button>
     {/if}
   </div>
 </article>
@@ -132,15 +132,9 @@
   }
 
   .delete {
-    padding: calc(var(--space) * 0.75) var(--space);
-    border: 1px solid var(--border);
-    border-radius: 4px;
-    background: transparent;
-    color: var(--danger);
-  }
-
-  .delete:hover {
-    background: color-mix(in srgb, var(--danger) 10%, transparent);
+    min-height: 36px;
+    padding: calc(var(--space) * 0.5) calc(var(--space) * 1.25);
+    font-size: 0.85rem;
   }
 
   @media (max-width: 720px) {

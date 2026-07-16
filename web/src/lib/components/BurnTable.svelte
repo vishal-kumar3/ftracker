@@ -31,8 +31,8 @@
 </script>
 
 {#if visible.length > 0}
-  <section class="panel">
-    <h2>Category burn</h2>
+  <section class="panel burn">
+    <h2 class="section-title">Category burn</h2>
     <table>
       <caption class="sr-only">Category spend versus budget</caption>
       <thead>
@@ -69,14 +69,8 @@
 {/if}
 
 <style>
-  .panel {
-    margin: calc(var(--space) * 3) 0;
-  }
-
-  h2 {
-    margin: 0 0 calc(var(--space) * 2);
-    font-size: 1.05rem;
-    font-weight: 600;
+  .burn {
+    overflow-x: auto;
   }
 
   table {

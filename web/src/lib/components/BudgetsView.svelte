@@ -8,6 +8,7 @@
     type CategoryBudget,
   } from "../budgets/categoryBudgets";
   import { formatInrMajor } from "../format/money";
+  import PageHeader from "./PageHeader.svelte";
 
   let budgets = $state<CategoryBudget[]>(loadBudgets());
   let categoryId = $state(BUDGETABLE_CATEGORIES[0]);
@@ -35,15 +36,13 @@
 </script>
 
 <section>
-  <header>
-    <h1>Category budgets</h1>
-    <p>
-      Stored in this browser only. Monthly caps for the calendar month.
-    </p>
-  </header>
+  <PageHeader
+    title="Budgets"
+    description="Stored in this browser only. Monthly caps for the calendar month."
+  />
 
-  <form class="add" onsubmit={saveBudget}>
-    <label>
+  <form class="add panel" onsubmit={saveBudget}>
+    <label class="field">
       Category
       <select bind:value={categoryId}>
         {#each BUDGETABLE_CATEGORIES as category}
@@ -51,7 +50,7 @@
         {/each}
       </select>
     </label>
-    <label>
+    <label class="field">
       Monthly budget (₹)
       <input
         type="number"
@@ -62,20 +61,22 @@
         required
       />
     </label>
-    <button type="submit">Save budget</button>
+    <button type="submit" class="btn btn-primary">Save budget</button>
   </form>
 
   {#if budgets.length === 0}
     <p class="empty">No category budgets yet.</p>
   {:else}
-    <ul>
+    <ul class="panel list">
       {#each budgets as budget (budget.categoryId)}
         <li>
           <span>
             {labelCategory(budget.categoryId)} —
             <span class="tabular">{formatInrMajor(budget.amountMinor)}</span>
           </span>
-          <button type="button" onclick={() => removeBudget(budget.categoryId)}>Remove</button>
+          <button type="button" class="btn btn-danger" onclick={() => removeBudget(budget.categoryId)}
+            >Remove</button
+          >
         </li>
       {/each}
     </ul>
@@ -83,73 +84,39 @@
 </section>
 
 <style>
-  header {
-    margin-bottom: calc(var(--space) * 3);
-  }
-
-  h1 {
-    margin: 0 0 var(--space);
-    font-size: 1.4rem;
-    font-weight: 600;
-  }
-
-  p {
-    margin: 0;
-    color: var(--brand-on-surface-variant);
-    max-width: 40rem;
-  }
-
   .add {
-    display: flex;
-    flex-wrap: wrap;
-    gap: calc(var(--space) * 2);
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+    gap: calc(var(--space) * 1.5);
     align-items: end;
     margin-bottom: calc(var(--space) * 3);
   }
 
-  label {
-    display: grid;
-    gap: calc(var(--space) * 0.5);
-    font-size: 0.85rem;
-    color: var(--brand-on-surface-variant);
+  .add .btn-primary {
+    justify-self: start;
   }
 
-  input,
-  select {
-    padding: calc(var(--space) * 0.75) var(--space);
-    border: 1px solid var(--border);
-    border-radius: 4px;
-    background: var(--brand-surface);
-  }
-
-  button {
-    padding: calc(var(--space) * 1) calc(var(--space) * 1.5);
-    border: 1px solid var(--border);
-    border-radius: 4px;
-    background: transparent;
-  }
-
-  .add button {
-    border: none;
-    background: var(--brand-primary);
-    color: var(--brand-on-primary);
-  }
-
-  ul {
+  .list {
     list-style: none;
     margin: 0;
-    padding: 0;
+    padding: calc(var(--space) * 0.5) calc(var(--space) * 2);
   }
 
   li {
     display: flex;
     justify-content: space-between;
     gap: calc(var(--space) * 2);
+    align-items: center;
     padding: calc(var(--space) * 1.5) 0;
     border-bottom: 1px solid var(--border);
   }
 
+  li:last-child {
+    border-bottom: none;
+  }
+
   .empty {
-    margin-top: calc(var(--space) * 2);
+    margin: 0;
+    color: var(--brand-on-surface-variant);
   }
 </style>

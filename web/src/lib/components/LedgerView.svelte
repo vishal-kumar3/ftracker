@@ -4,6 +4,7 @@
   import { ledger } from "../store/ledger.svelte";
   import EmptyState from "./EmptyState.svelte";
   import FilterBar from "./FilterBar.svelte";
+  import PageHeader from "./PageHeader.svelte";
   import TransactionRow from "./TransactionRow.svelte";
 
   let searchQuery = $state("");
@@ -42,10 +43,10 @@
 </script>
 
 <section>
-  <header>
-    <h1>Ledger</h1>
-    <p>{filtered.length} active transaction{filtered.length === 1 ? "" : "s"}</p>
-  </header>
+  <PageHeader
+    title="Ledger"
+    description="Search and filter reviewed transactions. Categorize or delete without leaving the list."
+  />
 
   <FilterBar
     {searchQuery}
@@ -54,6 +55,7 @@
     {accountFilter}
     accounts={ledger.activeAccounts}
     {uncategorizedOnly}
+    resultCount={filtered.length}
     onSearchQuery={(value) => {
       searchQuery = value;
     }}
@@ -79,7 +81,7 @@
       onAction={() => void ledger.refresh()}
     />
   {:else}
-    <div class="list">
+    <div class="list-stack panel list">
       {#each filtered as row (row.id)}
         <TransactionRow
           {row}
@@ -95,22 +97,8 @@
 </section>
 
 <style>
-  header {
-    margin-bottom: calc(var(--space) * 2);
-  }
-
-  h1 {
-    margin: 0 0 var(--space);
-    font-size: 1.4rem;
-    font-weight: 600;
-  }
-
-  p {
-    margin: 0;
-    color: var(--brand-on-surface-variant);
-  }
-
   .list {
-    display: grid;
+    padding-top: calc(var(--space) * 0.5);
+    padding-bottom: calc(var(--space) * 0.5);
   }
 </style>

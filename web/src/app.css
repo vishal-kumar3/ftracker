@@ -2,17 +2,26 @@
   --brand-primary: #315c72;
   --brand-on-primary: #ffffff;
   --brand-secondary: #52616a;
-  --brand-surface: #f8fafb;
+  --brand-surface: #f4f7f8;
   --brand-on-surface: #191c1e;
+  --brand-surface-elevated: #ffffff;
   --brand-surface-variant: #dce4e8;
   --brand-on-surface-variant: #40484d;
   --space: 8px;
+  --radius: 6px;
+  --nav-width: 14rem;
+  --content-max: 72rem;
+  --page-pad-x: calc(var(--space) * 4);
+  --page-pad-y: calc(var(--space) * 3);
   --font: "IBM Plex Sans", "Segoe UI", sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
   --border: color-mix(in srgb, var(--brand-on-surface) 12%, transparent);
+  --border-strong: color-mix(in srgb, var(--brand-on-surface) 22%, transparent);
   --danger: #8c1d18;
   --warning: #8a5a00;
   --success: #1b5e20;
+  --ease: 160ms ease;
+  --shadow-soft: 0 1px 0 color-mix(in srgb, var(--brand-on-surface) 6%, transparent);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -20,13 +29,15 @@
     --brand-primary: #a6cddf;
     --brand-on-primary: #003545;
     --brand-secondary: #b8cbd3;
-    --brand-surface: #101416;
+    --brand-surface: #0e1214;
     --brand-on-surface: #e1e3e5;
+    --brand-surface-elevated: #171c1f;
     --brand-surface-variant: #40484d;
     --brand-on-surface-variant: #c0c8cc;
     --danger: #ffb4ab;
     --warning: #f0c060;
     --success: #a8f0a8;
+    --shadow-soft: none;
   }
 }
 
@@ -49,7 +60,8 @@ body {
 
 button,
 input,
-select {
+select,
+textarea {
   font: inherit;
   color: inherit;
 }
@@ -57,6 +69,13 @@ select {
 button {
   cursor: pointer;
   min-height: 44px;
+  transition: background-color var(--ease), color var(--ease), border-color var(--ease),
+    opacity var(--ease);
+}
+
+button:disabled {
+  opacity: 0.65;
+  cursor: default;
 }
 
 button.link,
@@ -67,6 +86,7 @@ button.link,
 
 a {
   color: var(--brand-primary);
+  transition: color var(--ease);
 }
 
 #app {
@@ -95,6 +115,202 @@ a {
   outline-offset: 2px;
 }
 
+/* Shared page chrome — used across views for one visual language */
+.page {
+  width: 100%;
+  max-width: var(--content-max);
+}
+
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--space) * 1.5) calc(var(--space) * 2);
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: calc(var(--space) * 3);
+}
+
+.page-header .copy {
+  min-width: 0;
+  flex: 1 1 16rem;
+}
+
+.page-header h1 {
+  margin: 0 0 calc(var(--space) * 0.75);
+  font-size: 1.35rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.page-header .desc {
+  margin: 0;
+  max-width: 40rem;
+  color: var(--brand-on-surface-variant);
+  font-size: 0.95rem;
+}
+
+.page-header .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space);
+  align-items: center;
+}
+
+.section-block {
+  margin-bottom: calc(var(--space) * 4);
+}
+
+.section-block > h2,
+.section-title {
+  margin: 0 0 calc(var(--space) * 1.5);
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--brand-on-surface);
+}
+
+.section-hint {
+  margin: calc(var(--space) * -0.5) 0 calc(var(--space) * 1.5);
+  color: var(--brand-on-surface-variant);
+  font-size: 0.9rem;
+}
+
+.panel {
+  padding: calc(var(--space) * 2.5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--brand-surface-elevated);
+  box-shadow: var(--shadow-soft);
+}
+
+.list-stack {
+  display: grid;
+}
+
+.field {
+  display: grid;
+  gap: calc(var(--space) * 0.5);
+  font-size: 0.85rem;
+  color: var(--brand-on-surface-variant);
+}
+
+.field input,
+.field select,
+.field textarea,
+.control {
+  min-height: 44px;
+  padding: calc(var(--space) * 1) calc(var(--space) * 1.25);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--brand-surface-elevated);
+  color: var(--brand-on-surface);
+  transition: border-color var(--ease), background-color var(--ease);
+}
+
+.field input:hover,
+.field select:hover,
+.control:hover {
+  border-color: var(--border-strong);
+}
+
+.field input:focus,
+.field select:focus,
+.control:focus {
+  border-color: var(--brand-primary);
+  outline: none;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--space) * 0.75);
+  min-height: 44px;
+  padding: calc(var(--space) * 1) calc(var(--space) * 1.75);
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: transparent;
+  color: inherit;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.btn-primary {
+  background: var(--brand-primary);
+  color: var(--brand-on-primary);
+}
+
+.btn-primary:hover:not(:disabled) {
+  filter: brightness(1.05);
+}
+
+.btn-secondary {
+  border-color: var(--border);
+  background: var(--brand-surface-elevated);
+}
+
+.btn-secondary:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  background: color-mix(in srgb, var(--brand-primary) 8%, var(--brand-surface-elevated));
+}
+
+.btn-ghost {
+  padding-left: calc(var(--space) * 0.75);
+  padding-right: calc(var(--space) * 0.75);
+  color: var(--brand-on-surface-variant);
+}
+
+.btn-ghost:hover:not(:disabled) {
+  color: var(--brand-primary);
+  background: color-mix(in srgb, var(--brand-primary) 8%, transparent);
+}
+
+.btn-danger {
+  border-color: color-mix(in srgb, var(--danger) 35%, transparent);
+  color: var(--danger);
+  background: transparent;
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--space) * 0.5);
+  min-height: 32px;
+  padding: 0 calc(var(--space) * 1.25);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--brand-surface-elevated);
+  color: var(--brand-on-surface);
+  font-size: 0.8rem;
+}
+
+.chip button {
+  min-height: unset;
+  min-width: 1.25rem;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--brand-on-surface-variant);
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.chip button:hover {
+  color: var(--brand-on-surface);
+}
+
+@media (max-width: 800px) {
+  :root {
+    --page-pad-x: calc(var(--space) * 2.5);
+    --page-pad-y: calc(var(--space) * 2.5);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -105,4 +321,3 @@ a {
     scroll-behavior: auto !important;
   }
 }
-

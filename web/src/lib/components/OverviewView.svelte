@@ -94,7 +94,7 @@
 </script>
 
 <section>
-  <header class="hero">
+  <header class="hero panel">
     {#if budgetTotal > 0}
       <p class="label">This month’s spend vs budget</p>
       <p class="metric tabular">
@@ -121,7 +121,7 @@
   </header>
 
   {#if needsApprovalCount > 0}
-    <p class="setup-cta">
+    <p class="setup-cta panel">
       <a href={hrefFor({ name: "cards" })}>
         {needsApprovalCount} new card{needsApprovalCount === 1 ? "" : "s"} need approval
       </a>
@@ -129,8 +129,8 @@
   {/if}
 
   {#if dueAttentionCount > 0 || exceptions.length > 0}
-    <section class="exceptions">
-      <h2>Needs attention</h2>
+    <section class="section-block exceptions panel">
+      <h2 class="section-title">Needs attention</h2>
       <ul>
         {#if nextDueItem !== null}
           <li class:over={nextDueItem.group === "overdue"} class:at-risk={nextDueItem.group === "due_soon"}>
@@ -151,27 +151,40 @@
     </section>
   {/if}
 
-  <BurnTable {burns} />
+  <div class="section-block">
+    <BurnTable {burns} />
+  </div>
 
-  <ChartPanel title="Category distribution" {takeaway} {spends} />
+  <div class="section-block">
+    <ChartPanel title="Category distribution" {takeaway} {spends} />
+  </div>
 
-  <MonthlySpendChart series={monthSeries} takeaway={monthTakeaway} />
+  <div class="section-block">
+    <MonthlySpendChart series={monthSeries} takeaway={monthTakeaway} />
+  </div>
 
-  <h2>Recent transactions</h2>
-  {#if recent.length === 0}
-    <EmptyState
-      title="No reviewed transactions yet"
-      body="Approve transactions on the phone, then refresh this dashboard."
-      actionLabel="Refresh"
-      onAction={() => void ledger.refresh()}
-    />
-  {:else}
-    <div class="list">
-      {#each recent as row (row.id)}
-        <TransactionRow {row} />
-      {/each}
+  <section class="section-block">
+    <div class="recent-head">
+      <h2 class="section-title">Recent transactions</h2>
+      {#if recent.length > 0}
+        <a class="btn btn-ghost" href={hrefFor({ name: "ledger" })}>Open ledger</a>
+      {/if}
     </div>
-  {/if}
+    {#if recent.length === 0}
+      <EmptyState
+        title="No reviewed transactions yet"
+        body="Approve transactions on the phone, then refresh this dashboard."
+        actionLabel="Refresh"
+        onAction={() => void ledger.refresh()}
+      />
+    {:else}
+      <div class="list-stack panel list">
+        {#each recent as row (row.id)}
+          <TransactionRow {row} />
+        {/each}
+      </div>
+    {/if}
+  </section>
 </section>
 
 <style>
@@ -187,7 +200,7 @@
 
   .metric {
     margin: 0;
-    font-size: 2.4rem;
+    font-size: clamp(1.75rem, 4vw, 2.35rem);
     font-weight: 600;
     letter-spacing: -0.03em;
   }
@@ -210,10 +223,12 @@
 
   .setup-cta a {
     color: var(--brand-primary);
+    text-decoration: none;
+    font-weight: 500;
   }
 
-  .exceptions {
-    margin-bottom: calc(var(--space) * 3);
+  .setup-cta a:hover {
+    text-decoration: underline;
   }
 
   .exceptions ul {
@@ -225,6 +240,15 @@
   .exceptions li {
     padding: calc(var(--space) * 1.25) 0;
     border-bottom: 1px solid var(--border);
+  }
+
+  .exceptions li:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+
+  .exceptions li:first-child {
+    padding-top: 0;
   }
 
   .exceptions li.over {
@@ -244,12 +268,21 @@
     text-decoration: underline;
   }
 
-  h2 {
-    margin: calc(var(--space) * 4) 0 calc(var(--space) * 2);
-    font-size: 1.05rem;
+  .recent-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space);
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: calc(var(--space) * 1.5);
   }
 
-  .exceptions h2 {
-    margin-top: 0;
+  .recent-head .section-title {
+    margin: 0;
+  }
+
+  .list {
+    padding-top: calc(var(--space) * 0.5);
+    padding-bottom: calc(var(--space) * 0.5);
   }
 </style>

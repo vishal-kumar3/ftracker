@@ -6,6 +6,7 @@
   import { ledger } from "../store/ledger.svelte";
   import DueTimeline from "./DueTimeline.svelte";
   import EmptyState from "./EmptyState.svelte";
+  import PageHeader from "./PageHeader.svelte";
 
   const rows = $derived(
     buildCardStack(ledger.approvedAccounts, ledger.activeStatements, ledger.activeRows)
@@ -63,25 +64,28 @@
 </script>
 
 <section>
-  <header>
-    <h1>Cards</h1>
-    <p>Accounts, utilization, due dates, and estimated rewards.</p>
-    <button type="button" class="add-toggle" onclick={() => (showAdd = !showAdd)}>
-      {showAdd ? "Cancel" : "Add card"}
-    </button>
-  </header>
+  <PageHeader
+    title="Cards"
+    description="Accounts, utilization, due dates, and estimated rewards."
+  >
+    {#snippet actions()}
+      <button type="button" class="btn btn-secondary" onclick={() => (showAdd = !showAdd)}>
+        {showAdd ? "Cancel" : "Add card"}
+      </button>
+    {/snippet}
+  </PageHeader>
 
   {#if showAdd}
-    <form class="add-form" onsubmit={(event) => void onCreate(event)}>
-      <label>
+    <form class="add-form panel" onsubmit={(event) => void onCreate(event)}>
+      <label class="field">
         <span>Display name</span>
         <input type="text" bind:value={displayName} required maxlength="80" />
       </label>
-      <label>
+      <label class="field">
         <span>Bank or card company</span>
         <input type="text" bind:value={bankCode} required maxlength="32" />
       </label>
-      <label>
+      <label class="field">
         <span>Type</span>
         <select bind:value={kind}>
           <option value="CREDIT_CARD">Credit card</option>
@@ -89,24 +93,24 @@
           <option value="BANK">Bank account</option>
         </select>
       </label>
-      <label>
+      <label class="field">
         <span>Last 4 digits</span>
         <input type="text" inputmode="numeric" bind:value={lastDigits} required pattern={"[0-9]{3,6}"} maxlength="6" />
       </label>
-      <label>
+      <label class="field">
         <span>Credit limit (₹, optional)</span>
         <input type="number" min="0" step="1" bind:value={creditLimitMajor} />
       </label>
-      <button type="submit" disabled={isSaving}>
+      <button type="submit" class="btn btn-primary" disabled={isSaving}>
         {isSaving ? "Adding…" : "Add card"}
       </button>
     </form>
   {/if}
 
   {#if needsApproval.length > 0}
-    <div class="needs" role="region" aria-label="Cards that need approval">
-      <h2>Needs approval</h2>
-      <p class="hint">New cards from bank alerts — approve before their transactions appear in Review.</p>
+    <div class="needs panel" role="region" aria-label="Cards that need approval">
+      <h2 class="section-title">Needs approval</h2>
+      <p class="section-hint">New cards from bank alerts — approve before their transactions appear in Review.</p>
       <ul>
         {#each needsApproval as account (account.id)}
           <li>
@@ -121,8 +125,14 @@
               </span>
             </div>
             <div class="actions">
-              <a href={hrefFor({ name: "card", accountId: account.id })}>Approve</a>
-              <button type="button" class="link" onclick={() => void ledger.rejectAccount(account.id)}>
+              <a class="btn btn-primary" href={hrefFor({ name: "card", accountId: account.id })}
+                >Approve</a
+              >
+              <button
+                type="button"
+                class="btn btn-ghost"
+                onclick={() => void ledger.rejectAccount(account.id)}
+              >
                 Reject
               </button>
             </div>
@@ -132,9 +142,9 @@
     </div>
   {/if}
 
-  <section class="dues" aria-labelledby="dues-heading">
-    <h2 id="dues-heading">Due timeline</h2>
-    <p class="hint">
+  <section class="section-block dues" aria-labelledby="dues-heading">
+    <h2 id="dues-heading" class="section-title">Due timeline</h2>
+    <p class="section-hint">
       {#if dueAttention > 0}
         {dueAttention} statement{dueAttention === 1 ? "" : "s"} need attention. Mark paid when you
         clear a bill outside the app — Ftracker does not pay banks.
@@ -146,7 +156,7 @@
     <DueTimeline />
   </section>
 
-  <h2 class="stack-heading">Cards</h2>
+  <h2 class="section-title stack-heading">Your cards</h2>
 
   {#if rows.length === 0}
     <EmptyState
@@ -158,7 +168,7 @@
   {:else}
     <ul class="stack">
       {#each rows as row (row.account.id)}
-        <li>
+        <li class="panel card-item">
           <a class="card-link" href={hrefFor({ name: "card", accountId: row.account.id })}>
             <div class="title">
               <strong>{row.account.displayName}</strong>
@@ -208,85 +218,21 @@
 </section>
 
 <style>
-  header {
-    margin-bottom: calc(var(--space) * 2);
-  }
-
-  h1 {
-    margin: 0 0 var(--space);
-    font-size: 1.4rem;
-    font-weight: 600;
-  }
-
-  header p {
-    margin: 0;
-    color: var(--brand-on-surface-variant);
-  }
-
-  .add-toggle {
-    margin-top: calc(var(--space) * 1.5);
-    padding: 0;
-    border: none;
-    background: none;
-    color: var(--brand-primary);
-    font: inherit;
-    cursor: pointer;
-  }
-
   .add-form {
     display: grid;
     gap: calc(var(--space) * 1.5);
-    max-width: 28rem;
+    max-width: 32rem;
     margin-bottom: calc(var(--space) * 3);
   }
 
-  .add-form label {
-    display: grid;
-    gap: calc(var(--space) * 0.5);
-  }
-
-  .add-form label span {
-    color: var(--brand-on-surface-variant);
-    font-size: 0.85rem;
-  }
-
-  .add-form input,
-  .add-form select {
-    padding: calc(var(--space) * 1.25) calc(var(--space) * 1.5);
-    border: 1px solid var(--border);
-    border-radius: 4px;
-    background: var(--brand-surface);
-    color: inherit;
-    font: inherit;
-  }
-
-  .add-form button[type="submit"] {
+  .add-form .btn-primary {
     justify-self: start;
-    padding: calc(var(--space) * 1.25) calc(var(--space) * 2);
-    border: none;
-    border-radius: 4px;
-    background: var(--brand-primary);
-    color: var(--brand-on-primary, #fff);
-    font: inherit;
   }
 
   .needs {
     margin-bottom: calc(var(--space) * 3);
-    padding: calc(var(--space) * 2);
-    border: 1px solid color-mix(in srgb, var(--warning, #b8860b) 35%, transparent);
-    border-radius: 4px;
-    background: color-mix(in srgb, var(--warning, #b8860b) 8%, transparent);
-  }
-
-  .needs h2 {
-    margin: 0 0 var(--space);
-    font-size: 1rem;
-  }
-
-  .hint {
-    margin: 0 0 calc(var(--space) * 1.5);
-    color: var(--brand-on-surface-variant);
-    font-size: 0.9rem;
+    border-color: color-mix(in srgb, var(--warning) 35%, transparent);
+    background: color-mix(in srgb, var(--warning) 8%, var(--brand-surface-elevated));
   }
 
   .needs ul {
@@ -294,11 +240,12 @@
     margin: 0;
     padding: 0;
     display: grid;
-    gap: var(--space);
+    gap: calc(var(--space) * 1.25);
   }
 
   .needs li {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     gap: var(--space);
     align-items: center;
@@ -312,31 +259,13 @@
 
   .actions {
     display: flex;
-    gap: calc(var(--space) * 1.5);
+    flex-wrap: wrap;
+    gap: var(--space);
     align-items: center;
   }
 
-  .needs a,
-  .link {
-    color: var(--brand-primary);
-  }
-
-  .link {
-    padding: 0;
-    border: none;
-    background: none;
-    font: inherit;
-    cursor: pointer;
-  }
-
-  .dues {
-    margin-bottom: calc(var(--space) * 4);
-  }
-
-  .dues h2,
   .stack-heading {
-    margin: 0 0 var(--space);
-    font-size: 1rem;
+    margin-bottom: calc(var(--space) * 1.5);
   }
 
   .stack {
@@ -344,12 +273,11 @@
     margin: 0;
     padding: 0;
     display: grid;
-    gap: calc(var(--space) * 2);
+    gap: calc(var(--space) * 1.5);
   }
 
-  li {
-    padding-bottom: calc(var(--space) * 2);
-    border-bottom: 1px solid var(--border);
+  .card-item {
+    padding: calc(var(--space) * 2);
   }
 
   .card-link {
@@ -402,6 +330,6 @@
   .bar span {
     display: block;
     height: 100%;
-    background: var(--brand-primary, #3b5bdb);
+    background: var(--brand-primary);
   }
 </style>

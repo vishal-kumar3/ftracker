@@ -9,6 +9,7 @@
     accountFilter: string;
     accounts: SyncAccount[];
     uncategorizedOnly: boolean;
+    resultCount: number;
     onSearchQuery: (value: string) => void;
     onCategoryFilter: (value: string) => void;
     onMonthFilter: (value: string) => void;
@@ -23,6 +24,7 @@
     accountFilter,
     accounts,
     uncategorizedOnly,
+    resultCount,
     onSearchQuery,
     onCategoryFilter,
     onMonthFilter,
@@ -41,99 +43,221 @@
     }
     return options;
   });
+
+  const hasActiveFilters: boolean = $derived(
+    searchQuery.trim() !== "" ||
+      categoryFilter !== "all" ||
+      monthFilter !== "all" ||
+      accountFilter !== "all" ||
+      uncategorizedOnly
+  );
+
+  const accountLabel: string = $derived(
+    accounts.find((account) => account.id === accountFilter)?.displayName ?? "Account"
+  );
+
+  const monthLabel: string = $derived(
+    months.find((month) => month.value === monthFilter)?.label ?? "Month"
+  );
+
+  function clearAll(): void {
+    onSearchQuery("");
+    onCategoryFilter("all");
+    onMonthFilter("all");
+    onAccountFilter("all");
+    onUncategorizedOnly(false);
+  }
 </script>
 
-<div class="filters">
-  <label class="search">
-    Search
-    <input
-      type="search"
-      value={searchQuery}
-      placeholder="Merchant, reference, bank, or digits"
-      oninput={(event) => onSearchQuery((event.currentTarget as HTMLInputElement).value)}
-    />
-  </label>
-  <label>
-    Month
-    <select
-      value={monthFilter}
-      onchange={(event) => onMonthFilter((event.currentTarget as HTMLSelectElement).value)}
-    >
-      {#each months as month}
-        <option value={month.value}>{month.label}</option>
-      {/each}
-    </select>
-  </label>
-  <label>
-    Account
-    <select
-      value={accountFilter}
-      onchange={(event) => onAccountFilter((event.currentTarget as HTMLSelectElement).value)}
-    >
-      <option value="all">All accounts</option>
-      {#each accounts as account}
-        <option value={account.id}>{account.displayName}</option>
-      {/each}
-    </select>
-  </label>
-  <label>
-    Category
-    <select
-      value={categoryFilter}
-      disabled={uncategorizedOnly}
-      onchange={(event) => onCategoryFilter((event.currentTarget as HTMLSelectElement).value)}
-    >
-      <option value="all">All categories</option>
-      {#each CATEGORIES as category}
-        <option value={category}>{labelCategory(category)}</option>
-      {/each}
-    </select>
-  </label>
-  <label class="check">
-    <input
-      type="checkbox"
-      checked={uncategorizedOnly}
-      onchange={(event) => onUncategorizedOnly((event.currentTarget as HTMLInputElement).checked)}
-    />
-    Uncategorized only
-  </label>
+<div class="filters" role="search" aria-label="Ledger filters">
+  <div class="primary">
+    <label class="field search">
+      <span class="sr-only">Search transactions</span>
+      <input
+        class="control"
+        type="search"
+        value={searchQuery}
+        placeholder="Search merchant, reference, bank, or digits"
+        oninput={(event) => onSearchQuery((event.currentTarget as HTMLInputElement).value)}
+      />
+    </label>
+    <p class="count" aria-live="polite">
+      {resultCount} result{resultCount === 1 ? "" : "s"}
+    </p>
+  </div>
+
+  <div class="secondary">
+    <label class="field">
+      <span>Month</span>
+      <select
+        class="control"
+        value={monthFilter}
+        onchange={(event) => onMonthFilter((event.currentTarget as HTMLSelectElement).value)}
+      >
+        {#each months as month}
+          <option value={month.value}>{month.label}</option>
+        {/each}
+      </select>
+    </label>
+    <label class="field">
+      <span>Account</span>
+      <select
+        class="control"
+        value={accountFilter}
+        onchange={(event) => onAccountFilter((event.currentTarget as HTMLSelectElement).value)}
+      >
+        <option value="all">All accounts</option>
+        {#each accounts as account}
+          <option value={account.id}>{account.displayName}</option>
+        {/each}
+      </select>
+    </label>
+    <label class="field">
+      <span>Category</span>
+      <select
+        class="control"
+        value={categoryFilter}
+        disabled={uncategorizedOnly}
+        onchange={(event) => onCategoryFilter((event.currentTarget as HTMLSelectElement).value)}
+      >
+        <option value="all">All categories</option>
+        {#each CATEGORIES as category}
+          <option value={category}>{labelCategory(category)}</option>
+        {/each}
+      </select>
+    </label>
+    <label class="check">
+      <input
+        type="checkbox"
+        checked={uncategorizedOnly}
+        onchange={(event) => onUncategorizedOnly((event.currentTarget as HTMLInputElement).checked)}
+      />
+      Uncategorized only
+    </label>
+  </div>
+
+  {#if hasActiveFilters}
+    <div class="chips" aria-label="Active filters">
+      {#if searchQuery.trim() !== ""}
+        <span class="chip">
+          Search: {searchQuery.trim()}
+          <button type="button" aria-label="Clear search" onclick={() => onSearchQuery("")}>×</button>
+        </span>
+      {/if}
+      {#if monthFilter !== "all"}
+        <span class="chip">
+          {monthLabel}
+          <button type="button" aria-label="Clear month filter" onclick={() => onMonthFilter("all")}
+            >×</button
+          >
+        </span>
+      {/if}
+      {#if accountFilter !== "all"}
+        <span class="chip">
+          {accountLabel}
+          <button
+            type="button"
+            aria-label="Clear account filter"
+            onclick={() => onAccountFilter("all")}>×</button
+          >
+        </span>
+      {/if}
+      {#if uncategorizedOnly}
+        <span class="chip">
+          Uncategorized
+          <button
+            type="button"
+            aria-label="Clear uncategorized filter"
+            onclick={() => onUncategorizedOnly(false)}>×</button
+          >
+        </span>
+      {:else if categoryFilter !== "all"}
+        <span class="chip">
+          {labelCategory(categoryFilter)}
+          <button
+            type="button"
+            aria-label="Clear category filter"
+            onclick={() => onCategoryFilter("all")}>×</button
+          >
+        </span>
+      {/if}
+      <button type="button" class="btn btn-ghost clear" onclick={clearAll}>Clear all</button>
+    </div>
+  {/if}
 </div>
 
 <style>
   .filters {
-    display: flex;
-    flex-wrap: wrap;
-    gap: calc(var(--space) * 2);
-    align-items: end;
-    margin-bottom: calc(var(--space) * 2);
+    display: grid;
+    gap: calc(var(--space) * 1.5);
+    margin-bottom: calc(var(--space) * 2.5);
+    padding: calc(var(--space) * 2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--brand-surface-elevated);
+    box-shadow: var(--shadow-soft);
   }
 
-  label {
-    display: grid;
-    gap: calc(var(--space) * 0.5);
-    font-size: 0.85rem;
-    color: var(--brand-on-surface-variant);
+  .primary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: calc(var(--space) * 1.5);
+    align-items: center;
   }
 
   .search {
-    flex: 1 1 14rem;
+    flex: 1 1 16rem;
     min-width: 12rem;
   }
 
-  select,
-  input[type="search"] {
-    padding: calc(var(--space) * 0.75) var(--space);
-    border: 1px solid var(--border);
-    border-radius: 4px;
-    background: var(--brand-surface);
-    color: inherit;
-    font: inherit;
+  .count {
+    margin: 0;
+    color: var(--brand-on-surface-variant);
+    font-size: 0.85rem;
+    white-space: nowrap;
+  }
+
+  .secondary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    gap: calc(var(--space) * 1.5);
+    align-items: end;
   }
 
   .check {
     display: flex;
     align-items: center;
     gap: var(--space);
-    padding-bottom: calc(var(--space) * 0.75);
+    min-height: 44px;
+    font-size: 0.9rem;
+    color: var(--brand-on-surface-variant);
+  }
+
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space);
+    align-items: center;
+    padding-top: calc(var(--space) * 0.5);
+    border-top: 1px solid var(--border);
+  }
+
+  .clear {
+    min-height: 32px;
+    font-size: 0.85rem;
+  }
+
+  @media (max-width: 720px) {
+    .filters {
+      padding: calc(var(--space) * 1.5);
+    }
+
+    .secondary {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .check {
+      grid-column: 1 / -1;
+    }
   }
 </style>

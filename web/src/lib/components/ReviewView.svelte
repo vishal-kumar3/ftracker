@@ -2,9 +2,13 @@
   import { navigate } from "../router";
   import { ledger } from "../store/ledger.svelte";
   import EmptyState from "./EmptyState.svelte";
+  import PageHeader from "./PageHeader.svelte";
   import TransactionRow from "./TransactionRow.svelte";
 
   let isApplyingRules = $state(false);
+  const description: string = $derived(
+    `${ledger.pendingReview.length} transaction${ledger.pendingReview.length === 1 ? "" : "s"} from approved cards still need a category. Categorize here with undo, or apply merchant rules.`
+  );
 
   async function onApplyRules(): Promise<void> {
     if (isApplyingRules) {
@@ -20,18 +24,20 @@
 </script>
 
 <section>
-  <header>
-    <h1>Pending review</h1>
-    <p>
-      {ledger.pendingReview.length} transaction{ledger.pendingReview.length === 1 ? "" : "s"} from
-      approved cards still need a category. Categorize here with undo, or apply merchant rules.
-    </p>
-    {#if ledger.pendingReview.length > 0}
-      <button type="button" class="rules" disabled={isApplyingRules} onclick={() => void onApplyRules()}>
-        {isApplyingRules ? "Applying rules…" : "Apply merchant rules"}
-      </button>
-    {/if}
-  </header>
+  <PageHeader title="Review" {description}>
+    {#snippet actions()}
+      {#if ledger.pendingReview.length > 0}
+        <button
+          type="button"
+          class="btn btn-secondary"
+          disabled={isApplyingRules}
+          onclick={() => void onApplyRules()}
+        >
+          {isApplyingRules ? "Applying rules…" : "Apply merchant rules"}
+        </button>
+      {/if}
+    {/snippet}
+  </PageHeader>
 
   {#if ledger.pendingReview.length === 0}
     <EmptyState
@@ -43,7 +49,7 @@
       }}
     />
   {:else}
-    <div class="list">
+    <div class="list-stack panel list">
       {#each ledger.pendingReview as row (row.id)}
         <TransactionRow
           {row}
@@ -58,38 +64,8 @@
 </section>
 
 <style>
-  header {
-    margin-bottom: calc(var(--space) * 3);
-  }
-
-  h1 {
-    margin: 0 0 var(--space);
-    font-size: 1.4rem;
-    font-weight: 600;
-  }
-
-  p {
-    margin: 0;
-    color: var(--brand-on-surface-variant);
-  }
-
-  .rules {
-    margin-top: calc(var(--space) * 1.5);
-    padding: calc(var(--space) * 1) calc(var(--space) * 1.5);
-    border: 1px solid var(--border);
-    border-radius: 4px;
-    background: var(--brand-surface);
-    color: inherit;
-    font: inherit;
-    cursor: pointer;
-  }
-
-  .rules:disabled {
-    opacity: 0.6;
-    cursor: default;
-  }
-
   .list {
-    display: grid;
+    padding-top: calc(var(--space) * 0.5);
+    padding-bottom: calc(var(--space) * 0.5);
   }
 </style>

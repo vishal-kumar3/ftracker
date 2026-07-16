@@ -19,14 +19,30 @@
   );
   let pin = $state("");
   let route = $state<Route>(readRoute());
+  let isNavOpen = $state(false);
 
-  const nav: { name: Route["name"]; label: string; href: string }[] = [
-    { name: "overview", label: "Overview", href: hrefFor({ name: "overview" }) },
-    { name: "review", label: "Review", href: hrefFor({ name: "review" }) },
-    { name: "ledger", label: "Ledger", href: hrefFor({ name: "ledger" }) },
-    { name: "cards", label: "Cards", href: hrefFor({ name: "cards" }) },
-    { name: "budgets", label: "Budgets", href: hrefFor({ name: "budgets" }) },
-    { name: "rules", label: "Rules", href: hrefFor({ name: "rules" }) },
+  type NavItem = { name: Route["name"]; label: string; href: string };
+  type NavGroup = { id: string; label: string; items: NavItem[] };
+
+  const navGroups: NavGroup[] = [
+    {
+      id: "work",
+      label: "Work",
+      items: [
+        { name: "overview", label: "Overview", href: hrefFor({ name: "overview" }) },
+        { name: "review", label: "Review", href: hrefFor({ name: "review" }) },
+        { name: "ledger", label: "Ledger", href: hrefFor({ name: "ledger" }) },
+      ],
+    },
+    {
+      id: "manage",
+      label: "Manage",
+      items: [
+        { name: "cards", label: "Cards", href: hrefFor({ name: "cards" }) },
+        { name: "budgets", label: "Budgets", href: hrefFor({ name: "budgets" }) },
+        { name: "rules", label: "Rules", href: hrefFor({ name: "rules" }) },
+      ],
+    },
   ];
 
   function isNavActive(name: Route["name"]): boolean {
@@ -36,9 +52,14 @@
     return route.name === name;
   }
 
+  function closeNav(): void {
+    isNavOpen = false;
+  }
+
   onMount(() => {
     const onHashChange = (): void => {
       route = readRoute();
+      closeNav();
     };
     window.addEventListener("hashchange", onHashChange);
     return () => window.removeEventListener("hashchange", onHashChange);
@@ -56,56 +77,102 @@
     }}
   />
 {:else}
-  <div class="shell">
-    <aside>
+  <div class="shell" class:nav-open={isNavOpen}>
+    <header class="topbar">
+      <button
+        type="button"
+        class="menu btn btn-ghost"
+        aria-expanded={isNavOpen}
+        aria-controls="primary-nav"
+        onclick={() => (isNavOpen = !isNavOpen)}
+      >
+        {isNavOpen ? "Close" : "Menu"}
+      </button>
       <p class="brand">Ftracker</p>
+      <div class="top-actions">
+        <button
+          type="button"
+          class="btn btn-ghost"
+          onclick={() => void ledger.refresh()}
+          disabled={ledger.isLoading}
+        >
+          {ledger.isLoading ? "Refreshing…" : "Refresh"}
+        </button>
+      </div>
+    </header>
+
+    {#if isNavOpen}
+      <button type="button" class="scrim" aria-label="Close menu" onclick={closeNav}></button>
+    {/if}
+
+    <aside id="primary-nav" aria-label="App navigation">
+      <p class="brand desktop-brand">Ftracker</p>
       <nav aria-label="Primary">
-        {#each nav as item}
-          <a href={item.href} class:active={isNavActive(item.name)}>
-            {item.label}
-            {#if item.name === "review" && ledger.pendingReview.length > 0}
-              <span class="count">{ledger.pendingReview.length}</span>
-            {/if}
-            {#if item.name === "cards" && ledger.needsApprovalAccounts.length > 0}
-              <span class="count">{ledger.needsApprovalAccounts.length}</span>
-            {/if}
-          </a>
+        {#each navGroups as group}
+          <div class="nav-group">
+            <p class="nav-label">{group.label}</p>
+            {#each group.items as item}
+              <a
+                href={item.href}
+                class:active={isNavActive(item.name)}
+                onclick={closeNav}
+              >
+                <span>{item.label}</span>
+                {#if item.name === "review" && ledger.pendingReview.length > 0}
+                  <span class="count">{ledger.pendingReview.length}</span>
+                {/if}
+                {#if item.name === "cards" && ledger.needsApprovalAccounts.length > 0}
+                  <span class="count">{ledger.needsApprovalAccounts.length}</span>
+                {/if}
+              </a>
+            {/each}
+          </div>
         {/each}
       </nav>
       <div class="session">
         {#if ledger.lastSyncedAtEpochMs !== null}
           <p class="synced">
-            Last synced {new Date(ledger.lastSyncedAtEpochMs).toLocaleTimeString("en-IN", {
+            Synced {new Date(ledger.lastSyncedAtEpochMs).toLocaleTimeString("en-IN", {
               hour: "2-digit",
               minute: "2-digit",
             })}
           </p>
         {/if}
-        <button type="button" class="link" onclick={() => void ledger.refresh()} disabled={ledger.isLoading}>
+        <button
+          type="button"
+          class="btn btn-ghost session-btn"
+          onclick={() => void ledger.refresh()}
+          disabled={ledger.isLoading}
+        >
           {ledger.isLoading ? "Refreshing…" : "Refresh"}
         </button>
-        <button type="button" class="link" onclick={() => ledger.clearSession()}>Disconnect</button>
+        <button type="button" class="btn btn-ghost session-btn" onclick={() => ledger.clearSession()}>
+          Disconnect
+        </button>
       </div>
     </aside>
+
     <main>
-      {#if ledger.error}
-        <p class="banner" role="alert">{ledger.error}</p>
-      {/if}
-      {#if route.name === "overview"}
-        <OverviewView />
-      {:else if route.name === "review"}
-        <ReviewView />
-      {:else if route.name === "ledger"}
-        <LedgerView />
-      {:else if route.name === "cards"}
-        <CardsView />
-      {:else if route.name === "card"}
-        <CardDetailView accountId={route.accountId} />
-      {:else if route.name === "budgets"}
-        <BudgetsView />
-      {:else}
-        <RulesView />
-      {/if}
+      <div class="page">
+        {#if ledger.error}
+          <p class="banner" role="alert">{ledger.error}</p>
+        {/if}
+        {#if route.name === "overview"}
+          <OverviewView />
+        {:else if route.name === "review"}
+          <ReviewView />
+        {:else if route.name === "ledger"}
+          <LedgerView />
+        {:else if route.name === "cards"}
+          <CardsView />
+        {:else if route.name === "card"}
+          <CardDetailView accountId={route.accountId} />
+        {:else if route.name === "budgets"}
+          <BudgetsView />
+        {:else}
+          <RulesView />
+        {/if}
+      </div>
     </main>
   </div>
 {/if}
@@ -115,29 +182,61 @@
 <style>
   .shell {
     display: grid;
-    grid-template-columns: 12rem 1fr;
+    grid-template-columns: var(--nav-width) 1fr;
     min-height: 100vh;
   }
 
+  .topbar {
+    display: none;
+  }
+
+  .scrim {
+    display: none;
+  }
+
   aside {
+    position: sticky;
+    top: 0;
     display: flex;
     flex-direction: column;
     gap: calc(var(--space) * 2);
-    padding: calc(var(--space) * 3);
+    height: 100vh;
+    padding: calc(var(--space) * 3) calc(var(--space) * 2);
     border-right: 1px solid var(--border);
+    background: var(--brand-surface-elevated);
   }
 
   .brand {
-    margin: 0 0 calc(var(--space) * 2);
+    margin: 0;
     color: var(--brand-primary);
-    font-size: 1.35rem;
+    font-size: 1.25rem;
     font-weight: 600;
     letter-spacing: -0.02em;
   }
 
+  .desktop-brand {
+    padding: 0 calc(var(--space) * 1.25);
+    margin-bottom: calc(var(--space) * 0.5);
+  }
+
   nav {
     display: grid;
-    gap: calc(var(--space) * 0.5);
+    gap: calc(var(--space) * 2);
+  }
+
+  .nav-group {
+    display: grid;
+    gap: calc(var(--space) * 0.35);
+  }
+
+  .nav-label {
+    margin: 0;
+    padding: 0 calc(var(--space) * 1.25);
+    color: var(--brand-on-surface-variant);
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
   }
 
   nav a {
@@ -145,83 +244,145 @@
     justify-content: space-between;
     align-items: center;
     width: 100%;
-    padding: calc(var(--space) * 1.25) calc(var(--space) * 1.5);
-    border-radius: 4px;
+    min-height: 40px;
+    padding: calc(var(--space) * 1) calc(var(--space) * 1.25);
+    border-radius: var(--radius);
     color: inherit;
     text-decoration: none;
+    transition: background-color var(--ease), color var(--ease);
   }
 
-  nav a.active,
   nav a:hover {
-    background: color-mix(in srgb, var(--brand-primary) 12%, transparent);
+    background: color-mix(in srgb, var(--brand-primary) 8%, transparent);
+  }
+
+  nav a.active {
+    background: color-mix(in srgb, var(--brand-primary) 14%, transparent);
+    color: var(--brand-primary);
+    font-weight: 500;
   }
 
   .count {
     min-width: 1.4rem;
-    padding: 0 0.35rem;
+    padding: 0.1rem 0.4rem;
     border-radius: 999px;
     background: var(--brand-surface-variant);
     color: var(--brand-on-surface);
     font-size: 0.75rem;
+    font-weight: 500;
     text-align: center;
+  }
+
+  nav a.active .count {
+    background: color-mix(in srgb, var(--brand-primary) 22%, transparent);
+    color: var(--brand-primary);
   }
 
   .session {
     margin-top: auto;
     display: grid;
-    gap: var(--space);
+    gap: calc(var(--space) * 0.25);
+    padding-top: calc(var(--space) * 2);
+    border-top: 1px solid var(--border);
   }
 
   .synced {
-    margin: 0;
+    margin: 0 0 calc(var(--space) * 0.5);
+    padding: 0 calc(var(--space) * 0.75);
     color: var(--brand-on-surface-variant);
     font-size: 0.75rem;
   }
 
-  .link {
-    border: none;
-    background: transparent;
-    color: var(--brand-on-surface-variant);
-    text-align: left;
-    padding: 0;
+  .session-btn {
+    justify-content: flex-start;
+    width: 100%;
   }
 
   main {
-    padding: calc(var(--space) * 3) calc(var(--space) * 4);
+    min-width: 0;
+    padding: var(--page-pad-y) var(--page-pad-x);
   }
 
   .banner {
     margin: 0 0 calc(var(--space) * 2);
     padding: calc(var(--space) * 1.5);
     border: 1px solid color-mix(in srgb, var(--danger) 35%, transparent);
-    border-radius: 4px;
+    border-radius: var(--radius);
+    background: color-mix(in srgb, var(--danger) 8%, var(--brand-surface-elevated));
     color: var(--danger);
   }
 
-  @media (max-width: 800px) {
+  @media (max-width: 900px) {
     .shell {
       grid-template-columns: 1fr;
+      grid-template-rows: auto 1fr;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: var(--space);
+      align-items: center;
+      padding: calc(var(--space) * 1.25) var(--page-pad-x);
+      border-bottom: 1px solid var(--border);
+      background: color-mix(in srgb, var(--brand-surface-elevated) 92%, transparent);
+      backdrop-filter: blur(8px);
+    }
+
+    .topbar .brand {
+      font-size: 1.1rem;
+      text-align: center;
+    }
+
+    .menu {
+      justify-self: start;
+    }
+
+    .top-actions {
+      justify-self: end;
+    }
+
+    .desktop-brand,
+    aside .session .session-btn:first-of-type {
+      display: none;
+    }
+
+    .scrim {
+      display: block;
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      border: none;
+      background: color-mix(in srgb, var(--brand-on-surface) 35%, transparent);
+      min-height: unset;
     }
 
     aside {
-      border-right: none;
-      border-bottom: 1px solid var(--border);
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 50;
+      width: min(18rem, 86vw);
+      height: 100vh;
+      transform: translateX(-105%);
+      transition: transform var(--ease);
+      box-shadow: none;
     }
 
-    nav {
-      grid-auto-flow: column;
-      grid-auto-columns: max-content;
-      overflow-x: auto;
+    .shell.nav-open aside {
+      transform: translateX(0);
+      box-shadow: 8px 0 24px color-mix(in srgb, var(--brand-on-surface) 18%, transparent);
     }
 
-    .session {
-      margin-top: 0;
-      grid-auto-flow: column;
-      justify-content: start;
+    aside .session {
+      display: grid;
     }
 
     main {
-      padding: calc(var(--space) * 3);
+      padding-top: calc(var(--space) * 2.5);
     }
   }
 </style>
