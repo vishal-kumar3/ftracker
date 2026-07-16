@@ -14,6 +14,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.ftracker.mobile.R
+import com.ftracker.mobile.core.ui.HapticFeedbacks
 import com.ftracker.mobile.core.ui.MoneyFormats
 import com.ftracker.mobile.databinding.DialogAddAccountBinding
 import com.ftracker.mobile.databinding.DialogEditAccountBinding
@@ -63,15 +64,25 @@ class AccountsFragment : Fragment() {
                 isLastItemDecorated = false
             }
         )
-        viewBinding.addAccountButton.setOnClickListener { showAddDialog() }
+        viewBinding.emptyState.emptyStateTitle.setText(R.string.accounts_empty_title)
+        viewBinding.emptyState.emptyStateBody.setText(R.string.accounts_empty)
+        viewBinding.emptyState.emptyStateAction.setText(R.string.add_account_content_description)
+        viewBinding.emptyState.emptyStateAction.isVisible = true
+        viewBinding.emptyState.emptyStateAction.setOnClickListener { button ->
+            HapticFeedbacks.performClick(button)
+            showAddDialog()
+        }
+        viewBinding.addAccountButton.setOnClickListener { button ->
+            HapticFeedbacks.performClick(button)
+            showAddDialog()
+        }
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.uiState.collect { state ->
                     adapter.submitList(state.accounts)
                     renderDueTimeline(state.dueGroups)
                     val isEmpty: Boolean = state.accounts.isEmpty()
-                    binding?.emptyTitleText?.isVisible = isEmpty
-                    binding?.emptyBodyText?.isVisible = isEmpty
+                    binding?.emptyState?.root?.isVisible = isEmpty
                     binding?.accountsList?.isVisible = !isEmpty
                 }
             }

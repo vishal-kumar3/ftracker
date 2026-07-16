@@ -15,8 +15,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:text="@string/home_title"
-            android:textAppearance="@style/TextAppearance.Material3.HeadlineMedium"
-            android:textColor="?attr/colorOnSurface"
+            android:textAppearance="@style/TextAppearance.Ftracker.ScreenTitle"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
@@ -54,10 +53,10 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/enableCaptureButton"
+                    style="@style/Widget.Ftracker.Button.Primary"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/content_spacing"
-                    android:minHeight="@dimen/min_touch_target"
                     android:text="@string/home_enable_capture" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
@@ -94,11 +93,10 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/openInboxButton"
-                    style="@style/Widget.Material3.Button.TonalButton"
+                    style="@style/Widget.Ftracker.Button.Secondary"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/content_spacing"
-                    android:minHeight="@dimen/min_touch_target"
                     android:text="@string/home_open_inbox" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
@@ -144,11 +142,10 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/openAccountsButton"
-                    style="@style/Widget.Material3.Button.TonalButton"
+                    style="@style/Widget.Ftracker.Button.Secondary"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/content_spacing"
-                    android:minHeight="@dimen/min_touch_target"
                     android:text="@string/home_open_accounts"
                     android:contentDescription="@string/home_open_accounts_content_description"
                     android:visibility="gone" />

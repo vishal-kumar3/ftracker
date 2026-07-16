@@ -8,8 +8,25 @@
         <item name="android:textAllCaps">false</item>
         <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
     </style>
+    <style name="TextAppearance.Ftracker.ScreenTitle" parent="TextAppearance.Material3.HeadlineMedium">
+        <item name="android:textColor">?attr/colorOnSurface</item>
+    </style>
     <style name="Widget.Ftracker.Card.Section" parent="Widget.Material3.CardView.Filled">
         <item name="cardElevation">0dp</item>
         <item name="cardBackgroundColor">?attr/colorSurfaceVariant</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.Ftracker.Section</item>
+    </style>
+    <style name="ShapeAppearance.Ftracker.Section" parent="ShapeAppearance.Material3.Corner.Medium">
+        <item name="cornerSize">12dp</item>
+    </style>
+    <style name="Widget.Ftracker.Button.Primary" parent="Widget.Material3.Button">
+        <item name="android:minHeight">@dimen/min_touch_target</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+    </style>
+    <style name="Widget.Ftracker.Button.Secondary" parent="Widget.Material3.Button.TonalButton">
+        <item name="android:minHeight">@dimen/min_touch_target</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
     </style>
 </resources>

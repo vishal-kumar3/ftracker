@@ -13,6 +13,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
 import com.ftracker.mobile.MainActivity
 import com.ftracker.mobile.R
+import com.ftracker.mobile.core.ui.HapticFeedbacks
 import com.ftracker.mobile.core.ui.MoneyFormats
 import com.ftracker.mobile.databinding.FragmentHomeBinding
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -38,13 +39,16 @@ class HomeFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
         val viewBinding: FragmentHomeBinding = binding!!
         viewBinding.recentList.adapter = adapter
-        viewBinding.enableCaptureButton.setOnClickListener {
+        viewBinding.enableCaptureButton.setOnClickListener { button ->
+            HapticFeedbacks.performConfirm(button)
             showListenerTrustDialog()
         }
-        viewBinding.openInboxButton.setOnClickListener {
+        viewBinding.openInboxButton.setOnClickListener { button ->
+            HapticFeedbacks.performClick(button)
             viewModel.onEvent(HomeEvent.OpenInbox)
         }
-        viewBinding.openAccountsButton.setOnClickListener {
+        viewBinding.openAccountsButton.setOnClickListener { button ->
+            HapticFeedbacks.performClick(button)
             viewModel.onEvent(HomeEvent.OpenAccounts)
         }
         viewLifecycleOwner.lifecycleScope.launch {
