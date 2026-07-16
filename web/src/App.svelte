@@ -115,6 +115,7 @@
               <a
                 href={item.href}
                 class:active={isNavActive(item.name)}
+                aria-current={isNavActive(item.name) ? "page" : undefined}
                 onclick={closeNav}
               >
                 <span>{item.label}</span>
@@ -246,10 +247,11 @@
     width: 100%;
     min-height: 40px;
     padding: calc(var(--space) * 1) calc(var(--space) * 1.25);
+    border-left: 2px solid transparent;
     border-radius: var(--radius);
     color: inherit;
     text-decoration: none;
-    transition: background-color var(--ease), color var(--ease);
+    transition: background-color var(--ease), color var(--ease), border-color var(--ease);
   }
 
   nav a:hover {
@@ -257,6 +259,7 @@
   }
 
   nav a.active {
+    border-left-color: var(--brand-primary);
     background: color-mix(in srgb, var(--brand-primary) 14%, transparent);
     color: var(--brand-primary);
     font-weight: 500;
