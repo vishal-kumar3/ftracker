@@ -26,8 +26,13 @@
     if (chart === null) {
       chart = echarts.init(chartEl);
     }
+    const styles = getComputedStyle(document.documentElement);
+    const primary: string = styles.getPropertyValue("--brand-primary").trim() || "#315c72";
+    const muted: string =
+      styles.getPropertyValue("--brand-on-surface-variant").trim() || "#40484d";
+    const border: string = styles.getPropertyValue("--border").trim() || "#dce4e8";
     chart.setOption({
-      grid: { left: 48, right: 8, top: 16, bottom: 32 },
+      grid: { left: 56, right: 8, top: 16, bottom: 32 },
       tooltip: {
         trigger: "axis",
         formatter: (params: { name: string; value: number }[]) => {
@@ -42,10 +47,14 @@
         type: "category",
         data: series.map((item) => item.label),
         axisTick: { show: false },
+        axisLine: { lineStyle: { color: border } },
+        axisLabel: { color: muted },
       },
       yAxis: {
         type: "value",
+        splitLine: { lineStyle: { color: border } },
         axisLabel: {
+          color: muted,
           formatter: (value: number) => formatInrMajor(value),
         },
       },
@@ -53,13 +62,7 @@
         {
           type: "bar",
           data: series.map((item) => item.amountMinor),
-          // ponytail: read theme token once; dark mode still uses brand primary via CSS var
-          itemStyle: {
-            color:
-              getComputedStyle(document.documentElement)
-                .getPropertyValue("--brand-primary")
-                .trim() || "#315c72",
-          },
+          itemStyle: { color: primary },
           barMaxWidth: 36,
         },
       ],

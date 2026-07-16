@@ -56,13 +56,50 @@
     isNavOpen = false;
   }
 
+  function titleForRoute(current: Route): string {
+    switch (current.name) {
+      case "overview":
+        return "Overview";
+      case "review":
+        return "Review";
+      case "ledger":
+        return "Ledger";
+      case "cards":
+        return "Cards";
+      case "card":
+        return ledger.accountName(current.accountId) ?? "Card";
+      case "budgets":
+        return "Budgets";
+      case "rules":
+        return "Rules";
+    }
+  }
+
+  $effect(() => {
+    if (ledger.session === null) {
+      document.title = "Connect · Ftracker";
+      return;
+    }
+    document.title = `${titleForRoute(route)} · Ftracker`;
+  });
+
   onMount(() => {
     const onHashChange = (): void => {
       route = readRoute();
       closeNav();
+      window.scrollTo(0, 0);
+    };
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key === "Escape") {
+        closeNav();
+      }
     };
     window.addEventListener("hashchange", onHashChange);
-    return () => window.removeEventListener("hashchange", onHashChange);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("hashchange", onHashChange);
+      window.removeEventListener("keydown", onKeyDown);
+    };
   });
 </script>
 
@@ -77,7 +114,8 @@
     }}
   />
 {:else}
-  <div class="shell" class:nav-open={isNavOpen}>
+  <div class="shell" class:nav-open={isNavOpen} class:is-loading={ledger.isLoading}>
+    <div class="progress" aria-hidden={!ledger.isLoading}></div>
     <header class="topbar">
       <button
         type="button"
@@ -182,9 +220,45 @@
 
 <style>
   .shell {
+    position: relative;
     display: grid;
     grid-template-columns: var(--nav-width) 1fr;
     min-height: 100vh;
+  }
+
+  .progress {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 80;
+    width: 100%;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity var(--ease);
+  }
+
+  .shell.is-loading .progress {
+    opacity: 1;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      var(--brand-primary) 40%,
+      var(--brand-primary) 60%,
+      transparent 100%
+    );
+    background-size: 40% 100%;
+    animation: progress-slide 1.1s linear infinite;
+  }
+
+  @keyframes progress-slide {
+    from {
+      background-position: -40% 0;
+    }
+    to {
+      background-position: 140% 0;
+    }
   }
 
   .topbar {
@@ -314,6 +388,14 @@
     border-radius: var(--radius);
     background: color-mix(in srgb, var(--danger) 8%, var(--brand-surface-elevated));
     color: var(--danger);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .shell.is-loading .progress {
+      animation: none;
+      background: var(--brand-primary);
+      background-size: 100% 100%;
+    }
   }
 
   @media (max-width: 900px) {
