@@ -7,11 +7,59 @@
   import PageHeader from "./PageHeader.svelte";
   import TransactionRow from "./TransactionRow.svelte";
 
-  let searchQuery = $state("");
-  let categoryFilter = $state("all");
-  let monthFilter = $state("all");
-  let accountFilter = $state("all");
-  let uncategorizedOnly = $state(false);
+  const FILTERS_KEY = "ftracker.ledger.filters";
+
+  type StoredFilters = {
+    searchQuery: string;
+    categoryFilter: string;
+    monthFilter: string;
+    accountFilter: string;
+    uncategorizedOnly: boolean;
+  };
+
+  function readStoredFilters(): StoredFilters {
+    const fallback: StoredFilters = {
+      searchQuery: "",
+      categoryFilter: "all",
+      monthFilter: "all",
+      accountFilter: "all",
+      uncategorizedOnly: false,
+    };
+    try {
+      const raw = sessionStorage.getItem(FILTERS_KEY);
+      if (raw === null) {
+        return fallback;
+      }
+      const parsed = JSON.parse(raw) as Partial<StoredFilters>;
+      return {
+        searchQuery: typeof parsed.searchQuery === "string" ? parsed.searchQuery : "",
+        categoryFilter: typeof parsed.categoryFilter === "string" ? parsed.categoryFilter : "all",
+        monthFilter: typeof parsed.monthFilter === "string" ? parsed.monthFilter : "all",
+        accountFilter: typeof parsed.accountFilter === "string" ? parsed.accountFilter : "all",
+        uncategorizedOnly: parsed.uncategorizedOnly === true,
+      };
+    } catch {
+      return fallback;
+    }
+  }
+
+  const initial = readStoredFilters();
+  let searchQuery = $state(initial.searchQuery);
+  let categoryFilter = $state(initial.categoryFilter);
+  let monthFilter = $state(initial.monthFilter);
+  let accountFilter = $state(initial.accountFilter);
+  let uncategorizedOnly = $state(initial.uncategorizedOnly);
+
+  $effect(() => {
+    const payload: StoredFilters = {
+      searchQuery,
+      categoryFilter,
+      monthFilter,
+      accountFilter,
+      uncategorizedOnly,
+    };
+    sessionStorage.setItem(FILTERS_KEY, JSON.stringify(payload));
+  });
 
   const hasActiveFilters: boolean = $derived(
     searchQuery.trim() !== "" ||
@@ -61,7 +109,7 @@
 <section>
   <PageHeader
     title="Ledger"
-    description="Search and filter reviewed transactions. Categorize or delete without leaving the list."
+    description="Search and filter reviewed transactions. Filters persist for this browser tab."
   />
 
   <FilterBar
