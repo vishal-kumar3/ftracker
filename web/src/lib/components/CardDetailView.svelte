@@ -4,19 +4,18 @@
     currentMonthBounds,
     sumSpendByCategory,
   } from "../analytics/aggregates";
-  import {
-    estimateRewardsMinor,
-    outstandingForAccount,
-  } from "../analytics/cardMetrics";
+  import { buildCardStack, type CardStackRow } from "../analytics/cardMetrics";
   import { accountNeedsApproval } from "../accounts/accountSetup";
   import { loadBudgets } from "../budgets/categoryBudgets";
-  import { formatInrMajor, formatOccurredAt } from "../format/money";
-  import { hrefFor } from "../router";
+  import { formatInrMajor } from "../format/money";
+  import { hrefFor, navigate } from "../router";
   import { ledger } from "../store/ledger.svelte";
   import AccountEditForm from "./AccountEditForm.svelte";
   import BurnTable from "./BurnTable.svelte";
+  import CardStackTile from "./CardStackTile.svelte";
   import DueTimeline from "./DueTimeline.svelte";
   import EmptyState from "./EmptyState.svelte";
+  import PageHeader from "./PageHeader.svelte";
   import TransactionRow from "./TransactionRow.svelte";
 
   type Props = {
@@ -35,29 +34,28 @@
   const burns = $derived(
     categoryBurns(spends, budgets, now, now.getFullYear(), now.getMonth())
   );
-  const due = $derived(
-    account !== null
-      ? outstandingForAccount(account, ledger.activeStatements)
-      : { outstandingMinor: null, nextDueEpochMs: null, nextDueStatus: null }
-  );
-  const utilizationPct = $derived.by(() => {
-    if (
-      account === null ||
-      account.kind !== "CREDIT_CARD" ||
-      account.creditLimitMinor === null ||
-      account.creditLimitMinor <= 0 ||
-      due.outstandingMinor === null
-    ) {
+  const stackRow: CardStackRow | null = $derived.by(() => {
+    if (account === null || account.deletedAtEpochMs !== null) {
       return null;
     }
-    return Math.round((due.outstandingMinor / account.creditLimitMinor) * 100);
+    return (
+      buildCardStack([account], ledger.activeStatements, ledger.activeRows, now)[0] ?? null
+    );
   });
-  const rewardsMtd = $derived(
-    account !== null
-      ? estimateRewardsMinor(account, ledger.activeRows, current.startMs, current.endMs)
-      : 0
-  );
   const needsApproval = $derived(account !== null && accountNeedsApproval(account));
+  const description: string = $derived.by(() => {
+    if (account === null) {
+      return "";
+    }
+    const parts: string[] = [account.kind.replaceAll("_", " ").toLowerCase()];
+    if (account.lastDigits) {
+      parts.push(`••••${account.lastDigits}`);
+    }
+    if (account.bankCode) {
+      parts.push(account.bankCode);
+    }
+    return parts.join(" · ");
+  });
   let isApproving = $state(false);
   let approveName = $state("");
   let approveLimit = $state("");
@@ -109,30 +107,18 @@
     title="Card not found"
     body="This account is missing or was removed. Refresh after syncing from the phone."
     actionLabel="Back to cards"
-    onAction={() => {
-      window.location.hash = hrefFor({ name: "cards" });
-    }}
+    onAction={() => navigate({ name: "cards" })}
   />
 {:else}
   <section>
     <p class="back">
-      <a href={hrefFor({ name: "cards" })}>← Cards</a>
+      <a class="btn btn-ghost" href={hrefFor({ name: "cards" })}>← Cards</a>
     </p>
-    <header>
-      <h1>{account.displayName}</h1>
-      <p class="meta">
-        {account.kind.replaceAll("_", " ").toLowerCase()}
-        {#if account.lastDigits}
-          · ••••{account.lastDigits}
-        {/if}
-        {#if account.bankCode}
-          · {account.bankCode}
-        {/if}
-      </p>
-    </header>
+
+    <PageHeader title={account.displayName} {description} />
 
     {#if needsApproval}
-      <div class="banner" role="status">
+      <div class="banner panel" role="status">
         <p>
           Approve this card before its transactions appear in Review.
           {#if account.bankCode}
@@ -143,21 +129,25 @@
           {/if}
         </p>
         <form class="approve-form" onsubmit={(event) => void onApprove(event)}>
-          <label>
+          <label class="field">
             <span>Display name</span>
             <input type="text" bind:value={approveName} required maxlength="80" />
           </label>
-          <label>
+          <label class="field">
             <span>Credit limit (₹, optional)</span>
             <input type="number" min="0" step="1" bind:value={approveLimit} />
           </label>
           <div class="approve-actions">
-            <button type="submit" disabled={isApproving || approveName.trim().length === 0}>
+            <button
+              type="submit"
+              class="btn btn-primary"
+              disabled={isApproving || approveName.trim().length === 0}
+            >
               {isApproving ? "Approving…" : "Approve card"}
             </button>
             <button
               type="button"
-              class="reject"
+              class="btn btn-ghost"
               disabled={isApproving}
               onclick={() => void ledger.rejectAccount(account.id)}
             >
@@ -168,129 +158,83 @@
       </div>
     {/if}
 
-    <h2>Summary</h2>
-    <dl class="metrics">
-      {#if due.outstandingMinor !== null}
-        <div>
-          <dt>Outstanding</dt>
-          <dd>{formatInrMajor(due.outstandingMinor)}</dd>
-        </div>
-      {/if}
-      {#if utilizationPct !== null}
-        <div>
-          <dt>Utilization</dt>
-          <dd>{utilizationPct}%</dd>
-        </div>
-      {/if}
-      {#if due.nextDueEpochMs !== null}
-        <div>
-          <dt>Next due</dt>
-          <dd>{formatOccurredAt(due.nextDueEpochMs)} · {due.nextDueStatus}</dd>
-        </div>
-      {/if}
-      <div>
-        <dt>Est. rewards MTD</dt>
-        <dd>{formatInrMajor(rewardsMtd)}</dd>
-      </div>
-      <div>
-        <dt>Transactions</dt>
-        <dd>{scoped.length}</dd>
-      </div>
-    </dl>
-    {#if utilizationPct !== null}
-      <div
-        class="bar"
-        role="meter"
-        aria-valuemin="0"
-        aria-valuemax="100"
-        aria-valuenow={utilizationPct}
-        aria-label="Credit utilization"
-      >
-        <span style={`width: ${Math.min(100, utilizationPct)}%`}></span>
+    {#if stackRow !== null}
+      <div class="section-block">
+        <h2 class="section-title">Summary</h2>
+        <CardStackTile row={stackRow} asLink={false} />
+        <p class="aside">
+          {scoped.length} transaction{scoped.length === 1 ? "" : "s"}
+          {#if stackRow.estimatedRewardsMtdMinor > 0}
+            · Est. rewards MTD {formatInrMajor(stackRow.estimatedRewardsMtdMinor)}
+          {/if}
+        </p>
       </div>
     {/if}
 
-    <h2>Budgets this month</h2>
-    <p class="hint">Showing this card’s spend against your global category budgets.</p>
-    {#if budgets.length === 0}
-      <p class="hint">
-        <a href={hrefFor({ name: "budgets" })}>Set category budgets</a> to track burn on this card.
+    <section class="section-block">
+      <h2 class="section-title">Budgets this month</h2>
+      <p class="section-hint">This card’s spend against your global category budgets.</p>
+      {#if budgets.length === 0}
+        <p class="section-hint">
+          <a href={hrefFor({ name: "budgets" })}>Set category budgets</a> to track burn on this card.
+        </p>
+      {:else}
+        <BurnTable {burns} />
+      {/if}
+    </section>
+
+    <section class="section-block">
+      <h2 class="section-title">Activity</h2>
+      {#if scoped.length === 0}
+        <EmptyState
+          title="No transactions on this card"
+          body="Approve alerts linked to this card on the phone, then refresh."
+          actionLabel="Refresh"
+          onAction={() => void ledger.refresh()}
+        />
+      {:else}
+        <div class="list-stack panel list">
+          {#each scoped as row (row.id)}
+            <TransactionRow
+              {row}
+              showCategoryPicker
+              linkAccount={false}
+              onCategoryChange={(categoryId) => void ledger.setCategory(row.id, categoryId)}
+              onDelete={() => ledger.scheduleDelete(row.id)}
+            />
+          {/each}
+        </div>
+      {/if}
+    </section>
+
+    <section class="section-block">
+      <h2 class="section-title">Statements</h2>
+      <p class="section-hint">
+        Mark paid when you clear a bill outside the app. Ftracker does not process payments.
       </p>
-    {:else}
-      <BurnTable {burns} />
-    {/if}
+      <DueTimeline accountId={account.id} />
+    </section>
 
-    <h2>Activity</h2>
-    {#if scoped.length === 0}
-      <EmptyState
-        title="No transactions on this card"
-        body="Approve alerts linked to this card on the phone, then refresh."
-        actionLabel="Refresh"
-        onAction={() => void ledger.refresh()}
-      />
-    {:else}
-      <div class="list">
-        {#each scoped as row (row.id)}
-          <TransactionRow
-            {row}
-            showCategoryPicker
-            linkAccount={false}
-            onCategoryChange={(categoryId) => void ledger.setCategory(row.id, categoryId)}
-            onDelete={() => ledger.scheduleDelete(row.id)}
-          />
-        {/each}
-      </div>
-    {/if}
-
-    <h2>Statements</h2>
-    <p class="hint">Mark paid when you clear a bill outside the app. Ftracker does not process payments.</p>
-    <DueTimeline accountId={account.id} />
-
-    <h2>Settings</h2>
-    {#if !needsApproval}
-      <AccountEditForm {account} />
-    {:else}
-      <p class="hint">Approve this card first to edit rewards and archive settings.</p>
-    {/if}
+    <section class="section-block">
+      <h2 class="section-title">Settings</h2>
+      {#if !needsApproval}
+        <AccountEditForm {account} />
+      {:else}
+        <p class="section-hint">Approve this card first to edit rewards and archive settings.</p>
+      {/if}
+    </section>
   </section>
 {/if}
 
 <style>
   .back {
-    margin: 0 0 calc(var(--space) * 2);
-  }
-
-  .back a {
-    color: var(--brand-on-surface-variant);
-    text-decoration: none;
-  }
-
-  .back a:hover {
-    color: var(--brand-primary);
-  }
-
-  header {
-    margin-bottom: calc(var(--space) * 2);
-  }
-
-  h1 {
-    margin: 0 0 var(--space);
-    font-size: 1.5rem;
-    font-weight: 600;
-  }
-
-  .meta {
-    margin: 0;
-    color: var(--brand-on-surface-variant);
-    text-transform: lowercase;
+    margin: 0 0 calc(var(--space) * 1.5);
   }
 
   .banner {
-    margin: 0 0 calc(var(--space) * 2);
-    padding: calc(var(--space) * 1.5);
-    border: 1px solid color-mix(in srgb, var(--warning, #b8860b) 40%, transparent);
-    border-radius: 4px;
-    background: color-mix(in srgb, var(--warning, #b8860b) 8%, transparent);
+    margin: 0 0 calc(var(--space) * 3);
+    border-color: color-mix(in srgb, var(--warning) 40%, transparent);
+    background: color-mix(in srgb, var(--warning) 8%, var(--brand-surface-elevated));
   }
 
   .banner p {
@@ -303,91 +247,21 @@
     max-width: 28rem;
   }
 
-  .approve-form label {
-    display: grid;
-    gap: calc(var(--space) * 0.5);
-  }
-
-  .approve-form label span {
-    color: var(--brand-on-surface-variant);
-    font-size: 0.85rem;
-  }
-
-  .approve-form input {
-    padding: calc(var(--space) * 1.25) calc(var(--space) * 1.5);
-    border: 1px solid var(--border);
-    border-radius: 4px;
-    background: var(--brand-surface);
-    color: inherit;
-    font: inherit;
-  }
-
   .approve-actions {
     display: flex;
-    gap: calc(var(--space) * 1.5);
+    flex-wrap: wrap;
+    gap: var(--space);
     align-items: center;
   }
 
-  .approve-actions button[type="submit"] {
-    padding: calc(var(--space) * 1.25) calc(var(--space) * 2);
-    border: none;
-    border-radius: 4px;
-    background: var(--brand-primary);
-    color: var(--brand-on-primary, #fff);
-    font: inherit;
-  }
-
-  .approve-actions .reject {
-    padding: 0;
-    border: none;
-    background: none;
-    color: var(--brand-primary);
-    font: inherit;
-    cursor: pointer;
-  }
-
-  h2 {
-    margin: calc(var(--space) * 4) 0 calc(var(--space) * 1.5);
-    font-size: 1.05rem;
-  }
-
-  .hint {
-    margin: 0 0 calc(var(--space) * 1.5);
+  .aside {
+    margin: calc(var(--space) * 1.25) 0 0;
     color: var(--brand-on-surface-variant);
+    font-size: 0.9rem;
   }
 
-  .hint a {
-    color: var(--brand-primary);
-  }
-
-  .metrics {
-    display: grid;
-    gap: var(--space);
-    margin: 0;
-    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  }
-
-  dt {
-    color: var(--brand-on-surface-variant);
-    font-size: 0.8rem;
-  }
-
-  dd {
-    margin: 0;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .bar {
-    margin-top: calc(var(--space) * 1.5);
-    height: 6px;
-    background: var(--border);
-    border-radius: 2px;
-    overflow: hidden;
-  }
-
-  .bar span {
-    display: block;
-    height: 100%;
-    background: var(--brand-primary);
+  .list {
+    padding-top: calc(var(--space) * 0.5);
+    padding-bottom: calc(var(--space) * 0.5);
   }
 </style>

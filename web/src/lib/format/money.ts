@@ -24,3 +24,11 @@ export function formatOccurredAt(epochMs: number): string {
     minute: "2-digit",
   });
 }
+
+export function formatDateOnly(epochMs: number): string {
+  return new Date(epochMs).toLocaleDateString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+}

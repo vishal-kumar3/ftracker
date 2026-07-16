@@ -1,21 +1,14 @@
 <script lang="ts">
   import type { CardStackRow } from "../analytics/cardMetrics";
-  import { formatInrMajor } from "../format/money";
+  import { formatDateOnly, formatInrMajor } from "../format/money";
   import { hrefFor } from "../router";
 
   type Props = {
     row: CardStackRow;
+    asLink?: boolean;
   };
 
-  let { row }: Props = $props();
-
-  function formatDate(epochMs: number): string {
-    return new Date(epochMs).toLocaleDateString("en-IN", {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-    });
-  }
+  let { row, asLink = true }: Props = $props();
 
   function statusLabel(status: string | null): string {
     if (status === null) {
@@ -37,9 +30,10 @@
     }
     return "ok";
   });
+  const href: string = $derived(hrefFor({ name: "card", accountId: row.account.id }));
 </script>
 
-<a class="tile panel" href={hrefFor({ name: "card", accountId: row.account.id })}>
+{#snippet body()}
   <div class="identity">
     <div class="title">
       <strong>{row.account.displayName}</strong>
@@ -86,14 +80,14 @@
     {#if row.statementDateEpochMs !== null}
       <div>
         <dt>Billed</dt>
-        <dd>{formatDate(row.statementDateEpochMs)}</dd>
+        <dd>{formatDateOnly(row.statementDateEpochMs)}</dd>
       </div>
     {/if}
     {#if row.nextDueEpochMs !== null}
       <div>
         <dt>Due</dt>
         <dd>
-          {formatDate(row.nextDueEpochMs)}
+          {formatDateOnly(row.nextDueEpochMs)}
           {#if row.nextDueStatus}
             <span class="status">{statusLabel(row.nextDueStatus)}</span>
           {/if}
@@ -116,7 +110,17 @@
       <span style={`width: ${Math.min(100, row.utilizationPct)}%`}></span>
     </div>
   {/if}
-</a>
+{/snippet}
+
+{#if asLink}
+  <a class="tile panel" {href}>
+    {@render body()}
+  </a>
+{:else}
+  <div class="tile panel static">
+    {@render body()}
+  </div>
+{/if}
 
 <style>
   .tile {
@@ -127,7 +131,7 @@
     transition: border-color var(--ease), background-color var(--ease);
   }
 
-  .tile:hover {
+  a.tile:hover {
     border-color: color-mix(in srgb, var(--brand-primary) 35%, var(--border));
   }
 

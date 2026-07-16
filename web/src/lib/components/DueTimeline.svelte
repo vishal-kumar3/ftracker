@@ -4,7 +4,7 @@
     type DueTimelineGroup,
     type DueTimelineItem,
   } from "../analytics/dueTimeline";
-  import { formatInrMajor, formatOccurredAt } from "../format/money";
+  import { formatDateOnly, formatInrMajor } from "../format/money";
   import { hrefFor } from "../router";
   import { ledger } from "../store/ledger.svelte";
 
@@ -39,13 +39,13 @@
 {:else}
   <div class="timeline" role="region" aria-label="Statement due timeline">
     {#each groups as group (group.id)}
-      <section class="group" data-group={group.id}>
+      <section class="group panel" data-group={group.id}>
         <h3>{group.label}</h3>
         <ul>
           {#each group.items as item (item.statement.id)}
             <li>
               <div class="row">
-                <div>
+                <div class="copy">
                   {#if accountId === null}
                     <a
                       class="card"
@@ -56,23 +56,24 @@
                   {:else}
                     <strong class="card">{cardLabel(item)}</strong>
                   {/if}
+                  <p class="amount tabular">{formatInrMajor(item.outstandingMinor)}</p>
                   <p class="meta">
-                    Total due {formatInrMajor(item.statement.totalDueMinor)}
+                    Due {formatDateOnly(item.statement.dueDateEpochMs)}
+                    · {statusLabel(item.statement.status)}
                     {#if item.statement.minimumDueMinor !== null}
                       · Min {formatInrMajor(item.statement.minimumDueMinor)}
                     {/if}
-                    · Due {formatOccurredAt(item.statement.dueDateEpochMs)}
-                    · {statusLabel(item.statement.status)}
                     {#if item.statement.paidMinor > 0}
                       · Paid {formatInrMajor(item.statement.paidMinor)}
                     {/if}
+                    · Total {formatInrMajor(item.statement.totalDueMinor)}
                   </p>
                 </div>
                 <div class="actions">
                   {#if item.group !== "paid"}
                     <button
                       type="button"
-                      class="link"
+                      class="btn btn-secondary"
                       onclick={() => void ledger.markStatementPaid(item.statement.id)}
                     >
                       Mark paid
@@ -80,7 +81,7 @@
                   {:else}
                     <button
                       type="button"
-                      class="link"
+                      class="btn btn-ghost"
                       onclick={() => void ledger.reopenStatement(item.statement.id)}
                     >
                       Undo paid
@@ -104,16 +105,21 @@
 
   .timeline {
     display: grid;
-    gap: calc(var(--space) * 3);
+    gap: calc(var(--space) * 1.5);
   }
 
   .group h3 {
-    margin: 0 0 calc(var(--space) * 1.5);
-    font-size: 0.95rem;
+    margin: 0 0 calc(var(--space) * 1.25);
+    font-size: 0.9rem;
+    font-weight: 600;
   }
 
   .group[data-group="overdue"] h3 {
-    color: var(--error, #b3261e);
+    color: var(--danger);
+  }
+
+  .group[data-group="due_soon"] h3 {
+    color: var(--warning);
   }
 
   ul {
@@ -123,15 +129,30 @@
   }
 
   li {
-    padding: calc(var(--space) * 1.5) 0;
+    padding: calc(var(--space) * 1.25) 0;
     border-bottom: 1px solid var(--border);
+  }
+
+  li:first-child {
+    padding-top: 0;
+  }
+
+  li:last-child {
+    padding-bottom: 0;
+    border-bottom: none;
   }
 
   .row {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
-    gap: calc(var(--space) * 2);
+    gap: calc(var(--space) * 1.5);
     align-items: flex-start;
+  }
+
+  .copy {
+    min-width: 0;
+    flex: 1 1 12rem;
   }
 
   .card {
@@ -144,6 +165,13 @@
     color: var(--brand-primary);
   }
 
+  .amount {
+    margin: calc(var(--space) * 0.5) 0 0;
+    font-size: 1.15rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+
   .meta {
     margin: calc(var(--space) * 0.5) 0 0;
     color: var(--brand-on-surface-variant);
@@ -154,12 +182,9 @@
     flex-shrink: 0;
   }
 
-  .link {
-    padding: 0;
-    border: none;
-    background: none;
-    color: var(--brand-primary);
-    font: inherit;
-    cursor: pointer;
+  .actions .btn {
+    min-height: 36px;
+    padding: calc(var(--space) * 0.5) calc(var(--space) * 1.25);
+    font-size: 0.85rem;
   }
 </style>

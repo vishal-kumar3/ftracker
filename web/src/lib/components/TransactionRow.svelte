@@ -71,7 +71,7 @@
     </div>
   </div>
   <div class="actions">
-    <Amount amountMinor={row.amountMinor} type={row.type} />
+    <Amount amountMinor={row.amountMinor} type={row.type} emphasize />
     {#if showCategoryPicker && onCategoryChange}
       <CategoryPicker value={row.categoryId} onChange={onCategoryChange} />
     {/if}
@@ -83,35 +83,38 @@
 
 <style>
   .row {
-    display: flex;
-    gap: calc(var(--space) * 2);
-    justify-content: space-between;
-    align-items: flex-start;
-    padding: calc(var(--space) * 1.5) 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: calc(var(--space) * 1.5) calc(var(--space) * 2);
+    align-items: center;
+    padding: calc(var(--space) * 1.25) 0;
     border-bottom: 1px solid var(--border);
   }
 
   .main {
     min-width: 0;
-    flex: 1;
   }
 
   .title {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space);
+    gap: calc(var(--space) * 0.75);
     align-items: baseline;
+  }
+
+  .title strong {
+    font-weight: 600;
   }
 
   .category {
     color: var(--brand-on-surface-variant);
-    font-size: 0.9rem;
+    font-size: 0.85rem;
   }
 
   .meta {
-    margin-top: calc(var(--space) * 0.5);
+    margin-top: calc(var(--space) * 0.25);
     color: var(--brand-on-surface-variant);
-    font-size: 0.85rem;
+    font-size: 0.8rem;
   }
 
   .meta a {
@@ -132,19 +135,20 @@
   }
 
   .delete {
-    min-height: 36px;
-    padding: calc(var(--space) * 0.5) calc(var(--space) * 1.25);
-    font-size: 0.85rem;
+    min-height: 32px;
+    padding: calc(var(--space) * 0.35) calc(var(--space) * 1);
+    font-size: 0.8rem;
   }
 
   @media (max-width: 720px) {
     .row {
-      flex-direction: column;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: start;
     }
 
     .actions {
-      width: 100%;
-      justify-content: space-between;
+      flex-direction: column;
+      align-items: flex-end;
     }
   }
 </style>
