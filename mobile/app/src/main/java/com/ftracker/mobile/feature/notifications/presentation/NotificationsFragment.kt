@@ -17,6 +17,7 @@ import com.ftracker.mobile.MainActivity
 import com.ftracker.mobile.R
 import com.ftracker.mobile.core.transactions.TransactionChannel
 import com.ftracker.mobile.core.transactions.TransactionType
+import com.ftracker.mobile.core.ui.HapticFeedbacks
 import com.ftracker.mobile.databinding.DialogEditTransactionBinding
 import com.ftracker.mobile.databinding.FragmentNotificationsBinding
 import com.ftracker.mobile.feature.transactions.domain.TransactionCandidateUpdate
@@ -52,6 +53,9 @@ class NotificationsFragment : Fragment() {
         onEdit = { item -> showEditDialog(item) },
         onReject = { transactionId ->
             viewModel.onEvent(NotificationsEvent.Reject(transactionId))
+        },
+        onActionHaptic = { view ->
+            HapticFeedbacks.performConfirm(view)
         }
     )
 
@@ -68,7 +72,11 @@ class NotificationsFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
         val viewBinding: FragmentNotificationsBinding = binding!!
         viewBinding.notificationsList.adapter = adapter
-        viewBinding.enableListenerButton.setOnClickListener {
+        viewBinding.emptyState.emptyStateTitle.setText(R.string.notifications_empty_title)
+        viewBinding.emptyState.emptyStateBody.setText(R.string.notifications_empty_body)
+        viewBinding.emptyState.emptyStateAction.isVisible = false
+        viewBinding.enableListenerButton.setOnClickListener { button ->
+            HapticFeedbacks.performConfirm(button)
             showListenerTrustDialog()
         }
         viewBinding.inboxToolbar.setOnMenuItemClickListener { menuItem ->
@@ -116,8 +124,8 @@ class NotificationsFragment : Fragment() {
         )
         viewBinding.enableListenerButton.isVisible = !state.isListenerEnabled
         val isEmpty: Boolean = state.items.isEmpty()
-        viewBinding.emptyTitleText.isVisible = isEmpty
-        viewBinding.emptyBodyText.isVisible = isEmpty
+        viewBinding.emptyState.root.isVisible = isEmpty
+        viewBinding.emptyState.emptyStateAction.isVisible = false
         viewBinding.notificationsList.isVisible = !isEmpty
         viewBinding.inboxToolbar.menu.findItem(R.id.action_export_csv)?.isEnabled = !state.isExporting
         adapter.submitList(state.items)

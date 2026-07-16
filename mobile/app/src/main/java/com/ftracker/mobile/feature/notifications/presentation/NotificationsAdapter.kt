@@ -7,6 +7,7 @@ import androidx.core.view.isVisible
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
+import android.view.View
 import com.ftracker.mobile.R
 import com.ftracker.mobile.core.transactions.TransactionChannel
 import com.ftracker.mobile.core.ui.MoneyFormats
@@ -19,7 +20,8 @@ import java.util.Date
 class NotificationsAdapter(
     private val onApprove: (String) -> Unit,
     private val onEdit: (TransactionInboxItem) -> Unit,
-    private val onReject: (String) -> Unit
+    private val onReject: (String) -> Unit,
+    private val onActionHaptic: (View) -> Unit = { }
 ) : ListAdapter<TransactionInboxItem, NotificationsAdapter.NotificationViewHolder>(DiffCallback) {
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): NotificationViewHolder {
         val binding: ItemNotificationBinding = ItemNotificationBinding.inflate(
@@ -27,7 +29,7 @@ class NotificationsAdapter(
             parent,
             false
         )
-        return NotificationViewHolder(binding, onApprove, onEdit, onReject)
+        return NotificationViewHolder(binding, onApprove, onEdit, onReject, onActionHaptic)
     }
 
     override fun onBindViewHolder(holder: NotificationViewHolder, position: Int): Unit {
@@ -38,7 +40,8 @@ class NotificationsAdapter(
         private val binding: ItemNotificationBinding,
         private val onApprove: (String) -> Unit,
         private val onEdit: (TransactionInboxItem) -> Unit,
-        private val onReject: (String) -> Unit
+        private val onReject: (String) -> Unit,
+        private val onActionHaptic: (View) -> Unit
     ) : RecyclerView.ViewHolder(binding.root) {
         fun bind(item: TransactionInboxItem): Unit {
             val merchant: String = item.merchantName?.takeIf { value -> value.isNotBlank() }
@@ -91,15 +94,18 @@ class NotificationsAdapter(
             val canReview: Boolean = item.transactionId != null && !item.isReviewed
             binding.actionsRow.isVisible = canReview
             val transactionId: String? = item.transactionId
-            binding.approveButton.setOnClickListener {
+            binding.approveButton.setOnClickListener { button ->
+                onActionHaptic(button)
                 if (transactionId != null) {
                     onApprove(transactionId)
                 }
             }
-            binding.editButton.setOnClickListener {
+            binding.editButton.setOnClickListener { button ->
+                onActionHaptic(button)
                 onEdit(item)
             }
-            binding.rejectButton.setOnClickListener {
+            binding.rejectButton.setOnClickListener { button ->
+                onActionHaptic(button)
                 if (transactionId != null) {
                     onReject(transactionId)
                 }

@@ -16,6 +16,7 @@ import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.ftracker.mobile.core.ui.HapticFeedbacks
 import com.ftracker.mobile.databinding.FragmentSettingsBinding
 import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.launch
@@ -40,13 +41,16 @@ class SettingsFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?): Unit {
         super.onViewCreated(view, savedInstanceState)
         val viewBinding: FragmentSettingsBinding = binding!!
-        viewBinding.startSyncButton.setOnClickListener {
+        viewBinding.startSyncButton.setOnClickListener { button ->
+            HapticFeedbacks.performConfirm(button)
             viewModel.onEvent(SettingsEvent.StartSync)
         }
-        viewBinding.stopSyncButton.setOnClickListener {
+        viewBinding.stopSyncButton.setOnClickListener { button ->
+            HapticFeedbacks.performClick(button)
             viewModel.onEvent(SettingsEvent.StopSync)
         }
-        viewBinding.copyAddressButton.setOnClickListener {
+        viewBinding.copyAddressButton.setOnClickListener { button ->
+            HapticFeedbacks.performClick(button)
             viewModel.onEvent(SettingsEvent.CopyAddress)
         }
         viewLifecycleOwner.lifecycleScope.launch {

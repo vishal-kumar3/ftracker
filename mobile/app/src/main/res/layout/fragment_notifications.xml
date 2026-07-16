@@ -17,7 +17,7 @@
         app:layout_constraintTop_toTopOf="parent"
         app:menu="@menu/menu_inbox"
         app:title="@string/notifications_title"
-        app:titleTextAppearance="@style/TextAppearance.Material3.HeadlineMedium" />
+        app:titleTextAppearance="@style/TextAppearance.Ftracker.ScreenTitle" />
 
     <TextView
         android:id="@+id/listenerStatusText"
@@ -44,45 +44,27 @@
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/enableListenerButton"
+        style="@style/Widget.Ftracker.Button.Primary"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/content_spacing"
-        android:minHeight="@dimen/min_touch_target"
         android:text="@string/enable_notification_access"
         android:visibility="gone"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/parserMissHintText" />
 
-    <TextView
-        android:id="@+id/emptyTitleText"
+    <include
+        android:id="@+id/emptyState"
+        layout="@layout/view_empty_state"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:gravity="center"
-        android:text="@string/notifications_empty_title"
-        android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
-        android:textColor="?attr/colorOnSurface"
-        android:visibility="gone"
-        app:layout_constraintBottom_toTopOf="@id/emptyBodyText"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/enableListenerButton"
-        app:layout_constraintVertical_chainStyle="packed" />
-
-    <TextView
-        android:id="@+id/emptyBodyText"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/content_spacing"
-        android:gravity="center"
-        android:text="@string/notifications_empty_body"
-        android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
-        android:textColor="?attr/colorOnSurfaceVariant"
         android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/emptyTitleText" />
+        app:layout_constraintTop_toBottomOf="@id/enableListenerButton"
+        app:layout_constraintVertical_bias="0.4" />
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/notificationsList"
@@ -90,6 +72,7 @@
         android:layout_height="0dp"
         android:layout_marginTop="@dimen/content_spacing"
         android:clipToPadding="false"
+        android:paddingBottom="@dimen/section_spacing"
         app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"

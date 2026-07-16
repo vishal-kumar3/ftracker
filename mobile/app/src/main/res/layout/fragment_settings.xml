@@ -15,8 +15,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:text="@string/settings_title"
-            android:textAppearance="@style/TextAppearance.Material3.HeadlineMedium"
-            android:textColor="?attr/colorOnSurface"
+            android:textAppearance="@style/TextAppearance.Ftracker.ScreenTitle"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
@@ -62,10 +61,10 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/startSyncButton"
+                    style="@style/Widget.Ftracker.Button.Primary"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/content_spacing"
-                    android:minHeight="@dimen/min_touch_target"
                     android:text="@string/sync_start" />
 
                 <com.google.android.material.button.MaterialButton
