@@ -8,6 +8,9 @@ import com.ftracker.mobile.feature.accounts.domain.StatementPaymentUpdate
 import com.ftracker.mobile.feature.accounts.domain.StatementSyncPage
 import com.ftracker.mobile.feature.transactions.domain.CategorySyncUpdate
 import com.ftracker.mobile.feature.transactions.domain.DeleteSyncUpdate
+import com.ftracker.mobile.feature.transactions.domain.StatementImportRequest
+import com.ftracker.mobile.feature.transactions.domain.StatementImportResult
+import com.ftracker.mobile.feature.transactions.domain.StatementImportTxn
 import com.ftracker.mobile.feature.transactions.domain.SyncMutationResult
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxRepository
 import com.ftracker.mobile.feature.transactions.domain.TransactionSyncCursor
@@ -259,6 +262,67 @@ fun Application.configureSyncApi(
                     )
                 }
             }
+            route("/imports") {
+                install(createSyncPinPlugin(syncPin))
+                post("/statements") {
+                    val body: StatementImportBody = call.receive()
+                    require(body.sourceBankCode.equals("SBI", ignoreCase = true)) {
+                        "sourceBankCode must be SBI"
+                    }
+                    requireValidUuid(body.accountId)
+                    require(body.transactions.isNotEmpty()) { "transactions must not be empty" }
+                    require(body.transactions.size <= MAX_IMPORT_TXNS) {
+                        "transactions must be at most $MAX_IMPORT_TXNS"
+                    }
+                    val allowedChannels: Set<String> = setOf(
+                        "UPI", "IMPS", "NEFT", "RTGS", "ATM", "POS", "CARD", "ONLINE", "WALLET", "UNKNOWN", "OTHER"
+                    )
+                    val allowedTypes: Set<String> = setOf("DEBIT", "CREDIT")
+                    for (txn: StatementImportTxnBody in body.transactions) {
+                        require(txn.type in allowedTypes) { "type must be DEBIT or CREDIT" }
+                        require(txn.amountMinor > 0L) { "amountMinor must be > 0" }
+                        require(txn.occurredAtEpochMs > 0L) { "occurredAtEpochMs must be > 0" }
+                        require(txn.channel.uppercase() in allowedChannels) { "channel is invalid" }
+                        require(txn.currencyCode == "INR") { "currencyCode must be INR" }
+                        require(txn.descriptionRaw.length <= MAX_DESCRIPTION_LENGTH) {
+                            "descriptionRaw must be at most $MAX_DESCRIPTION_LENGTH characters"
+                        }
+                    }
+                    val result: StatementImportResult = repository.importStatementTransactions(
+                        StatementImportRequest(
+                            sourceBankCode = body.sourceBankCode.trim().uppercase(),
+                            accountId = body.accountId,
+                            statementFromEpochMs = body.statementFromEpochMs,
+                            statementToEpochMs = body.statementToEpochMs,
+                            transactions = body.transactions.map { txn ->
+                                StatementImportTxn(
+                                    occurredAtEpochMs = txn.occurredAtEpochMs,
+                                    type = txn.type,
+                                    amountMinor = txn.amountMinor,
+                                    currencyCode = txn.currencyCode,
+                                    channel = txn.channel.uppercase().let { channel ->
+                                        if (channel == "OTHER") "UNKNOWN" else channel
+                                    },
+                                    instrumentType = txn.instrumentType.ifBlank { "ACCOUNT" },
+                                    instrumentLastDigits = txn.instrumentLastDigits,
+                                    merchantName = txn.merchantName?.trim()?.ifBlank { null },
+                                    reference = txn.reference?.trim()?.ifBlank { null },
+                                    availableBalanceMinor = txn.availableBalanceMinor,
+                                    descriptionRaw = txn.descriptionRaw
+                                )
+                            }
+                        )
+                    )
+                    call.respond(
+                        HttpStatusCode.OK,
+                        StatementImportResponse(
+                            inserted = result.inserted,
+                            skippedDuplicate = result.skippedDuplicate,
+                            duplicateIds = result.duplicateIds
+                        )
+                    )
+                }
+            }
             route("/statements") {
                 install(createSyncPinPlugin(syncPin))
                 get {
@@ -407,7 +471,8 @@ private fun mapTransaction(item: TransactionSyncItem): SyncTransactionResponse {
         deletedAtEpochMs = item.deletedAtEpochMs,
         categoryId = item.categoryId,
         accountId = item.accountId,
-        transferCounterpartyAccountId = item.transferCounterpartyAccountId
+        transferCounterpartyAccountId = item.transferCounterpartyAccountId,
+        descriptionRaw = item.descriptionRaw
     )
 }
 
@@ -427,4 +492,6 @@ private const val BEARER_PREFIX: String = "Bearer "
 private const val DEFAULT_LIMIT: Int = 100
 private const val MAX_LIMIT: Int = 500
 private const val MAX_CATEGORY_LENGTH: Int = 128
+private const val MAX_IMPORT_TXNS: Int = 5000
+private const val MAX_DESCRIPTION_LENGTH: Int = 4000
 private const val MAX_FUTURE_SKEW_MS: Long = 5L * 60L * 1000L

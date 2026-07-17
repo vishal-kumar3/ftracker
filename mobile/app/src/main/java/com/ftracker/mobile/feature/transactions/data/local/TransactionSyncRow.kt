@@ -18,5 +18,6 @@ data class TransactionSyncRow(
     val deletedAtEpochMs: Long?,
     val categoryId: String?,
     val accountId: String?,
-    val transferCounterpartyAccountId: String?
+    val transferCounterpartyAccountId: String?,
+    val descriptionRaw: String?
 )

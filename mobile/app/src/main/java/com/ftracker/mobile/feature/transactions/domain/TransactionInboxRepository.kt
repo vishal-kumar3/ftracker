@@ -17,4 +17,5 @@ interface TransactionInboxRepository {
     suspend fun listTransactionsForSync(cursor: TransactionSyncCursor, limit: Int): TransactionSyncPage
     suspend fun updateCategoryIfNewer(update: CategorySyncUpdate): SyncMutationResult
     suspend fun softDeleteIfNewer(update: DeleteSyncUpdate): SyncMutationResult
+    suspend fun importStatementTransactions(request: StatementImportRequest): StatementImportResult
 }

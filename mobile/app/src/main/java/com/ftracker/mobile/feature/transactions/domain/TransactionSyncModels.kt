@@ -23,7 +23,8 @@ data class TransactionSyncItem(
     val deletedAtEpochMs: Long?,
     val categoryId: String?,
     val accountId: String?,
-    val transferCounterpartyAccountId: String?
+    val transferCounterpartyAccountId: String?,
+    val descriptionRaw: String?
 )
 
 data class TransactionSyncPage(
@@ -48,3 +49,31 @@ sealed interface SyncMutationResult {
     data object NotFound : SyncMutationResult
     data object NotReviewable : SyncMutationResult
 }
+
+data class StatementImportTxn(
+    val occurredAtEpochMs: Long,
+    val type: String,
+    val amountMinor: Long,
+    val currencyCode: String,
+    val channel: String,
+    val instrumentType: String,
+    val instrumentLastDigits: String?,
+    val merchantName: String?,
+    val reference: String?,
+    val availableBalanceMinor: Long?,
+    val descriptionRaw: String
+)
+
+data class StatementImportRequest(
+    val sourceBankCode: String,
+    val accountId: String,
+    val statementFromEpochMs: Long?,
+    val statementToEpochMs: Long?,
+    val transactions: List<StatementImportTxn>
+)
+
+data class StatementImportResult(
+    val inserted: Int,
+    val skippedDuplicate: Int,
+    val duplicateIds: List<String>
+)

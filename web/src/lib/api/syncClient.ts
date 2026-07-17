@@ -1,5 +1,7 @@
 import type {
   AccountCreateRequest,
+  StatementImportRequest,
+  StatementImportResponse,
   SyncAccount,
   SyncAccountsPage,
   SyncCursor,
@@ -40,7 +42,12 @@ async function request<T>(session: Session, path: string, init: RequestInit = {}
   const data: unknown = text ? JSON.parse(text) : null;
   if (!res.ok) {
     const errorBody = data as { error?: string } | null;
-    throw new SyncApiError(errorBody?.error || res.statusText, res.status, data);
+    let message: string = errorBody?.error || res.statusText;
+    if (res.status === 404 && path.startsWith("/api/v1/imports/statements")) {
+      message =
+        "Import API not found on phone — rebuild/reinstall the app and restart Sync Mode";
+    }
+    throw new SyncApiError(message, res.status, data);
   }
   return data as T;
 }
@@ -216,6 +223,16 @@ export function putStatementPayment(
 ): Promise<SyncMutation> {
   return request(session, `/api/v1/statements/${id}/payment`, {
     method: "PUT",
+    body: JSON.stringify(body),
+  });
+}
+
+export function importStatement(
+  session: Session,
+  body: StatementImportRequest
+): Promise<StatementImportResponse> {
+  return request(session, "/api/v1/imports/statements", {
+    method: "POST",
     body: JSON.stringify(body),
   });
 }

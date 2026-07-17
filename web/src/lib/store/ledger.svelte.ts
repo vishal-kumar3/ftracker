@@ -232,10 +232,10 @@ class LedgerStore {
     lastDigits: string;
     creditLimitMinor: number | null;
     rewardBaseBps: number | null;
-  }): Promise<void> {
+  }): Promise<string | null> {
     const session = this.session;
     if (session === null) {
-      return;
+      return null;
     }
     const id: string = crypto.randomUUID();
     const updatedAtEpochMs: number = Date.now();
@@ -273,6 +273,7 @@ class LedgerStore {
       });
       this.patchAccount(id, { updatedAtEpochMs: result.updatedAtEpochMs });
       this.showToast({ message: "Card added" });
+      return id;
     } catch (err) {
       const next = new Map(this.accounts);
       next.delete(id);
@@ -282,6 +283,7 @@ class LedgerStore {
       if (err instanceof SyncApiError && err.status === 409) {
         await this.refresh();
       }
+      return null;
     }
   }
 
@@ -553,7 +555,7 @@ class LedgerStore {
     this.statements = new Map(this.statements).set(id, { ...current, ...patch });
   }
 
-  private showToast(toast: ToastState): void {
+  showToast(toast: ToastState): void {
     this.toast = toast;
   }
 

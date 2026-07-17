@@ -21,6 +21,9 @@ import com.ftracker.mobile.feature.transactions.data.local.TransactionSyncRow
 import com.ftracker.mobile.feature.transactions.data.local.UnmatchedAlertExportRow
 import com.ftracker.mobile.feature.transactions.domain.CategorySyncUpdate
 import com.ftracker.mobile.feature.transactions.domain.DeleteSyncUpdate
+import com.ftracker.mobile.feature.transactions.domain.StatementImportRequest
+import com.ftracker.mobile.feature.transactions.domain.StatementImportResult
+import com.ftracker.mobile.feature.transactions.domain.StatementImportTxn
 import com.ftracker.mobile.feature.transactions.domain.SyncMutationResult
 import com.ftracker.mobile.feature.transactions.domain.TransactionCandidateUpdate
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
@@ -264,6 +267,94 @@ class RoomTransactionInboxRepository(
         return classifyFailedMutation(transactionId = update.transactionId, requireActiveReviewed = true)
     }
 
+    override suspend fun importStatementTransactions(request: StatementImportRequest): StatementImportResult {
+        val account: AccountEntity = accountDao.findAccountById(request.accountId)
+            ?: throw IllegalArgumentException("accountId not found")
+        require(account.deletedAtEpochMs == null) { "accountId not found" }
+        val nowEpochMs: Long = clock.millis()
+        var inserted: Int = 0
+        var skippedDuplicate: Int = 0
+        val duplicateIds: MutableList<String> = mutableListOf()
+        database.withTransaction {
+            for (txn: StatementImportTxn in request.transactions) {
+                val fingerprint: String = createStatementFingerprint(
+                    sourceBankCode = request.sourceBankCode,
+                    txn = txn
+                )
+                val existingAlert: CapturedAlertEntity? = dao.findAlertByFingerprint(fingerprint)
+                if (existingAlert != null) {
+                    skippedDuplicate += 1
+                    val existingTxn: TransactionEntity? = dao.findTransactionBySourceAlertId(existingAlert.id)
+                    if (existingTxn != null) {
+                        duplicateIds.add(existingTxn.id)
+                    }
+                    continue
+                }
+                val existingByReference: TransactionEntity? = if (!txn.reference.isNullOrBlank()) {
+                    dao.findByReference(reference = txn.reference, type = txn.type)
+                } else {
+                    null
+                }
+                if (existingByReference != null && existingByReference.amountMinor == txn.amountMinor) {
+                    skippedDuplicate += 1
+                    duplicateIds.add(existingByReference.id)
+                    continue
+                }
+                val alertId: String = UUID.randomUUID().toString()
+                val description: String = txn.descriptionRaw.trim().ifBlank { "${txn.type} ${txn.amountMinor}" }
+                dao.insertAlert(
+                    CapturedAlertEntity(
+                        id = alertId,
+                        fingerprint = fingerprint,
+                        notificationKey = fingerprint,
+                        sourcePackage = STATEMENT_IMPORT_PACKAGE,
+                        title = "SBI statement import",
+                        text = description,
+                        normalizedText = description,
+                        postedAtEpochMs = txn.occurredAtEpochMs,
+                        firstSeenAtEpochMs = nowEpochMs,
+                        lastSeenAtEpochMs = nowEpochMs,
+                        parserVersion = STATEMENT_IMPORT_PARSER_VERSION,
+                        hasParsedTransaction = true
+                    )
+                )
+                val transactionId: String = UUID.randomUUID().toString()
+                dao.insertTransaction(
+                    TransactionEntity(
+                        id = transactionId,
+                        sourceAlertId = alertId,
+                        sourceBankCode = request.sourceBankCode,
+                        type = txn.type,
+                        amountMinor = txn.amountMinor,
+                        currencyCode = txn.currencyCode,
+                        channel = txn.channel,
+                        instrumentType = txn.instrumentType,
+                        instrumentLastDigits = txn.instrumentLastDigits,
+                        merchantName = txn.merchantName,
+                        reference = txn.reference,
+                        availableBalanceMinor = txn.availableBalanceMinor,
+                        confidence = 1.0,
+                        occurredAtEpochMs = txn.occurredAtEpochMs,
+                        createdAtEpochMs = nowEpochMs,
+                        updatedAtEpochMs = nowEpochMs,
+                        deletedAtEpochMs = null,
+                        isReviewed = true,
+                        possibleDuplicateOfId = existingByReference?.id,
+                        categoryId = null,
+                        accountId = request.accountId,
+                        transferCounterpartyAccountId = null
+                    )
+                )
+                inserted += 1
+            }
+        }
+        return StatementImportResult(
+            inserted = inserted,
+            skippedDuplicate = skippedDuplicate,
+            duplicateIds = duplicateIds
+        )
+    }
+
     override suspend fun softDeleteIfNewer(update: DeleteSyncUpdate): SyncMutationResult {
         val affectedRows: Int = dao.softDeleteIfNewer(
             id = update.transactionId,
@@ -356,7 +447,8 @@ class RoomTransactionInboxRepository(
             deletedAtEpochMs = row.deletedAtEpochMs,
             categoryId = row.categoryId,
             accountId = row.accountId,
-            transferCounterpartyAccountId = row.transferCounterpartyAccountId
+            transferCounterpartyAccountId = row.transferCounterpartyAccountId,
+            descriptionRaw = row.descriptionRaw?.trim()?.ifBlank { null }
         )
     }
 
@@ -430,8 +522,31 @@ class RoomTransactionInboxRepository(
         return digest.joinToString(separator = "") { byte -> "%02x".format(byte) }
     }
 
+    private fun createStatementFingerprint(
+        sourceBankCode: String,
+        txn: StatementImportTxn
+    ): String {
+        val descriptionHash: String = MessageDigest.getInstance("SHA-256")
+            .digest(txn.descriptionRaw.toByteArray(StandardCharsets.UTF_8))
+            .joinToString(separator = "") { byte -> "%02x".format(byte) }
+        val payload: String = listOf(
+            "sbi-stmt",
+            sourceBankCode,
+            txn.reference.orEmpty(),
+            txn.type,
+            txn.amountMinor.toString(),
+            txn.occurredAtEpochMs.toString(),
+            descriptionHash
+        ).joinToString(separator = "|")
+        return MessageDigest.getInstance("SHA-256")
+            .digest(payload.toByteArray(StandardCharsets.UTF_8))
+            .joinToString(separator = "") { byte -> "%02x".format(byte) }
+    }
+
     companion object {
         const val PARSER_VERSION: Int = 1
+        private const val STATEMENT_IMPORT_PARSER_VERSION: Int = 100
+        private const val STATEMENT_IMPORT_PACKAGE: String = "statement.import.sbi"
         private const val CONFLICT_IGNORED: Long = -1L
         private const val DUPLICATE_WINDOW_MS: Long = 120_000L
     }

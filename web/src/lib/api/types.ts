@@ -17,6 +17,8 @@ export type SyncTransaction = {
   categoryId: string | null;
   accountId: string | null;
   transferCounterpartyAccountId: string | null;
+  /** Notification / statement text when the phone syncs it; null on older APKs. */
+  descriptionRaw?: string | null;
 };
 
 export type SyncAccount = {
@@ -109,4 +111,32 @@ export type StatementPaymentRequest = {
   paidMinor: number;
   status: string;
   updatedAtEpochMs: number;
+};
+
+export type StatementImportTxn = {
+  occurredAtEpochMs: number;
+  type: "DEBIT" | "CREDIT";
+  amountMinor: number;
+  currencyCode: "INR";
+  channel: string;
+  instrumentType: "ACCOUNT";
+  instrumentLastDigits: string;
+  merchantName: string | null;
+  reference: string | null;
+  availableBalanceMinor: number | null;
+  descriptionRaw: string;
+};
+
+export type StatementImportRequest = {
+  sourceBankCode: "SBI";
+  accountId: string;
+  statementFromEpochMs: number | null;
+  statementToEpochMs: number | null;
+  transactions: StatementImportTxn[];
+};
+
+export type StatementImportResponse = {
+  inserted: number;
+  skippedDuplicate: number;
+  duplicateIds: string[];
 };
