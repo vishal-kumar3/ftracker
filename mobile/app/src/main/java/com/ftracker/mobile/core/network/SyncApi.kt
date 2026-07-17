@@ -266,8 +266,9 @@ fun Application.configureSyncApi(
                 install(createSyncPinPlugin(syncPin))
                 post("/statements") {
                     val body: StatementImportBody = call.receive()
-                    require(body.sourceBankCode.equals("SBI", ignoreCase = true)) {
-                        "sourceBankCode must be SBI"
+                    val allowedImportBanks: Set<String> = setOf("SBI", "HDFC")
+                    require(body.sourceBankCode.trim().uppercase() in allowedImportBanks) {
+                        "sourceBankCode must be one of ${allowedImportBanks.joinToString()}"
                     }
                     requireValidUuid(body.accountId)
                     require(body.transactions.isNotEmpty()) { "transactions must not be empty" }

@@ -114,9 +114,9 @@ Body:
 
 ### `POST /api/v1/imports/statements`
 
-Bulk-import reviewed ledger rows from a browser-parsed bank statement. v1 accepts **SBI savings** only (`sourceBankCode` must be `SBI`).
+Bulk-import reviewed ledger rows from a browser-parsed bank statement. Accepts `sourceBankCode` **SBI** (savings) or **HDFC** (credit card text/PDF via dashboard parsers).
 
-The dashboard **Import** page (`#/import`) unlocks the PDF in-browser (password defaults to the filename stem, overrideable), parses OnlineSBI savings layout text, previews rows, then posts structured transactions here. The PDF bytes never leave the browser; only parsed fields cross Sync Mode.
+The dashboard **Import** page (`#/import`) unlocks the PDF in-browser (password defaults to the filename stem, overrideable), runs the statement parser registry, previews rows, then posts structured transactions here. The PDF bytes never leave the browser; only parsed fields cross Sync Mode.
 
 Body (abridged):
 
@@ -147,7 +147,7 @@ Body (abridged):
 Rules:
 
 - Max 5000 transactions per request; each `amountMinor` must be `> 0`.
-- Inserts synthetic `captured_alerts` rows (`sourcePackage = statement.import.sbi`) so existing `sourceAlertId` FK stays satisfied.
+- Inserts synthetic `captured_alerts` rows (`sourcePackage = statement.import.<bank>`) so existing `sourceAlertId` FK stays satisfied.
 - Imported transactions are `isReviewed = true` so they appear in sync/ledger/analytics immediately.
 - Idempotent: duplicate fingerprints or matching `reference`+`type`+`amount` are skipped.
 
