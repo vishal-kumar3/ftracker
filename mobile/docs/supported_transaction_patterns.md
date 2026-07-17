@@ -43,15 +43,20 @@ First match wins. Bank-specific rules sit above generics:
 2. `hdfc-credit-card-debit`
 3. `sbi-credit-card-spent`
 4. `slice-credit-card-spent`
-5. `axis-upi-debit`
-6. `sbi-upi-debit`
-7. `icici-credit-card-used`
-8. `icici-debit`
-9. `kotak-upi-credit`
-10. `generic-debit`
-11. `generic-credit`
+5. `axis-credit-card-spent`
+6. `yes-upi-debit`
+7. `idfc-upi-debit`
+8. `bob-upi-debit`
+9. `pnb-upi-debit`
+10. `axis-upi-debit`
+11. `sbi-upi-debit`
+12. `icici-credit-card-used`
+13. `icici-debit`
+14. `kotak-upi-credit`
+15. `generic-debit`
+16. `generic-credit`
 
-`sbi-credit-card-spent` and `slice-credit-card-spent` must stay above `axis-upi-debit`. After NFKC, `spent … at MERCHANT` matches the Axis rule and would mis-label those credit-card alerts as Axis.
+`sbi-credit-card-spent`, `slice-credit-card-spent`, and `axis-credit-card-spent` must stay above `axis-upi-debit`. After NFKC, `spent … at MERCHANT` matches the Axis UPI rule and would mis-label those credit-card alerts.
 
 ## Shared capture fragments
 
@@ -157,7 +162,87 @@ adb shell "cmd notification post -t \"SLICE\" slice_cc \"Rs. 124 spent on your c
 
 ---
 
-## 5. `axis-upi-debit`
+## 5. `axis-credit-card-spent`
+
+**Bank:** `AXIS` · **Type:** `DEBIT` · **Channel:** `UPI` · **Instrument:** credit card
+
+**Matches:** amount + `spent on your Axis Bank Credit Card` + mask + `at` merchant + optional UPI ref.
+
+**ADB example:**
+
+```shell
+adb shell "cmd notification post -t \"AXISBK\" axis_cc \"Rs.999.00 spent on your Axis Bank Credit Card XX1234 at AMAZON on 15-Jul-26. UPI Ref: 771122334455.\""
+```
+
+**Expect:** `DEBIT ₹999.00 • AXIS • CREDIT_CARD • AMAZON • **1234`
+
+---
+
+## 6. `yes-upi-debit`
+
+**Bank:** `YES` · **Type:** `DEBIT` · **Channel:** `UPI`
+
+**Matches:** amount + debit verb + `YES BANK` + account/card mask + `towards|to|at` merchant.
+
+**ADB example:**
+
+```shell
+adb shell "cmd notification post -t \"YESBNK\" yes_upi \"Rs.500.00 debited from YES BANK Account XX5678 towards swiggy@ybl. UPI Ref 998877665544.\""
+```
+
+**Expect:** `DEBIT ₹500.00 • YES • swiggy@ybl • **5678`
+
+---
+
+## 7. `idfc-upi-debit`
+
+**Bank:** `IDFC` · **Type:** `DEBIT` · **Channel:** `UPI`
+
+**Matches:** amount + debit verb + `IDFC` + account mask + `via UPI to|to|at` merchant.
+
+**ADB example:**
+
+```shell
+adb shell "cmd notification post -t \"IDFCFB\" idfc_upi \"Rs.180.00 debited from IDFC FIRST Bank A/c XX4567 via UPI to SWIGGY. UPI Ref: ABC123456789.\""
+```
+
+**Expect:** `DEBIT ₹180.00 • IDFC • SWIGGY • **4567`
+
+---
+
+## 8. `bob-upi-debit`
+
+**Bank:** `BOB` · **Type:** `DEBIT` · **Channel:** `UPI`
+
+**Matches:** amount + debit verb + `Bank of Baroda|BOB` + account mask + `for UPI/|to|at` merchant.
+
+**ADB example:**
+
+```shell
+adb shell "cmd notification post -t \"BOBBNK\" bob_upi \"Rs.100.00 debited from your Bank of Baroda A/c XX2222 for UPI/ZOMATO.\""
+```
+
+**Expect:** `DEBIT ₹100.00 • BOB • ZOMATO • **2222`
+
+---
+
+## 9. `pnb-upi-debit`
+
+**Bank:** `PNB` · **Type:** `DEBIT` · **Channel:** `UPI`
+
+**Matches:** amount + debit verb + `PNB` + account mask + `towards|to|at` merchant.
+
+**ADB example:**
+
+```shell
+adb shell "cmd notification post -t \"PNBSMS\" pnb_upi \"INR 300.00 has been debited from your PNB account XX3333 towards BIGBASKET.\""
+```
+
+**Expect:** `DEBIT ₹300.00 • PNB • BIGBASKET • **3333`
+
+---
+
+## 10. `axis-upi-debit`
 
 **Bank:** `AXIS` · **Type:** `DEBIT` · **Channel:** `UPI`
 
@@ -175,7 +260,7 @@ adb shell "cmd notification post -t \"AXISBK\" axis_upi \"INR 120 spent on UPI t
 
 ---
 
-## 5. `sbi-upi-debit`
+## 11. `sbi-upi-debit`
 
 **Bank:** `SBI` · **Type:** `DEBIT` · **Channel:** `UPI`
 
@@ -191,7 +276,7 @@ adb shell "cmd notification post -t \"SBIBNK\" sbi_upi \"Rs.500 transferred thro
 
 ---
 
-## 6. `icici-credit-card-used`
+## 12. `icici-credit-card-used`
 
 **Bank:** `ICICI` · **Type:** `DEBIT` · **Channel:** `CARD` · **Instrument:** `CREDIT_CARD`
 
@@ -207,7 +292,7 @@ adb shell "cmd notification post -t \"ICICIBK\" icici_cc \"Dear Customer, Your I
 
 ---
 
-## 7. `icici-debit`
+## 13. `icici-debit`
 
 **Bank:** `ICICI` · **Type:** `DEBIT` · **Channel:** pattern `UNKNOWN` (then keyword resolution may set `UPI` / `CARD` / etc.)
 
@@ -225,7 +310,7 @@ Use a fixture without bare `to`/`at` tokens if you need to exercise the ICICI ru
 
 ---
 
-## 8. `kotak-upi-credit`
+## 14. `kotak-upi-credit`
 
 **Bank:** `KOTAK` · **Type:** `CREDIT` · **Channel:** `UPI` · **Instrument:** `ACCOUNT`
 
@@ -241,7 +326,7 @@ adb shell "cmd notification post -t \"KOTAKB\" kotak_upi_cr \"Received Rs.2000.0
 
 ---
 
-## 9. `generic-debit`
+## 15. `generic-debit`
 
 **Bank:** detected from title/text when possible · **Type:** `DEBIT`
 
@@ -257,7 +342,7 @@ adb shell "cmd notification post -t \"BANK\" generic_debit \"INR 750.00 debited 
 
 ---
 
-## 10. `generic-credit`
+## 16. `generic-credit`
 
 **Bank:** detected from title/text when possible · **Type:** `CREDIT`
 

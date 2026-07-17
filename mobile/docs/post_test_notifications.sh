@@ -42,6 +42,11 @@ Pattern ids:
   hdfc-upi-debit
   sbi-credit-card-spent
   slice-credit-card-spent
+  axis-credit-card-spent
+  yes-upi-debit
+  idfc-upi-debit
+  bob-upi-debit
+  pnb-upi-debit
   axis-upi-debit
   sbi-upi-debit
   icici-debit
@@ -88,6 +93,21 @@ post "sbi-credit-card-spent" "SBICARD" "sbi_cc" \
 # Slice CC (real last4 7878) — must stay above axis-upi-debit
 post "slice-credit-card-spent" "SLICE" "slice_cc" \
   "Rs. 124 spent on your credit card xx7878 at TESTMERCHANT on 16-Jul-26 (UPI Ref: 616982957103). Not you? Call 080-4832-9999 - slice"
+
+post "axis-credit-card-spent" "AXISBK" "axis_cc" \
+  "Rs.999.00 spent on your Axis Bank Credit Card XX1234 at AMAZON on 15-Jul-26. UPI Ref: 771122334455."
+
+post "yes-upi-debit" "YESBNK" "yes_upi" \
+  "Rs.500.00 debited from YES BANK Account XX5678 towards swiggy@ybl. UPI Ref 998877665544."
+
+post "idfc-upi-debit" "IDFCFB" "idfc_upi" \
+  "Rs.180.00 debited from IDFC FIRST Bank A/c XX4567 via UPI to SWIGGY. UPI Ref: ABC123456789."
+
+post "bob-upi-debit" "BOBBNK" "bob_upi" \
+  "Rs.100.00 debited from your Bank of Baroda A/c XX2222 for UPI/ZOMATO."
+
+post "pnb-upi-debit" "PNBSMS" "pnb_upi" \
+  "INR 300.00 has been debited from your PNB account XX3333 towards BIGBASKET."
 
 post "axis-upi-debit" "AXISBK" "axis_upi" \
   "INR 120 spent on UPI to OLA-CABS on 12-Jul. Ref 339400."
