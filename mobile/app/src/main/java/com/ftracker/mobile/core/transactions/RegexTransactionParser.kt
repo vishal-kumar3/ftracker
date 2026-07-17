@@ -43,7 +43,9 @@ class RegexTransactionParser(
     }
 
     private fun parseStatement(input: TransactionAlertInput, rawText: String): ParsedStatement? {
-        val match: MatchResult = statementPattern.find(rawText) ?: return null
+        val match: MatchResult = statementPatterns
+            .firstNotNullOfOrNull { pattern -> pattern.find(rawText) }
+            ?: return null
         val totalDueMinor: Long = parseAmountMinor(match.groups["total"]?.value.orEmpty()) ?: return null
         val minimumDueMinor: Long? = minimumDuePattern.find(rawText)
             ?.groups
@@ -51,7 +53,7 @@ class RegexTransactionParser(
             ?.value
             ?.let { value -> parseAmountMinor(value) }
         val dueDateEpochMs: Long = parseDueDateEpochMs(match.groups["due"]?.value.orEmpty()) ?: return null
-        val lastDigits: String? = match.groups["digits"]?.value?.digitsOnly()?.takeLast(INSTRUMENT_LAST_DIGITS_LENGTH)
+        val lastDigits: String? = match.readGroup("digits")?.digitsOnly()?.takeLast(INSTRUMENT_LAST_DIGITS_LENGTH)
             ?: extractInstrumentText(rawText)?.digitsOnly()?.takeLast(INSTRUMENT_LAST_DIGITS_LENGTH)
         val bankCode: String? = detectBankCode(input.title, input.sourcePackage, rawText)
         return ParsedStatement(
@@ -70,10 +72,19 @@ class RegexTransactionParser(
         val trimmed: String = value.trim()
         val parsers: List<java.time.format.DateTimeFormatter> = listOf(
             java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH),
+            java.time.format.DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.ENGLISH),
+            java.time.format.DateTimeFormatter.ofPattern("d MMM yy", Locale.ENGLISH),
+            java.time.format.DateTimeFormatter.ofPattern("dd MMM yy", Locale.ENGLISH),
             java.time.format.DateTimeFormatter.ofPattern("d-MMM-yyyy", Locale.ENGLISH),
+            java.time.format.DateTimeFormatter.ofPattern("d-MMM-yy", Locale.ENGLISH),
+            java.time.format.DateTimeFormatter.ofPattern("dd-MMM-yyyy", Locale.ENGLISH),
+            java.time.format.DateTimeFormatter.ofPattern("dd-MMM-yy", Locale.ENGLISH),
             java.time.format.DateTimeFormatter.ofPattern("d/MM/yyyy", Locale.ENGLISH),
+            java.time.format.DateTimeFormatter.ofPattern("d/MM/yy", Locale.ENGLISH),
+            java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale.ENGLISH),
+            java.time.format.DateTimeFormatter.ofPattern("dd/MM/yy", Locale.ENGLISH),
             java.time.format.DateTimeFormatter.ofPattern("d-MM-yyyy", Locale.ENGLISH),
-            java.time.format.DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.ENGLISH)
+            java.time.format.DateTimeFormatter.ofPattern("d-MM-yy", Locale.ENGLISH)
         )
         for (formatter in parsers) {
             val parsed: java.time.LocalDate? = runCatching {
@@ -243,20 +254,40 @@ class RegexTransactionParser(
             RegexOption.IGNORE_CASE
         )
         private const val INSTRUMENT_SIGNAL_GROUP_INDEX: Int = 1
-        private val statementPattern: Regex = Regex(
-            """statement.*?card.*?([xX*•]*?(?<digits>[0-9]{3,6})).*?(?:for|of)\s*(?:rs\.?|inr)\s*(?<total>[0-9,]+(?:\.[0-9]{1,2})?).*?(?:due\s+date|payment\s+due(?:\s+date)?)\s*(?:is\s*)?(?<due>\d{1,2}[-/\s][A-Za-z]{3}[-/\s]\d{2,4}|\d{1,2}[-/]\d{1,2}[-/]\d{2,4})""",
+        private const val dueDateToken: String =
+            """(?<due>\d{1,2}[-/\s][A-Za-z]{3}[-/\s]\d{2,4}|\d{1,2}[-/]\d{1,2}[-/]\d{2,4}|\d{1,2}\s+[A-Za-z]{3}\s+\d{2,4})"""
+        private const val totalAmountToken: String =
+            """(?<total>[0-9,]+(?:\.[0-9]{1,2})?)"""
+        private val statementOptions: Set<RegexOption> =
             setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL)
+        // First match wins. Use "total … due" only (never bare "amount due") so Min Amount Due is not mistaken for total.
+        private val statementPatterns: List<Regex> = listOf(
+            Regex(
+                """statement.*?card.*?([xX*•]*?(?<digits>[0-9]{3,6})).*?(?:for|of)\s*(?:rs\.?|inr)\s*$totalAmountToken.*?(?:due\s+date|payment\s+due(?:\s+date)?)\s*(?:is\s*)?$dueDateToken""",
+                statementOptions
+            ),
+            Regex(
+                """(?:card|sbi\s+card).*?([xX*•]*?(?<digits>[0-9]{3,6})).*?total(?:\s+amount)?\s+due.{0,120}?(?:rs\.?|inr)\s*$totalAmountToken.{0,160}?(?:payment\s+due\s+date|due\s+date|pay\s+by)\s*(?:is|:)?\s*$dueDateToken""",
+                statementOptions
+            ),
+            Regex(
+                """total(?:\s+amount)?\s+due.{0,120}?(?:rs\.?|inr)\s*$totalAmountToken.{0,160}?(?:payment\s+due\s+date|due\s+date|pay\s+by)\s*(?:is|:)?\s*$dueDateToken""",
+                statementOptions
+            )
         )
         private val minimumDuePattern: Regex = Regex(
-            """min(?:imum)?(?:\s+amount)?\s+due(?:\s+is)?\s*(?:rs\.?|inr)[.\s]*(?<min>[0-9,]+(?:\.[0-9]{1,2})?)""",
+            """min(?:imum)?(?:\s+amt|\s+amount)?\s+due\s*(?:is|:)?\s*(?:rs\.?|inr)?[.\s]*(?<min>[0-9,]+(?:\.[0-9]{1,2})?)""",
             RegexOption.IGNORE_CASE
         )
         private val statementSignal: List<String> = listOf(
             "statement",
             "total due",
+            "total amount due",
             "minimum due",
             "min amount due",
-            "payment due date"
+            "min due",
+            "payment due date",
+            "pay by"
         )
         private val strongTransactionVerbs: List<String> = listOf(
             "debited",

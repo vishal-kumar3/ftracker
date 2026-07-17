@@ -57,6 +57,10 @@ Pattern ids:
   sbi-credit-card-ending
   icici-credit-card-used
   kotak-upi-credit
+  hdfc-statement
+  sbi-statement
+  axis-statement
+  icici-statement
   matcher-merge-vague
   matcher-merge-credit
   matcher-separate-last4
@@ -140,6 +144,19 @@ post "icici-credit-card-used" "ICICIBK" "icici_cc" \
 
 post "kotak-upi-credit" "KOTAKB" "kotak_upi_cr" \
   "Received Rs.2000.00 in your Kotak Bank AC X2025 from yesbnk5@ybl on 03-03-26. UPI Ref:262465360489."
+
+# Statement → dues (open Accounts after posting)
+post "hdfc-statement" "HDFCBK" "hdfc_stmt" \
+  "Your statement for HDFC Bank Card ending XX1234 for Rs.45,000.00 is generated. Min amount due is Rs.4,500. Payment due date is 28 Mar 2026."
+
+post "sbi-statement" "SBICARD" "sbi_stmt" \
+  "Total Amount Due for your SBI Card XX4028 is Rs.12,345.00. Minimum Amount Due is Rs.1,234. Payment Due Date: 05/08/2026."
+
+post "axis-statement" "AXISBK" "axis_stmt" \
+  "Your Axis Bank Credit Card XX5678 statement is generated. Total Due: Rs.8,500.00. Min Due: Rs.850. Pay by 20 Aug 2026."
+
+post "icici-statement" "ICICIBK" "icici_stmt" \
+  "ICICI Bank Credit Card XX8975 Statement. Total Amount Due Rs.5,000.00. Min Amt Due Rs.500. Payment Due Date 15-Aug-2026."
 
 # === B) AccountMatcher manual scenarios (Accounts screen) ===
 # expect: one HDFC ••••8888 account; kind upgrades BANK → CREDIT_CARD after second post
