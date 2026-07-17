@@ -210,11 +210,35 @@ class FtrackerDatabaseMigrationTest {
         }
     }
 
+    @Test
+    @Throws(IOException::class)
+    fun migrate9To10CreatesMerchantRules(): Unit {
+        helper.createDatabase(TEST_DB_V9, 9).close()
+        helper.runMigrationsAndValidate(
+            TEST_DB_V9,
+            10,
+            true,
+            FtrackerDatabase.MIGRATION_9_10
+        ).use { db ->
+            db.execSQL(
+                """
+                INSERT INTO merchant_rules (id, merchantContains, categoryId, position, updatedAtEpochMs)
+                VALUES ('rule-1', 'dominos', 'dining', 0, 1)
+                """.trimIndent()
+            )
+            db.query("SELECT merchantContains FROM merchant_rules WHERE id = 'rule-1'").use { cursor ->
+                assert(cursor.moveToFirst())
+                assert(cursor.getString(0) == "dominos")
+            }
+        }
+    }
+
     companion object {
         private const val TEST_DB: String = "migration-test"
         private const val TEST_DB_V2: String = "migration-test-v2"
         private const val TEST_DB_V6: String = "migration-test-v6"
         private const val TEST_DB_V7: String = "migration-test-v7"
         private const val TEST_DB_V8: String = "migration-test-v8"
+        private const val TEST_DB_V9: String = "migration-test-v9"
     }
 }

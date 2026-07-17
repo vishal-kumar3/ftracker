@@ -155,3 +155,18 @@ export type SyncBudgetsResponse = {
 export type SyncBudgetsReplaceBody = {
   budgets: Array<{ categoryId: string; amountMinor: number }>;
 };
+
+export type SyncMerchantRule = {
+  id: string;
+  merchantContains: string;
+  categoryId: string;
+  updatedAtEpochMs: number;
+};
+
+export type SyncRulesResponse = {
+  items: SyncMerchantRule[];
+};
+
+export type SyncRulesReplaceBody = {
+  rules: Array<{ id: string; merchantContains: string; categoryId: string }>;
+};

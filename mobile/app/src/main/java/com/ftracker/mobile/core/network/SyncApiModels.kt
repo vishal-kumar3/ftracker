@@ -207,3 +207,28 @@ data class SyncCategoryBudgetBody(
 data class SyncBudgetsReplaceBody(
     val budgets: List<SyncCategoryBudgetBody>
 )
+
+@Serializable
+data class SyncMerchantRuleResponse(
+    val id: String,
+    val merchantContains: String,
+    val categoryId: String,
+    val updatedAtEpochMs: Long
+)
+
+@Serializable
+data class SyncRulesResponse(
+    val items: List<SyncMerchantRuleResponse>
+)
+
+@Serializable
+data class SyncMerchantRuleBody(
+    val id: String,
+    val merchantContains: String,
+    val categoryId: String
+)
+
+@Serializable
+data class SyncRulesReplaceBody(
+    val rules: List<SyncMerchantRuleBody>
+)

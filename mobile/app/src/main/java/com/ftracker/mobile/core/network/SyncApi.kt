@@ -9,6 +9,9 @@ import com.ftracker.mobile.feature.accounts.domain.StatementSyncPage
 import com.ftracker.mobile.feature.budgets.domain.CategoryBudgetRow
 import com.ftracker.mobile.feature.budgets.domain.CategoryBudgetStore
 import com.ftracker.mobile.feature.budgets.domain.InMemoryCategoryBudgetStore
+import com.ftracker.mobile.feature.rules.domain.InMemoryMerchantRuleStore
+import com.ftracker.mobile.feature.rules.domain.MerchantRuleRow
+import com.ftracker.mobile.feature.rules.domain.MerchantRuleStore
 import com.ftracker.mobile.feature.transactions.domain.CategorySyncUpdate
 import com.ftracker.mobile.feature.transactions.domain.DeleteSyncUpdate
 import com.ftracker.mobile.feature.transactions.domain.StatementImportRequest
@@ -48,7 +51,8 @@ fun Application.configureSyncApi(
     accountRepository: AccountRepository,
     syncPin: SyncPin,
     clock: Clock = Clock.systemUTC(),
-    budgetStore: CategoryBudgetStore = InMemoryCategoryBudgetStore()
+    budgetStore: CategoryBudgetStore = InMemoryCategoryBudgetStore(),
+    ruleStore: MerchantRuleStore = InMemoryMerchantRuleStore()
 ): Unit {
     install(ContentNegotiation) {
         json(
@@ -318,6 +322,68 @@ fun Application.configureSyncApi(
                     )
                 }
             }
+            route("/rules") {
+                install(createSyncPinPlugin(syncPin))
+                get {
+                    val items: List<MerchantRuleRow> = ruleStore.listRules()
+                    call.respond(
+                        HttpStatusCode.OK,
+                        SyncRulesResponse(
+                            items = items.map { row ->
+                                SyncMerchantRuleResponse(
+                                    id = row.id,
+                                    merchantContains = row.merchantContains,
+                                    categoryId = row.categoryId,
+                                    updatedAtEpochMs = row.updatedAtEpochMs
+                                )
+                            }
+                        )
+                    )
+                }
+                put {
+                    val body: SyncRulesReplaceBody = call.receive()
+                    require(body.rules.size <= MAX_RULES) {
+                        "rules must be at most $MAX_RULES"
+                    }
+                    val nowEpochMs: Long = clock.millis()
+                    val seenIds: MutableSet<String> = mutableSetOf()
+                    val rows: List<MerchantRuleRow> = body.rules.map { item ->
+                        requireValidUuid(item.id)
+                        require(seenIds.add(item.id)) { "duplicate rule id: ${item.id}" }
+                        val merchantContains: String = item.merchantContains.trim()
+                        require(
+                            merchantContains.isNotEmpty() &&
+                                merchantContains.length <= MAX_MERCHANT_CONTAINS_LENGTH
+                        ) {
+                            "merchantContains must be 1..$MAX_MERCHANT_CONTAINS_LENGTH characters"
+                        }
+                        val categoryId: String = item.categoryId.trim()
+                        require(categoryId.isNotEmpty() && categoryId.length <= MAX_CATEGORY_LENGTH) {
+                            "categoryId must be 1..$MAX_CATEGORY_LENGTH characters"
+                        }
+                        MerchantRuleRow(
+                            id = item.id,
+                            merchantContains = merchantContains,
+                            categoryId = categoryId,
+                            updatedAtEpochMs = nowEpochMs
+                        )
+                    }
+                    ruleStore.replaceRules(rows)
+                    call.respond(
+                        HttpStatusCode.OK,
+                        SyncRulesResponse(
+                            items = rows.map { row ->
+                                SyncMerchantRuleResponse(
+                                    id = row.id,
+                                    merchantContains = row.merchantContains,
+                                    categoryId = row.categoryId,
+                                    updatedAtEpochMs = row.updatedAtEpochMs
+                                )
+                            }
+                        )
+                    )
+                }
+            }
             route("/imports") {
                 install(createSyncPinPlugin(syncPin))
                 post("/statements") {
@@ -552,4 +618,6 @@ private const val MAX_CATEGORY_LENGTH: Int = 128
 private const val MAX_IMPORT_TXNS: Int = 5000
 private const val MAX_DESCRIPTION_LENGTH: Int = 4000
 private const val MAX_BUDGETS: Int = 64
+private const val MAX_RULES: Int = 200
+private const val MAX_MERCHANT_CONTAINS_LENGTH: Int = 128
 private const val MAX_FUTURE_SKEW_MS: Long = 5L * 60L * 1000L

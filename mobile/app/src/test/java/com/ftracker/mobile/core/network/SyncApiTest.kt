@@ -279,6 +279,40 @@ class SyncApiTest {
     }
 
     @Test
+    fun rulesReplaceAndList(): Unit = testApplication {
+        val pin: SyncPin = SyncPin(clock = fixedClock)
+        val pinValue: String = pin.rotate()
+        val store: com.ftracker.mobile.feature.rules.domain.InMemoryMerchantRuleStore =
+            com.ftracker.mobile.feature.rules.domain.InMemoryMerchantRuleStore()
+        val ruleId: String = "33333333-3333-3333-3333-333333333333"
+        application {
+            configureSyncApi(
+                repository = FakeRepository(),
+                accountRepository = FakeAccountRepository(),
+                syncPin = pin,
+                clock = fixedClock,
+                ruleStore = store
+            )
+        }
+        val put = client.put("/api/v1/rules") {
+            header(HttpHeaders.Authorization, "Bearer $pinValue")
+            contentType(ContentType.Application.Json)
+            setBody(
+                """
+                {"rules":[{"id":"$ruleId","merchantContains":"dominos","categoryId":"dining"}]}
+                """.trimIndent()
+            )
+        }
+        assertEquals(HttpStatusCode.OK, put.status)
+        assertTrue(put.bodyAsText().contains("\"merchantContains\":\"dominos\""))
+        val listed = client.get("/api/v1/rules") {
+            header(HttpHeaders.Authorization, "Bearer $pinValue")
+        }
+        assertEquals(HttpStatusCode.OK, listed.status)
+        assertTrue(listed.bodyAsText().contains(ruleId))
+    }
+
+    @Test
     fun budgetsReplaceAndList(): Unit = testApplication {
         val pin: SyncPin = SyncPin(clock = fixedClock)
         val pinValue: String = pin.rotate()
