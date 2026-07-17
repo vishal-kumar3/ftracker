@@ -414,6 +414,18 @@ Last run: **BUILD SUCCESSFUL** (HDFC, Axis, SBI UPI, SBI Credit Card spent ASCII
 | Pre-approved offer | No | Not parsed as a transaction |
 | Amazon Wow sale | No | Not parsed as a transaction |
 
+## Device checklist result (2026-07-17) — M1 bank expansion
+
+Posted via `post_test_notifications.sh` on `moto g96 5G`; Room rows confirmed (`hasParsedTransaction=1`):
+
+| Case | Bank | Amount | Merchant | Digits |
+| --- | --- | --- | --- | --- |
+| `axis-credit-card-spent` | AXIS | ₹999.00 | AMAZON | 1234 |
+| `yes-upi-debit` | YES | ₹500.00 | swiggy@ybl | 5678 |
+| `idfc-upi-debit` | IDFC | ₹180.00 | SWIGGY | 4567 |
+| `bob-upi-debit` | BOB | ₹100.00 | ZOMATO | 2222 |
+| `pnb-upi-debit` | PNB | ₹300.00 | BIGBASKET | 3333 |
+
 SBI Credit Card spent (including Mathematical Sans-Serif lookalike body) is covered by unit tests. Re-post the ASCII ADB example on device after installing a build that includes NFKC + `sbi-credit-card-spent` to refresh the hardware row.
 
 Screenshot from a live pass: `docs/ftracker_parser_adb_test.png`.
