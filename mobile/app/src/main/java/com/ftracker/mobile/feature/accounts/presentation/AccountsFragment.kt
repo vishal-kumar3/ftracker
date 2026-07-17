@@ -1,11 +1,15 @@
 package com.ftracker.mobile.feature.accounts.presentation
 
+import android.Manifest
+import android.os.Build
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
 import android.widget.TextView
+import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
@@ -16,6 +20,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.ftracker.mobile.R
 import com.ftracker.mobile.core.ui.HapticFeedbacks
 import com.ftracker.mobile.core.ui.MoneyFormats
+import com.ftracker.mobile.core.ui.PermissionPrompts
 import com.ftracker.mobile.databinding.DialogAddAccountBinding
 import com.ftracker.mobile.databinding.DialogEditAccountBinding
 import com.ftracker.mobile.databinding.FragmentAccountsBinding
@@ -35,6 +40,13 @@ import java.util.Date
 class AccountsFragment : Fragment() {
     private var binding: FragmentAccountsBinding? = null
     private val viewModel: AccountsViewModel by viewModels()
+    private var hasPromptedReminderPermissions: Boolean = false
+    private val notificationPermissionLauncher: ActivityResultLauncher<String> =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
+            if (isGranted) {
+                maybePromptExactAlarmPermission()
+            }
+        }
     private val adapter: AccountsAdapter = AccountsAdapter(
         onEdit = { item -> showEditDialog(item.account) },
         onApprove = { item -> showApproveDialog(item.account) },
@@ -86,6 +98,7 @@ class AccountsFragment : Fragment() {
                         val isEmpty: Boolean = state.accounts.isEmpty()
                         binding?.emptyState?.root?.isVisible = isEmpty
                         binding?.accountsList?.isVisible = !isEmpty
+                        maybePromptReminderPermissions(state.dueGroups)
                     }
                 }
                 launch {
@@ -105,6 +118,55 @@ class AccountsFragment : Fragment() {
     override fun onDestroyView(): Unit {
         binding = null
         super.onDestroyView()
+    }
+
+    private fun maybePromptReminderPermissions(groups: List<DueTimelineGroup>): Unit {
+        if (hasPromptedReminderPermissions || !hasOpenDues(groups) || !isAdded) {
+            return
+        }
+        if (PermissionPrompts.needsPostNotifications(requireContext())) {
+            hasPromptedReminderPermissions = true
+            PermissionPrompts.showRationale(
+                fragment = this,
+                titleResId = R.string.reminder_notification_permission_title,
+                bodyResId = R.string.reminder_notification_permission_body,
+                continueResId = R.string.reminder_notification_permission_continue,
+                cancelResId = R.string.reminder_notification_permission_cancel,
+                onContinue = {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    } else {
+                        maybePromptExactAlarmPermission()
+                    }
+                },
+                onCancel = { maybePromptExactAlarmPermission() }
+            )
+            return
+        }
+        maybePromptExactAlarmPermission()
+    }
+
+    private fun maybePromptExactAlarmPermission(): Unit {
+        if (!isAdded || !PermissionPrompts.needsExactAlarms(requireContext())) {
+            return
+        }
+        hasPromptedReminderPermissions = true
+        PermissionPrompts.showRationale(
+            fragment = this,
+            titleResId = R.string.exact_alarm_permission_title,
+            bodyResId = R.string.exact_alarm_permission_body,
+            continueResId = R.string.exact_alarm_permission_continue,
+            cancelResId = R.string.exact_alarm_permission_cancel,
+            onContinue = {
+                startActivity(PermissionPrompts.createExactAlarmSettingsIntent(requireContext()))
+            }
+        )
+    }
+
+    private fun hasOpenDues(groups: List<DueTimelineGroup>): Boolean {
+        return groups.any { group ->
+            group.id != DueGroupId.PAID && group.items.isNotEmpty()
+        }
     }
 
     private fun renderDueTimeline(groups: List<DueTimelineGroup>): Unit {

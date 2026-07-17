@@ -16,7 +16,9 @@ import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.ftracker.mobile.R
 import com.ftracker.mobile.core.ui.HapticFeedbacks
+import com.ftracker.mobile.core.ui.PermissionPrompts
 import com.ftracker.mobile.databinding.FragmentSettingsBinding
 import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.launch
@@ -98,22 +100,43 @@ class SettingsFragment : Fragment() {
 
     private fun handleEffect(effect: SettingsEffect): Unit {
         when (effect) {
-            SettingsEffect.RequestNotificationPermission -> {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                } else {
-                    viewModel.onEvent(SettingsEvent.NotificationPermissionResult(isGranted = true))
-                }
-            }
+            SettingsEffect.RequestNotificationPermission -> promptPostNotificationsForSync()
             is SettingsEffect.CopyText -> {
                 val clipboard: ClipboardManager =
                     requireContext().getSystemService(ClipboardManager::class.java)
                 clipboard.setPrimaryClip(ClipData.newPlainText("sync-url", effect.value))
-                showSnackbar(getString(com.ftracker.mobile.R.string.sync_address_copied))
+                showSnackbar(getString(R.string.sync_address_copied))
             }
             is SettingsEffect.ShowMessage -> showSnackbar(getString(effect.messageResId))
             is SettingsEffect.ShowTextMessage -> showSnackbar(effect.message)
         }
+    }
+
+    private fun promptPostNotificationsForSync(): Unit {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+            !PermissionPrompts.needsPostNotifications(requireContext())
+        ) {
+            viewModel.onEvent(SettingsEvent.NotificationPermissionResult(isGranted = true))
+            return
+        }
+        PermissionPrompts.showRationale(
+            fragment = this,
+            titleResId = R.string.sync_notification_permission_title,
+            bodyResId = R.string.sync_notification_permission_body,
+            continueResId = R.string.sync_notification_permission_continue,
+            cancelResId = R.string.sync_notification_permission_cancel,
+            onContinue = {
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            },
+            onCancel = {
+                viewModel.onEvent(
+                    SettingsEvent.NotificationPermissionResult(
+                        isGranted = false,
+                        showDeniedMessage = false
+                    )
+                )
+            }
+        )
     }
 
     private fun showSnackbar(message: String): Unit {

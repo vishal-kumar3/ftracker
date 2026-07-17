@@ -7,6 +7,7 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import androidx.core.app.NotificationCompat
 import com.ftracker.mobile.R
 import com.ftracker.mobile.feature.accounts.data.local.CardStatementEntity
@@ -24,6 +25,8 @@ object StatementDueScheduler {
         ensureChannel(context)
         val alarmManager: AlarmManager = context.getSystemService(AlarmManager::class.java) ?: return
         val nowEpochMs: Long = System.currentTimeMillis()
+        val canExact: Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+            alarmManager.canScheduleExactAlarms()
         REMINDER_OFFSETS_MS.forEachIndexed { index, offsetMs ->
             val triggerAt: Long = statement.dueDateEpochMs - offsetMs
             if (triggerAt <= nowEpochMs) {
@@ -41,7 +44,16 @@ object StatementDueScheduler {
                 intent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
-            alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pendingIntent)
+            if (canExact) {
+                alarmManager.setExactAndAllowWhileIdle(
+                    AlarmManager.RTC_WAKEUP,
+                    triggerAt,
+                    pendingIntent
+                )
+            } else {
+                // ponytail: inexact until user grants SCHEDULE_EXACT_ALARM via Accounts prompt
+                alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pendingIntent)
+            }
         }
     }
 
