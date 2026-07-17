@@ -12,6 +12,8 @@ export function matchesLedgerSearch(row: SyncTransaction, query: string): boolea
     row.sourceBankCode ?? "",
     row.instrumentLastDigits ?? "",
     row.descriptionRaw ?? "",
+    row.note ?? "",
+    ...(row.tags ?? []),
   ]
     .join(" ")
     .toLowerCase();

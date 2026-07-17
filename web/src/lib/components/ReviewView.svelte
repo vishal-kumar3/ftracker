@@ -95,6 +95,7 @@
                 showCategoryPicker
                 linkAccount={false}
                 onCategoryChange={(categoryId) => void ledger.setCategory(row.id, categoryId)}
+                onAnnotationsChange={(note, tags) => void ledger.setAnnotations(row.id, note, tags)}
               />
             {/each}
             <PaginationBar

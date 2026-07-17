@@ -1,5 +1,6 @@
 package com.ftracker.mobile.core.network
 
+import com.ftracker.mobile.feature.transactions.domain.AnnotationsSyncUpdate
 import com.ftracker.mobile.feature.transactions.domain.CategorySyncUpdate
 import com.ftracker.mobile.feature.transactions.domain.DeleteSyncUpdate
 import com.ftracker.mobile.feature.transactions.domain.StatementImportRequest
@@ -279,6 +280,35 @@ class SyncApiTest {
     }
 
     @Test
+    fun annotationsUpdateApplies(): Unit = testApplication {
+        val pin: SyncPin = SyncPin(clock = fixedClock)
+        val pinValue: String = pin.rotate()
+        val repository = FakeRepository(
+            annotationsResult = SyncMutationResult.Applied(updatedAtEpochMs = 99L)
+        )
+        application {
+            configureSyncApi(
+                repository = repository,
+                accountRepository = FakeAccountRepository(),
+                syncPin = pin,
+                clock = fixedClock
+            )
+        }
+        val response = client.put("/api/v1/transactions/$transactionId/annotations") {
+            header(HttpHeaders.Authorization, "Bearer $pinValue")
+            contentType(ContentType.Application.Json)
+            setBody(
+                """
+                {"note":"client dinner","tags":["work","reimburse"],"updatedAtEpochMs":99}
+                """.trimIndent()
+            )
+        }
+        assertEquals(HttpStatusCode.OK, response.status)
+        assertTrue(response.bodyAsText().contains("\"updatedAtEpochMs\":99"))
+        assertEquals(1, repository.annotationsCalls)
+    }
+
+    @Test
     fun rulesReplaceAndList(): Unit = testApplication {
         val pin: SyncPin = SyncPin(clock = fixedClock)
         val pinValue: String = pin.rotate()
@@ -459,6 +489,7 @@ class SyncApiTest {
     private class FakeRepository(
         private val items: List<TransactionSyncItem> = emptyList(),
         private val categoryResult: SyncMutationResult = SyncMutationResult.NotFound,
+        private val annotationsResult: SyncMutationResult = SyncMutationResult.NotFound,
         private val deleteResult: SyncMutationResult = SyncMutationResult.NotFound,
         var importResult: StatementImportResult = StatementImportResult(
             inserted = 0,
@@ -467,6 +498,7 @@ class SyncApiTest {
         )
     ) : TransactionInboxRepository {
         var importCalls: Int = 0
+        var annotationsCalls: Int = 0
         override fun observeInbox(): Flow<List<TransactionInboxItem>> = flowOf(emptyList())
         override suspend fun capture(input: TransactionAlertInput, result: TransactionParseResult): Unit = Unit
         override suspend fun approve(transactionId: String): Boolean = true
@@ -484,6 +516,11 @@ class SyncApiTest {
 
         override suspend fun updateCategoryIfNewer(update: CategorySyncUpdate): SyncMutationResult {
             return categoryResult
+        }
+
+        override suspend fun updateAnnotationsIfNewer(update: AnnotationsSyncUpdate): SyncMutationResult {
+            annotationsCalls += 1
+            return annotationsResult
         }
 
         override suspend fun softDeleteIfNewer(update: DeleteSyncUpdate): SyncMutationResult {

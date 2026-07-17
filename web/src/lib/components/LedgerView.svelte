@@ -102,6 +102,7 @@
           showCategoryPicker
           linkAccount
           onCategoryChange={(categoryId) => void ledger.setCategory(row.id, categoryId)}
+          onAnnotationsChange={(note, tags) => void ledger.setAnnotations(row.id, note, tags)}
           onDelete={() => ledger.scheduleDelete(row.id)}
         />
       {/each}

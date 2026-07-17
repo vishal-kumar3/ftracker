@@ -19,6 +19,7 @@ import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
 import com.ftracker.mobile.feature.transactions.data.local.TransactionInboxDao
 import com.ftracker.mobile.feature.transactions.data.local.TransactionSyncRow
 import com.ftracker.mobile.feature.transactions.data.local.UnmatchedAlertExportRow
+import com.ftracker.mobile.feature.transactions.domain.AnnotationsSyncUpdate
 import com.ftracker.mobile.feature.transactions.domain.CategorySyncUpdate
 import com.ftracker.mobile.feature.transactions.domain.DeleteSyncUpdate
 import com.ftracker.mobile.feature.transactions.domain.StatementImportRequest
@@ -31,6 +32,7 @@ import com.ftracker.mobile.feature.transactions.domain.TransactionInboxRepositor
 import com.ftracker.mobile.feature.transactions.domain.TransactionSyncCursor
 import com.ftracker.mobile.feature.transactions.domain.TransactionSyncItem
 import com.ftracker.mobile.feature.transactions.domain.TransactionSyncPage
+import com.ftracker.mobile.feature.transactions.domain.TransactionTags
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import java.io.Writer
@@ -192,6 +194,8 @@ class RoomTransactionInboxRepository(
             instrumentLastDigits = update.instrumentLastDigits,
             accountId = update.accountId,
             transferCounterpartyAccountId = update.transferCounterpartyAccountId,
+            note = update.note?.trim()?.ifBlank { null },
+            tagsJson = TransactionTags.encode(update.tags),
             updatedAt = clock.millis()
         ) > 0
         if (wasUpdated) {
@@ -259,6 +263,19 @@ class RoomTransactionInboxRepository(
         val affectedRows: Int = dao.updateCategoryIfNewer(
             id = update.transactionId,
             categoryId = update.categoryId,
+            incomingUpdatedAtEpochMs = update.updatedAtEpochMs
+        )
+        if (affectedRows > 0) {
+            return SyncMutationResult.Applied(updatedAtEpochMs = update.updatedAtEpochMs)
+        }
+        return classifyFailedMutation(transactionId = update.transactionId, requireActiveReviewed = true)
+    }
+
+    override suspend fun updateAnnotationsIfNewer(update: AnnotationsSyncUpdate): SyncMutationResult {
+        val affectedRows: Int = dao.updateAnnotationsIfNewer(
+            id = update.transactionId,
+            note = update.note,
+            tagsJson = TransactionTags.encode(update.tags),
             incomingUpdatedAtEpochMs = update.updatedAtEpochMs
         )
         if (affectedRows > 0) {
@@ -448,7 +465,9 @@ class RoomTransactionInboxRepository(
             categoryId = row.categoryId,
             accountId = row.accountId,
             transferCounterpartyAccountId = row.transferCounterpartyAccountId,
-            descriptionRaw = row.descriptionRaw?.trim()?.ifBlank { null }
+            descriptionRaw = row.descriptionRaw?.trim()?.ifBlank { null },
+            note = row.note?.trim()?.ifBlank { null },
+            tags = TransactionTags.decode(row.tagsJson)
         )
     }
 

@@ -12,6 +12,7 @@ import com.ftracker.mobile.feature.budgets.domain.InMemoryCategoryBudgetStore
 import com.ftracker.mobile.feature.rules.domain.InMemoryMerchantRuleStore
 import com.ftracker.mobile.feature.rules.domain.MerchantRuleRow
 import com.ftracker.mobile.feature.rules.domain.MerchantRuleStore
+import com.ftracker.mobile.feature.transactions.domain.AnnotationsSyncUpdate
 import com.ftracker.mobile.feature.transactions.domain.CategorySyncUpdate
 import com.ftracker.mobile.feature.transactions.domain.DeleteSyncUpdate
 import com.ftracker.mobile.feature.transactions.domain.StatementImportRequest
@@ -22,6 +23,7 @@ import com.ftracker.mobile.feature.transactions.domain.TransactionInboxRepositor
 import com.ftracker.mobile.feature.transactions.domain.TransactionSyncCursor
 import com.ftracker.mobile.feature.transactions.domain.TransactionSyncItem
 import com.ftracker.mobile.feature.transactions.domain.TransactionSyncPage
+import com.ftracker.mobile.feature.transactions.domain.TransactionTags
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
@@ -133,6 +135,36 @@ fun Application.configureSyncApi(
                             CategorySyncUpdate(
                                 transactionId = transactionId,
                                 categoryId = categoryId,
+                                updatedAtEpochMs = request.updatedAtEpochMs
+                            )
+                        )
+                    )
+                }
+                put("/{id}/annotations") {
+                    val transactionId: String = call.parameters["id"]
+                        ?: throw IllegalArgumentException("Missing transaction id")
+                    requireValidUuid(transactionId)
+                    val request: AnnotationsUpdateRequest = call.receive()
+                    val note: String? = request.note?.trim()?.ifBlank { null }
+                    require(note == null || note.length <= TransactionTags.MAX_NOTE_LENGTH) {
+                        "note must be at most ${TransactionTags.MAX_NOTE_LENGTH} characters"
+                    }
+                    require(request.tags.size <= TransactionTags.MAX_TAGS) {
+                        "tags must be at most ${TransactionTags.MAX_TAGS}"
+                    }
+                    for (tag: String in request.tags) {
+                        require(tag.trim().length in 1..TransactionTags.MAX_TAG_LENGTH) {
+                            "each tag must be 1..${TransactionTags.MAX_TAG_LENGTH} characters"
+                        }
+                    }
+                    validateIncomingTimestamp(request.updatedAtEpochMs, clock)
+                    call.respondMutation(
+                        transactionId = transactionId,
+                        result = repository.updateAnnotationsIfNewer(
+                            AnnotationsSyncUpdate(
+                                transactionId = transactionId,
+                                note = note,
+                                tags = TransactionTags.normalize(request.tags),
                                 updatedAtEpochMs = request.updatedAtEpochMs
                             )
                         )
@@ -595,7 +627,9 @@ private fun mapTransaction(item: TransactionSyncItem): SyncTransactionResponse {
         categoryId = item.categoryId,
         accountId = item.accountId,
         transferCounterpartyAccountId = item.transferCounterpartyAccountId,
-        descriptionRaw = item.descriptionRaw
+        descriptionRaw = item.descriptionRaw,
+        note = item.note,
+        tags = item.tags
     )
 }
 

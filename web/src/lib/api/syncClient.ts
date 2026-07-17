@@ -163,6 +163,19 @@ export function putCategory(
   });
 }
 
+export function putAnnotations(
+  session: Session,
+  id: string,
+  note: string | null,
+  tags: string[],
+  updatedAtEpochMs: number
+): Promise<SyncMutation> {
+  return request(session, `/api/v1/transactions/${id}/annotations`, {
+    method: "PUT",
+    body: JSON.stringify({ note, tags, updatedAtEpochMs }),
+  });
+}
+
 export function deleteTransaction(
   session: Session,
   id: string,

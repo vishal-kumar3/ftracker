@@ -19,6 +19,10 @@ export type SyncTransaction = {
   transferCounterpartyAccountId: string | null;
   /** Notification / statement text when the phone syncs it; null on older APKs. */
   descriptionRaw?: string | null;
+  /** Optional user note; null/absent on older APKs. */
+  note?: string | null;
+  /** Optional tags; empty/absent on older APKs. */
+  tags?: string[];
 };
 
 export type SyncAccount = {

@@ -24,7 +24,9 @@ data class TransactionSyncItem(
     val categoryId: String?,
     val accountId: String?,
     val transferCounterpartyAccountId: String?,
-    val descriptionRaw: String?
+    val descriptionRaw: String?,
+    val note: String? = null,
+    val tags: List<String> = emptyList()
 )
 
 data class TransactionSyncPage(
@@ -35,6 +37,13 @@ data class TransactionSyncPage(
 data class CategorySyncUpdate(
     val transactionId: String,
     val categoryId: String?,
+    val updatedAtEpochMs: Long
+)
+
+data class AnnotationsSyncUpdate(
+    val transactionId: String,
+    val note: String?,
+    val tags: List<String>,
     val updatedAtEpochMs: Long
 )
 

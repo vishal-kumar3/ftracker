@@ -144,12 +144,15 @@
     <string name="edit_type_hint">Type (Expense, Income, or Transfer)</string>
     <string name="edit_channel_hint">Channel</string>
     <string name="edit_instrument_hint">Last digits</string>
+    <string name="edit_note_hint">Note (optional)</string>
+    <string name="edit_tags_hint">Tags, comma-separated (optional)</string>
     <string name="edit_save">Save and approve</string>
     <string name="edit_cancel">Cancel</string>
     <string name="edit_amount_error">Enter a positive amount with up to 2 decimals</string>
     <string name="edit_type_error">Type must be Expense, Income, or Transfer</string>
     <string name="edit_channel_error">Enter a valid channel</string>
     <string name="edit_instrument_error">Last digits must be 3 to 6 numbers</string>
+    <string name="edit_note_error">Note must be at most 500 characters</string>
     <string name="export_csv_plaintext_warning">CSV export is plain text. Save it only to a private location you trust.</string>
     <string name="export_csv_include_unmatched">Include unsupported raw alerts</string>
     <string name="export_csv_action">Export CSV</string>

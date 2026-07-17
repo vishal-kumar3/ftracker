@@ -26,7 +26,7 @@ import com.ftracker.mobile.feature.transactions.data.local.TransactionInboxDao
         CategoryBudgetEntity::class,
         MerchantRuleEntity::class
     ],
-    version = 10,
+    version = 11,
     exportSchema = true
 )
 abstract class FtrackerDatabase : RoomDatabase() {
@@ -235,6 +235,12 @@ abstract class FtrackerDatabase : RoomDatabase() {
                 )
             }
         }
+        val MIGRATION_10_11: Migration = object : Migration(10, 11) {
+            override fun migrate(db: SupportSQLiteDatabase): Unit {
+                db.execSQL("ALTER TABLE transactions ADD COLUMN note TEXT")
+                db.execSQL("ALTER TABLE transactions ADD COLUMN tagsJson TEXT")
+            }
+        }
 
         fun create(context: Context): FtrackerDatabase {
             return Room.databaseBuilder(
@@ -251,7 +257,8 @@ abstract class FtrackerDatabase : RoomDatabase() {
                     MIGRATION_6_7,
                     MIGRATION_7_8,
                     MIGRATION_8_9,
-                    MIGRATION_9_10
+                    MIGRATION_9_10,
+                    MIGRATION_10_11
                 )
                 .build()
         }

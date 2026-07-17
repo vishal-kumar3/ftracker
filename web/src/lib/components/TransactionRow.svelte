@@ -3,6 +3,7 @@
   import { labelCategory } from "../categories";
   import { formatOccurredCompact } from "../format/money";
   import { hrefFor } from "../router";
+  import { formatTagsInput, parseTagsInput } from "../transactions/tags";
   import Amount from "./Amount.svelte";
   import CategoryPicker from "./CategoryPicker.svelte";
 
@@ -12,6 +13,7 @@
     showCategoryPicker?: boolean;
     linkAccount?: boolean;
     onCategoryChange?: (categoryId: string | null) => void;
+    onAnnotationsChange?: (note: string | null, tags: string[]) => void;
     onDelete?: () => void;
   };
 
@@ -21,8 +23,17 @@
     showCategoryPicker = false,
     linkAccount = true,
     onCategoryChange,
+    onAnnotationsChange,
     onDelete,
   }: Props = $props();
+
+  let noteDraft = $state("");
+  let tagsDraft = $state("");
+
+  $effect(() => {
+    noteDraft = row.note ?? "";
+    tagsDraft = formatTagsInput(row.tags ?? []);
+  });
 
   const accountHref: string | null = $derived(
     linkAccount && row.accountId !== null
@@ -49,6 +60,16 @@
   const rawText: string | null = $derived(
     row.descriptionRaw?.trim() ? row.descriptionRaw.trim() : null
   );
+
+  const tagChips: string[] = $derived(row.tags ?? []);
+
+  function saveAnnotations(): void {
+    if (!onAnnotationsChange) {
+      return;
+    }
+    const note: string | null = noteDraft.trim() ? noteDraft.trim() : null;
+    onAnnotationsChange(note, parseTagsInput(tagsDraft));
+  }
 </script>
 
 <article class="row">
@@ -76,6 +97,42 @@
         <span>{metaParts.join(" · ")}</span>
       {/if}
     </div>
+    {#if tagChips.length > 0 && !onAnnotationsChange}
+      <div class="tags" aria-label="Tags">
+        {#each tagChips as tag}
+          <span class="tag">{tag}</span>
+        {/each}
+      </div>
+    {/if}
+    {#if row.note && !onAnnotationsChange}
+      <p class="note">{row.note}</p>
+    {/if}
+    {#if onAnnotationsChange}
+      <details class="annotate" open={Boolean(row.note || (row.tags ?? []).length)}>
+        <summary>Note &amp; tags</summary>
+        <div class="annotate-fields">
+          <label class="field">
+            Note
+            <input
+              type="text"
+              bind:value={noteDraft}
+              maxlength="500"
+              placeholder="Optional note"
+              onblur={saveAnnotations}
+            />
+          </label>
+          <label class="field">
+            Tags
+            <input
+              type="text"
+              bind:value={tagsDraft}
+              placeholder="work, reimburse"
+              onblur={saveAnnotations}
+            />
+          </label>
+        </div>
+      </details>
+    {/if}
     {#if rawText !== null}
       <details class="raw">
         <summary>Raw notification / statement</summary>
@@ -143,6 +200,59 @@
 
   .meta a:hover {
     text-decoration: underline;
+  }
+
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: calc(var(--space) * 0.5);
+    margin-top: calc(var(--space) * 0.5);
+  }
+
+  .tag {
+    font-size: 0.75rem;
+    color: var(--brand-on-surface-variant);
+    border: 1px solid var(--border);
+    padding: 0.1rem 0.4rem;
+  }
+
+  .note {
+    margin: calc(var(--space) * 0.5) 0 0;
+    font-size: 0.85rem;
+    color: var(--brand-on-surface);
+  }
+
+  .annotate {
+    margin-top: calc(var(--space) * 0.75);
+  }
+
+  .annotate summary {
+    cursor: pointer;
+    color: var(--brand-on-surface-variant);
+    font-size: 0.8rem;
+  }
+
+  .annotate-fields {
+    display: grid;
+    gap: calc(var(--space) * 0.75);
+    margin-top: calc(var(--space) * 0.75);
+  }
+
+  .annotate-fields .field {
+    display: grid;
+    gap: calc(var(--space) * 0.35);
+    font-size: 0.8rem;
+    color: var(--brand-on-surface-variant);
+  }
+
+  .annotate-fields input {
+    min-height: 2rem;
+    padding: 0.35rem 0.5rem;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--brand-surface);
+    color: var(--brand-on-surface);
+    font: inherit;
   }
 
   .raw {

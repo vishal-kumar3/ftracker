@@ -38,4 +38,11 @@ describe("matchesLedgerSearch", () => {
     expect(matchesLedgerSearch(sample, "amazon pay")).toBe(true);
     expect(matchesLedgerSearch(sample, "zomato")).toBe(false);
   });
+
+  it("matches note and tags", () => {
+    const sample = row({ note: "Client dinner", tags: ["work", "reimburse"] });
+    expect(matchesLedgerSearch(sample, "client")).toBe(true);
+    expect(matchesLedgerSearch(sample, "reimburse")).toBe(true);
+    expect(matchesLedgerSearch(sample, "personal")).toBe(false);
+  });
 });

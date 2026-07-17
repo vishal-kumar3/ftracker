@@ -12,6 +12,7 @@ import com.ftracker.mobile.databinding.DialogEditTransactionBinding
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 import com.ftracker.mobile.feature.transactions.domain.TransactionCandidateUpdate
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
+import com.ftracker.mobile.feature.transactions.domain.TransactionTags
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -91,6 +92,8 @@ object EditTransactionDialog {
                     typeText = dialogBinding.typeInput.text?.toString().orEmpty(),
                     channelText = dialogBinding.channelInput.text?.toString().orEmpty(),
                     instrumentText = dialogBinding.instrumentInput.text?.toString().orEmpty(),
+                    noteText = dialogBinding.noteInput.text?.toString().orEmpty(),
+                    tagsText = dialogBinding.tagsInput.text?.toString().orEmpty(),
                     accountId = accountId,
                     transferCounterpartyAccountId = transferCounterpartyAccountId,
                     dialogBinding = dialogBinding
@@ -113,6 +116,8 @@ object EditTransactionDialog {
         typeText: String,
         channelText: String,
         instrumentText: String,
+        noteText: String,
+        tagsText: String,
         accountId: String?,
         transferCounterpartyAccountId: String?,
         dialogBinding: DialogEditTransactionBinding
@@ -121,6 +126,7 @@ object EditTransactionDialog {
         dialogBinding.typeInput.error = null
         dialogBinding.channelInput.error = null
         dialogBinding.instrumentInput.error = null
+        dialogBinding.noteInput.error = null
         val amountMinor: Long? = parseAmountMinor(amountText)
         if (amountMinor == null) {
             dialogBinding.amountInput.error = context.getString(R.string.edit_amount_error)
@@ -143,6 +149,14 @@ object EditTransactionDialog {
             dialogBinding.instrumentInput.error = context.getString(R.string.edit_instrument_error)
             return null
         }
+        val note: String? = noteText.trim().ifBlank { null }
+        if (note != null && note.length > TransactionTags.MAX_NOTE_LENGTH) {
+            dialogBinding.noteInput.error = context.getString(R.string.edit_note_error)
+            return null
+        }
+        val tags: List<String> = TransactionTags.normalize(
+            tagsText.split(',').map { part -> part.trim() }
+        )
         return TransactionCandidateUpdate(
             transactionId = transactionId,
             amountMinor = amountMinor,
@@ -151,7 +165,9 @@ object EditTransactionDialog {
             channel = channel,
             instrumentLastDigits = instrumentDigits,
             accountId = accountId,
-            transferCounterpartyAccountId = transferCounterpartyAccountId
+            transferCounterpartyAccountId = transferCounterpartyAccountId,
+            note = note,
+            tags = tags
         )
     }
 

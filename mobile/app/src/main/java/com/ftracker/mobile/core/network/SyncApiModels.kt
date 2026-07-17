@@ -27,7 +27,9 @@ data class SyncTransactionResponse(
     val categoryId: String?,
     val accountId: String?,
     val transferCounterpartyAccountId: String?,
-    val descriptionRaw: String? = null
+    val descriptionRaw: String? = null,
+    val note: String? = null,
+    val tags: List<String> = emptyList()
 )
 
 @Serializable
@@ -129,6 +131,13 @@ data class SyncCursorResponse(
 @Serializable
 data class CategoryUpdateRequest(
     val categoryId: String?,
+    val updatedAtEpochMs: Long
+)
+
+@Serializable
+data class AnnotationsUpdateRequest(
+    val note: String? = null,
+    val tags: List<String> = emptyList(),
     val updatedAtEpochMs: Long
 )
 

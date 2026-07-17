@@ -233,6 +233,27 @@ class FtrackerDatabaseMigrationTest {
         }
     }
 
+    @Test
+    @Throws(IOException::class)
+    fun migrate10To11AddsNoteAndTagsJson(): Unit {
+        helper.createDatabase(TEST_DB_V10, 10).close()
+        helper.runMigrationsAndValidate(
+            TEST_DB_V10,
+            11,
+            true,
+            FtrackerDatabase.MIGRATION_10_11
+        ).use { db ->
+            db.query("PRAGMA table_info(transactions)").use { cursor ->
+                val names: MutableSet<String> = mutableSetOf()
+                while (cursor.moveToNext()) {
+                    names.add(cursor.getString(1))
+                }
+                assert(names.contains("note"))
+                assert(names.contains("tagsJson"))
+            }
+        }
+    }
+
     companion object {
         private const val TEST_DB: String = "migration-test"
         private const val TEST_DB_V2: String = "migration-test-v2"
@@ -240,5 +261,6 @@ class FtrackerDatabaseMigrationTest {
         private const val TEST_DB_V7: String = "migration-test-v7"
         private const val TEST_DB_V8: String = "migration-test-v8"
         private const val TEST_DB_V9: String = "migration-test-v9"
+        private const val TEST_DB_V10: String = "migration-test-v10"
     }
 }

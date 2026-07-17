@@ -60,5 +60,7 @@ data class TransactionEntity(
     val possibleDuplicateOfId: String?,
     val categoryId: String?,
     val accountId: String?,
-    val transferCounterpartyAccountId: String?
+    val transferCounterpartyAccountId: String?,
+    val note: String? = null,
+    val tagsJson: String? = null
 )
