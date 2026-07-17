@@ -17,7 +17,20 @@
     <fragment
         android:id="@+id/accountsFragment"
         android:name="com.ftracker.mobile.feature.accounts.presentation.AccountsFragment"
-        android:label="@string/nav_accounts" />
+        android:label="@string/nav_accounts">
+        <action
+            android:id="@+id/action_accounts_to_cardDetail"
+            app:destination="@id/cardDetailFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/cardDetailFragment"
+        android:name="com.ftracker.mobile.feature.accounts.presentation.CardDetailFragment"
+        android:label="@string/card_detail_title">
+        <argument
+            android:name="accountId"
+            app:argType="string" />
+    </fragment>
 
     <fragment
         android:id="@+id/settingsFragment"

@@ -10,6 +10,8 @@ import com.ftracker.mobile.FtrackerApplication
 import com.ftracker.mobile.R
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 import com.ftracker.mobile.feature.accounts.domain.DueTimeline
+import com.ftracker.mobile.feature.budgets.domain.CategoryBudgetStore
+import com.ftracker.mobile.feature.home.domain.PeriodSpend
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxRepository
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -29,6 +31,8 @@ class HomeViewModel(
         (application as FtrackerApplication).transactionInboxRepository
     private val accountRepository =
         (application as FtrackerApplication).accountRepository
+    private val budgetStore: CategoryBudgetStore =
+        (application as FtrackerApplication).categoryBudgetStore
     private val mutableUiState: MutableStateFlow<HomeUiState> = MutableStateFlow(HomeUiState())
     val uiState: StateFlow<HomeUiState> = mutableUiState.asStateFlow()
     private val mutableEffects: MutableSharedFlow<HomeEffect> = MutableSharedFlow()
@@ -40,8 +44,10 @@ class HomeViewModel(
             combine(
                 repository.observeInbox(),
                 accountRepository.observeAccounts(),
-                accountRepository.observeStatements()
-            ) { items, accounts, statements ->
+                accountRepository.observeStatements(),
+                accountRepository.observeActiveTransactions(),
+                budgetStore.observeBudgets()
+            ) { items, accounts, statements, transactions, budgets ->
                 val pendingCount: Int = items.count { item ->
                     item.hasParsedTransaction && !item.isReviewed
                 }
@@ -64,11 +70,20 @@ class HomeViewModel(
                 )
                 val dueAttentionCount: Int = DueTimeline.countNeedsAttention(dueGroups)
                 val editableAccounts = accounts.filter { account -> !account.isArchived }
+                val budgetTotalMinor: Long = budgets.sumOf { row -> row.amountMinor }
+                val periodSpend = PeriodSpend.forCurrentMonth(
+                    transactions = transactions,
+                    accounts = accounts,
+                    statements = statements,
+                    budgetTotalMinor = budgetTotalMinor,
+                    nowEpochMs = System.currentTimeMillis()
+                )
                 HomeCombineResult(
                     pendingCount = pendingCount,
                     recentItems = recentItems,
                     dueAttentionCount = dueAttentionCount,
-                    accounts = editableAccounts
+                    accounts = editableAccounts,
+                    periodSpend = periodSpend
                 )
             }.collect { result ->
                 mutableUiState.update { currentState ->
@@ -76,7 +91,8 @@ class HomeViewModel(
                         pendingCount = result.pendingCount,
                         recentItems = result.recentItems,
                         dueAttentionCount = result.dueAttentionCount,
-                        accounts = result.accounts
+                        accounts = result.accounts,
+                        periodSpend = result.periodSpend
                     )
                 }
             }
@@ -112,7 +128,8 @@ class HomeViewModel(
         val pendingCount: Int,
         val recentItems: List<TransactionInboxItem>,
         val dueAttentionCount: Int,
-        val accounts: List<AccountEntity>
+        val accounts: List<AccountEntity>,
+        val periodSpend: com.ftracker.mobile.feature.home.domain.PeriodSpendSummary
     )
 
     private companion object {

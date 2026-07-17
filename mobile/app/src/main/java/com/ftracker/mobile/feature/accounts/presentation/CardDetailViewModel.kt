@@ -1,0 +1,101 @@
+package com.ftracker.mobile.feature.accounts.presentation
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewModelScope
+import com.ftracker.mobile.FtrackerApplication
+import com.ftracker.mobile.R
+import com.ftracker.mobile.feature.accounts.domain.AccountMetrics
+import com.ftracker.mobile.feature.accounts.domain.AccountRepository
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.launch
+
+class CardDetailViewModel(
+    application: Application,
+    savedStateHandle: SavedStateHandle
+) : AndroidViewModel(application) {
+    private val accountId: String = checkNotNull(savedStateHandle[ARG_ACCOUNT_ID])
+    private val accountRepository: AccountRepository =
+        (application as FtrackerApplication).accountRepository
+    private val mutableUiState: MutableStateFlow<CardDetailUiState> =
+        MutableStateFlow(CardDetailUiState())
+    val uiState: StateFlow<CardDetailUiState> = mutableUiState.asStateFlow()
+    private val mutableEffects: MutableSharedFlow<AccountsEffect> = MutableSharedFlow()
+    val effects: SharedFlow<AccountsEffect> = mutableEffects.asSharedFlow()
+
+    init {
+        viewModelScope.launch {
+            combine(
+                accountRepository.observeAccounts(),
+                accountRepository.observeStatements(),
+                accountRepository.observeActiveTransactions()
+            ) { accounts, statements, transactions ->
+                val account = accounts.firstOrNull { row -> row.id == accountId }
+                val metrics = account?.let { row ->
+                    AccountMetrics.forAccount(row, statements, transactions)
+                }
+                val activity = transactions
+                    .filter { row -> row.accountId == accountId }
+                    .sortedByDescending { row -> row.occurredAtEpochMs }
+                    .take(ACTIVITY_LIMIT)
+                val accountStatements = statements
+                    .filter { row ->
+                        row.accountId == accountId && row.deletedAtEpochMs == null
+                    }
+                    .sortedByDescending { row -> row.dueDateEpochMs }
+                CardDetailUiState(
+                    account = account,
+                    metrics = metrics,
+                    activity = activity,
+                    statements = accountStatements
+                )
+            }.collect { state ->
+                mutableUiState.value = state
+            }
+        }
+    }
+
+    fun onEvent(event: AccountsEvent): Unit {
+        when (event) {
+            is AccountsEvent.SaveAccount -> viewModelScope.launch {
+                val applied: Boolean = accountRepository.updateAccount(
+                    accountId = event.accountId,
+                    displayName = event.displayName,
+                    kind = event.kind,
+                    bankCode = event.bankCode,
+                    lastDigits = event.lastDigits,
+                    creditLimitMinor = event.creditLimitMinor,
+                    rewardBaseBps = event.rewardBaseBps,
+                    rewardCategoryJson = null,
+                    colorHex = null,
+                    isArchived = event.isArchived,
+                    isApproved = event.isApproved
+                )
+                if (!applied) {
+                    mutableEffects.emit(
+                        AccountsEffect.ShowMessage(R.string.edit_account_identity_conflict)
+                    )
+                }
+            }
+            is AccountsEvent.MarkStatementPaid -> viewModelScope.launch {
+                accountRepository.markStatementPaid(event.statementId)
+            }
+            is AccountsEvent.ReopenStatement -> viewModelScope.launch {
+                accountRepository.reopenStatement(event.statementId)
+            }
+            else -> Unit
+        }
+    }
+
+    companion object {
+        const val ARG_ACCOUNT_ID: String = "accountId"
+        private const val ACTIVITY_LIMIT: Int = 50
+    }
+}
