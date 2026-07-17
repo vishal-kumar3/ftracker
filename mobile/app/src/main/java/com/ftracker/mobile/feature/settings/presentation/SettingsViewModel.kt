@@ -48,20 +48,21 @@ class SettingsViewModel(
                 }
             }
             is SettingsEvent.NotificationPermissionResult -> {
-                if (event.isGranted || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-                    if (pendingStartAfterPermission) {
-                        pendingStartAfterPermission = false
-                        SyncForegroundService.start(getApplication())
-                    }
-                } else {
-                    pendingStartAfterPermission = false
+                if (!pendingStartAfterPermission) {
+                    return
+                }
+                pendingStartAfterPermission = false
+                if (!event.isGranted &&
+                    event.showDeniedMessage &&
+                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                ) {
                     viewModelScope.launch {
                         mutableEffects.emit(
                             SettingsEffect.ShowMessage(R.string.sync_notification_permission_denied)
                         )
-                        SyncForegroundService.start(getApplication())
                     }
                 }
+                SyncForegroundService.start(getApplication())
             }
         }
     }

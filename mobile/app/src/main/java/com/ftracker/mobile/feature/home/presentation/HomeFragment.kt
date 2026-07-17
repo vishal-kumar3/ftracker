@@ -13,9 +13,9 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.ftracker.mobile.MainActivity
 import com.ftracker.mobile.R
 import com.ftracker.mobile.core.ui.HapticFeedbacks
+import com.ftracker.mobile.core.ui.PermissionPrompts
 import com.ftracker.mobile.databinding.FragmentHomeBinding
 import com.ftracker.mobile.feature.transactions.presentation.EditTransactionDialog
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.launch
 
@@ -124,13 +124,13 @@ class HomeFragment : Fragment() {
     }
 
     private fun showListenerTrustDialog(): Unit {
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.listener_trust_title)
-            .setMessage(R.string.listener_trust_body)
-            .setNegativeButton(R.string.listener_trust_cancel, null)
-            .setPositiveButton(R.string.listener_trust_continue) { _, _ ->
-                viewModel.onEvent(HomeEvent.OpenListenerSettings)
-            }
-            .show()
+        PermissionPrompts.showRationale(
+            fragment = this,
+            titleResId = R.string.listener_trust_title,
+            bodyResId = R.string.listener_trust_body,
+            continueResId = R.string.listener_trust_continue,
+            cancelResId = R.string.listener_trust_cancel,
+            onContinue = { viewModel.onEvent(HomeEvent.OpenListenerSettings) }
+        )
     }
 }
