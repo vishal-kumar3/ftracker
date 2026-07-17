@@ -1,3 +1,4 @@
+import { tryParseHdfcCreditCardStatement } from "./hdfc_credit_card_parser";
 import {
   accountLastDigits,
   parseSbiSavingsStatementText,
@@ -54,8 +55,17 @@ const sbiSavingsParser: StatementTextParser = {
   },
 };
 
-/** First matching parser wins. Add credit-card PDF parsers here (HDFC/Axis/…). */
-export const STATEMENT_TEXT_PARSERS: readonly StatementTextParser[] = [sbiSavingsParser];
+const hdfcCreditCardParser: StatementTextParser = {
+  id: "hdfc-credit-card",
+  label: "HDFC credit card",
+  tryParse: tryParseHdfcCreditCardStatement,
+};
+
+/** First matching parser wins. Add more bank/CC PDF parsers below. */
+export const STATEMENT_TEXT_PARSERS: readonly StatementTextParser[] = [
+  hdfcCreditCardParser,
+  sbiSavingsParser,
+];
 
 export function parseStatementText(text: string): ParsedBankStatement {
   for (const parser of STATEMENT_TEXT_PARSERS) {
@@ -65,7 +75,7 @@ export function parseStatementText(text: string): ParsedBankStatement {
     }
   }
   throw new Error(
-    "No supported statement format matched this PDF. Currently: SBI savings. Credit-card PDFs are next."
+    "No supported statement format matched this PDF. Currently: HDFC credit card, SBI savings."
   );
 }
 

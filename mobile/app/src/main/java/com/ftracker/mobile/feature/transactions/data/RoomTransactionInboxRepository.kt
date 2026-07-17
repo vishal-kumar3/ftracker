@@ -307,8 +307,8 @@ class RoomTransactionInboxRepository(
                         id = alertId,
                         fingerprint = fingerprint,
                         notificationKey = fingerprint,
-                        sourcePackage = STATEMENT_IMPORT_PACKAGE,
-                        title = "SBI statement import",
+                        sourcePackage = statementImportPackage(request.sourceBankCode),
+                        title = "${request.sourceBankCode} statement import",
                         text = description,
                         normalizedText = description,
                         postedAtEpochMs = txn.occurredAtEpochMs,
@@ -543,10 +543,13 @@ class RoomTransactionInboxRepository(
             .joinToString(separator = "") { byte -> "%02x".format(byte) }
     }
 
+    private fun statementImportPackage(sourceBankCode: String): String {
+        return "statement.import.${sourceBankCode.trim().lowercase()}"
+    }
+
     companion object {
         const val PARSER_VERSION: Int = 1
         private const val STATEMENT_IMPORT_PARSER_VERSION: Int = 100
-        private const val STATEMENT_IMPORT_PACKAGE: String = "statement.import.sbi"
         private const val CONFLICT_IGNORED: Long = -1L
         private const val DUPLICATE_WINDOW_MS: Long = 120_000L
     }

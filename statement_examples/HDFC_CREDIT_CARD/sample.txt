@@ -1,0 +1,17 @@
+HDFC Bank Credit Card Statement
+Customer Name: TEST USER
+Card Number: XXXX-XXXX-XXXX-4608
+Statement Period: 01/06/2026 to 30/06/2026
+Statement Date: 01/07/2026
+Payment Due Date: 20/07/2026
+Total Amount Due: Rs. 15,432.50
+Minimum Amount Due: Rs. 1,543.00
+
+Transaction Details
+Date        Description                              Amount (INR)
+01/06/2026  SWIGGY BANGALORE                         254.00
+02/06/2026  AMAZON PAY INDIA                         1,299.00
+10/06/2026  BIGBASKET                                890.50
+15/06/2026  PAYMENT RECEIVED - THANK YOU             5,000.00 Cr
+20/06/2026  ZOMATO                                   412.00
+28/06/2026  FLIPKART                                 2,100.00
