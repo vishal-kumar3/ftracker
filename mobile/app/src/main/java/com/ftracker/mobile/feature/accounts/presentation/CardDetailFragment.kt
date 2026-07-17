@@ -71,6 +71,18 @@ class CardDetailFragment : Fragment() {
                                 val root = binding?.root ?: return@collect
                                 Snackbar.make(root, effect.messageResId, Snackbar.LENGTH_LONG).show()
                             }
+                            is AccountsEffect.StatementMarkedPaid -> {
+                                val root = binding?.root ?: return@collect
+                                Snackbar.make(
+                                    root,
+                                    R.string.card_detail_marked_paid,
+                                    Snackbar.LENGTH_LONG
+                                ).setAction(R.string.action_undo_paid) {
+                                    viewModel.onEvent(
+                                        AccountsEvent.ReopenStatement(effect.statementId)
+                                    )
+                                }.show()
+                            }
                         }
                     }
                 }
@@ -85,12 +97,16 @@ class CardDetailFragment : Fragment() {
 
     private fun render(state: CardDetailUiState): Unit {
         val viewBinding: FragmentCardDetailBinding = binding ?: return
+        if (!state.isReady) {
+            return
+        }
         val account: AccountEntity? = state.account
         if (account == null) {
             findNavController().popBackStack()
             return
         }
         viewBinding.cardNameText.text = account.displayName
+        viewBinding.cardNameText.accessibilityHeading = true
         val digits: String = account.lastDigits?.let { value ->
             getString(R.string.accounts_digits_masked, value)
         } ?: getString(R.string.accounts_digits_unknown)
@@ -130,6 +146,8 @@ class CardDetailFragment : Fragment() {
         viewBinding.summaryMetricsText.text = parts.joinToString(" · ")
         viewBinding.markPaidButton.isVisible =
             account.isApproved && metrics?.openStatementId != null
+        viewBinding.markPaidButton.contentDescription =
+            getString(R.string.action_mark_paid_content_description)
         viewBinding.activityEmptyText.isVisible = state.activity.isEmpty()
         viewBinding.activityList.isVisible = state.activity.isNotEmpty()
         activityAdapter.submitList(state.activity)

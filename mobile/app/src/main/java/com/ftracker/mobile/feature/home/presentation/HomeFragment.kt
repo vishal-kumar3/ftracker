@@ -48,7 +48,11 @@ class HomeFragment : Fragment() {
         viewBinding.recentList.adapter = adapter
         viewBinding.recentEmptyState.emptyStateTitle.setText(R.string.home_recent_empty_title)
         viewBinding.recentEmptyState.emptyStateBody.setText(R.string.home_recent_empty)
-        viewBinding.recentEmptyState.emptyStateAction.isVisible = false
+        viewBinding.recentEmptyState.emptyStateAction.setText(R.string.home_enable_capture)
+        viewBinding.recentEmptyState.emptyStateAction.setOnClickListener { button ->
+            HapticFeedbacks.performConfirm(button)
+            showListenerTrustDialog()
+        }
         viewBinding.enableCaptureButton.setOnClickListener { button ->
             HapticFeedbacks.performConfirm(button)
             showListenerTrustDialog()
@@ -108,6 +112,17 @@ class HomeFragment : Fragment() {
         val isEmpty: Boolean = state.recentItems.isEmpty()
         viewBinding.recentEmptyState.root.isVisible = isEmpty
         viewBinding.recentList.isVisible = !isEmpty
+        if (isEmpty) {
+            if (state.isListenerEnabled) {
+                viewBinding.recentEmptyState.emptyStateBody.setText(R.string.home_recent_empty)
+                viewBinding.recentEmptyState.emptyStateAction.isVisible = false
+            } else {
+                viewBinding.recentEmptyState.emptyStateBody.setText(
+                    R.string.home_recent_empty_capture_off
+                )
+                viewBinding.recentEmptyState.emptyStateAction.isVisible = true
+            }
+        }
         adapter.submitList(state.recentItems)
         (activity as? MainActivity)?.updateInboxBadge(state.pendingCount)
     }
@@ -129,10 +144,8 @@ class HomeFragment : Fragment() {
             R.string.home_period_spend_label,
             summary.monthLabel
         )
-        viewBinding.periodSpendAmount.text = MoneyFormats.formatAbsolute(
-            summary.spendMinor,
-            "INR"
-        )
+        val spendLabel: String = MoneyFormats.formatAbsolute(summary.spendMinor, "INR")
+        viewBinding.periodSpendAmount.text = spendLabel
         val comparisonMinor: Long? = summary.comparisonMinor
         when (summary.comparison) {
             PeriodSpendComparison.BUDGET -> if (comparisonMinor != null) {
@@ -157,6 +170,11 @@ class HomeFragment : Fragment() {
                 viewBinding.periodSpendComparison.isVisible = false
             }
         }
+        viewBinding.periodSpendCard.contentDescription = listOfNotNull(
+            viewBinding.periodSpendLabel.text?.toString(),
+            spendLabel,
+            viewBinding.periodSpendComparison.takeIf { view -> view.isVisible }?.text?.toString()
+        ).joinToString(". ")
     }
 
     private fun handleEffect(effect: HomeEffect): Unit {

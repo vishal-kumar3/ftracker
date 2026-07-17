@@ -87,6 +87,14 @@ class AccountsAdapter(
             binding.markPaidButton.isVisible = canMarkPaid
             binding.markPaidButton.contentDescription =
                 binding.root.context.getString(R.string.action_mark_paid_content_description)
+            binding.root.contentDescription = if (account.isApproved) {
+                binding.root.context.getString(
+                    R.string.accounts_open_card_content_description,
+                    account.displayName
+                )
+            } else {
+                account.displayName
+            }
             binding.root.setOnClickListener { view ->
                 if (!account.isApproved) {
                     return@setOnClickListener
