@@ -163,6 +163,46 @@ class RegexTransactionParserTest {
     }
 
     @Test
+    fun parseSbiTotalAmountDueStatement(): Unit {
+        val input: TransactionAlertInput = createInput(
+            title = "SBICARD",
+            text = "Total Amount Due for your SBI Card XX4028 is Rs.12,345.00. Minimum Amount Due is Rs.1,234. Payment Due Date: 05/08/2026."
+        )
+        val statement: ParsedStatement = assertNotNull(parser.parseResult(input).statement)
+        assertEquals(1234500L, statement.totalDueMinor)
+        assertEquals(123400L, statement.minimumDueMinor)
+        assertEquals("4028", statement.lastDigits)
+        assertEquals("SBI", statement.sourceBankCode)
+        assertTrue(statement.dueDateEpochMs > 0L)
+    }
+
+    @Test
+    fun parseAxisStatementPayBy(): Unit {
+        val input: TransactionAlertInput = createInput(
+            title = "AXISBK",
+            text = "Your Axis Bank Credit Card XX5678 statement is generated. Total Due: Rs.8,500.00. Min Due: Rs.850. Pay by 20 Aug 2026."
+        )
+        val statement: ParsedStatement = assertNotNull(parser.parseResult(input).statement)
+        assertEquals(850000L, statement.totalDueMinor)
+        assertEquals(85000L, statement.minimumDueMinor)
+        assertEquals("5678", statement.lastDigits)
+        assertEquals("AXIS", statement.sourceBankCode)
+    }
+
+    @Test
+    fun parseIciciStatementMinAmtDue(): Unit {
+        val input: TransactionAlertInput = createInput(
+            title = "ICICIBK",
+            text = "ICICI Bank Credit Card XX8975 Statement. Total Amount Due Rs.5,000.00. Min Amt Due Rs.500. Payment Due Date 15-Aug-2026."
+        )
+        val statement: ParsedStatement = assertNotNull(parser.parseResult(input).statement)
+        assertEquals(500000L, statement.totalDueMinor)
+        assertEquals(50000L, statement.minimumDueMinor)
+        assertEquals("8975", statement.lastDigits)
+        assertEquals("ICICI", statement.sourceBankCode)
+    }
+
+    @Test
     fun parseHdfcCreditCardDebitedTowardsMerchant(): Unit {
         val input: TransactionAlertInput = createInput(
             title = "HDFCBK",
