@@ -426,6 +426,18 @@ Posted via `post_test_notifications.sh` on `moto g96 5G`; Room rows confirmed (`
 | `bob-upi-debit` | BOB | ₹100.00 | ZOMATO | 2222 |
 | `pnb-upi-debit` | PNB | ₹300.00 | BIGBASKET | 3333 |
 
+## Statement alerts → `card_statements` (2026-07-17)
+
+Parser now accepts HDFC “statement for Rs”, SBI/ICICI “Total Amount Due”, and Axis “Total Due / Pay by” (unit-tested). On-device Room dues confirmed for:
+
+| Case | Bank | Total | Min | Due |
+| --- | --- | --- | --- | --- |
+| `hdfc-statement` | HDFC ••••1234 | ₹45,000 | ₹4,500 | 2026-03-28 |
+| `axis-statement` | AXIS ••••5678 | ₹8,500 | ₹850 | 2026-08-20 |
+| Total Amount Due (TESTBANK) | ••••8888 | ₹8,888 | ₹888 | 2026-08-05 |
+
+SBI/ICICI statement bodies are covered by unit tests; use a unique `cmd notification post` tag each run — this device sometimes drops shell posts that reuse tags.
+
 SBI Credit Card spent (including Mathematical Sans-Serif lookalike body) is covered by unit tests. Re-post the ASCII ADB example on device after installing a build that includes NFKC + `sbi-credit-card-spent` to refresh the hardware row.
 
 Screenshot from a live pass: `docs/ftracker_parser_adb_test.png`.
