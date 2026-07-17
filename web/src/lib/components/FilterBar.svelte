@@ -1,37 +1,24 @@
 <script lang="ts">
   import type { SyncAccount } from "../api/types";
+  import {
+    datesToMonthPreset,
+    hasActiveDashboardFilters,
+    monthPresetToDates,
+    type DashboardFilters,
+  } from "../analytics/dashboardFilters";
   import { CATEGORIES, labelCategory } from "../categories";
   import { onMount } from "svelte";
 
   type Props = {
-    searchQuery: string;
-    categoryFilter: string;
-    monthFilter: string;
-    accountFilter: string;
+    filters: DashboardFilters;
     accounts: SyncAccount[];
-    uncategorizedOnly: boolean;
+    merchants: string[];
     resultCount: number;
-    onSearchQuery: (value: string) => void;
-    onCategoryFilter: (value: string) => void;
-    onMonthFilter: (value: string) => void;
-    onAccountFilter: (value: string) => void;
-    onUncategorizedOnly: (value: boolean) => void;
+    onChange: (next: DashboardFilters) => void;
+    onClear: () => void;
   };
 
-  let {
-    searchQuery,
-    categoryFilter,
-    monthFilter,
-    accountFilter,
-    accounts,
-    uncategorizedOnly,
-    resultCount,
-    onSearchQuery,
-    onCategoryFilter,
-    onMonthFilter,
-    onAccountFilter,
-    onUncategorizedOnly,
-  }: Props = $props();
+  let { filters, accounts, merchants, resultCount, onChange, onClear }: Props = $props();
 
   let searchInput: HTMLInputElement | undefined = $state();
 
@@ -59,8 +46,8 @@
 
   const months: { value: string; label: string }[] = $derived.by(() => {
     const now = new Date();
-    const options: { value: string; label: string }[] = [{ value: "all", label: "All months" }];
-    for (let i = 0; i < 12; i += 1) {
+    const options: { value: string; label: string }[] = [{ value: "all", label: "Custom / all" }];
+    for (let i = 0; i < 18; i += 1) {
       const date = new Date(now.getFullYear(), now.getMonth() - i, 1);
       const value = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
       const label = date.toLocaleString("en-IN", { month: "short", year: "numeric" });
@@ -69,32 +56,34 @@
     return options;
   });
 
-  const hasActiveFilters: boolean = $derived(
-    searchQuery.trim() !== "" ||
-      categoryFilter !== "all" ||
-      monthFilter !== "all" ||
-      accountFilter !== "all" ||
-      uncategorizedOnly
-  );
+  const monthPreset: string = $derived(datesToMonthPreset(filters.dateFrom, filters.dateTo));
+  const active: boolean = $derived(hasActiveDashboardFilters(filters));
 
-  const accountLabel: string = $derived(
-    accounts.find((account) => account.id === accountFilter)?.displayName ?? "Account"
-  );
+  function patch(partial: Partial<DashboardFilters>): void {
+    onChange({ ...filters, ...partial });
+  }
 
-  const monthLabel: string = $derived(
-    months.find((month) => month.value === monthFilter)?.label ?? "Month"
-  );
+  function toggleAccount(id: string): void {
+    const next: string[] = filters.accountIds.includes(id)
+      ? filters.accountIds.filter((value) => value !== id)
+      : [...filters.accountIds, id];
+    patch({ accountIds: next });
+  }
 
-  function clearAll(): void {
-    onSearchQuery("");
-    onCategoryFilter("all");
-    onMonthFilter("all");
-    onAccountFilter("all");
-    onUncategorizedOnly(false);
+  function toggleMerchant(name: string): void {
+    const next: string[] = filters.merchantNames.includes(name)
+      ? filters.merchantNames.filter((value) => value !== name)
+      : [...filters.merchantNames, name];
+    patch({ merchantNames: next });
+  }
+
+  function onMonthPreset(value: string): void {
+    const dates = monthPresetToDates(value);
+    patch({ dateFrom: dates.dateFrom, dateTo: dates.dateTo });
   }
 </script>
 
-<div class="filters" role="search" aria-label="Ledger filters">
+<div class="filters" role="search" aria-label="Dashboard filters">
   <div class="primary">
     <label class="field search">
       <span class="sr-only">Search transactions</span>
@@ -102,9 +91,9 @@
         class="control"
         type="search"
         bind:this={searchInput}
-        value={searchQuery}
-        placeholder="Search merchant, reference, bank, or digits"
-        oninput={(event) => onSearchQuery((event.currentTarget as HTMLInputElement).value)}
+        value={filters.searchQuery}
+        placeholder="Search merchant, reference, bank, digits, or raw text"
+        oninput={(event) => patch({ searchQuery: (event.currentTarget as HTMLInputElement).value })}
       />
     </label>
     <p class="count" aria-live="polite">
@@ -115,11 +104,11 @@
 
   <div class="secondary responsive-grid responsive-grid--filters">
     <label class="field">
-      <span>Month</span>
+      <span>Month preset</span>
       <select
         class="control"
-        value={monthFilter}
-        onchange={(event) => onMonthFilter((event.currentTarget as HTMLSelectElement).value)}
+        value={monthPreset}
+        onchange={(event) => onMonthPreset((event.currentTarget as HTMLSelectElement).value)}
       >
         {#each months as month}
           <option value={month.value}>{month.label}</option>
@@ -127,25 +116,31 @@
       </select>
     </label>
     <label class="field">
-      <span>Account</span>
-      <select
+      <span>From</span>
+      <input
         class="control"
-        value={accountFilter}
-        onchange={(event) => onAccountFilter((event.currentTarget as HTMLSelectElement).value)}
-      >
-        <option value="all">All accounts</option>
-        {#each accounts as account}
-          <option value={account.id}>{account.displayName}</option>
-        {/each}
-      </select>
+        type="date"
+        value={filters.dateFrom}
+        onchange={(event) => patch({ dateFrom: (event.currentTarget as HTMLInputElement).value })}
+      />
+    </label>
+    <label class="field">
+      <span>To</span>
+      <input
+        class="control"
+        type="date"
+        value={filters.dateTo}
+        onchange={(event) => patch({ dateTo: (event.currentTarget as HTMLInputElement).value })}
+      />
     </label>
     <label class="field">
       <span>Category</span>
       <select
         class="control"
-        value={categoryFilter}
-        disabled={uncategorizedOnly}
-        onchange={(event) => onCategoryFilter((event.currentTarget as HTMLSelectElement).value)}
+        value={filters.categoryFilter}
+        disabled={filters.uncategorizedOnly}
+        onchange={(event) =>
+          patch({ categoryFilter: (event.currentTarget as HTMLSelectElement).value })}
       >
         <option value="all">All categories</option>
         {#each CATEGORIES as category}
@@ -156,59 +151,126 @@
     <label class="check">
       <input
         type="checkbox"
-        checked={uncategorizedOnly}
-        onchange={(event) => onUncategorizedOnly((event.currentTarget as HTMLInputElement).checked)}
+        checked={filters.uncategorizedOnly}
+        onchange={(event) =>
+          patch({ uncategorizedOnly: (event.currentTarget as HTMLInputElement).checked })}
       />
       Uncategorized only
     </label>
   </div>
 
-  {#if hasActiveFilters}
+  <div class="multi responsive-grid responsive-grid--filters">
+    <details class="picker">
+      <summary>
+        Accounts
+        {#if filters.accountIds.length > 0}
+          <span class="badge">{filters.accountIds.length}</span>
+        {:else}
+          <span class="hint">All</span>
+        {/if}
+      </summary>
+      <div class="menu" role="group" aria-label="Account filter">
+        {#if accounts.length === 0}
+          <p class="empty">No accounts yet</p>
+        {:else}
+          {#each accounts as account (account.id)}
+            <label class="option">
+              <input
+                type="checkbox"
+                checked={filters.accountIds.includes(account.id)}
+                onchange={() => toggleAccount(account.id)}
+              />
+              <span>{account.displayName}</span>
+            </label>
+          {/each}
+        {/if}
+      </div>
+    </details>
+
+    <details class="picker">
+      <summary>
+        Merchants / names
+        {#if filters.merchantNames.length > 0}
+          <span class="badge">{filters.merchantNames.length}</span>
+        {:else}
+          <span class="hint">All</span>
+        {/if}
+      </summary>
+      <div class="menu" role="group" aria-label="Merchant filter">
+        {#if merchants.length === 0}
+          <p class="empty">No merchant names in the ledger yet</p>
+        {:else}
+          {#each merchants as name (name)}
+            <label class="option">
+              <input
+                type="checkbox"
+                checked={filters.merchantNames.includes(name)}
+                onchange={() => toggleMerchant(name)}
+              />
+              <span>{name}</span>
+            </label>
+          {/each}
+        {/if}
+      </div>
+    </details>
+  </div>
+
+  {#if active}
     <div class="chips" aria-label="Active filters">
-      {#if searchQuery.trim() !== ""}
+      {#if filters.searchQuery.trim() !== ""}
         <span class="chip">
-          Search: {searchQuery.trim()}
-          <button type="button" aria-label="Clear search" onclick={() => onSearchQuery("")}>×</button>
-        </span>
-      {/if}
-      {#if monthFilter !== "all"}
-        <span class="chip">
-          {monthLabel}
-          <button type="button" aria-label="Clear month filter" onclick={() => onMonthFilter("all")}
+          Search: {filters.searchQuery.trim()}
+          <button type="button" aria-label="Clear search" onclick={() => patch({ searchQuery: "" })}
             >×</button
           >
         </span>
       {/if}
-      {#if accountFilter !== "all"}
+      {#if filters.dateFrom || filters.dateTo}
         <span class="chip">
-          {accountLabel}
+          {filters.dateFrom || "…"} → {filters.dateTo || "…"}
           <button
             type="button"
-            aria-label="Clear account filter"
-            onclick={() => onAccountFilter("all")}>×</button
+            aria-label="Clear date range"
+            onclick={() => patch({ dateFrom: "", dateTo: "" })}>×</button
           >
         </span>
       {/if}
-      {#if uncategorizedOnly}
+      {#each filters.accountIds as id (id)}
+        <span class="chip">
+          {accounts.find((account) => account.id === id)?.displayName ?? "Account"}
+          <button type="button" aria-label="Remove account" onclick={() => toggleAccount(id)}
+            >×</button
+          >
+        </span>
+      {/each}
+      {#each filters.merchantNames as name (name)}
+        <span class="chip">
+          {name}
+          <button type="button" aria-label="Remove merchant" onclick={() => toggleMerchant(name)}
+            >×</button
+          >
+        </span>
+      {/each}
+      {#if filters.uncategorizedOnly}
         <span class="chip">
           Uncategorized
           <button
             type="button"
-            aria-label="Clear uncategorized filter"
-            onclick={() => onUncategorizedOnly(false)}>×</button
+            aria-label="Clear uncategorized"
+            onclick={() => patch({ uncategorizedOnly: false })}>×</button
           >
         </span>
-      {:else if categoryFilter !== "all"}
+      {:else if filters.categoryFilter !== "all"}
         <span class="chip">
-          {labelCategory(categoryFilter)}
+          {labelCategory(filters.categoryFilter)}
           <button
             type="button"
-            aria-label="Clear category filter"
-            onclick={() => onCategoryFilter("all")}>×</button
+            aria-label="Clear category"
+            onclick={() => patch({ categoryFilter: "all" })}>×</button
           >
         </span>
       {/if}
-      <button type="button" class="btn btn-ghost clear" onclick={clearAll}>Clear all</button>
+      <button type="button" class="btn btn-ghost clear" onclick={onClear}>Clear all</button>
     </div>
   {/if}
 </div>
@@ -273,6 +335,77 @@
     color: var(--brand-on-surface-variant);
   }
 
+  .picker {
+    position: relative;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--brand-surface);
+  }
+
+  .picker summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space);
+    min-height: 44px;
+    padding: 0 calc(var(--space) * 1.5);
+    cursor: pointer;
+    list-style: none;
+    font-size: 0.9rem;
+  }
+
+  .picker summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.4rem;
+    height: 1.4rem;
+    padding: 0 0.35rem;
+    border-radius: 999px;
+    background: var(--brand-primary);
+    color: var(--brand-on-primary);
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  .hint {
+    color: var(--brand-on-surface-variant);
+    font-size: 0.8rem;
+  }
+
+  .menu {
+    display: grid;
+    gap: 2px;
+    max-height: 14rem;
+    overflow: auto;
+    padding: var(--space);
+    border-top: 1px solid var(--border);
+  }
+
+  .option {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space);
+    padding: calc(var(--space) * 0.75);
+    border-radius: 4px;
+    font-size: 0.9rem;
+  }
+
+  .option:hover {
+    background: color-mix(in srgb, var(--brand-primary) 8%, transparent);
+  }
+
+  .empty {
+    margin: 0;
+    padding: var(--space);
+    color: var(--brand-on-surface-variant);
+    font-size: 0.85rem;
+  }
+
   .chips {
     display: flex;
     flex-wrap: wrap;
@@ -298,7 +431,8 @@
       padding: calc(var(--space) * 1.5);
     }
 
-    .secondary {
+    .secondary,
+    .multi {
       grid-template-columns: 1fr;
     }
 

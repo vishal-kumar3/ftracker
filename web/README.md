@@ -196,59 +196,19 @@ Shell behaviors worth knowing:
 
 ## Overview hierarchy
 
-Overview answers “what happened / what needs a decision” before analytics. Order:
+Overview answers “what happened / what needs a decision” before analytics. Filters are shared with Ledger (same tab). Order:
 
-1. Month spend hero (vs budget when budgets exist)
-2. Needs-approval CTA
-3. Needs attention (dues + budget exceptions)
-4. Card dashboard (`OverviewCards`)
-5. Category burn table
-6. Charts (side-by-side on wide screens)
-7. Recent transactions → Ledger
+1. Shared `FilterBar` (accounts, date range / month preset, merchants, category, search)
+2. `PeriodSummary` — debit / credit / net totals, prior-period compare, top merchants
+3. Period spend hero (vs budget when the range is the current calendar month)
+4. Needs-approval CTA
+5. Needs attention (dues + budget exceptions)
+6. Card dashboard (`OverviewCards`)
+7. Category burn table (scoped to filtered accounts + period)
+8. Charts (6-month trend uses the filtered account/merchant set)
+9. Matching transactions → Ledger
 
-```98:170:web/src/lib/components/OverviewView.svelte
-<section>
-  <PageHeader
-    title="Overview"
-    description="This month’s spend, cards, and anything that needs a decision."
-  />
-
-  <header class="hero panel">
-    {#if budgetTotal > 0}
-      <p class="label">This month’s spend vs budget</p>
-      <p class="metric tabular">
-        {formatInrMajor(spendThisMonth)} / {formatInrMajor(budgetTotal)}
-      </p>
-      <!-- ... -->
-    {/if}
-  </header>
-
-  {#if needsApprovalCount > 0}
-    <p class="setup-cta panel">
-      <a href={hrefFor({ name: "cards" })}>
-        {needsApprovalCount} new card{needsApprovalCount === 1 ? "" : "s"} need approval
-      </a>
-    </p>
-  {/if}
-
-  {#if dueAttentionCount > 0 || exceptions.length > 0}
-    <section class="section-block exceptions panel">
-      <h2 class="section-title">Needs attention</h2>
-      <!-- dues + budget exceptions -->
-    </section>
-  {/if}
-
-  <OverviewCards />
-
-  <div class="section-block">
-    <BurnTable {burns} />
-  </div>
-
-  <div class="section-block insights">
-    <ChartPanel title="Category distribution" {takeaway} {spends} />
-    <MonthlySpendChart series={monthSeries} takeaway={monthTakeaway} />
-  </div>
-```
+Default with no dates selected: current calendar month. Choosing From/To (or a month preset) drives totals and the equal-length prior-period comparison.
 
 Charts always ship a text takeaway plus an accessible `.data-table` alternative (finance UI rule: charts answer one question and are not color-only).
 
@@ -323,60 +283,24 @@ On Cards, stack comes **before** the due timeline so limit/usage remains the pri
 
 ---
 
-## Ledger filtering
+## Dashboard / Ledger filtering
 
-`FilterBar` is search-first: sticky while scrolling, result count, removable chips, Clear all, and `/` focuses search (ignored when focus is already in an input).
+`FilterBar` is shared by Overview and Ledger (`src/lib/store/dashboardFilters.svelte.ts`, key `ftracker.dashboard.filters`). Search-first: sticky while scrolling, result count, removable chips, Clear all, and `/` focuses search.
 
-```97:114:web/src/lib/components/FilterBar.svelte
-<div class="filters" role="search" aria-label="Ledger filters">
-  <div class="primary">
-    <label class="field search">
-      <span class="sr-only">Search transactions</span>
-      <input
-        class="control"
-        type="search"
-        bind:this={searchInput}
-        value={searchQuery}
-        placeholder="Search merchant, reference, bank, or digits"
-        oninput={(event) => onSearchQuery((event.currentTarget as HTMLInputElement).value)}
-      />
-    </label>
-    <p class="count" aria-live="polite">
-      {resultCount} result{resultCount === 1 ? "" : "s"}
-      <span class="shortcut" title="Press / to focus search">/</span>
-    </p>
-  </div>
-```
+| Control | Behavior |
+| --- | --- |
+| Search | Merchant, reference, bank, digits, and `descriptionRaw` |
+| Month preset | Writes From/To for that calendar month (or clears for custom/all) |
+| From / To | Inclusive calendar days; empty side is open-ended |
+| Accounts | Multi-select checkboxes (empty = all) |
+| Merchants / names | Multi-select from distinct ledger merchant names |
+| Category | Single select, or Uncategorized only |
 
-Ledger persists filters in `sessionStorage` for the tab, and drops a stale account id if that account disappears after sync:
+Pure helpers live in `src/lib/analytics/dashboardFilters.ts` (`applyDashboardFilters`, `sumPeriodTotals`, `topMerchantsByDebit`, `previousEqualRange`). Legacy `ftracker.ledger.filters` shapes (single `accountFilter` / `monthFilter`) are migrated on read.
 
-```10:71:web/src/lib/components/LedgerView.svelte
-  const FILTERS_KEY = "ftracker.ledger.filters";
-  // ...
-  $effect(() => {
-    const payload: StoredFilters = {
-      searchQuery,
-      categoryFilter,
-      monthFilter,
-      accountFilter,
-      uncategorizedOnly,
-    };
-    sessionStorage.setItem(FILTERS_KEY, JSON.stringify(payload));
-  });
-
-  $effect(() => {
-    if (
-      accountFilter !== "all" &&
-      !ledger.activeAccounts.some((account) => account.id === accountFilter)
-    ) {
-      accountFilter = "all";
-    }
-  });
-```
+Ledger also shows `PeriodSummary` for the filtered set. Rows expand **Raw notification / statement** when `descriptionRaw` is present (requires a phone build that syncs the field).
 
 Empty states are contextual: active filters → **Clear filters**; no rows at all → **Refresh**.
-
-Search matching lives in `src/lib/analytics/ledgerSearch.ts` (merchant, reference, bank code, last digits).
 
 ---
 

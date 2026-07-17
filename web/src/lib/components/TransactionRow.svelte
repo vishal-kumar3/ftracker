@@ -39,9 +39,16 @@
     if (row.type === "TRANSFER") {
       parts.push("transfer");
     }
+    if (row.reference) {
+      parts.push(row.reference);
+    }
     parts.push(formatOccurredCompact(row.occurredAtEpochMs));
     return parts;
   });
+
+  const rawText: string | null = $derived(
+    row.descriptionRaw?.trim() ? row.descriptionRaw.trim() : null
+  );
 </script>
 
 <article class="row">
@@ -69,6 +76,12 @@
         <span>{metaParts.join(" · ")}</span>
       {/if}
     </div>
+    {#if rawText !== null}
+      <details class="raw">
+        <summary>Raw notification / statement</summary>
+        <pre>{rawText}</pre>
+      </details>
+    {/if}
   </div>
   <div class="actions">
     <Amount amountMinor={row.amountMinor} type={row.type} emphasize />
@@ -130,6 +143,29 @@
 
   .meta a:hover {
     text-decoration: underline;
+  }
+
+  .raw {
+    margin-top: calc(var(--space) * 0.75);
+  }
+
+  .raw summary {
+    cursor: pointer;
+    color: var(--brand-on-surface-variant);
+    font-size: 0.8rem;
+  }
+
+  .raw pre {
+    margin: calc(var(--space) * 0.75) 0 0;
+    padding: calc(var(--space) * 1);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--brand-surface);
+    color: var(--brand-on-surface-variant);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
   }
 
   .actions {
