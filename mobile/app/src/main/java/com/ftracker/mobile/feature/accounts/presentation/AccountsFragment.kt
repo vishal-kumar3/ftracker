@@ -17,6 +17,7 @@ import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.navigation.fragment.findNavController
 import com.ftracker.mobile.R
 import com.ftracker.mobile.core.ui.HapticFeedbacks
 import com.ftracker.mobile.core.ui.MoneyFormats
@@ -48,6 +49,12 @@ class AccountsFragment : Fragment() {
             }
         }
     private val adapter: AccountsAdapter = AccountsAdapter(
+        onOpen = { item ->
+            findNavController().navigate(
+                R.id.action_accounts_to_cardDetail,
+                CardDetailFragment.args(item.account.id)
+            )
+        },
         onEdit = { item -> showEditDialog(item.account) },
         onApprove = { item -> showApproveDialog(item.account) },
         onReject = { item -> showRejectDialog(item.account) },

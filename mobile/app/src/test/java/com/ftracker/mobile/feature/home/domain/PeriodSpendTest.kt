@@ -1,0 +1,114 @@
+package com.ftracker.mobile.feature.home.domain
+
+import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
+import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
+import java.time.ZoneOffset
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+class PeriodSpendTest {
+    @Test
+    fun sumsDebitsInMonthAndPrefersBudgetComparison(): Unit {
+        val nowEpochMs: Long = 1_784_000_000_000L // mid July 2026 UTC-ish
+        val inMonth: TransactionEntity = txn(
+            id = "a",
+            amountMinor = 10_000_00L,
+            occurredAtEpochMs = nowEpochMs - 86_400_000L
+        )
+        val outOfMonth: TransactionEntity = txn(
+            id = "b",
+            amountMinor = 50_000_00L,
+            occurredAtEpochMs = nowEpochMs - 40L * 86_400_000L
+        )
+        val credit: TransactionEntity = txn(
+            id = "c",
+            amountMinor = 2_000_00L,
+            type = "CREDIT",
+            occurredAtEpochMs = nowEpochMs
+        )
+        val summary: PeriodSpendSummary = PeriodSpend.forCurrentMonth(
+            transactions = listOf(inMonth, outOfMonth, credit),
+            accounts = emptyList(),
+            statements = emptyList(),
+            budgetTotalMinor = 20_000_00L,
+            nowEpochMs = nowEpochMs,
+            zoneId = ZoneOffset.UTC
+        )
+        assertEquals(10_000_00L, summary.spendMinor)
+        assertEquals(20_000_00L, summary.comparisonMinor)
+        assertEquals(PeriodSpendComparison.BUDGET, summary.comparison)
+    }
+
+    @Test
+    fun fallsBackToAvailableWhenNoBudget(): Unit {
+        val nowEpochMs: Long = 1_784_000_000_000L
+        val account: AccountEntity = AccountEntity(
+            id = "acc-1",
+            displayName = "HDFC",
+            kind = "CREDIT_CARD",
+            bankCode = "HDFC",
+            lastDigits = "1234",
+            currencyCode = "INR",
+            creditLimitMinor = 100_000_00L,
+            rewardBaseBps = null,
+            rewardCategoryJson = null,
+            colorHex = null,
+            isArchived = false,
+            isApproved = true,
+            createdAtEpochMs = 1L,
+            updatedAtEpochMs = 1L,
+            deletedAtEpochMs = null
+        )
+        val summary: PeriodSpendSummary = PeriodSpend.forCurrentMonth(
+            transactions = listOf(
+                txn(
+                    id = "d",
+                    amountMinor = 5_000_00L,
+                    occurredAtEpochMs = nowEpochMs,
+                    availableBalanceMinor = 80_000_00L
+                )
+            ),
+            accounts = listOf(account),
+            statements = emptyList(),
+            budgetTotalMinor = 0L,
+            nowEpochMs = nowEpochMs,
+            zoneId = ZoneOffset.UTC
+        )
+        assertEquals(5_000_00L, summary.spendMinor)
+        assertEquals(80_000_00L, summary.comparisonMinor)
+        assertEquals(PeriodSpendComparison.AVAILABLE, summary.comparison)
+    }
+
+    private fun txn(
+        id: String,
+        amountMinor: Long,
+        type: String = "DEBIT",
+        occurredAtEpochMs: Long,
+        availableBalanceMinor: Long? = null
+    ): TransactionEntity {
+        return TransactionEntity(
+            id = id,
+            sourceAlertId = "alert-$id",
+            sourceBankCode = "HDFC",
+            type = type,
+            amountMinor = amountMinor,
+            currencyCode = "INR",
+            channel = "UPI",
+            instrumentType = "CREDIT_CARD",
+            instrumentLastDigits = "1234",
+            merchantName = "M",
+            reference = null,
+            availableBalanceMinor = availableBalanceMinor,
+            confidence = 1.0,
+            occurredAtEpochMs = occurredAtEpochMs,
+            createdAtEpochMs = occurredAtEpochMs,
+            updatedAtEpochMs = occurredAtEpochMs,
+            deletedAtEpochMs = null,
+            isReviewed = true,
+            possibleDuplicateOfId = null,
+            categoryId = null,
+            accountId = "acc-1",
+            transferCounterpartyAccountId = null
+        )
+    }
+}

@@ -16,6 +16,7 @@ import java.text.DateFormat
 import java.util.Date
 
 class AccountsAdapter(
+    private val onOpen: (AccountListItem) -> Unit,
     private val onEdit: (AccountListItem) -> Unit,
     private val onApprove: (AccountListItem) -> Unit,
     private val onReject: (AccountListItem) -> Unit,
@@ -86,6 +87,13 @@ class AccountsAdapter(
             binding.markPaidButton.isVisible = canMarkPaid
             binding.markPaidButton.contentDescription =
                 binding.root.context.getString(R.string.action_mark_paid_content_description)
+            binding.root.setOnClickListener { view ->
+                if (!account.isApproved) {
+                    return@setOnClickListener
+                }
+                performClick(view)
+                onOpen(item)
+            }
             binding.approveAccountButton.setOnClickListener { button ->
                 performConfirm(button)
                 onApprove(item)

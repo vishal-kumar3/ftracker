@@ -13,8 +13,10 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.ftracker.mobile.MainActivity
 import com.ftracker.mobile.R
 import com.ftracker.mobile.core.ui.HapticFeedbacks
+import com.ftracker.mobile.core.ui.MoneyFormats
 import com.ftracker.mobile.core.ui.PermissionPrompts
 import com.ftracker.mobile.databinding.FragmentHomeBinding
+import com.ftracker.mobile.feature.home.domain.PeriodSpendComparison
 import com.ftracker.mobile.feature.transactions.presentation.EditTransactionDialog
 import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.launch
@@ -102,11 +104,59 @@ class HomeFragment : Fragment() {
         )
         viewBinding.captureDetailText.isVisible = !state.isListenerEnabled
         viewBinding.enableCaptureButton.isVisible = !state.isListenerEnabled
+        renderPeriodSpend(state)
         val isEmpty: Boolean = state.recentItems.isEmpty()
         viewBinding.recentEmptyState.root.isVisible = isEmpty
         viewBinding.recentList.isVisible = !isEmpty
         adapter.submitList(state.recentItems)
         (activity as? MainActivity)?.updateInboxBadge(state.pendingCount)
+    }
+
+    private fun renderPeriodSpend(state: HomeUiState): Unit {
+        val viewBinding: FragmentHomeBinding = binding ?: return
+        val summary = state.periodSpend
+        if (summary == null) {
+            viewBinding.periodSpendCard.isVisible = false
+            return
+        }
+        val showHero: Boolean =
+            summary.spendMinor > 0L || summary.comparison != PeriodSpendComparison.NONE
+        viewBinding.periodSpendCard.isVisible = showHero
+        if (!showHero) {
+            return
+        }
+        viewBinding.periodSpendLabel.text = getString(
+            R.string.home_period_spend_label,
+            summary.monthLabel
+        )
+        viewBinding.periodSpendAmount.text = MoneyFormats.formatAbsolute(
+            summary.spendMinor,
+            "INR"
+        )
+        val comparisonMinor: Long? = summary.comparisonMinor
+        when (summary.comparison) {
+            PeriodSpendComparison.BUDGET -> if (comparisonMinor != null) {
+                viewBinding.periodSpendComparison.isVisible = true
+                viewBinding.periodSpendComparison.text = getString(
+                    R.string.home_period_spend_vs_budget,
+                    MoneyFormats.formatAbsolute(comparisonMinor, "INR")
+                )
+            } else {
+                viewBinding.periodSpendComparison.isVisible = false
+            }
+            PeriodSpendComparison.AVAILABLE -> if (comparisonMinor != null) {
+                viewBinding.periodSpendComparison.isVisible = true
+                viewBinding.periodSpendComparison.text = getString(
+                    R.string.home_period_spend_vs_available,
+                    MoneyFormats.formatAbsolute(comparisonMinor, "INR")
+                )
+            } else {
+                viewBinding.periodSpendComparison.isVisible = false
+            }
+            PeriodSpendComparison.NONE -> {
+                viewBinding.periodSpendComparison.isVisible = false
+            }
+        }
     }
 
     private fun handleEffect(effect: HomeEffect): Unit {
