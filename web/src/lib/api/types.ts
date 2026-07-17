@@ -119,7 +119,7 @@ export type StatementImportTxn = {
   amountMinor: number;
   currencyCode: "INR";
   channel: string;
-  instrumentType: "ACCOUNT";
+  instrumentType: string;
   instrumentLastDigits: string;
   merchantName: string | null;
   reference: string | null;
@@ -128,7 +128,8 @@ export type StatementImportTxn = {
 };
 
 export type StatementImportRequest = {
-  sourceBankCode: "SBI";
+  /** Phone v1 still accepts SBI savings; registry may add banks later. */
+  sourceBankCode: string;
   accountId: string;
   statementFromEpochMs: number | null;
   statementToEpochMs: number | null;

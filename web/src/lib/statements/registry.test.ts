@@ -1,0 +1,33 @@
+import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+import { parseStatementText, supportedStatementLabels } from "./registry";
+
+const root: string = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../");
+const fixtureText: string = readFileSync(
+  resolve(root, "statement_examples/SBI_SAVING_ACCOUNT/92858180205.txt"),
+  "utf8"
+);
+
+describe("statement parser registry", () => {
+  it("lists registered parsers", () => {
+    expect(supportedStatementLabels()).toContain("SBI savings account");
+  });
+
+  it("rejects unrecognized PDF text", () => {
+    expect(() => parseStatementText("Hello from an unrelated document")).toThrow(
+      /No supported statement format/
+    );
+  });
+
+  it("routes the SBI savings fixture through the registry", () => {
+    const actual = parseStatementText(fixtureText);
+    expect(actual.parserId).toBe("sbi-savings");
+    expect(actual.bankCode).toBe("SBI");
+    expect(actual.productLabel).toBe("SBI savings");
+    expect(actual.accountNumber).toBe("41524092684");
+    expect(actual.transactions.length).toBeGreaterThan(0);
+    expect(actual.transactions[0].occurredAtEpochMs).toBeGreaterThan(0);
+  });
+});

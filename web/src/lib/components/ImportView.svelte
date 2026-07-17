@@ -6,11 +6,10 @@
   import { navigate } from "../router";
   import {
     accountLastDigits,
-    parseSbiSavingsStatementText,
-    sbiDateToEpochMs,
-    sbiPeriodDateToEpochMs,
-    type SbiParseResult,
-  } from "../statements/sbi_savings_parser";
+    parseStatementText,
+    supportedStatementLabels,
+  } from "../statements/registry";
+  import type { ParsedBankStatement } from "../statements/types";
   import {
     extractPdfTextWithPasswordFallback,
     passwordFromFilename,
@@ -20,22 +19,25 @@
 
   let password = $state("");
   let fileName = $state<string | null>(null);
-  let parseResult = $state<SbiParseResult | null>(null);
+  let parseResult = $state<ParsedBankStatement | null>(null);
   let selectedAccountId = $state("");
   let isParsing = $state(false);
   let isImporting = $state(false);
   let localError = $state<string | null>(null);
   let localInfo = $state<string | null>(null);
 
+  const supportedLabel: string = supportedStatementLabels().join(", ");
+
   const matchedAccounts = $derived.by((): SyncAccount[] => {
-    const parsed: SbiParseResult | null = parseResult;
+    const parsed: ParsedBankStatement | null = parseResult;
     if (parsed === null) {
       return [];
     }
-    const accountNumber: string = parsed.header.accountNumber;
+    const accountNumber: string = parsed.accountNumber;
     const last4: string = accountLastDigits(accountNumber, 4);
+    const bankCode: string = parsed.bankCode.toUpperCase();
     return ledger.activeAccounts.filter((account) => {
-      if ((account.bankCode ?? "").toUpperCase() !== "SBI" || account.lastDigits === null) {
+      if ((account.bankCode ?? "").toUpperCase() !== bankCode || account.lastDigits === null) {
         return false;
       }
       return account.lastDigits === last4 || accountNumber.endsWith(account.lastDigits);
@@ -80,7 +82,7 @@
         data,
         password.trim() || undefined
       );
-      parseResult = parseSbiSavingsStatementText(text);
+      parseResult = parseStatementText(text);
       if (!parseResult.balanceChainOk) {
         localInfo = "Parsed with balance-chain warning — review rows before importing.";
       }
@@ -109,11 +111,15 @@
     if (parseResult === null) {
       return null;
     }
-    const lastDigits: string = accountLastDigits(parseResult.header.accountNumber, 4);
+    const lastDigits: string = accountLastDigits(parseResult.accountNumber, 4);
+    const kind: string =
+      parseResult.transactions.some((txn) => txn.instrumentType === "CREDIT_CARD")
+        ? "CREDIT_CARD"
+        : "BANK";
     const createdId: string | null = await ledger.createAccount({
-      displayName: defaultAccountDisplayName("SBI", "BANK", lastDigits),
-      kind: "BANK",
-      bankCode: "SBI",
+      displayName: defaultAccountDisplayName(parseResult.bankCode, kind, lastDigits),
+      kind,
+      bankCode: parseResult.bankCode,
       lastDigits,
       creditLimitMinor: null,
       rewardBaseBps: null,
@@ -138,23 +144,23 @@
         localError = "Could not resolve an account for this statement";
         return;
       }
-      const lastDigits: string = accountLastDigits(parseResult.header.accountNumber, 4);
+      const lastDigits: string = accountLastDigits(parseResult.accountNumber, 4);
       const body: StatementImportRequest = {
-        sourceBankCode: "SBI",
+        sourceBankCode: parseResult.bankCode,
         accountId,
-        statementFromEpochMs: sbiPeriodDateToEpochMs(parseResult.header.statementFrom),
-        statementToEpochMs: sbiPeriodDateToEpochMs(parseResult.header.statementTo),
+        statementFromEpochMs: parseResult.statementFromEpochMs,
+        statementToEpochMs: parseResult.statementToEpochMs,
         transactions: parseResult.transactions.map((txn) => ({
-          occurredAtEpochMs: sbiDateToEpochMs(txn.txnDate),
+          occurredAtEpochMs: txn.occurredAtEpochMs,
           type: txn.type,
           amountMinor: txn.amountMinor,
           currencyCode: "INR",
-          channel: txn.channel === "OTHER" ? "UNKNOWN" : txn.channel,
-          instrumentType: "ACCOUNT",
+          channel: txn.channel,
+          instrumentType: txn.instrumentType,
           instrumentLastDigits: lastDigits,
           merchantName: txn.merchantName,
           reference: txn.reference,
-          availableBalanceMinor: txn.balanceMinor,
+          availableBalanceMinor: txn.availableBalanceMinor,
           descriptionRaw: txn.descriptionRaw,
         })),
       };
@@ -179,7 +185,7 @@
 <section class="import">
   <PageHeader
     title="Import statement"
-    description="Upload an SBI savings account PDF. Parsing stays in the browser; only structured rows sync to the phone."
+    description={`Upload a supported bank PDF (${supportedLabel}). Parsing stays in the browser; only structured rows sync to the phone.`}
   />
 
   <div class="panel form-panel">
@@ -228,12 +234,16 @@
       <h2 class="section-title">Parsed statement</h2>
       <dl class="facts">
         <div>
+          <dt>Format</dt>
+          <dd>{parseResult.productLabel}</dd>
+        </div>
+        <div>
           <dt>Account</dt>
-          <dd>{parseResult.header.accountNumber}</dd>
+          <dd>{parseResult.accountNumber}</dd>
         </div>
         <div>
           <dt>Period</dt>
-          <dd>{parseResult.header.statementFrom} → {parseResult.header.statementTo}</dd>
+          <dd>{parseResult.periodLabel}</dd>
         </div>
         <div>
           <dt>Transactions</dt>
@@ -243,12 +253,6 @@
           <dt>Balance chain</dt>
           <dd>{parseResult.balanceChainOk ? "OK" : "Warning"}</dd>
         </div>
-        {#if parseResult.header.clearBalanceMinor !== null}
-          <div>
-            <dt>Clear balance</dt>
-            <dd>{formatInrMajor(parseResult.header.clearBalanceMinor)}</dd>
-          </div>
-        {/if}
       </dl>
       {#if parseResult.warnings.length > 0}
         <ul class="warnings">
@@ -261,7 +265,9 @@
       <label class="field">
         <span>Import into account</span>
         <select bind:value={selectedAccountId}>
-          <option value="">Create SBI ••••{accountLastDigits(parseResult.header.accountNumber, 4)}</option>
+          <option value=""
+            >Create {parseResult.bankCode} ••••{accountLastDigits(parseResult.accountNumber, 4)}</option
+          >
           {#each matchedAccounts as account}
             <option value={account.id}>{account.displayName}</option>
           {/each}
@@ -295,11 +301,15 @@
         <tbody>
           {#each parseResult.transactions as txn}
             <tr>
-              <td>{txn.txnDate}</td>
-              <td>{txn.merchantName ?? txn.txnClass ?? "—"}</td>
+              <td>{txn.displayDate}</td>
+              <td>{txn.merchantName ?? "—"}</td>
               <td>{txn.type}</td>
               <td>{formatInrFromMinor(txn.amountMinor, txn.type)}</td>
-              <td>{formatInrMajor(txn.balanceMinor)}</td>
+              <td
+                >{txn.availableBalanceMinor === null
+                  ? "—"
+                  : formatInrMajor(txn.availableBalanceMinor)}</td
+              >
             </tr>
           {/each}
         </tbody>
@@ -315,37 +325,41 @@
   }
 
   .form-panel,
-  .summary {
+  .summary,
+  .table-panel {
     display: grid;
     gap: calc(var(--space) * 1.25);
-    padding: calc(var(--space) * 1.75);
-  }
-
-  .field {
-    display: grid;
-    gap: calc(var(--space) * 0.5);
-  }
-
-  .field span {
-    font-size: 0.85rem;
-    color: var(--muted);
   }
 
   .actions {
     display: flex;
-    gap: var(--space);
+    flex-wrap: wrap;
+    gap: calc(var(--space) * 0.5);
   }
 
   .meta {
     margin: 0;
-    color: var(--muted);
+    color: var(--brand-on-surface-variant);
     font-size: 0.9rem;
+  }
+
+  .banner {
+    margin: 0;
+    padding: calc(var(--space) * 1.5);
+    border-radius: var(--radius);
+    background: color-mix(in srgb, var(--danger) 12%, var(--brand-surface-elevated));
+    color: var(--danger);
+  }
+
+  .banner.info {
+    background: color-mix(in srgb, var(--warning) 14%, var(--brand-surface-elevated));
+    color: var(--warning);
   }
 
   .facts {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
-    gap: calc(var(--space) * 1);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+    gap: var(--space);
     margin: 0;
   }
 
@@ -356,46 +370,40 @@
 
   .facts dt {
     margin: 0;
-    color: var(--muted);
+    color: var(--brand-on-surface-variant);
     font-size: 0.8rem;
   }
 
   .facts dd {
     margin: 0;
-    font-variant-numeric: tabular-nums;
+    font-weight: 600;
   }
 
   .warnings {
     margin: 0;
     padding-left: 1.25rem;
-    color: var(--warning, #a65b00);
-  }
-
-  .banner.info {
-    background: color-mix(in srgb, var(--accent, #2f5d8c) 12%, transparent);
+    color: var(--warning);
   }
 
   .table-panel {
-    overflow: auto;
-    padding: 0;
+    overflow-x: auto;
   }
 
   table {
     width: 100%;
     border-collapse: collapse;
-    font-variant-numeric: tabular-nums;
   }
 
   th,
   td {
-    padding: calc(var(--space) * 0.9) calc(var(--space) * 1.25);
+    padding: 0.5rem 0.6rem;
     text-align: left;
     border-bottom: 1px solid var(--border);
+    font-size: 0.9rem;
   }
 
   th {
-    color: var(--muted);
-    font-weight: 500;
-    font-size: 0.8rem;
+    color: var(--brand-on-surface-variant);
+    font-weight: 600;
   }
 </style>
