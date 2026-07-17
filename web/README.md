@@ -203,7 +203,7 @@ Overview answers “what happened / what needs a decision” before analytics. F
 3. Period spend hero (vs budget when the range is the current calendar month)
 4. Needs-approval CTA
 5. Needs attention (dues + budget exceptions)
-6. Card dashboard (`OverviewCards`)
+6. Card dashboard (`OverviewCards`, scoped to selected accounts when any are chosen)
 7. Category burn table (scoped to filtered accounts + period)
 8. Charts (6-month trend uses the filtered account/merchant set)
 9. Matching transactions → Ledger
