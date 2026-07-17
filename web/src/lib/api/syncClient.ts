@@ -7,6 +7,8 @@ import type {
   SyncBudgetsReplaceBody,
   SyncBudgetsResponse,
   SyncCursor,
+  SyncRulesReplaceBody,
+  SyncRulesResponse,
   SyncMutation,
   SyncPage,
   SyncStatement,
@@ -248,6 +250,20 @@ export function putBudgets(
   body: SyncBudgetsReplaceBody
 ): Promise<SyncBudgetsResponse> {
   return request(session, "/api/v1/budgets", {
+    method: "PUT",
+    body: JSON.stringify(body),
+  });
+}
+
+export function fetchRules(session: Session): Promise<SyncRulesResponse> {
+  return request(session, "/api/v1/rules");
+}
+
+export function putRules(
+  session: Session,
+  body: SyncRulesReplaceBody
+): Promise<SyncRulesResponse> {
+  return request(session, "/api/v1/rules", {
     method: "PUT",
     body: JSON.stringify(body),
   });

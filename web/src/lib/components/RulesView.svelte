@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fetchRules, putRules, SyncApiError } from "../api/syncClient";
   import { CATEGORIES, labelCategory } from "../categories";
   import {
     loadRules,
@@ -17,13 +18,90 @@
   let merchantContains = $state("");
   let categoryId = $state(CATEGORIES[0]);
   let page = $state(1);
+  let status = $state<string | null>(null);
+  let isBusy = $state(false);
 
   const paged = $derived(paginate(rules, page, PAGE_SIZE));
+  const description = $derived(
+    ledger.session !== null
+      ? "Phone is source of truth when Sync Mode is connected. Matching still runs in this browser on connect and refresh."
+      : "Connect Sync Mode to store rules on the phone. Until then, this browser only."
+  );
 
-  function persist(next: MerchantRule[]): void {
+  $effect(() => {
+    const session = ledger.session;
+    if (session === null) {
+      return;
+    }
+    let cancelled = false;
+    void (async (): Promise<void> => {
+      isBusy = true;
+      status = null;
+      try {
+        const remote = await fetchRules(session);
+        if (cancelled) {
+          return;
+        }
+        const phoneRules: MerchantRule[] = remote.items.map((row) => ({
+          id: row.id,
+          merchantContains: row.merchantContains,
+          categoryId: row.categoryId,
+        }));
+        if (phoneRules.length === 0) {
+          const local: MerchantRule[] = loadRules();
+          if (local.length > 0) {
+            await putRules(session, { rules: local });
+            if (cancelled) {
+              return;
+            }
+            rules = local;
+            saveRules(local);
+            status = "Migrated browser rules to phone.";
+            void ledger.applyMatchingRules();
+            return;
+          }
+        }
+        rules = phoneRules;
+        saveRules(phoneRules);
+        void ledger.applyMatchingRules();
+      } catch (error) {
+        if (!cancelled) {
+          status =
+            error instanceof SyncApiError
+              ? error.message
+              : "Could not load rules from phone.";
+        }
+      } finally {
+        if (!cancelled) {
+          isBusy = false;
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  });
+
+  async function persist(next: MerchantRule[]): Promise<void> {
     rules = next;
     saveRules(next);
     page = 1;
+    const session = ledger.session;
+    if (session === null) {
+      return;
+    }
+    isBusy = true;
+    status = null;
+    try {
+      await putRules(session, { rules: next });
+    } catch (error) {
+      status =
+        error instanceof SyncApiError
+          ? error.message
+          : "Could not save rules to phone.";
+    } finally {
+      isBusy = false;
+    }
   }
 
   function addRule(event: Event): void {
@@ -37,36 +115,43 @@
       merchantContains: needle,
       categoryId,
     };
-    persist([rule, ...rules]);
+    void persist([rule, ...rules]);
     merchantContains = "";
     void ledger.applyMatchingRules();
   }
 
   function removeRule(id: string): void {
-    persist(rules.filter((rule) => rule.id !== id));
+    void persist(rules.filter((rule) => rule.id !== id));
   }
 </script>
 
 <section>
-  <PageHeader
-    title="Rules"
-    description="Stored in this browser only. Matching uncategorized transactions are categorized on connect and refresh."
-  />
+  <PageHeader title="Rules" {description} />
+
+  {#if status !== null}
+    <p class="status" role="status">{status}</p>
+  {/if}
 
   <form class="add panel responsive-grid responsive-grid--form" onsubmit={addRule}>
     <label class="field">
       Merchant contains
-      <input type="text" bind:value={merchantContains} placeholder="dominos" required />
+      <input
+        type="text"
+        bind:value={merchantContains}
+        placeholder="dominos"
+        required
+        disabled={isBusy}
+      />
     </label>
     <label class="field">
       Category
-      <select bind:value={categoryId}>
+      <select bind:value={categoryId} disabled={isBusy}>
         {#each CATEGORIES as category}
           <option value={category}>{labelCategory(category)}</option>
         {/each}
       </select>
     </label>
-    <button type="submit" class="btn btn-primary">Add rule</button>
+    <button type="submit" class="btn btn-primary" disabled={isBusy}>Add rule</button>
   </form>
 
   {#if rules.length === 0}
@@ -82,8 +167,11 @@
             If merchant contains <strong>{rule.merchantContains}</strong> →
             {labelCategory(rule.categoryId)}
           </span>
-          <button type="button" class="btn btn-danger" onclick={() => removeRule(rule.id)}
-            >Remove</button
+          <button
+            type="button"
+            class="btn btn-danger"
+            disabled={isBusy}
+            onclick={() => removeRule(rule.id)}>Remove</button
           >
         </li>
       {/each}
@@ -105,6 +193,11 @@
 </section>
 
 <style>
+  .status {
+    margin: 0 0 calc(var(--space) * 2);
+    color: var(--muted, #666);
+  }
+
   .add {
     margin-bottom: calc(var(--space) * 3);
   }

@@ -16,6 +16,8 @@ import com.ftracker.mobile.feature.accounts.domain.AccountRepository
 import com.ftracker.mobile.feature.accounts.reminders.StatementDueScheduler
 import com.ftracker.mobile.feature.budgets.data.RoomCategoryBudgetStore
 import com.ftracker.mobile.feature.budgets.domain.CategoryBudgetStore
+import com.ftracker.mobile.feature.rules.data.RoomMerchantRuleStore
+import com.ftracker.mobile.feature.rules.domain.MerchantRuleStore
 import com.ftracker.mobile.feature.transactions.data.RoomTransactionInboxRepository
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxRepository
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -47,6 +49,9 @@ class FtrackerApplication : Application() {
     val categoryBudgetStore: CategoryBudgetStore by lazy {
         RoomCategoryBudgetStore(database.categoryBudgetDao())
     }
+    val merchantRuleStore: MerchantRuleStore by lazy {
+        RoomMerchantRuleStore(database.merchantRuleDao())
+    }
     val syncSessionStore: SyncSessionStore by lazy {
         InMemorySyncSessionStore()
     }
@@ -65,6 +70,7 @@ class FtrackerApplication : Application() {
             accountRepository = accountRepository,
             syncPin = syncPin,
             budgetStore = categoryBudgetStore,
+            ruleStore = merchantRuleStore,
             clock = Clock.systemUTC()
         )
     }
