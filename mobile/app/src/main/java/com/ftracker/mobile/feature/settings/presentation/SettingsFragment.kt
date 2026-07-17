@@ -55,6 +55,12 @@ class SettingsFragment : Fragment() {
             HapticFeedbacks.performClick(button)
             viewModel.onEvent(SettingsEvent.CopyAddress)
         }
+        viewBinding.dueRemindersSwitch.setOnCheckedChangeListener { switchView, isChecked ->
+            if (switchView.isPressed) {
+                HapticFeedbacks.performClick(switchView)
+                viewModel.onEvent(SettingsEvent.SetDueRemindersEnabled(isEnabled = isChecked))
+            }
+        }
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch {
@@ -94,6 +100,9 @@ class SettingsFragment : Fragment() {
         viewBinding.serviceNameLabel.isVisible = !state.serviceName.isNullOrBlank()
         viewBinding.serviceNameValue.isVisible = !state.serviceName.isNullOrBlank()
         viewBinding.serviceNameValue.text = state.serviceName.orEmpty()
+        if (viewBinding.dueRemindersSwitch.isChecked != state.areDueRemindersEnabled) {
+            viewBinding.dueRemindersSwitch.isChecked = state.areDueRemindersEnabled
+        }
         viewBinding.errorText.isVisible = !state.errorMessage.isNullOrBlank()
         viewBinding.errorText.text = state.errorMessage.orEmpty()
     }
