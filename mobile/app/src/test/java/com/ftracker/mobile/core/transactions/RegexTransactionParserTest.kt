@@ -230,6 +230,75 @@ class RegexTransactionParserTest {
         assertEquals(TransactionChannel.UPI, actualTransaction.channel)
     }
 
+    @Test
+    fun parseAxisCreditCardSpent(): Unit {
+        val input: TransactionAlertInput = createInput(
+            title = "AXISBK",
+            text = "Rs.999.00 spent on your Axis Bank Credit Card XX1234 at AMAZON on 15-Jul-26. UPI Ref: 771122334455."
+        )
+        val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
+        assertEquals(TransactionType.DEBIT, actualTransaction.type)
+        assertEquals(99900L, actualTransaction.amountMinor)
+        assertEquals("AXIS", actualTransaction.sourceBankCode)
+        assertEquals(PaymentInstrumentType.CREDIT_CARD, actualTransaction.instrument.type)
+        assertEquals("1234", actualTransaction.instrument.lastDigits)
+        assertEquals("AMAZON", actualTransaction.merchantName)
+        assertEquals("771122334455", actualTransaction.reference)
+    }
+
+    @Test
+    fun parseYesBankUpiDebit(): Unit {
+        val input: TransactionAlertInput = createInput(
+            title = "YESBNK",
+            text = "Rs.500.00 debited from YES BANK Account XX5678 towards swiggy@ybl. UPI Ref 998877665544."
+        )
+        val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
+        assertEquals(50000L, actualTransaction.amountMinor)
+        assertEquals("YES", actualTransaction.sourceBankCode)
+        assertEquals("5678", actualTransaction.instrument.lastDigits)
+        assertEquals("swiggy@ybl", actualTransaction.merchantName)
+        assertEquals(TransactionChannel.UPI, actualTransaction.channel)
+    }
+
+    @Test
+    fun parseIdfcUpiDebit(): Unit {
+        val input: TransactionAlertInput = createInput(
+            title = "IDFCFB",
+            text = "Rs.180.00 debited from IDFC FIRST Bank A/c XX4567 via UPI to SWIGGY. UPI Ref: ABC123456789."
+        )
+        val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
+        assertEquals(18000L, actualTransaction.amountMinor)
+        assertEquals("IDFC", actualTransaction.sourceBankCode)
+        assertEquals("4567", actualTransaction.instrument.lastDigits)
+        assertEquals("SWIGGY", actualTransaction.merchantName)
+    }
+
+    @Test
+    fun parseBobUpiDebit(): Unit {
+        val input: TransactionAlertInput = createInput(
+            title = "BOBBNK",
+            text = "Rs.100.00 debited from your Bank of Baroda A/c XX2222 for UPI/ZOMATO."
+        )
+        val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
+        assertEquals(10000L, actualTransaction.amountMinor)
+        assertEquals("BOB", actualTransaction.sourceBankCode)
+        assertEquals("2222", actualTransaction.instrument.lastDigits)
+        assertEquals("ZOMATO", actualTransaction.merchantName)
+    }
+
+    @Test
+    fun parsePnbUpiDebit(): Unit {
+        val input: TransactionAlertInput = createInput(
+            title = "PNBSMS",
+            text = "INR 300.00 has been debited from your PNB account XX3333 towards BIGBASKET."
+        )
+        val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
+        assertEquals(30000L, actualTransaction.amountMinor)
+        assertEquals("PNB", actualTransaction.sourceBankCode)
+        assertEquals("3333", actualTransaction.instrument.lastDigits)
+        assertEquals("BIGBASKET", actualTransaction.merchantName)
+    }
+
     private fun createInput(title: String, text: String): TransactionAlertInput {
         return TransactionAlertInput(
             sourceId = "test-key",

@@ -7,6 +7,7 @@ object IndianBankTransactionPatterns {
     private const val instrument: String = "(?<instrument>[xX*•·\\-\\s]*[0-9]{3,6})"
     private const val reference: String = "(?<reference>[a-zA-Z0-9]{6,})"
     private const val merchant: String = "(?<merchant>[a-zA-Z0-9 ._&/@\\-]+?)"
+    // Order: bank-specific before generics; CC "spent at" rules before axis-upi-debit.
     val all: List<BankTransactionPattern> = listOf(
         BankTransactionPattern(
             id = "hdfc-upi-debit",
@@ -67,6 +68,78 @@ object IndianBankTransactionPatterns {
             instrumentGroup = "instrument",
             referenceGroup = "reference",
             confidenceBonus = 0.2
+        ),
+        // Above axis-upi-debit: Axis CC "spent … at MERCHANT" would otherwise match Axis UPI.
+        BankTransactionPattern(
+            id = "axis-credit-card-spent",
+            bankCode = "AXIS",
+            bodyPattern = Regex(
+                """(?:rs\.?|inr)\s*$amount\s+spent\s+on\s+your\s+axis\s+bank\s+credit\s+card\s+(?:ending\s+(?:with\s+)?)?$instrument\s+at\s*$merchant(?:\s+on\b.*?(?:upi\s+)?ref:?\s*$reference|(?=\s+on\b|\.|,|;|$))""",
+                options
+            ),
+            type = TransactionType.DEBIT,
+            channel = TransactionChannel.UPI,
+            instrumentType = PaymentInstrumentType.CREDIT_CARD,
+            merchantGroup = "merchant",
+            instrumentGroup = "instrument",
+            referenceGroup = "reference",
+            confidenceBonus = 0.2
+        ),
+        BankTransactionPattern(
+            id = "yes-upi-debit",
+            bankCode = "YES",
+            bodyPattern = Regex(
+                """(?:rs\.?|inr)\s*$amount\s+(?:has\s+been\s+)?(?:debited|spent|paid).*?(?:yes\s+bank).*?(?:a/c|acct|account|card)\s*$instrument?.*?(?:towards|via\s+upi\s+to|upi\s+to|to|at)\s*$merchant(?:\.|,|;|$|\s+upi)""",
+                options
+            ),
+            type = TransactionType.DEBIT,
+            channel = TransactionChannel.UPI,
+            instrumentType = PaymentInstrumentType.ACCOUNT,
+            merchantGroup = "merchant",
+            instrumentGroup = "instrument",
+            confidenceBonus = 0.18
+        ),
+        BankTransactionPattern(
+            id = "idfc-upi-debit",
+            bankCode = "IDFC",
+            bodyPattern = Regex(
+                """(?:rs\.?|inr)\s*$amount\s+(?:has\s+been\s+)?(?:debited|spent|paid).*?(?:idfc).*?(?:a/c|acct|account|card)\s*$instrument?.*?(?:via\s+upi\s+to|upi\s+to|to|at)\s*$merchant(?:\.|,|;|$|\s+upi)""",
+                options
+            ),
+            type = TransactionType.DEBIT,
+            channel = TransactionChannel.UPI,
+            instrumentType = PaymentInstrumentType.ACCOUNT,
+            merchantGroup = "merchant",
+            instrumentGroup = "instrument",
+            confidenceBonus = 0.18
+        ),
+        BankTransactionPattern(
+            id = "bob-upi-debit",
+            bankCode = "BOB",
+            bodyPattern = Regex(
+                """(?:rs\.?|inr)\s*$amount\s+(?:has\s+been\s+)?(?:debited|spent|paid).*?(?:bank\s+of\s+baroda|bob).*?(?:a/c|acct|account|card)\s*$instrument?.*?(?:for\s+upi[/-]|via\s+upi\s+to|upi\s+to|to|at)\s*$merchant(?:\.|,|;|$)""",
+                options
+            ),
+            type = TransactionType.DEBIT,
+            channel = TransactionChannel.UPI,
+            instrumentType = PaymentInstrumentType.ACCOUNT,
+            merchantGroup = "merchant",
+            instrumentGroup = "instrument",
+            confidenceBonus = 0.18
+        ),
+        BankTransactionPattern(
+            id = "pnb-upi-debit",
+            bankCode = "PNB",
+            bodyPattern = Regex(
+                """(?:rs\.?|inr)\s*$amount\s+(?:has\s+been\s+)?(?:debited|spent|paid).*?(?:pnb).*?(?:a/c|acct|account|card)\s*$instrument?.*?(?:towards|via\s+upi\s+to|upi\s+to|to|at)\s*$merchant(?:\.|,|;|$)""",
+                options
+            ),
+            type = TransactionType.DEBIT,
+            channel = TransactionChannel.UPI,
+            instrumentType = PaymentInstrumentType.ACCOUNT,
+            merchantGroup = "merchant",
+            instrumentGroup = "instrument",
+            confidenceBonus = 0.18
         ),
         BankTransactionPattern(
             id = "axis-upi-debit",
