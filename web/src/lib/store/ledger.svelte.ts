@@ -207,6 +207,13 @@ class LedgerStore {
         tags: cleanedTags,
         updatedAtEpochMs: result.updatedAtEpochMs,
       });
+      this.showToast({
+        message: "Note and tags saved",
+        actionLabel: "Undo",
+        onAction: () => {
+          void this.setAnnotations(id, previousNote, previousTags);
+        },
+      });
     } catch (err) {
       this.patchRow(id, { note: previousNote, tags: previousTags });
       this.handleAuthError(err);

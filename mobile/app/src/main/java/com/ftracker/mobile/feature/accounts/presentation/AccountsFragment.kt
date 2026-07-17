@@ -115,6 +115,7 @@ class AccountsFragment : Fragment() {
                                 val root = binding?.root ?: return@collect
                                 Snackbar.make(root, effect.messageResId, Snackbar.LENGTH_LONG).show()
                             }
+                            is AccountsEffect.StatementMarkedPaid -> Unit
                         }
                     }
                 }

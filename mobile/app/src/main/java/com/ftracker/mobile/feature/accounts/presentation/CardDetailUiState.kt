@@ -6,6 +6,7 @@ import com.ftracker.mobile.feature.accounts.domain.AccountGlanceMetrics
 import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
 
 data class CardDetailUiState(
+    val isReady: Boolean = false,
     val account: AccountEntity? = null,
     val metrics: AccountGlanceMetrics? = null,
     val activity: List<TransactionEntity> = emptyList(),

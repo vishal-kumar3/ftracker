@@ -46,4 +46,5 @@ sealed interface AccountsEvent {
 
 sealed interface AccountsEffect {
     data class ShowMessage(val messageResId: Int) : AccountsEffect
+    data class StatementMarkedPaid(val statementId: String) : AccountsEffect
 }

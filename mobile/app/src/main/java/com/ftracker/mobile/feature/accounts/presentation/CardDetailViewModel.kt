@@ -51,6 +51,7 @@ class CardDetailViewModel(
                     }
                     .sortedByDescending { row -> row.dueDateEpochMs }
                 CardDetailUiState(
+                    isReady = true,
                     account = account,
                     metrics = metrics,
                     activity = activity,
@@ -86,6 +87,7 @@ class CardDetailViewModel(
             }
             is AccountsEvent.MarkStatementPaid -> viewModelScope.launch {
                 accountRepository.markStatementPaid(event.statementId)
+                mutableEffects.emit(AccountsEffect.StatementMarkedPaid(event.statementId))
             }
             is AccountsEvent.ReopenStatement -> viewModelScope.launch {
                 accountRepository.reopenStatement(event.statementId)

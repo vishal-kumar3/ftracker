@@ -73,7 +73,11 @@ class NotificationsFragment : Fragment() {
         viewBinding.notificationsList.adapter = adapter
         viewBinding.emptyState.emptyStateTitle.setText(R.string.notifications_empty_title)
         viewBinding.emptyState.emptyStateBody.setText(R.string.notifications_empty_body)
-        viewBinding.emptyState.emptyStateAction.isVisible = false
+        viewBinding.emptyState.emptyStateAction.setText(R.string.home_enable_capture)
+        viewBinding.emptyState.emptyStateAction.setOnClickListener { button ->
+            HapticFeedbacks.performConfirm(button)
+            showListenerTrustDialog()
+        }
         viewBinding.enableListenerButton.setOnClickListener { button ->
             HapticFeedbacks.performConfirm(button)
             showListenerTrustDialog()
@@ -129,7 +133,19 @@ class NotificationsFragment : Fragment() {
         viewBinding.enableListenerButton.isVisible = !state.isListenerEnabled
         val isEmpty: Boolean = state.items.isEmpty()
         viewBinding.emptyState.root.isVisible = isEmpty
-        viewBinding.emptyState.emptyStateAction.isVisible = false
+        if (isEmpty && !state.isListenerEnabled) {
+            viewBinding.emptyState.emptyStateTitle.setText(
+                R.string.notifications_empty_capture_off_title
+            )
+            viewBinding.emptyState.emptyStateBody.setText(
+                R.string.notifications_empty_capture_off_body
+            )
+            viewBinding.emptyState.emptyStateAction.isVisible = true
+        } else if (isEmpty) {
+            viewBinding.emptyState.emptyStateTitle.setText(R.string.notifications_empty_title)
+            viewBinding.emptyState.emptyStateBody.setText(R.string.notifications_empty_body)
+            viewBinding.emptyState.emptyStateAction.isVisible = false
+        }
         viewBinding.notificationsList.isVisible = !isEmpty
         viewBinding.inboxToolbar.menu.findItem(R.id.action_export_csv)?.isEnabled = !state.isExporting
         viewBinding.inboxToolbar.menu.findItem(R.id.action_clear_inbox)?.isEnabled =

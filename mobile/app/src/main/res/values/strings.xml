@@ -42,6 +42,11 @@
     <string name="card_detail_edit_settings">Edit card settings</string>
     <string name="card_detail_outstanding_none">No open statement</string>
     <string name="card_detail_available_format">Available %1$s</string>
+    <string name="card_detail_marked_paid">Statement marked paid</string>
+    <string name="home_recent_empty_capture_off">Turn on capture to pull bank alerts onto this phone. Data stays local.</string>
+    <string name="notifications_empty_capture_off_title">Capture is off</string>
+    <string name="notifications_empty_capture_off_body">Enable notification access so finance alerts can land in Inbox. Everything stays on this phone.</string>
+    <string name="accounts_open_card_content_description">Open %1$s card details</string>
     <string name="accounts_title">Accounts</string>
     <string name="accounts_empty_title">No accounts yet</string>
     <string name="accounts_empty">Add a card, or wait for finance alerts that include card or account digits.</string>
