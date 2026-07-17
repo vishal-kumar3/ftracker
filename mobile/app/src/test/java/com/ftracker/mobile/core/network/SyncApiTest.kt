@@ -2,6 +2,8 @@ package com.ftracker.mobile.core.network
 
 import com.ftracker.mobile.feature.transactions.domain.CategorySyncUpdate
 import com.ftracker.mobile.feature.transactions.domain.DeleteSyncUpdate
+import com.ftracker.mobile.feature.transactions.domain.StatementImportRequest
+import com.ftracker.mobile.feature.transactions.domain.StatementImportResult
 import com.ftracker.mobile.feature.transactions.domain.SyncMutationResult
 import com.ftracker.mobile.feature.transactions.domain.TransactionCandidateUpdate
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
@@ -15,6 +17,7 @@ import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.options
+import io.ktor.client.request.post
 import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
@@ -196,6 +199,86 @@ class SyncApiTest {
     }
 
     @Test
+    fun statementImportMapsResultAndIsIdempotent(): Unit = testApplication {
+        val pin: SyncPin = SyncPin(clock = fixedClock)
+        val pinValue: String = pin.rotate()
+        val accountId: String = "33333333-3333-3333-3333-333333333333"
+        val repository: FakeRepository = FakeRepository(
+            importResult = StatementImportResult(
+                inserted = 2,
+                skippedDuplicate = 0,
+                duplicateIds = emptyList()
+            )
+        )
+        application {
+            configureSyncApi(
+                repository = repository,
+                accountRepository = FakeAccountRepository(),
+                syncPin = pin,
+                clock = fixedClock
+            )
+        }
+        val body: String =
+            """
+            {
+              "sourceBankCode":"SBI",
+              "accountId":"$accountId",
+              "statementFromEpochMs":1,
+              "statementToEpochMs":2,
+              "transactions":[
+                {
+                  "occurredAtEpochMs":10,
+                  "type":"DEBIT",
+                  "amountMinor":100,
+                  "currencyCode":"INR",
+                  "channel":"UPI",
+                  "instrumentType":"ACCOUNT",
+                  "instrumentLastDigits":"2684",
+                  "merchantName":"amazon",
+                  "reference":"609125741166",
+                  "availableBalanceMinor":464668,
+                  "descriptionRaw":"UPI/DR/609125741166/amazon"
+                },
+                {
+                  "occurredAtEpochMs":11,
+                  "type":"CREDIT",
+                  "amountMinor":109900,
+                  "currencyCode":"INR",
+                  "channel":"UPI",
+                  "instrumentType":"ACCOUNT",
+                  "instrumentLastDigits":"2684",
+                  "merchantName":null,
+                  "reference":"747008974789",
+                  "availableBalanceMinor":512568,
+                  "descriptionRaw":"UPI/ONRF/747008974789/080326"
+                }
+              ]
+            }
+            """.trimIndent()
+        val first = client.post("/api/v1/imports/statements") {
+            header(HttpHeaders.Authorization, "Bearer $pinValue")
+            contentType(ContentType.Application.Json)
+            setBody(body)
+        }
+        assertEquals(HttpStatusCode.OK, first.status)
+        assertTrue(first.bodyAsText().contains("\"inserted\":2"))
+        assertEquals(1, repository.importCalls)
+        repository.importResult = StatementImportResult(
+            inserted = 0,
+            skippedDuplicate = 2,
+            duplicateIds = listOf(transactionId)
+        )
+        val second = client.post("/api/v1/imports/statements") {
+            header(HttpHeaders.Authorization, "Bearer $pinValue")
+            contentType(ContentType.Application.Json)
+            setBody(body)
+        }
+        assertEquals(HttpStatusCode.OK, second.status)
+        assertTrue(second.bodyAsText().contains("\"skippedDuplicate\":2"))
+        assertEquals(2, repository.importCalls)
+    }
+
+    @Test
     fun corsPreflightAllowsViteOrigin(): Unit = testApplication {
         val pin: SyncPin = SyncPin(clock = fixedClock).also { value -> value.rotate() }
         application {
@@ -236,7 +319,8 @@ class SyncApiTest {
             deletedAtEpochMs = null,
             categoryId = null,
             accountId = null,
-            transferCounterpartyAccountId = null
+            transferCounterpartyAccountId = null,
+            descriptionRaw = "UPI/DR/412839/BIGBASKET"
         )
     }
 
@@ -294,8 +378,14 @@ class SyncApiTest {
     private class FakeRepository(
         private val items: List<TransactionSyncItem> = emptyList(),
         private val categoryResult: SyncMutationResult = SyncMutationResult.NotFound,
-        private val deleteResult: SyncMutationResult = SyncMutationResult.NotFound
+        private val deleteResult: SyncMutationResult = SyncMutationResult.NotFound,
+        var importResult: StatementImportResult = StatementImportResult(
+            inserted = 0,
+            skippedDuplicate = 0,
+            duplicateIds = emptyList()
+        )
     ) : TransactionInboxRepository {
+        var importCalls: Int = 0
         override fun observeInbox(): Flow<List<TransactionInboxItem>> = flowOf(emptyList())
         override suspend fun capture(input: TransactionAlertInput, result: TransactionParseResult): Unit = Unit
         override suspend fun approve(transactionId: String): Boolean = true
@@ -317,6 +407,11 @@ class SyncApiTest {
 
         override suspend fun softDeleteIfNewer(update: DeleteSyncUpdate): SyncMutationResult {
             return deleteResult
+        }
+
+        override suspend fun importStatementTransactions(request: StatementImportRequest): StatementImportResult {
+            importCalls += 1
+            return importResult
         }
     }
 }

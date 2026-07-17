@@ -26,7 +26,8 @@ data class SyncTransactionResponse(
     val deletedAtEpochMs: Long?,
     val categoryId: String?,
     val accountId: String?,
-    val transferCounterpartyAccountId: String?
+    val transferCounterpartyAccountId: String?,
+    val descriptionRaw: String? = null
 )
 
 @Serializable
@@ -151,4 +152,35 @@ data class SyncConflictResponse(
 @Serializable
 data class SyncErrorResponse(
     val error: String
+)
+
+@Serializable
+data class StatementImportTxnBody(
+    val occurredAtEpochMs: Long,
+    val type: String,
+    val amountMinor: Long,
+    val currencyCode: String = "INR",
+    val channel: String,
+    val instrumentType: String,
+    val instrumentLastDigits: String? = null,
+    val merchantName: String? = null,
+    val reference: String? = null,
+    val availableBalanceMinor: Long? = null,
+    val descriptionRaw: String
+)
+
+@Serializable
+data class StatementImportBody(
+    val sourceBankCode: String,
+    val accountId: String,
+    val statementFromEpochMs: Long? = null,
+    val statementToEpochMs: Long? = null,
+    val transactions: List<StatementImportTxnBody>
+)
+
+@Serializable
+data class StatementImportResponse(
+    val inserted: Int,
+    val skippedDuplicate: Int,
+    val duplicateIds: List<String>
 )

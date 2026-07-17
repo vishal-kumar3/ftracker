@@ -3,6 +3,7 @@
   import CardDetailView from "./lib/components/CardDetailView.svelte";
   import CardsView from "./lib/components/CardsView.svelte";
   import ConnectForm from "./lib/components/ConnectForm.svelte";
+  import ImportView from "./lib/components/ImportView.svelte";
   import LedgerView from "./lib/components/LedgerView.svelte";
   import OverviewView from "./lib/components/OverviewView.svelte";
   import ReviewView from "./lib/components/ReviewView.svelte";
@@ -32,6 +33,7 @@
         { name: "overview", label: "Overview", href: hrefFor({ name: "overview" }) },
         { name: "review", label: "Review", href: hrefFor({ name: "review" }) },
         { name: "ledger", label: "Ledger", href: hrefFor({ name: "ledger" }) },
+        { name: "import", label: "Import", href: hrefFor({ name: "import" }) },
       ],
     },
     {
@@ -75,6 +77,8 @@
         return "Review";
       case "ledger":
         return "Ledger";
+      case "import":
+        return "Import";
       case "cards":
         return "Cards";
       case "card":
@@ -214,6 +218,8 @@
           <ReviewView />
         {:else if route.name === "ledger"}
           <LedgerView />
+        {:else if route.name === "import"}
+          <ImportView />
         {:else if route.name === "cards"}
           <CardsView />
         {:else if route.name === "card"}

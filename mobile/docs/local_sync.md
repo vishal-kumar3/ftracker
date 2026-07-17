@@ -15,12 +15,13 @@ Implemented:
 - LWW category updates and soft deletes
 - CORS for Vite origins (`http://localhost:5173`, `http://127.0.0.1:5173`)
 - Same-origin SPA from packaged `web/dist` at `/` when the dashboard build is present
+- SBI savings statement import (`POST /api/v1/imports/statements`) from the dashboard Import page
 
 Not in this phase:
 
 - Encrypted backup
 - Phone-side rules / category catalog API (browser `localStorage` rules live in `web/`)
-- PDF statement import
+- Other banks / OCR of scanned statement PDFs
 - TLS / HTTPS
 
 ## Dashboard
@@ -68,7 +69,7 @@ Query params:
 - `afterId` default empty
 - `limit` default `100`, max `500`
 
-Returns reviewed transactions ordered by `(updatedAtEpochMs, id)`, including tombstones (`deletedAtEpochMs != null`). Does not expose raw notification text.
+Returns reviewed transactions ordered by `(updatedAtEpochMs, id)`, including tombstones (`deletedAtEpochMs != null`). Each item may include `descriptionRaw` — the linked alert’s `normalizedText` (or `text`) so the dashboard can show notification / statement content. Older clients ignore the field.
 
 ```shell
 curl --fail --show-error \
@@ -110,6 +111,51 @@ Body:
 ```
 
 `status` must be `OPEN`, `PARTIAL`, `OVERDUE`, or `PAID`. LWW applies when the incoming timestamp is strictly newer. Dashboard mark-paid / undo-paid use this route.
+
+### `POST /api/v1/imports/statements`
+
+Bulk-import reviewed ledger rows from a browser-parsed bank statement. v1 accepts **SBI savings** only (`sourceBankCode` must be `SBI`).
+
+The dashboard **Import** page (`#/import`) unlocks the PDF in-browser (password defaults to the filename stem, overrideable), parses OnlineSBI savings layout text, previews rows, then posts structured transactions here. The PDF bytes never leave the browser; only parsed fields cross Sync Mode.
+
+Body (abridged):
+
+```json
+{
+  "sourceBankCode": "SBI",
+  "accountId": "33333333-3333-3333-3333-333333333333",
+  "statementFromEpochMs": 1775000000000,
+  "statementToEpochMs": 1784300000000,
+  "transactions": [
+    {
+      "occurredAtEpochMs": 1775003400000,
+      "type": "DEBIT",
+      "amountMinor": 99680,
+      "currencyCode": "INR",
+      "channel": "UPI",
+      "instrumentType": "ACCOUNT",
+      "instrumentLastDigits": "2684",
+      "merchantName": "amazon",
+      "reference": "609125741166",
+      "availableBalanceMinor": 464668,
+      "descriptionRaw": "UPI/DR/609125741166/amazon"
+    }
+  ]
+}
+```
+
+Rules:
+
+- Max 5000 transactions per request; each `amountMinor` must be `> 0`.
+- Inserts synthetic `captured_alerts` rows (`sourcePackage = statement.import.sbi`) so existing `sourceAlertId` FK stays satisfied.
+- Imported transactions are `isReviewed = true` so they appear in sync/ledger/analytics immediately.
+- Idempotent: duplicate fingerprints or matching `reference`+`type`+`amount` are skipped.
+
+Response:
+
+```json
+{"inserted":16,"skippedDuplicate":0,"duplicateIds":[]}
+```
 
 ### Status codes
 

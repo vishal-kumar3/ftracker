@@ -161,6 +161,15 @@ interface TransactionInboxDao {
 
     @Query(
         """
+        SELECT * FROM transactions
+        WHERE sourceAlertId = :sourceAlertId
+        LIMIT 1
+        """
+    )
+    suspend fun findTransactionBySourceAlertId(sourceAlertId: String): TransactionEntity?
+
+    @Query(
+        """
         SELECT transactions.id AS id,
                transactions.sourceAlertId AS sourceAlertId,
                captured_alerts.notificationKey AS notificationKey,
@@ -193,31 +202,33 @@ interface TransactionInboxDao {
 
     @Query(
         """
-        SELECT id,
-               sourceBankCode,
-               type,
-               amountMinor,
-               currencyCode,
-               channel,
-               instrumentType,
-               instrumentLastDigits,
-               merchantName,
-               reference,
-               availableBalanceMinor,
-               occurredAtEpochMs,
-               createdAtEpochMs,
-               updatedAtEpochMs,
-               deletedAtEpochMs,
-               categoryId,
-               accountId,
-               transferCounterpartyAccountId
+        SELECT transactions.id AS id,
+               transactions.sourceBankCode AS sourceBankCode,
+               transactions.type AS type,
+               transactions.amountMinor AS amountMinor,
+               transactions.currencyCode AS currencyCode,
+               transactions.channel AS channel,
+               transactions.instrumentType AS instrumentType,
+               transactions.instrumentLastDigits AS instrumentLastDigits,
+               transactions.merchantName AS merchantName,
+               transactions.reference AS reference,
+               transactions.availableBalanceMinor AS availableBalanceMinor,
+               transactions.occurredAtEpochMs AS occurredAtEpochMs,
+               transactions.createdAtEpochMs AS createdAtEpochMs,
+               transactions.updatedAtEpochMs AS updatedAtEpochMs,
+               transactions.deletedAtEpochMs AS deletedAtEpochMs,
+               transactions.categoryId AS categoryId,
+               transactions.accountId AS accountId,
+               transactions.transferCounterpartyAccountId AS transferCounterpartyAccountId,
+               COALESCE(captured_alerts.normalizedText, captured_alerts.text) AS descriptionRaw
         FROM transactions
-        WHERE isReviewed = 1
+        LEFT JOIN captured_alerts ON captured_alerts.id = transactions.sourceAlertId
+        WHERE transactions.isReviewed = 1
           AND (
-            updatedAtEpochMs > :afterUpdatedAtEpochMs
-            OR (updatedAtEpochMs = :afterUpdatedAtEpochMs AND id > :afterId)
+            transactions.updatedAtEpochMs > :afterUpdatedAtEpochMs
+            OR (transactions.updatedAtEpochMs = :afterUpdatedAtEpochMs AND transactions.id > :afterId)
           )
-        ORDER BY updatedAtEpochMs ASC, id ASC
+        ORDER BY transactions.updatedAtEpochMs ASC, transactions.id ASC
         LIMIT :limit
         """
     )

@@ -2,6 +2,7 @@ export type Route =
   | { name: "overview" }
   | { name: "review" }
   | { name: "ledger" }
+  | { name: "import" }
   | { name: "cards" }
   | { name: "card"; accountId: string }
   | { name: "budgets" }
@@ -18,6 +19,9 @@ export function parseHash(hash: string): Route {
   }
   if (parts[0] === "ledger") {
     return { name: "ledger" };
+  }
+  if (parts[0] === "import") {
+    return { name: "import" };
   }
   if (parts[0] === "budgets") {
     return { name: "budgets" };
@@ -42,6 +46,8 @@ export function hrefFor(route: Route): string {
       return "#/review";
     case "ledger":
       return "#/ledger";
+    case "import":
+      return "#/import";
     case "cards":
       return "#/cards";
     case "card":
