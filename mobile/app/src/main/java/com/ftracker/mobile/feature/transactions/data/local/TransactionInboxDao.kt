@@ -106,6 +106,8 @@ interface TransactionInboxDao {
             instrumentLastDigits = :instrumentLastDigits,
             accountId = :accountId,
             transferCounterpartyAccountId = :transferCounterpartyAccountId,
+            note = :note,
+            tagsJson = :tagsJson,
             isReviewed = 1,
             updatedAtEpochMs = :updatedAt
         WHERE id = :id AND deletedAtEpochMs IS NULL
@@ -120,6 +122,8 @@ interface TransactionInboxDao {
         instrumentLastDigits: String?,
         accountId: String?,
         transferCounterpartyAccountId: String?,
+        note: String?,
+        tagsJson: String?,
         updatedAt: Long
     ): Int
 
@@ -220,7 +224,9 @@ interface TransactionInboxDao {
                transactions.categoryId AS categoryId,
                transactions.accountId AS accountId,
                transactions.transferCounterpartyAccountId AS transferCounterpartyAccountId,
-               COALESCE(captured_alerts.normalizedText, captured_alerts.text) AS descriptionRaw
+               COALESCE(captured_alerts.normalizedText, captured_alerts.text) AS descriptionRaw,
+               transactions.note AS note,
+               transactions.tagsJson AS tagsJson
         FROM transactions
         LEFT JOIN captured_alerts ON captured_alerts.id = transactions.sourceAlertId
         WHERE transactions.isReviewed = 1
@@ -251,6 +257,25 @@ interface TransactionInboxDao {
     suspend fun updateCategoryIfNewer(
         id: String,
         categoryId: String?,
+        incomingUpdatedAtEpochMs: Long
+    ): Int
+
+    @Query(
+        """
+        UPDATE transactions
+        SET note = :note,
+            tagsJson = :tagsJson,
+            updatedAtEpochMs = :incomingUpdatedAtEpochMs
+        WHERE id = :id
+          AND isReviewed = 1
+          AND deletedAtEpochMs IS NULL
+          AND :incomingUpdatedAtEpochMs > updatedAtEpochMs
+        """
+    )
+    suspend fun updateAnnotationsIfNewer(
+        id: String,
+        note: String?,
+        tagsJson: String?,
         incomingUpdatedAtEpochMs: Long
     ): Int
 

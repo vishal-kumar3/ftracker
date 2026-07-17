@@ -7,6 +7,7 @@ import {
   pullAllStatements,
   pullAllTransactions,
   putAccount,
+  putAnnotations,
   putCategory,
   putStatementPayment,
   SyncApiError,
@@ -16,6 +17,7 @@ import type { SyncAccount, SyncConflict, SyncStatement, SyncTransaction } from "
 import { accountNeedsApproval } from "../accounts/accountSetup";
 import { loadRules, matchRule } from "../rules/merchantRules";
 import { navigate } from "../router";
+import { normalizeTags } from "../transactions/tags";
 
 const DELETE_DELAY_MS = 5000;
 
@@ -176,6 +178,37 @@ class LedgerStore {
       });
     } catch (err) {
       this.patchRow(id, { categoryId: previousCategory });
+      this.handleAuthError(err);
+      this.error = describeError(err);
+    }
+  }
+
+  async setAnnotations(
+    id: string,
+    note: string | null,
+    tags: readonly string[]
+  ): Promise<void> {
+    const session = this.session;
+    const current = this.rows.get(id);
+    if (session === null || current === undefined || current.deletedAtEpochMs !== null) {
+      return;
+    }
+    const cleanedNote: string | null = note?.trim() ? note.trim() : null;
+    const cleanedTags: string[] = normalizeTags(tags);
+    const previousNote: string | null = current.note ?? null;
+    const previousTags: string[] = current.tags ?? [];
+    this.patchRow(id, { note: cleanedNote, tags: cleanedTags });
+    try {
+      const result = await mutateWithConflictRetry(session, current, async (updatedAtEpochMs) =>
+        putAnnotations(session, id, cleanedNote, cleanedTags, updatedAtEpochMs)
+      );
+      this.patchRow(id, {
+        note: cleanedNote,
+        tags: cleanedTags,
+        updatedAtEpochMs: result.updatedAtEpochMs,
+      });
+    } catch (err) {
+      this.patchRow(id, { note: previousNote, tags: previousTags });
       this.handleAuthError(err);
       this.error = describeError(err);
     }

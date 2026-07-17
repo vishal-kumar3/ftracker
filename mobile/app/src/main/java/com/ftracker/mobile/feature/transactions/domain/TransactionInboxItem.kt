@@ -11,7 +11,9 @@ data class TransactionCandidateUpdate(
     val channel: TransactionChannel,
     val instrumentLastDigits: String?,
     val accountId: String?,
-    val transferCounterpartyAccountId: String? = null
+    val transferCounterpartyAccountId: String? = null,
+    val note: String? = null,
+    val tags: List<String> = emptyList()
 )
 
 data class TransactionInboxItem(
