@@ -6,6 +6,9 @@ import com.ftracker.mobile.feature.accounts.domain.AccountRepository
 import com.ftracker.mobile.feature.accounts.domain.AccountSyncPage
 import com.ftracker.mobile.feature.accounts.domain.StatementPaymentUpdate
 import com.ftracker.mobile.feature.accounts.domain.StatementSyncPage
+import com.ftracker.mobile.feature.budgets.domain.CategoryBudgetRow
+import com.ftracker.mobile.feature.budgets.domain.CategoryBudgetStore
+import com.ftracker.mobile.feature.budgets.domain.InMemoryCategoryBudgetStore
 import com.ftracker.mobile.feature.transactions.domain.CategorySyncUpdate
 import com.ftracker.mobile.feature.transactions.domain.DeleteSyncUpdate
 import com.ftracker.mobile.feature.transactions.domain.StatementImportRequest
@@ -44,7 +47,8 @@ fun Application.configureSyncApi(
     repository: TransactionInboxRepository,
     accountRepository: AccountRepository,
     syncPin: SyncPin,
-    clock: Clock = Clock.systemUTC()
+    clock: Clock = Clock.systemUTC(),
+    budgetStore: CategoryBudgetStore = InMemoryCategoryBudgetStore()
 ): Unit {
     install(ContentNegotiation) {
         json(
@@ -258,6 +262,58 @@ fun Application.configureSyncApi(
                         result = accountRepository.rejectAccountIfNewer(
                             accountId = accountId,
                             updatedAtEpochMs = request.updatedAtEpochMs
+                        )
+                    )
+                }
+            }
+            route("/budgets") {
+                install(createSyncPinPlugin(syncPin))
+                get {
+                    val items: List<CategoryBudgetRow> = budgetStore.listBudgets()
+                    call.respond(
+                        HttpStatusCode.OK,
+                        SyncBudgetsResponse(
+                            items = items.map { row ->
+                                SyncCategoryBudgetResponse(
+                                    categoryId = row.categoryId,
+                                    amountMinor = row.amountMinor,
+                                    updatedAtEpochMs = row.updatedAtEpochMs
+                                )
+                            }
+                        )
+                    )
+                }
+                put {
+                    val body: SyncBudgetsReplaceBody = call.receive()
+                    require(body.budgets.size <= MAX_BUDGETS) {
+                        "budgets must be at most $MAX_BUDGETS"
+                    }
+                    val nowEpochMs: Long = clock.millis()
+                    val seen: MutableSet<String> = mutableSetOf()
+                    val rows: List<CategoryBudgetRow> = body.budgets.map { item ->
+                        val categoryId: String = item.categoryId.trim()
+                        require(categoryId.isNotEmpty() && categoryId.length <= MAX_CATEGORY_LENGTH) {
+                            "categoryId must be 1..$MAX_CATEGORY_LENGTH characters"
+                        }
+                        require(seen.add(categoryId)) { "duplicate categoryId: $categoryId" }
+                        require(item.amountMinor > 0L) { "amountMinor must be > 0" }
+                        CategoryBudgetRow(
+                            categoryId = categoryId,
+                            amountMinor = item.amountMinor,
+                            updatedAtEpochMs = nowEpochMs
+                        )
+                    }
+                    budgetStore.replaceBudgets(rows)
+                    call.respond(
+                        HttpStatusCode.OK,
+                        SyncBudgetsResponse(
+                            items = rows.map { row ->
+                                SyncCategoryBudgetResponse(
+                                    categoryId = row.categoryId,
+                                    amountMinor = row.amountMinor,
+                                    updatedAtEpochMs = row.updatedAtEpochMs
+                                )
+                            }
                         )
                     )
                 }
@@ -495,4 +551,5 @@ private const val MAX_LIMIT: Int = 500
 private const val MAX_CATEGORY_LENGTH: Int = 128
 private const val MAX_IMPORT_TXNS: Int = 5000
 private const val MAX_DESCRIPTION_LENGTH: Int = 4000
+private const val MAX_BUDGETS: Int = 64
 private const val MAX_FUTURE_SKEW_MS: Long = 5L * 60L * 1000L

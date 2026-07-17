@@ -187,10 +187,34 @@ class FtrackerDatabaseMigrationTest {
         }
     }
 
+    @Test
+    @Throws(IOException::class)
+    fun migrate8To9CreatesCategoryBudgets(): Unit {
+        helper.createDatabase(TEST_DB_V8, 8).close()
+        helper.runMigrationsAndValidate(
+            TEST_DB_V8,
+            9,
+            true,
+            FtrackerDatabase.MIGRATION_8_9
+        ).use { db ->
+            db.execSQL(
+                """
+                INSERT INTO category_budgets (categoryId, amountMinor, updatedAtEpochMs)
+                VALUES ('dining', 500000, 1)
+                """.trimIndent()
+            )
+            db.query("SELECT amountMinor FROM category_budgets WHERE categoryId = 'dining'").use { cursor ->
+                assert(cursor.moveToFirst())
+                assert(cursor.getLong(0) == 500000L)
+            }
+        }
+    }
+
     companion object {
         private const val TEST_DB: String = "migration-test"
         private const val TEST_DB_V2: String = "migration-test-v2"
         private const val TEST_DB_V6: String = "migration-test-v6"
         private const val TEST_DB_V7: String = "migration-test-v7"
+        private const val TEST_DB_V8: String = "migration-test-v8"
     }
 }

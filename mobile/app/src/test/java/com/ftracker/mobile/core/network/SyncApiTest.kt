@@ -279,6 +279,53 @@ class SyncApiTest {
     }
 
     @Test
+    fun budgetsReplaceAndList(): Unit = testApplication {
+        val pin: SyncPin = SyncPin(clock = fixedClock)
+        val pinValue: String = pin.rotate()
+        val store: com.ftracker.mobile.feature.budgets.domain.InMemoryCategoryBudgetStore =
+            com.ftracker.mobile.feature.budgets.domain.InMemoryCategoryBudgetStore()
+        application {
+            configureSyncApi(
+                repository = FakeRepository(),
+                accountRepository = FakeAccountRepository(),
+                syncPin = pin,
+                clock = fixedClock,
+                budgetStore = store
+            )
+        }
+        val empty = client.get("/api/v1/budgets") {
+            header(HttpHeaders.Authorization, "Bearer $pinValue")
+        }
+        assertEquals(HttpStatusCode.OK, empty.status)
+        assertTrue(empty.bodyAsText().contains("\"items\":[]"))
+        val put = client.put("/api/v1/budgets") {
+            header(HttpHeaders.Authorization, "Bearer $pinValue")
+            contentType(ContentType.Application.Json)
+            setBody(
+                """
+                {"budgets":[{"categoryId":"dining","amountMinor":500000},{"categoryId":"groceries","amountMinor":300000}]}
+                """.trimIndent()
+            )
+        }
+        assertEquals(HttpStatusCode.OK, put.status)
+        assertTrue(put.bodyAsText().contains("\"categoryId\":\"dining\""))
+        assertTrue(put.bodyAsText().contains("\"updatedAtEpochMs\":1783944000000"))
+        val listed = client.get("/api/v1/budgets") {
+            header(HttpHeaders.Authorization, "Bearer $pinValue")
+        }
+        assertEquals(HttpStatusCode.OK, listed.status)
+        assertTrue(listed.bodyAsText().contains("\"amountMinor\":500000"))
+        assertTrue(listed.bodyAsText().contains("\"amountMinor\":300000"))
+        val cleared = client.put("/api/v1/budgets") {
+            header(HttpHeaders.Authorization, "Bearer $pinValue")
+            contentType(ContentType.Application.Json)
+            setBody("""{"budgets":[]}""")
+        }
+        assertEquals(HttpStatusCode.OK, cleared.status)
+        assertTrue(cleared.bodyAsText().contains("\"items\":[]"))
+    }
+
+    @Test
     fun corsPreflightAllowsViteOrigin(): Unit = testApplication {
         val pin: SyncPin = SyncPin(clock = fixedClock).also { value -> value.rotate() }
         application {

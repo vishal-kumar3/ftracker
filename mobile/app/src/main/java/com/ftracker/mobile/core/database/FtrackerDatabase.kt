@@ -9,6 +9,8 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import com.ftracker.mobile.feature.accounts.data.local.AccountDao
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 import com.ftracker.mobile.feature.accounts.data.local.CardStatementEntity
+import com.ftracker.mobile.feature.budgets.data.local.CategoryBudgetDao
+import com.ftracker.mobile.feature.budgets.data.local.CategoryBudgetEntity
 import com.ftracker.mobile.feature.transactions.data.local.CapturedAlertEntity
 import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
 import com.ftracker.mobile.feature.transactions.data.local.TransactionInboxDao
@@ -18,14 +20,16 @@ import com.ftracker.mobile.feature.transactions.data.local.TransactionInboxDao
         CapturedAlertEntity::class,
         TransactionEntity::class,
         AccountEntity::class,
-        CardStatementEntity::class
+        CardStatementEntity::class,
+        CategoryBudgetEntity::class
     ],
-    version = 8,
+    version = 9,
     exportSchema = true
 )
 abstract class FtrackerDatabase : RoomDatabase() {
     abstract fun transactionInboxDao(): TransactionInboxDao
     abstract fun accountDao(): AccountDao
+    abstract fun categoryBudgetDao(): CategoryBudgetDao
 
     companion object {
         private const val DATABASE_NAME: String = "ftracker.db"
@@ -199,6 +203,19 @@ abstract class FtrackerDatabase : RoomDatabase() {
                 )
             }
         }
+        val MIGRATION_8_9: Migration = object : Migration(8, 9) {
+            override fun migrate(db: SupportSQLiteDatabase): Unit {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS category_budgets (
+                        categoryId TEXT NOT NULL PRIMARY KEY,
+                        amountMinor INTEGER NOT NULL,
+                        updatedAtEpochMs INTEGER NOT NULL
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
 
         fun create(context: Context): FtrackerDatabase {
             return Room.databaseBuilder(
@@ -213,7 +230,8 @@ abstract class FtrackerDatabase : RoomDatabase() {
                     MIGRATION_4_5,
                     MIGRATION_5_6,
                     MIGRATION_6_7,
-                    MIGRATION_7_8
+                    MIGRATION_7_8,
+                    MIGRATION_8_9
                 )
                 .build()
         }
