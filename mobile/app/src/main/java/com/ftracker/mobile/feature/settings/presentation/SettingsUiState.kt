@@ -7,5 +7,6 @@ data class SettingsUiState(
     val pin: String? = null,
     val baseUrl: String? = null,
     val serviceName: String? = null,
-    val errorMessage: String? = null
+    val errorMessage: String? = null,
+    val areDueRemindersEnabled: Boolean = true
 )

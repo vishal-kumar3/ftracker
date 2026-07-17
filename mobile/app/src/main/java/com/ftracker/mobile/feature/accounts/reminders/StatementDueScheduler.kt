@@ -22,6 +22,9 @@ object StatementDueScheduler {
     )
 
     fun scheduleReminders(context: Context, statement: CardStatementEntity): Unit {
+        if (!ReminderPreferences(context).areDueRemindersEnabled()) {
+            return
+        }
         ensureChannel(context)
         val alarmManager: AlarmManager = context.getSystemService(AlarmManager::class.java) ?: return
         val nowEpochMs: Long = System.currentTimeMillis()
@@ -77,6 +80,9 @@ object StatementDueScheduler {
 
 class StatementDueReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent): Unit {
+        if (!ReminderPreferences(context).areDueRemindersEnabled()) {
+            return
+        }
         val totalDueMinor: Long = intent.getLongExtra(StatementDueScheduler.EXTRA_TOTAL_DUE_MINOR, 0L)
         val dueDateEpochMs: Long = intent.getLongExtra(StatementDueScheduler.EXTRA_DUE_DATE_EPOCH_MS, 0L)
         val manager: NotificationManager = context.getSystemService(NotificationManager::class.java)
