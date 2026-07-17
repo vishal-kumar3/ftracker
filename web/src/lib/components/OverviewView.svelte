@@ -7,46 +7,109 @@
     monthlyBurn,
     monthlySpendSeries,
     percentChange,
-    previousMonthBounds,
     projectedMonthSpend,
     sumSpendByCategory,
     type CategoryBurn,
     type MonthSpend,
   } from "../analytics/aggregates";
+  import {
+    applyDashboardFilters,
+    previousEqualRange,
+    resolveDateBounds,
+    sumPeriodTotals,
+    topMerchantsByDebit,
+    uniqueMerchantNames,
+  } from "../analytics/dashboardFilters";
   import { buildDueTimeline, countNeedsAttentionDues } from "../analytics/dueTimeline";
   import { loadBudgets, totalBudgetMinor } from "../budgets/categoryBudgets";
   import { labelCategory } from "../categories";
   import { formatDateOnly, formatInrMajor } from "../format/money";
   import { hrefFor } from "../router";
+  import { dashboardFilters } from "../store/dashboardFilters.svelte";
   import { ledger } from "../store/ledger.svelte";
   import BurnTable from "./BurnTable.svelte";
   import ChartPanel from "./ChartPanel.svelte";
   import EmptyState from "./EmptyState.svelte";
+  import FilterBar from "./FilterBar.svelte";
   import MonthlySpendChart from "./MonthlySpendChart.svelte";
   import OverviewCards from "./OverviewCards.svelte";
   import PageHeader from "./PageHeader.svelte";
+  import PeriodSummary from "./PeriodSummary.svelte";
   import TransactionRow from "./TransactionRow.svelte";
 
   const now = new Date();
-  const current = currentMonthBounds(now);
-  const previous = previousMonthBounds(now);
+  const fallbackMonth = currentMonthBounds(now);
 
   const budgets = $derived(loadBudgets());
-  const spendThisMonth = $derived(monthlyBurn(ledger.activeRows, current.startMs, current.endMs));
-  const spendPrevMonth = $derived(monthlyBurn(ledger.activeRows, previous.startMs, previous.endMs));
-  const change = $derived(percentChange(spendThisMonth, spendPrevMonth));
+  const merchants = $derived(uniqueMerchantNames(ledger.activeRows));
+  const filteredRows = $derived(
+    applyDashboardFilters(ledger.activeRows, dashboardFilters.filters)
+  );
+
+  const bounds = $derived.by(() => {
+    const resolved = resolveDateBounds(dashboardFilters.filters);
+    return {
+      startMs: resolved.startMs ?? fallbackMonth.startMs,
+      endMs: resolved.endMs ?? fallbackMonth.endMs,
+      usingFallback:
+        resolved.startMs === null &&
+        resolved.endMs === null &&
+        !dashboardFilters.filters.dateFrom &&
+        !dashboardFilters.filters.dateTo,
+    };
+  });
+
+  const periodRows = $derived(
+    filteredRows.filter(
+      (row) => row.occurredAtEpochMs >= bounds.startMs && row.occurredAtEpochMs < bounds.endMs
+    )
+  );
+
+  const totals = $derived(sumPeriodTotals(periodRows));
+  const spendThisPeriod = $derived(monthlyBurn(filteredRows, bounds.startMs, bounds.endMs));
+
+  const compareRange = $derived(
+    dashboardFilters.filters.dateFrom && dashboardFilters.filters.dateTo
+      ? previousEqualRange(dashboardFilters.filters.dateFrom, dashboardFilters.filters.dateTo)
+      : null
+  );
+  const compareSpend = $derived.by(() => {
+    if (compareRange === null) {
+      return null;
+    }
+    const prevFilters = {
+      ...dashboardFilters.filters,
+      dateFrom: compareRange.dateFrom,
+      dateTo: compareRange.dateTo,
+    };
+    const prevRows = applyDashboardFilters(ledger.activeRows, prevFilters);
+    const prevBounds = resolveDateBounds(prevFilters);
+    if (prevBounds.startMs === null || prevBounds.endMs === null) {
+      return null;
+    }
+    return monthlyBurn(prevRows, prevBounds.startMs, prevBounds.endMs);
+  });
+  const change = $derived(
+    compareSpend === null ? null : percentChange(spendThisPeriod, compareSpend)
+  );
+
   const budgetTotal = $derived(totalBudgetMinor(budgets));
-  const spends = $derived(sumSpendByCategory(ledger.activeRows, current.startMs, current.endMs));
+  const spends = $derived(sumSpendByCategory(filteredRows, bounds.startMs, bounds.endMs));
   const burns = $derived(
     categoryBurns(spends, budgets, now, now.getFullYear(), now.getMonth())
   );
   const exceptions = $derived(budgetExceptions(burns));
   const takeaway = $derived(categoryTakeaway(spends));
-  const monthSeries = $derived(monthlySpendSeries(ledger.activeRows, now, 6));
+  const monthSeries = $derived(monthlySpendSeries(filteredRows, now, 6));
   const projected = $derived(
-    projectedMonthSpend(spendThisMonth, now, now.getFullYear(), now.getMonth())
+    bounds.usingFallback
+      ? projectedMonthSpend(spendThisPeriod, now, now.getFullYear(), now.getMonth())
+      : spendThisPeriod
   );
-  const recent = $derived(ledger.activeRows.slice(0, 8));
+  const recent = $derived(
+    [...filteredRows].sort((a, b) => b.occurredAtEpochMs - a.occurredAtEpochMs).slice(0, 8)
+  );
+  const topMerchants = $derived(topMerchantsByDebit(periodRows, 8));
   const monthTakeaway = $derived(peakMonthTakeaway(monthSeries));
   const needsApprovalCount = $derived(ledger.needsApprovalAccounts.length);
   const dueGroups = $derived(buildDueTimeline(ledger.activeStatements, ledger.activeAccounts));
@@ -54,6 +117,15 @@
   const nextDueItem = $derived(
     dueGroups.find((group) => group.id === "overdue" || group.id === "due_soon")?.items[0] ?? null
   );
+
+  const periodLabel = $derived.by(() => {
+    if (bounds.usingFallback) {
+      return "This month";
+    }
+    const from = dashboardFilters.filters.dateFrom || "…";
+    const to = dashboardFilters.filters.dateTo || "…";
+    return `${from} → ${to}`;
+  });
 
   function peakMonthTakeaway(series: readonly MonthSpend[]): string {
     if (series.length === 0) {
@@ -83,47 +155,67 @@
 
   function momCopy(): string {
     if (change === null) {
-      return "No prior-month spend to compare.";
+      return compareRange === null
+        ? "Pick a date range to compare with the previous equal period."
+        : "No prior-period spend to compare.";
     }
     if (change === 0) {
-      return "Same as last month.";
+      return "Same debit spend as the previous equal period.";
     }
     if (change > 0) {
-      return `${change}% higher than last month.`;
+      return `${change}% higher debit spend than the previous equal period.`;
     }
-    return `${Math.abs(change)}% lower than last month.`;
+    return `${Math.abs(change)}% lower debit spend than the previous equal period.`;
   }
 </script>
 
 <section>
   <PageHeader
     title="Overview"
-    description="This month’s spend, cards, and anything that needs a decision."
+    description="Filter by accounts, dates, and merchants — totals, trends, and burn update with the selection."
+  />
+
+  <FilterBar
+    filters={dashboardFilters.filters}
+    accounts={ledger.activeAccounts}
+    {merchants}
+    resultCount={filteredRows.length}
+    onChange={(next) => dashboardFilters.setFilters(next)}
+    onClear={() => dashboardFilters.clear()}
+  />
+
+  <PeriodSummary
+    {totals}
+    compareLabel={compareRange ? "vs prior period" : null}
+    comparePercent={change}
+    {topMerchants}
   />
 
   <header class="hero panel">
-    {#if budgetTotal > 0}
-      <p class="label">This month’s spend vs budget</p>
+    {#if budgetTotal > 0 && bounds.usingFallback}
+      <p class="label">{periodLabel}’s spend vs budget</p>
       <p class="metric tabular">
-        {formatInrMajor(spendThisMonth)} / {formatInrMajor(budgetTotal)}
+        {formatInrMajor(spendThisPeriod)} / {formatInrMajor(budgetTotal)}
       </p>
       <p class="compare">
-        {#if spendThisMonth > budgetTotal}
-          Over by {formatInrMajor(spendThisMonth - budgetTotal)}. {momCopy()}
+        {#if spendThisPeriod > budgetTotal}
+          Over by {formatInrMajor(spendThisPeriod - budgetTotal)}. {momCopy()}
         {:else}
-          {formatInrMajor(budgetTotal - spendThisMonth)} remaining. {momCopy()}
+          {formatInrMajor(budgetTotal - spendThisPeriod)} remaining. {momCopy()}
         {/if}
       </p>
-      {#if projected > budgetTotal && spendThisMonth <= budgetTotal}
+      {#if projected > budgetTotal && spendThisPeriod <= budgetTotal}
         <p class="pace">On pace for {formatInrMajor(projected)} by month end.</p>
       {/if}
     {:else}
-      <p class="label">This month’s spend</p>
-      <p class="metric tabular">{formatInrMajor(spendThisMonth)}</p>
+      <p class="label">{periodLabel} debit spend</p>
+      <p class="metric tabular">{formatInrMajor(spendThisPeriod)}</p>
       <p class="compare">{momCopy()}</p>
-      <p class="cta">
-        <a class="link" href={hrefFor({ name: "budgets" })}>Set category budgets to track burn.</a>
-      </p>
+      {#if bounds.usingFallback}
+        <p class="cta">
+          <a class="link" href={hrefFor({ name: "budgets" })}>Set category budgets to track burn.</a>
+        </p>
+      {/if}
     {/if}
   </header>
 
@@ -171,22 +263,22 @@
 
   <section class="section-block">
     <div class="recent-head">
-      <h2 class="section-title">Recent transactions</h2>
+      <h2 class="section-title">Matching transactions</h2>
       {#if recent.length > 0}
         <a class="btn btn-ghost" href={hrefFor({ name: "ledger" })}>Open ledger</a>
       {/if}
     </div>
     {#if recent.length === 0}
       <EmptyState
-        title="No reviewed transactions yet"
-        body="Approve transactions on the phone, then refresh this dashboard."
-        actionLabel="Refresh"
-        onAction={() => void ledger.refresh()}
+        title="No matching transactions"
+        body="Widen filters or refresh after approving more on the phone."
+        actionLabel="Clear filters"
+        onAction={() => dashboardFilters.clear()}
       />
     {:else}
       <div class="list-stack panel list">
         {#each recent as row (row.id)}
-          <TransactionRow {row} />
+          <TransactionRow {row} accountName={ledger.accountName(row.accountId)} />
         {/each}
       </div>
     {/if}

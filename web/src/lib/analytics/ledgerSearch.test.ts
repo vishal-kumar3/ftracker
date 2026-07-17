@@ -22,18 +22,20 @@ function row(partial: Partial<SyncTransaction>): SyncTransaction {
     categoryId: null,
     accountId: null,
     transferCounterpartyAccountId: null,
+    descriptionRaw: null,
     ...partial,
   };
 }
 
 describe("matchesLedgerSearch", () => {
-  it("matches empty query and merchant/reference/bank/digits", () => {
-    const sample = row({});
+  it("matches empty query and merchant/reference/bank/digits/raw", () => {
+    const sample = row({ descriptionRaw: "UPI/DR/1/amazon pay" });
     expect(matchesLedgerSearch(sample, "")).toBe(true);
     expect(matchesLedgerSearch(sample, "  big  ")).toBe(true);
     expect(matchesLedgerSearch(sample, "412839")).toBe(true);
     expect(matchesLedgerSearch(sample, "hdfc")).toBe(true);
     expect(matchesLedgerSearch(sample, "4321")).toBe(true);
+    expect(matchesLedgerSearch(sample, "amazon pay")).toBe(true);
     expect(matchesLedgerSearch(sample, "zomato")).toBe(false);
   });
 });
