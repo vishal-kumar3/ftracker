@@ -14,6 +14,8 @@ import com.ftracker.mobile.core.network.WifiAddressResolver
 import com.ftracker.mobile.feature.accounts.data.RoomAccountRepository
 import com.ftracker.mobile.feature.accounts.domain.AccountRepository
 import com.ftracker.mobile.feature.accounts.reminders.StatementDueScheduler
+import com.ftracker.mobile.feature.budgets.data.RoomCategoryBudgetStore
+import com.ftracker.mobile.feature.budgets.domain.CategoryBudgetStore
 import com.ftracker.mobile.feature.transactions.data.RoomTransactionInboxRepository
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxRepository
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -42,6 +44,9 @@ class FtrackerApplication : Application() {
             }
         )
     }
+    val categoryBudgetStore: CategoryBudgetStore by lazy {
+        RoomCategoryBudgetStore(database.categoryBudgetDao())
+    }
     val syncSessionStore: SyncSessionStore by lazy {
         InMemorySyncSessionStore()
     }
@@ -59,6 +64,7 @@ class FtrackerApplication : Application() {
             repository = transactionInboxRepository,
             accountRepository = accountRepository,
             syncPin = syncPin,
+            budgetStore = categoryBudgetStore,
             clock = Clock.systemUTC()
         )
     }

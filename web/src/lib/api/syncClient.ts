@@ -4,6 +4,8 @@ import type {
   StatementImportResponse,
   SyncAccount,
   SyncAccountsPage,
+  SyncBudgetsReplaceBody,
+  SyncBudgetsResponse,
   SyncCursor,
   SyncMutation,
   SyncPage,
@@ -233,6 +235,20 @@ export function importStatement(
 ): Promise<StatementImportResponse> {
   return request(session, "/api/v1/imports/statements", {
     method: "POST",
+    body: JSON.stringify(body),
+  });
+}
+
+export function fetchBudgets(session: Session): Promise<SyncBudgetsResponse> {
+  return request(session, "/api/v1/budgets");
+}
+
+export function putBudgets(
+  session: Session,
+  body: SyncBudgetsReplaceBody
+): Promise<SyncBudgetsResponse> {
+  return request(session, "/api/v1/budgets", {
+    method: "PUT",
     body: JSON.stringify(body),
   });
 }

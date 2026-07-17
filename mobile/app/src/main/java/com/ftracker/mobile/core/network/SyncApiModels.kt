@@ -184,3 +184,26 @@ data class StatementImportResponse(
     val skippedDuplicate: Int,
     val duplicateIds: List<String>
 )
+
+@Serializable
+data class SyncCategoryBudgetResponse(
+    val categoryId: String,
+    val amountMinor: Long,
+    val updatedAtEpochMs: Long
+)
+
+@Serializable
+data class SyncBudgetsResponse(
+    val items: List<SyncCategoryBudgetResponse>
+)
+
+@Serializable
+data class SyncCategoryBudgetBody(
+    val categoryId: String,
+    val amountMinor: Long
+)
+
+@Serializable
+data class SyncBudgetsReplaceBody(
+    val budgets: List<SyncCategoryBudgetBody>
+)

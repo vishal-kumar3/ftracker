@@ -141,3 +141,17 @@ export type StatementImportResponse = {
   skippedDuplicate: number;
   duplicateIds: string[];
 };
+
+export type SyncCategoryBudget = {
+  categoryId: string;
+  amountMinor: number;
+  updatedAtEpochMs: number;
+};
+
+export type SyncBudgetsResponse = {
+  items: SyncCategoryBudget[];
+};
+
+export type SyncBudgetsReplaceBody = {
+  budgets: Array<{ categoryId: string; amountMinor: number }>;
+};

@@ -1,5 +1,7 @@
 package com.ftracker.mobile.core.network
 
+import com.ftracker.mobile.feature.accounts.domain.AccountRepository
+import com.ftracker.mobile.feature.budgets.domain.CategoryBudgetStore
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxRepository
 import io.ktor.server.cio.CIO
 import io.ktor.server.engine.EmbeddedServer
@@ -9,8 +11,9 @@ import java.util.concurrent.atomic.AtomicReference
 
 class KtorSyncServer(
     private val repository: TransactionInboxRepository,
-    private val accountRepository: com.ftracker.mobile.feature.accounts.domain.AccountRepository,
+    private val accountRepository: AccountRepository,
     private val syncPin: SyncPin,
+    private val budgetStore: CategoryBudgetStore,
     private val clock: Clock = Clock.systemUTC()
 ) {
     private val serverRef: AtomicReference<EmbeddedServer<*, *>?> = AtomicReference(null)
@@ -28,7 +31,8 @@ class KtorSyncServer(
                     repository = repository,
                     accountRepository = accountRepository,
                     syncPin = syncPin,
-                    clock = clock
+                    clock = clock,
+                    budgetStore = budgetStore
                 )
             }
         )
