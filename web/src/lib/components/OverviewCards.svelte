@@ -6,12 +6,22 @@
   } from "../analytics/cardMetrics";
   import { formatInrMajor } from "../format/money";
   import { hrefFor, navigate } from "../router";
+  import { dashboardFilters } from "../store/dashboardFilters.svelte";
   import { ledger } from "../store/ledger.svelte";
   import CardStackTile from "./CardStackTile.svelte";
   import EmptyState from "./EmptyState.svelte";
 
+  const scopedAccounts = $derived.by(() => {
+    const selected: string[] = dashboardFilters.filters.accountIds;
+    if (selected.length === 0) {
+      return ledger.approvedAccounts;
+    }
+    const allow = new Set(selected);
+    return ledger.approvedAccounts.filter((account) => allow.has(account.id));
+  });
+
   const rows: CardStackRow[] = $derived(
-    buildCardStack(ledger.approvedAccounts, ledger.activeStatements, ledger.activeRows)
+    buildCardStack(scopedAccounts, ledger.activeStatements, ledger.activeRows)
   );
   const totalDue: number = $derived(totalOutstandingMinor(rows));
   const cardsWithDue: number = $derived(

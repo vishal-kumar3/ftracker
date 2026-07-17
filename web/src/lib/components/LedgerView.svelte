@@ -21,8 +21,15 @@
   $effect(() => {
     const validIds = new Set(ledger.activeAccounts.map((account) => account.id));
     const nextAccounts = dashboardFilters.filters.accountIds.filter((id) => validIds.has(id));
-    if (nextAccounts.length !== dashboardFilters.filters.accountIds.length) {
-      dashboardFilters.patch({ accountIds: nextAccounts });
+    const validMerchants = new Set(uniqueMerchantNames(ledger.activeRows));
+    const nextMerchants = dashboardFilters.filters.merchantNames.filter((name) =>
+      validMerchants.has(name)
+    );
+    if (
+      nextAccounts.length !== dashboardFilters.filters.accountIds.length ||
+      nextMerchants.length !== dashboardFilters.filters.merchantNames.length
+    ) {
+      dashboardFilters.patch({ accountIds: nextAccounts, merchantNames: nextMerchants });
     }
   });
 
