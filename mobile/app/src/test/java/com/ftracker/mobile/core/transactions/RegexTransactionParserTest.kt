@@ -232,6 +232,20 @@ class RegexTransactionParserTest {
     }
 
     @Test
+    fun parseBillOfAmountPayableStatement(): Unit {
+        val input: TransactionAlertInput = createInput(
+            title = "KOTAKB",
+            text = "Your Kotak Credit Card XX7788 bill of INR 6,250.50 is generated. MAD Rs.625. Pay by 22 Aug, 2026."
+        )
+        val statement: ParsedStatement = assertNotNull(parser.parseResult(input).statement)
+        assertEquals(625050L, statement.totalDueMinor)
+        assertEquals(62500L, statement.minimumDueMinor)
+        assertEquals("7788", statement.lastDigits)
+        assertEquals("KOTAK", statement.sourceBankCode)
+        assertTrue(statement.dueDateEpochMs > 0L)
+    }
+
+    @Test
     fun parseHdfcCreditCardDebitedTowardsMerchant(): Unit {
         val input: TransactionAlertInput = createInput(
             title = "HDFCBK",

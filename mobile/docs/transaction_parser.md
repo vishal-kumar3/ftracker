@@ -252,6 +252,17 @@ Full export contract and safety rules: [`csv_export.md`](./csv_export.md).
 4. Open the CSV and confirm it contains approved, non-deleted rows only.
 5. Repeat with **Include unsupported raw alerts** enabled and confirm unmatched finance-like alerts appear as `unmatched_alert` rows.
 
+## Statement alert shapes
+
+`parseStatement` runs **before** transaction patterns. Supported body shapes (first regex wins):
+
+1. `statement … card … for|of Rs|INR <total> … due date|payment due … <date>`
+2. `card|SBI card … total (amount) due … Rs|INR <total> … pay by|due date … <date>`
+3. `total (amount) due … Rs|INR <total> … pay by|due date … <date>` (digits from body/title fallback)
+4. `card … bill of|amount payable|outstanding … Rs|INR <total> … pay by|due date … <date>`
+
+Minimum due is scraped separately via `min… due` **or** `MAD`. Due dates parse `d MMM yyyy`, `d MMM, yyyy`, `dd-MMM-yy`, `dd/MM/yyyy`, and similar.
+
 ## Refunds and money-in (G7 / G8)
 
 Capture treats inbound money as `CREDIT`. Refunds are a tagged subset so spend math stays honest.
