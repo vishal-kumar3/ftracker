@@ -478,6 +478,27 @@ Parser now accepts HDFC “statement for Rs”, SBI/ICICI “Total Amount Due”
 
 SBI/ICICI statement bodies are covered by unit tests; use a unique `cmd notification post` tag each run — this device sometimes drops shell posts that reuse tags.
 
+## Statement alerts — bill / amount payable (2026-07-18)
+
+**How it works** in `RegexTransactionParser`:
+
+1. `statementPatterns` (4th rule) matches `bill of` / `amount payable` / `outstanding …` + total + `pay by|due date`.
+2. `minimumDuePattern` also accepts acronym **MAD** (Minimum Amount Due).
+3. Due dates accept an optional comma (`22 Aug, 2026`) via `dueDateToken` + `d MMM, yyyy` parsers.
+4. On match, capture writes a `card_statements` row (not a ledger txn) — same path as HDFC/SBI statement alerts.
+
+**ADB:**
+
+```shell
+./post_test_notifications.sh kotak-bill-statement
+```
+
+Device Room confirm (`moto g96 5G`, 2026-07-18):
+
+| Case | Bank | Total | Min (MAD) | Due |
+| --- | --- | --- | --- | --- |
+| `kotak-bill-statement` | KOTAK ••••7788 | ₹6,250.50 | ₹625 | 2026-08-22 |
+
 ## Device checklist result (2026-07-18) — refunds / money-in (G7/G8)
 
 Posted via `post_test_notifications.sh` on `moto g96 5G`; Room rows confirmed:

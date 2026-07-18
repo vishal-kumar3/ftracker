@@ -63,6 +63,7 @@ Pattern ids:
   sbi-statement
   axis-statement
   icici-statement
+  kotak-bill-statement
   matcher-merge-vague
   matcher-merge-credit
   matcher-separate-last4
@@ -165,6 +166,10 @@ post "axis-statement" "AXISBK" "axis_stmt" \
 
 post "icici-statement" "ICICIBK" "icici_stmt" \
   "ICICI Bank Credit Card XX8975 Statement. Total Amount Due Rs.5,000.00. Min Amt Due Rs.500. Payment Due Date 15-Aug-2026."
+
+# bill of / amount payable + MAD + comma due date (Kotak-style)
+post "kotak-bill-statement" "KOTAKB" "kotak_bill_stmt" \
+  "Your Kotak Credit Card XX7788 bill of INR 6,250.50 is generated. MAD Rs.625. Pay by 22 Aug, 2026."
 
 # === B) AccountMatcher manual scenarios (Accounts screen) ===
 # expect: one HDFC ••••8888 account; kind upgrades BANK → CREDIT_CARD after second post
