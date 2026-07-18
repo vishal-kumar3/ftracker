@@ -252,14 +252,25 @@ Full export contract and safety rules: [`csv_export.md`](./csv_export.md).
 4. Open the CSV and confirm it contains approved, non-deleted rows only.
 5. Repeat with **Include unsupported raw alerts** enabled and confirm unmatched finance-like alerts appear as `unmatched_alert` rows.
 
+## Refunds and money-in (G7 / G8)
+
+Capture treats inbound money as `CREDIT`. Refunds are a tagged subset so spend math stays honest.
+
+1. **Parse** — `IndianBankTransactionPatterns` matches `generic-refund` (`refunded|reversed|credited as refund`) and `generic-money-in` (credited/received/deposited without requiring available balance). Strong verbs in `RegexTransactionParser` include `refunded`, `reversed`, `refund`, `reversal`.
+2. **Tag** — `RoomTransactionInboxRepository.moneyInTagsJson` uses `MoneyInSignals.isRefundText(rawText)` and writes `tagsJson = ["refund"]` when the alert is a refund. Ordinary income stays untagged.
+3. **Net spend** — `PeriodSpend.forCurrentMonth` sums `DEBIT` amounts and subtracts `CREDIT` rows whose tags include `refund`. Untagged credits (salary, UPI receive) do not reduce the Home period hero.
+
+Device fixtures: `generic-refund` and `generic-money-in` in [`supported_transaction_patterns.md`](./supported_transaction_patterns.md); post via [`post_test_notifications.sh`](./post_test_notifications.sh).
+
 ## Future Work
 
 - Add explicit encrypted backup before Ktor sync. CSV export details live in [`csv_export.md`](./csv_export.md).
 - Add direct SMS import only if notification capture misses too many formats and the permission tradeoff is acceptable.
 - Add more bank/card fixtures before relying on parser output for analytics.
 - Add reconciliation against statement line items because some transactions may not produce notifications.
-- Add pending/reversal lifecycle linking.
+- Add pending/reversal lifecycle linking (link refund CREDIT back to original DEBIT).
 - Live issuer rewards balances (statement points SMS or manual balance entry).
+- Richer money-in UI: distinct refund vs income chips on Inbox / Ledger.
 
 ## Accounts and statements
 

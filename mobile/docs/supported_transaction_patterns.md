@@ -28,7 +28,7 @@ adb shell "cmd notification post -t \"Amazon Wow\" sale \"Get Rs.500 off on shoe
 Before any bank regex runs, the NFKC-normalized `title + body` must:
 
 1. Contain an INR amount (`Rs.` / `Rs` / `INR` + number).
-2. Contain a strong verb: `debited`, `credited`, `deducted`, `spent`, `paid`, `withdrawn`, `transferred`, `received`, `deposited`, `has been used`.
+2. Contain a strong verb: `debited`, `credited`, `deducted`, `spent`, `paid`, `withdrawn`, `transferred`, `received`, `deposited`, `has been used`, `refunded`, `reversed`, `refund`, `reversal`.
 3. Not contain a promo signal: `offer`, `cashback offer`, `apply now`, `pre-approved`, `pre approved`, `sale`, `discount`.
 
 Fail the gate → UI shows `Not parsed as a transaction`.
@@ -53,10 +53,14 @@ First match wins. Bank-specific rules sit above generics:
 12. `icici-credit-card-used`
 13. `icici-debit`
 14. `kotak-upi-credit`
-15. `generic-debit`
-16. `generic-credit`
+15. `generic-refund`
+16. `generic-debit`
+17. `generic-credit`
+18. `generic-money-in`
 
 `sbi-credit-card-spent`, `slice-credit-card-spent`, and `axis-credit-card-spent` must stay above `axis-upi-debit`. After NFKC, `spent … at MERCHANT` matches the Axis UPI rule and would mis-label those credit-card alerts.
+
+`generic-refund` must stay above `generic-credit` / `generic-money-in` so “refund credited” is tagged as a refund, not ordinary money-in.
 
 ## Shared capture fragments
 
@@ -326,7 +330,25 @@ adb shell "cmd notification post -t \"KOTAKB\" kotak_upi_cr \"Received Rs.2000.0
 
 ---
 
-## 15. `generic-debit`
+## 15. `generic-refund`
+
+**Bank:** detected from title/text when possible · **Type:** `CREDIT` · **Tag:** `refund`
+
+**Matches:** amount + `refunded|reversed|credited as refund` + optional instrument + optional merchant (`from|by|at|towards`).
+
+**How it works:** `IndianBankTransactionPatterns.generic-refund` parses as `CREDIT`. On insert, `RoomTransactionInboxRepository` calls `MoneyInSignals.isRefundText` and sets `tagsJson` to `["refund"]`. `PeriodSpend` subtracts tagged refunds from the Home month hero so net spend reflects money returned.
+
+**ADB example:**
+
+```shell
+adb shell "cmd notification post -t \"HDFCBK\" generic_refund \"Rs.499.00 has been refunded to your credit card XX1234 from AMAZON on 18-Jul-26.\""
+```
+
+**Expect:** `CREDIT ₹499.00 • **1234 • AMAZON` with tag `refund`.
+
+---
+
+## 16. `generic-debit`
 
 **Bank:** detected from title/text when possible · **Type:** `DEBIT`
 
@@ -342,7 +364,7 @@ adb shell "cmd notification post -t \"BANK\" generic_debit \"INR 750.00 debited 
 
 ---
 
-## 16. `generic-credit`
+## 17. `generic-credit`
 
 **Bank:** detected from title/text when possible · **Type:** `CREDIT`
 
@@ -355,6 +377,24 @@ adb shell "cmd notification post -t \"BANK\" generic_credit \"INR 2,000.50 credi
 ```
 
 **Device result:** `CREDIT ₹2,000.50 • UNKNOWN • **9876 • 0.69`
+
+---
+
+## 18. `generic-money-in`
+
+**Bank:** detected from title/text when possible · **Type:** `CREDIT`
+
+**Matches:** amount + `credited|received|deposited` + required instrument + optional `from|by` merchant — **no** available-balance requirement (salary / UPI credit alerts often omit bal).
+
+**How it works:** Lives below `generic-credit` so balance-bearing credits keep the higher-confidence rule. Ordinary money-in is **not** tagged `refund`, so Home period spend ignores it (income ≠ spend reduction).
+
+**ADB example:**
+
+```shell
+adb shell "cmd notification post -t \"SBIBNK\" generic_money_in \"INR 25,000.00 credited to A/c XX4321 from EMPLOYER PVT LTD on 01-Jul-26.\""
+```
+
+**Expect:** `CREDIT ₹25,000.00 • **4321 • EMPLOYER PVT LTD` (no `refund` tag).
 
 ---
 
@@ -398,7 +438,7 @@ From `mobile/`:
 ./gradlew :app:testDebugUnitTest --tests 'com.ftracker.mobile.core.transactions.RegexTransactionParserTest'
 ```
 
-Last run: **BUILD SUCCESSFUL** (HDFC, Axis, SBI UPI, SBI Credit Card spent ASCII + lookalike Unicode, generic credit, promo rejection).
+Last run: **BUILD SUCCESSFUL** (includes `generic-refund`, `generic-money-in`, `MoneyInSignals`, period-spend refund netting).
 
 ## Device checklist result (2026-07-12)
 
@@ -437,6 +477,17 @@ Parser now accepts HDFC “statement for Rs”, SBI/ICICI “Total Amount Due”
 | Total Amount Due (TESTBANK) | ••••8888 | ₹8,888 | ₹888 | 2026-08-05 |
 
 SBI/ICICI statement bodies are covered by unit tests; use a unique `cmd notification post` tag each run — this device sometimes drops shell posts that reuse tags.
+
+## Device checklist result (2026-07-18) — refunds / money-in (G7/G8)
+
+Posted via `post_test_notifications.sh` on `moto g96 5G`; Room rows confirmed:
+
+| Case | Type | Amount | Merchant | Digits | `tagsJson` |
+| --- | --- | --- | --- | --- | --- |
+| `generic-refund` | CREDIT | ₹499.00 | AMAZON | 1234 | `["refund"]` |
+| `generic-money-in` | CREDIT | ₹25,000.00 | EMPLOYER PVT LTD | 4321 | (null — not a refund) |
+
+Flow: notification → `RegexTransactionParser` → `RoomTransactionInboxRepository.moneyInTagsJson` → `PeriodSpend` nets only tagged refunds.
 
 SBI Credit Card spent (including Mathematical Sans-Serif lookalike body) is covered by unit tests. Re-post the ASCII ADB example on device after installing a build that includes NFKC + `sbi-credit-card-spent` to refresh the hardware row.
 
