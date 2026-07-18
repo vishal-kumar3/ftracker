@@ -205,6 +205,20 @@ object IndianBankTransactionPatterns {
             instrumentGroup = "instrument",
             confidenceBonus = 0.16
         ),
+        // Refunds before generic money-in so "refund credited" is not treated as ordinary credit.
+        BankTransactionPattern(
+            id = "generic-refund",
+            bankCode = null,
+            bodyPattern = Regex(
+                """(?:rs\.?|inr)\s*$amount\s+(?:has\s+been\s+)?(?:refunded|reversed|credited\s+as\s+refund).*?(?:(?:a/c|acct|account|card)\s*$instrument)?.*?(?:(?:from|by|at|towards)\s*$merchant)?(?:\.|,|;|$|\s+upi|\s+ref|\s+on\b)""",
+                options
+            ),
+            type = TransactionType.CREDIT,
+            instrumentType = PaymentInstrumentType.UNKNOWN,
+            merchantGroup = "merchant",
+            instrumentGroup = "instrument",
+            confidenceBonus = 0.12
+        ),
         BankTransactionPattern(
             id = "generic-debit",
             bankCode = null,
@@ -230,6 +244,20 @@ object IndianBankTransactionPatterns {
             instrumentGroup = "instrument",
             balanceGroup = "balance",
             confidenceBonus = 0.05
+        ),
+        // Money-in without available-balance (salary / UPI credit alerts often omit bal).
+        BankTransactionPattern(
+            id = "generic-money-in",
+            bankCode = null,
+            bodyPattern = Regex(
+                """(?:rs\.?|inr)\s*$amount\s+(?:has\s+been\s+)?(?:credited|received|deposited).*?(?:(?:a/c|acct|account|card)\s*$instrument).*?(?:(?:from|by)\s*$merchant)?(?:\.|,|;|$|\s+upi|\s+ref|\s+on\b)""",
+                options
+            ),
+            type = TransactionType.CREDIT,
+            instrumentType = PaymentInstrumentType.UNKNOWN,
+            merchantGroup = "merchant",
+            instrumentGroup = "instrument",
+            confidenceBonus = 0.04
         )
     )
 }

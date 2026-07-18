@@ -50,8 +50,10 @@ Pattern ids:
   axis-upi-debit
   sbi-upi-debit
   icici-debit
+  generic-refund
   generic-debit
   generic-credit
+  generic-money-in
   hdfc-credit-card-debit
   hdfc-rupay-cc-upi
   sbi-credit-card-ending
@@ -123,11 +125,17 @@ post "sbi-upi-debit" "SBIBNK" "sbi_upi" \
 post "icici-debit" "ICICIBK" "icici_debit" \
   "Rs.999.00 debited from A/c XX4321 at AMAZON."
 
+post "generic-refund" "HDFCBK" "generic_refund" \
+  "Rs.499.00 has been refunded to your credit card XX1234 from AMAZON on 18-Jul-26."
+
 post "generic-debit" "BANK" "generic_debit" \
   "INR 750.00 debited from A/c XX5555. Avl Bal INR 8,000.00"
 
 post "generic-credit" "BANK" "generic_credit" \
   "INR 2,000.50 credited to A/c XX9876. Available Bal INR 10,000.75"
+
+post "generic-money-in" "SBIBNK" "generic_money_in" \
+  "INR 25,000.00 credited to A/c XX4321 from EMPLOYER PVT LTD on 01-Jul-26."
 
 # === A) Real bank SMS (manual parse check) ===
 post "hdfc-credit-card-debit" "HDFCBK" "hdfc_cc" \

@@ -40,6 +40,38 @@ class PeriodSpendTest {
     }
 
     @Test
+    fun netsRefundCreditsButIgnoresOrdinaryMoneyIn(): Unit {
+        val nowEpochMs: Long = 1_784_000_000_000L
+        val debit: TransactionEntity = txn(
+            id = "d1",
+            amountMinor = 10_000_00L,
+            occurredAtEpochMs = nowEpochMs
+        )
+        val refund: TransactionEntity = txn(
+            id = "r1",
+            amountMinor = 2_000_00L,
+            type = "CREDIT",
+            occurredAtEpochMs = nowEpochMs,
+            tagsJson = """["refund"]"""
+        )
+        val income: TransactionEntity = txn(
+            id = "i1",
+            amountMinor = 50_000_00L,
+            type = "CREDIT",
+            occurredAtEpochMs = nowEpochMs
+        )
+        val summary: PeriodSpendSummary = PeriodSpend.forCurrentMonth(
+            transactions = listOf(debit, refund, income),
+            accounts = emptyList(),
+            statements = emptyList(),
+            budgetTotalMinor = 0L,
+            nowEpochMs = nowEpochMs,
+            zoneId = ZoneOffset.UTC
+        )
+        assertEquals(8_000_00L, summary.spendMinor)
+    }
+
+    @Test
     fun fallsBackToAvailableWhenNoBudget(): Unit {
         val nowEpochMs: Long = 1_784_000_000_000L
         val account: AccountEntity = AccountEntity(
@@ -84,7 +116,8 @@ class PeriodSpendTest {
         amountMinor: Long,
         type: String = "DEBIT",
         occurredAtEpochMs: Long,
-        availableBalanceMinor: Long? = null
+        availableBalanceMinor: Long? = null,
+        tagsJson: String? = null
     ): TransactionEntity {
         return TransactionEntity(
             id = id,
@@ -108,7 +141,8 @@ class PeriodSpendTest {
             possibleDuplicateOfId = null,
             categoryId = null,
             accountId = "acc-1",
-            transferCounterpartyAccountId = null
+            transferCounterpartyAccountId = null,
+            tagsJson = tagsJson
         )
     }
 }

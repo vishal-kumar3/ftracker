@@ -2,6 +2,7 @@ package com.ftracker.mobile.feature.transactions.data
 
 import androidx.room.withTransaction
 import com.ftracker.mobile.core.database.FtrackerDatabase
+import com.ftracker.mobile.core.transactions.MoneyInSignals
 import com.ftracker.mobile.core.transactions.PaymentInstrumentType
 import com.ftracker.mobile.core.transactions.TransactionAlertInput
 import com.ftracker.mobile.core.transactions.TransactionChannel
@@ -169,7 +170,8 @@ class RoomTransactionInboxRepository(
                     possibleDuplicateOfId = duplicateId,
                     categoryId = null,
                     accountId = account.id,
-                    transferCounterpartyAccountId = null
+                    transferCounterpartyAccountId = null,
+                    tagsJson = moneyInTagsJson(parsedTransaction.rawText)
                 )
             )
         }
@@ -359,7 +361,8 @@ class RoomTransactionInboxRepository(
                         possibleDuplicateOfId = existingByReference?.id,
                         categoryId = null,
                         accountId = request.accountId,
-                        transferCounterpartyAccountId = null
+                        transferCounterpartyAccountId = null,
+                        tagsJson = moneyInTagsJson(description)
                     )
                 )
                 inserted += 1
@@ -564,6 +567,13 @@ class RoomTransactionInboxRepository(
 
     private fun statementImportPackage(sourceBankCode: String): String {
         return "statement.import.${sourceBankCode.trim().lowercase()}"
+    }
+
+    private fun moneyInTagsJson(text: String): String? {
+        if (!MoneyInSignals.isRefundText(text)) {
+            return null
+        }
+        return TransactionTags.encode(listOf(MoneyInSignals.TAG_REFUND))
     }
 
     companion object {

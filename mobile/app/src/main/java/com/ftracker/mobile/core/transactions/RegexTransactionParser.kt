@@ -299,7 +299,11 @@ class RegexTransactionParser(
             "transferred",
             "received",
             "deposited",
-            "has been used"
+            "has been used",
+            "refunded",
+            "reversed",
+            "refund",
+            "reversal"
         )
         private val promotionalSignals: List<String> = listOf(
             "offer",

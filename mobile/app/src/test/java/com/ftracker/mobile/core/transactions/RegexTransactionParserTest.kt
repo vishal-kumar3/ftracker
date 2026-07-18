@@ -113,6 +113,35 @@ class RegexTransactionParserTest {
     }
 
     @Test
+    fun parseGenericRefundWithMerchant(): Unit {
+        val input: TransactionAlertInput = createInput(
+            title = "HDFCBK",
+            text = "Rs.499.00 has been refunded to your credit card XX1234 from AMAZON on 18-Jul-26."
+        )
+        val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
+        assertEquals(TransactionType.CREDIT, actualTransaction.type)
+        assertEquals(49900L, actualTransaction.amountMinor)
+        assertEquals("1234", actualTransaction.instrument.lastDigits)
+        assertEquals("AMAZON", actualTransaction.merchantName)
+        assertTrue(MoneyInSignals.isRefundText(actualTransaction.rawText))
+    }
+
+    @Test
+    fun parseGenericMoneyInWithoutBalance(): Unit {
+        val input: TransactionAlertInput = createInput(
+            title = "SBIBNK",
+            text = "INR 25,000.00 credited to A/c XX4321 from EMPLOYER PVT LTD on 01-Jul-26."
+        )
+        val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
+        assertEquals(TransactionType.CREDIT, actualTransaction.type)
+        assertEquals(2_500_000L, actualTransaction.amountMinor)
+        assertEquals("4321", actualTransaction.instrument.lastDigits)
+        assertEquals("EMPLOYER PVT LTD", actualTransaction.merchantName)
+        assertNull(actualTransaction.availableBalanceMinor)
+        assertFalse(MoneyInSignals.isRefundText(actualTransaction.rawText))
+    }
+
+    @Test
     fun ignorePromotionalCreditCardOffer(): Unit {
         val input: TransactionAlertInput = createInput(
             title = "BANK",

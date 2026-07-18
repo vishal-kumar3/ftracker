@@ -1,9 +1,11 @@
 package com.ftracker.mobile.feature.home.domain
 
+import com.ftracker.mobile.core.transactions.MoneyInSignals
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 import com.ftracker.mobile.feature.accounts.data.local.CardStatementEntity
 import com.ftracker.mobile.feature.accounts.domain.AccountMetrics
 import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
+import com.ftracker.mobile.feature.transactions.domain.TransactionTags
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -44,14 +46,20 @@ object PeriodSpend {
         var spendMinor: Long = 0L
         for (row: TransactionEntity in transactions) {
             if (
-                row.deletedAtEpochMs == null &&
-                row.type == "DEBIT" &&
-                row.occurredAtEpochMs >= startMs &&
-                row.occurredAtEpochMs < endMs
+                row.deletedAtEpochMs != null ||
+                row.occurredAtEpochMs < startMs ||
+                row.occurredAtEpochMs >= endMs
             ) {
-                spendMinor += row.amountMinor
+                continue
+            }
+            when (row.type) {
+                "DEBIT" -> spendMinor += row.amountMinor
+                "CREDIT" -> if (isRefundCredit(row)) {
+                    spendMinor -= row.amountMinor
+                }
             }
         }
+        spendMinor = spendMinor.coerceAtLeast(0L)
         if (budgetTotalMinor > 0L) {
             return PeriodSpendSummary(
                 spendMinor = spendMinor,
@@ -93,5 +101,9 @@ object PeriodSpend {
         return date.month.name.lowercase(Locale.ROOT).replaceFirstChar { ch ->
             ch.titlecase(Locale.ROOT)
         }
+    }
+
+    private fun isRefundCredit(row: TransactionEntity): Boolean {
+        return TransactionTags.decode(row.tagsJson).contains(MoneyInSignals.TAG_REFUND)
     }
 }
