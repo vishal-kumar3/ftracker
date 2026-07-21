@@ -388,12 +388,13 @@ class RoomTransactionInboxRepository(
 
     private suspend fun linkPaymentIfTransfer(transactionId: String): Unit {
         val transaction: TransactionEntity = dao.findTransactionById(transactionId) ?: return
-        if (transaction.type != TransactionType.TRANSFER.name) {
-            return
-        }
-        val cardAccountId: String = transaction.transferCounterpartyAccountId
-            ?: transaction.accountId
-            ?: return
+        val cardAccountId: String = when (transaction.type) {
+            TransactionType.TRANSFER.name ->
+                transaction.transferCounterpartyAccountId ?: transaction.accountId
+            TransactionType.CREDIT.name ->
+                if (isCreditCardRepayment(transaction)) transaction.accountId else null
+            else -> null
+        } ?: return
         val statement: CardStatementEntity = accountDao.findOpenStatement(cardAccountId) ?: return
         val paidMinor: Long = statement.paidMinor + transaction.amountMinor
         val status: String = when {
@@ -407,6 +408,21 @@ class RoomTransactionInboxRepository(
             status = status,
             updatedAt = clock.millis()
         )
+    }
+
+    private suspend fun isCreditCardRepayment(transaction: TransactionEntity): Boolean {
+        val accountId: String = transaction.accountId ?: return false
+        val account: AccountEntity = accountDao.findAccountById(accountId) ?: return false
+        if (account.kind != "CREDIT_CARD") {
+            return false
+        }
+        val alert: CapturedAlertEntity = dao.findAlertById(transaction.sourceAlertId) ?: return false
+        val lowerText: String = alert.normalizedText.lowercase(java.util.Locale.US)
+        return lowerText.contains("repayment") ||
+            lowerText.contains("payment of") ||
+            lowerText.contains("payment received") ||
+            lowerText.contains("credited to your card") ||
+            (lowerText.contains("refund") && lowerText.contains("credit card"))
     }
 
     private suspend fun resolveAccount(

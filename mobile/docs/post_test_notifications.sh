@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 # Posts every ADB notification fixture from supported_transaction_patterns.md.
-# Requires: adb, USB/wireless debugging, notification access for Ftracker, inbox open.
+# Requires: adb, USB/wireless debugging, notification access for Ftracker Dev
+# (com.ftracker.mobile.debug). Prefer disallowing the daily Ftracker listener while testing:
+#   adb shell cmd notification disallow_listener com.ftracker.mobile/com.ftracker.mobile.core.notifications.FtrackerNotificationListener
+#   adb shell cmd notification allow_listener com.ftracker.mobile.debug/com.ftracker.mobile.core.notifications.FtrackerNotificationListener
+# Keep the Ftracker Dev inbox open.
 set -euo pipefail
 
 DELAY_SEC="${DELAY_SEC:-0.8}"
@@ -59,6 +63,11 @@ Pattern ids:
   sbi-credit-card-ending
   icici-credit-card-used
   kotak-upi-credit
+  slice-credit-card-repayment
+  credit-card-payment-received
+  generic-refund-of
+  generic-received-in-account
+  generic-account-credited-by
   hdfc-statement
   sbi-statement
   axis-statement
@@ -153,6 +162,21 @@ post "icici-credit-card-used" "ICICIBK" "icici_cc" \
 
 post "kotak-upi-credit" "KOTAKB" "kotak_upi_cr" \
   "Received Rs.2000.00 in your Kotak Bank AC X2025 from yesbnk5@ybl on 03-03-26. UPI Ref:262465360489."
+
+post "slice-credit-card-repayment" "AD-SLCBNK-T" "slice_repay" \
+  "Repayment of Rs.1,567 received for the slice credit card. The amount has been credited to your card account - slice"
+
+post "credit-card-payment-received" "HDFCBK" "hdfc_pay" \
+  "DEAR HDFCBANK CARDMEMBER, PAYMENT OF Rs. 5000.00 RECEIVED TOWARDS YOUR CREDIT CARD ENDING WITH 0069 ON 16-4-2025.YOUR AVAILABLE LIMIT IS RS. 420069"
+
+post "generic-refund-of" "AD-SLCBNK-S" "slice_refund" \
+  "Refund of Rs. 388.68 from Uber has been successfully processed to your credit card xxxx7878 - slice"
+
+post "generic-received-in-account" "Bharat Interface for Money" "bhim_full" \
+  "Received INR 15000.00 in your State Bank Of India account(XX2684) from SHILPA KUMARI (6206564686@axl). For further details, please check the transaction history on your BHIM app."
+
+post "generic-account-credited-by" "AX-SBIUPI-S" "sbi_cr" \
+  "Dear UPI User, your A/c XXXXXX2684-credited by Rs.3000.00 on 18-07-26 transfer from SHUBHAM KUMAR Ref No 619907388450 -SBI"
 
 # Statement → dues (open Accounts after posting)
 post "hdfc-statement" "HDFCBK" "hdfc_stmt" \

@@ -224,13 +224,15 @@ Current parser tests cover:
 
 Manual validation:
 
-1. Install the debug app.
-2. Enable notification access for Ftracker.
-3. Trigger or receive bank/card notifications.
-4. Check the transaction inbox.
+1. Install **Ftracker Dev** (`./gradlew :app:installDebug` → `com.ftracker.mobile.debug`).
+2. Enable notification access for Ftracker Dev (disallow daily Ftracker listener if you do not want dual capture).
+3. Trigger or receive bank/card notifications (or ADB-post fixtures).
+4. Check the transaction inbox in Ftracker Dev.
 5. Parsed alerts should show type, amount, channel, merchant or account details, confidence, and review actions.
 6. Unmatched finance-like alerts should show `Unsupported format — raw alert retained`.
 7. Restart the app and confirm rows survive process death.
+
+The listener reads the richest notification body available (`EXTRA_BIG_TEXT` / text lines / MessagingStyle / `EXTRA_TEXT`) so long BHIM-style alerts are not parsed from the collapsed one-liner only.
 
 ### ADB smoke on a physical device
 

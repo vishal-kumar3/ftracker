@@ -28,12 +28,14 @@ adb shell "cmd notification post -t \"Amazon Wow\" sale \"Get Rs.500 off on shoe
 Before any bank regex runs, the NFKC-normalized `title + body` must:
 
 1. Contain an INR amount (`Rs.` / `Rs` / `INR` + number).
-2. Contain a strong verb: `debited`, `credited`, `deducted`, `spent`, `paid`, `withdrawn`, `transferred`, `received`, `deposited`, `has been used`, `refunded`, `reversed`, `refund`, `reversal`.
+2. Contain a strong verb: `debited`, `credited`, `deducted`, `spent`, `paid`, `withdrawn`, `transferred`, `received`, `deposited`, `has been used`, `refunded`, `reversed`, `refund`, `reversal`, `repayment`, `payment of`, `payment received`, `credited by`, `credited with`.
 3. Not contain a promo signal: `offer`, `cashback offer`, `apply now`, `pre-approved`, `pre approved`, `sale`, `discount`.
 
 Fail the gate → UI shows `Not parsed as a transaction`.
 
 Without NFKC, alerts whose verbs are Unicode lookalikes (e.g. Mathematical Sans-Serif `𝗌𝗉𝖾𝗇𝗍`) fail step 2 even though they look like normal English on screen. `RegexTransactionParser` applies NFKC after joining title + body and collapsing whitespace.
+
+`FtrackerNotificationListener` prefers the longest of `EXTRA_BIG_TEXT`, joined `EXTRA_TEXT_LINES`, last MessagingStyle message, and `EXTRA_TEXT` so collapsed one-line previews (e.g. BHIM cut off at `from`) do not starve the parser.
 
 ## Pattern order
 
@@ -53,14 +55,24 @@ First match wins. Bank-specific rules sit above generics:
 12. `icici-credit-card-used`
 13. `icici-debit`
 14. `kotak-upi-credit`
-15. `generic-refund`
-16. `generic-debit`
-17. `generic-credit`
-18. `generic-money-in`
+15. `slice-credit-card-repayment`
+16. `credit-card-payment-received`
+17. `generic-refund-of`
+18. `generic-refund`
+19. `generic-received-in-account`
+20. `generic-account-credited-by`
+21. `generic-account-credited-with`
+22. `generic-debit`
+23. `generic-credit`
+24. `generic-money-in`
 
 `sbi-credit-card-spent`, `slice-credit-card-spent`, and `axis-credit-card-spent` must stay above `axis-upi-debit`. After NFKC, `spent … at MERCHANT` matches the Axis UPI rule and would mis-label those credit-card alerts.
 
-`generic-refund` must stay above `generic-credit` / `generic-money-in` so “refund credited” is tagged as a refund, not ordinary money-in.
+`generic-refund` / `generic-refund-of` must stay above `generic-credit` / `generic-money-in` so “refund credited” is tagged as a refund, not ordinary money-in.
+
+`kotak-upi-credit` stays above `generic-received-in-account` (same verb-first shape, Kotak-specific).
+
+CC repayment CREDITS reduce card usage via `AccountMetrics` (`ΣDEBIT − ΣCREDIT`). Approving a repayment / payment-received CREDIT also bumps open statement `paidMinor` (same path as TRANSFER bill pay).
 
 ## Shared capture fragments
 
@@ -330,7 +342,55 @@ adb shell "cmd notification post -t \"KOTAKB\" kotak_upi_cr \"Received Rs.2000.0
 
 ---
 
-## 15. `generic-refund`
+## 15. `slice-credit-card-repayment`
+
+**Bank:** `SLICE` · **Type:** `CREDIT` · **Instrument:** `CREDIT_CARD`
+
+**Matches:** `Repayment of Rs|INR amount received for the slice credit card`.
+
+**ADB example:**
+
+```shell
+adb shell "cmd notification post -t \"AD-SLCBNK-T\" slice_repay \"Repayment of Rs.1,567 received for the slice credit card. The amount has been credited to your card account - slice\""
+```
+
+**Expected parse:** `CREDIT ₹1,567.00 • SLICE • CREDIT_CARD` (usage drops by repaid amount after approve).
+
+---
+
+## 16. `credit-card-payment-received`
+
+**Bank:** detected (e.g. HDFC) · **Type:** `CREDIT` · **Instrument:** `CREDIT_CARD`
+
+**Matches:** `PAYMENT OF Rs|INR amount RECEIVED TOWARDS YOUR CREDIT CARD … AVAILABLE LIMIT IS RS|INR balance`.
+
+**ADB example:**
+
+```shell
+adb shell "cmd notification post -t \"HDFCBK\" hdfc_pay \"DEAR HDFCBANK CARDMEMBER, PAYMENT OF Rs. 5000.00 RECEIVED TOWARDS YOUR CREDIT CARD ENDING WITH 0069 ON 16-4-2025.YOUR AVAILABLE LIMIT IS RS. 420069\""
+```
+
+**Expected parse:** `CREDIT ₹5,000.00 • **0069` with `availableBalanceMinor` from available limit.
+
+---
+
+## 17. `generic-refund-of`
+
+**Bank:** detected · **Type:** `CREDIT` · **Instrument:** `CREDIT_CARD` · **Tag:** `refund`
+
+**Matches:** `Refund of Rs|INR amount from MERCHANT has been successfully processed … credit card mask`.
+
+**ADB example:**
+
+```shell
+adb shell "cmd notification post -t \"AD-SLCBNK-S\" slice_refund \"Refund of Rs. 388.68 from Uber has been successfully processed to your credit card xxxx7878 - slice\""
+```
+
+**Expected parse:** `CREDIT ₹388.68 • Uber • **7878` with tag `refund`.
+
+---
+
+## 18. `generic-refund`
 
 **Bank:** detected from title/text when possible · **Type:** `CREDIT` · **Tag:** `refund`
 
@@ -348,7 +408,49 @@ adb shell "cmd notification post -t \"HDFCBK\" generic_refund \"Rs.499.00 has be
 
 ---
 
-## 16. `generic-debit`
+## 19. `generic-received-in-account`
+
+**Bank:** detected via aliases (`State Bank Of India` → `SBI`) · **Type:** `CREDIT` · **Channel:** `UPI` · **Instrument:** `ACCOUNT`
+
+**Matches:** BHIM-style `Received INR|Rs amount in your … account(XX) from MERCHANT` (merchant optional when truncated).
+
+**ADB examples:**
+
+```shell
+adb shell "cmd notification post -t \"Bharat Interface for Money\" bhim_full \"Received INR 15000.00 in your State Bank Of India account(XX2684) from SHILPA KUMARI (6206564686@axl). For further details, please check the transaction history on your BHIM app.\""
+
+adb shell "cmd notification post -t \"Bharat Interface for Money\" bhim_trunc \"Received INR 3.00 in your State Bank Of India account(XX2684) from\""
+```
+
+**Expected parse:** `CREDIT ₹15,000.00 • SBI • **2684 • SHILPA KUMARI` (truncated still CREDIT with last4).
+
+---
+
+## 20. `generic-account-credited-by`
+
+**Bank:** detected · **Type:** `CREDIT` · **Channel:** `UPI` · **Instrument:** `ACCOUNT`
+
+**Matches:** `A/c mask-credited by Rs|INR amount … transfer from|from MERCHANT Ref No reference`.
+
+**ADB example:**
+
+```shell
+adb shell "cmd notification post -t \"AX-SBIUPI-S\" sbi_cr \"Dear UPI User, your A/c XXXXXX2684-credited by Rs.3000.00 on 18-07-26 transfer from SHUBHAM KUMAR Ref No 619907388450 -SBI\""
+```
+
+**Expected parse:** `CREDIT ₹3,000.00 • SBI • **2684 • SHUBHAM KUMAR`.
+
+---
+
+## 21. `generic-account-credited-with`
+
+**Bank:** detected · **Type:** `CREDIT` · **Instrument:** `ACCOUNT`
+
+**Matches:** `account|A/c mask … credited with INR|Rs amount` (SBM-style).
+
+---
+
+## 22. `generic-debit`
 
 **Bank:** detected from title/text when possible · **Type:** `DEBIT`
 
@@ -364,7 +466,7 @@ adb shell "cmd notification post -t \"BANK\" generic_debit \"INR 750.00 debited 
 
 ---
 
-## 17. `generic-credit`
+## 23. `generic-credit`
 
 **Bank:** detected from title/text when possible · **Type:** `CREDIT`
 
@@ -380,7 +482,7 @@ adb shell "cmd notification post -t \"BANK\" generic_credit \"INR 2,000.50 credi
 
 ---
 
-## 18. `generic-money-in`
+## 24. `generic-money-in`
 
 **Bank:** detected from title/text when possible · **Type:** `CREDIT`
 
