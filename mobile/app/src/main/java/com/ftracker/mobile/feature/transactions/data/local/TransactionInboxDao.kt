@@ -160,6 +160,9 @@ interface TransactionInboxDao {
     @Query("SELECT * FROM captured_alerts WHERE fingerprint = :fingerprint LIMIT 1")
     suspend fun findAlertByFingerprint(fingerprint: String): CapturedAlertEntity?
 
+    @Query("SELECT * FROM captured_alerts WHERE id = :id LIMIT 1")
+    suspend fun findAlertById(id: String): CapturedAlertEntity?
+
     @Query("SELECT * FROM transactions WHERE id = :id LIMIT 1")
     suspend fun findTransactionById(id: String): TransactionEntity?
 

@@ -25,6 +25,10 @@ android {
     }
 
     buildTypes {
+        debug {
+            applicationIdSuffix = ".debug"
+            // ponytail: release stays com.ftracker.mobile; debug installs beside it as .debug
+        }
         release {
             isMinifyEnabled = false
             proguardFiles(

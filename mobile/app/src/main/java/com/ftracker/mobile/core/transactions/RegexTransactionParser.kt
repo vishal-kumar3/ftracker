@@ -188,6 +188,9 @@ class RegexTransactionParser(
 
     private fun detectBankCode(title: String, sourcePackage: String, text: String): String? {
         val sourceText: String = "$title $sourcePackage $text".uppercase(Locale.US)
+        bankAliases.firstOrNull { alias -> sourceText.contains(alias.first) }?.let { alias ->
+            return alias.second
+        }
         return knownBankCodes.firstOrNull { bankCode -> sourceText.contains(bankCode) }
     }
 
@@ -252,7 +255,7 @@ class RegexTransactionParser(
             RegexOption.IGNORE_CASE
         )
         private val instrumentSignal: Regex = Regex(
-            "(?:ending\\s+(?:with\\s+)?|(?:a/c|acct|account|card)[^a-zA-Z0-9]{0,4})([xX*•·\\-\\s]*[0-9]{3,6})",
+            """(?:ending\s+(?:with\s+)?|(?:a/c|acct|account|card)\(?[^a-zA-Z0-9]{0,4})([xX*•·\-\s]*[0-9]{3,6})""",
             RegexOption.IGNORE_CASE
         )
         private const val INSTRUMENT_SIGNAL_GROUP_INDEX: Int = 1
@@ -314,7 +317,12 @@ class RegexTransactionParser(
             "refunded",
             "reversed",
             "refund",
-            "reversal"
+            "reversal",
+            "repayment",
+            "payment of",
+            "payment received",
+            "credited by",
+            "credited with"
         )
         private val promotionalSignals: List<String> = listOf(
             "offer",
@@ -336,6 +344,13 @@ class RegexTransactionParser(
             "YES",
             "BOB",
             "PNB"
+        )
+        private val bankAliases: List<Pair<String, String>> = listOf(
+            "STATE BANK OF INDIA" to "SBI",
+            "STATE BANK" to "SBI",
+            "BANK OF BARODA" to "BOB",
+            "PUNJAB NATIONAL" to "PNB",
+            "SLCBNK" to "SLICE"
         )
         private val channelRules: List<ChannelRule> = listOf(
             ChannelRule("upi", TransactionChannel.UPI),

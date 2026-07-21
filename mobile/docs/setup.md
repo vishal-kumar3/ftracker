@@ -147,15 +147,26 @@ You should see a device listed as `device` (not `unauthorized` or `offline`). If
 
 Wireless debugging (optional, Android 11+): pair once with `adb pair <ip>:<pairing-port>`, then `adb connect <ip>:<debug-port>`, then use the same install/run commands.
 
-### 3. Install and launch the debug build
+### 3. Install and launch the debug build (side-by-side)
+
+Debug installs as **Ftracker Dev** with application id `com.ftracker.mobile.debug`. It does **not** replace a release/daily install of `com.ftracker.mobile`.
 
 ```shell
 cd mobile
 ./gradlew :app:installDebug
-adb shell am start -n com.ftracker.mobile/.MainActivity
+adb shell am start -n com.ftracker.mobile.debug/com.ftracker.mobile.MainActivity
 ```
 
-`installDebug` builds the debug APK and installs it on the connected device. The `am start` command opens the app.
+`installDebug` builds the debug APK and installs it beside the daily app. Launcher label: **Ftracker Dev**.
+
+Enable notification access for **Ftracker Dev** (separate from daily Ftracker). For ADB-only testing without capturing into the daily app:
+
+```shell
+adb shell cmd notification disallow_listener com.ftracker.mobile/com.ftracker.mobile.core.notifications.FtrackerNotificationListener
+adb shell cmd notification allow_listener com.ftracker.mobile.debug/com.ftracker.mobile.core.notifications.FtrackerNotificationListener
+```
+
+Do not run Sync Mode on both apps at once (both bind local port `8080`).
 
 To build without installing:
 
@@ -172,17 +183,18 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 ### 4. Useful ADB checks
 
 ```shell
-# Confirm the package is installed
+# Confirm both packages can coexist
 adb shell pm path com.ftracker.mobile
+adb shell pm path com.ftracker.mobile.debug
 
-# Stream logcat for this app
-adb logcat --pid="$(adb shell pidof -s com.ftracker.mobile)"
+# Stream logcat for the debug app
+adb logcat --pid="$(adb shell pidof -s com.ftracker.mobile.debug)"
 
-# Uninstall
-adb uninstall com.ftracker.mobile
+# Uninstall only the debug app (daily install stays)
+adb uninstall com.ftracker.mobile.debug
 ```
 
-Application id / package: `com.ftracker.mobile`. Launcher activity: `com.ftracker.mobile.MainActivity`.
+Daily application id: `com.ftracker.mobile`. Debug application id: `com.ftracker.mobile.debug`. Component namespace / activity class: `com.ftracker.mobile.MainActivity`.
 
 ## Next setup-adjacent steps
 

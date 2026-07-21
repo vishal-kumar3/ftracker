@@ -205,6 +205,46 @@ object IndianBankTransactionPatterns {
             instrumentGroup = "instrument",
             confidenceBonus = 0.16
         ),
+        BankTransactionPattern(
+            id = "slice-credit-card-repayment",
+            bankCode = "SLICE",
+            bodyPattern = Regex(
+                """repayment\s+of\s+(?:rs\.?|inr)\s*$amount\s+received\s+for\s+the\s+slice\s+credit\s+card""",
+                options
+            ),
+            type = TransactionType.CREDIT,
+            channel = TransactionChannel.UNKNOWN,
+            instrumentType = PaymentInstrumentType.CREDIT_CARD,
+            confidenceBonus = 0.2
+        ),
+        BankTransactionPattern(
+            id = "credit-card-payment-received",
+            bankCode = null,
+            bodyPattern = Regex(
+                """payment\s+of\s+(?:rs\.?|inr)\s*$amount\s+received\s+towards\s+your\s+credit\s+card\s+(?:ending\s+(?:with\s+)?)?$instrument.*?available\s+limit\s+is\s+(?:rs\.?|inr)\s*$balance""",
+                options
+            ),
+            type = TransactionType.CREDIT,
+            channel = TransactionChannel.UNKNOWN,
+            instrumentType = PaymentInstrumentType.CREDIT_CARD,
+            instrumentGroup = "instrument",
+            balanceGroup = "balance",
+            confidenceBonus = 0.18
+        ),
+        // "Refund of Rs…" before amount-then-refunded generics.
+        BankTransactionPattern(
+            id = "generic-refund-of",
+            bankCode = null,
+            bodyPattern = Regex(
+                """refund\s+of\s+(?:rs\.?|inr)\s*$amount\s+from\s*$merchant\s+has\s+been\s+successfully\s+processed.*?credit\s+card\s*$instrument""",
+                options
+            ),
+            type = TransactionType.CREDIT,
+            instrumentType = PaymentInstrumentType.CREDIT_CARD,
+            merchantGroup = "merchant",
+            instrumentGroup = "instrument",
+            confidenceBonus = 0.14
+        ),
         // Refunds before generic money-in so "refund credited" is not treated as ordinary credit.
         BankTransactionPattern(
             id = "generic-refund",
@@ -218,6 +258,49 @@ object IndianBankTransactionPatterns {
             merchantGroup = "merchant",
             instrumentGroup = "instrument",
             confidenceBonus = 0.12
+        ),
+        // BHIM / verb-first: "Received INR X in your … account(XX) from …"
+        BankTransactionPattern(
+            id = "generic-received-in-account",
+            bankCode = null,
+            bodyPattern = Regex(
+                """received\s+(?:rs\.?|inr)\s*$amount\s+in\s+your\s+.*?(?:a/c|acct|account|ac)\(?\s*$instrument\)?(?:\s+from(?:\s+$merchant)?)?(?:\s*\([^)]*\))?(?:\.|,|;|$|\s+for\s+further|\s+upi)""",
+                options
+            ),
+            type = TransactionType.CREDIT,
+            channel = TransactionChannel.UPI,
+            instrumentType = PaymentInstrumentType.ACCOUNT,
+            merchantGroup = "merchant",
+            instrumentGroup = "instrument",
+            confidenceBonus = 0.1
+        ),
+        // SBI / CBoI: "A/c XXXXXX2684-credited by Rs.3000 … from NAME Ref No …"
+        BankTransactionPattern(
+            id = "generic-account-credited-by",
+            bankCode = null,
+            bodyPattern = Regex(
+                """(?:a/c|acct|account)\s*$instrument\s*[-,]?\s*credited\s+by\s+(?:rs\.?|inr)\s*$amount.*?(?:transfer\s+from|from)\s*$merchant\s+ref(?:\s*no\.?)?\s*$reference""",
+                options
+            ),
+            type = TransactionType.CREDIT,
+            channel = TransactionChannel.UPI,
+            instrumentType = PaymentInstrumentType.ACCOUNT,
+            merchantGroup = "merchant",
+            instrumentGroup = "instrument",
+            referenceGroup = "reference",
+            confidenceBonus = 0.1
+        ),
+        BankTransactionPattern(
+            id = "generic-account-credited-with",
+            bankCode = null,
+            bodyPattern = Regex(
+                """(?:a/c|acct|account)\s*$instrument\s+(?:has\s+been\s+)?credited\s+with\s+(?:rs\.?|inr)\s*$amount""",
+                options
+            ),
+            type = TransactionType.CREDIT,
+            instrumentType = PaymentInstrumentType.ACCOUNT,
+            instrumentGroup = "instrument",
+            confidenceBonus = 0.08
         ),
         BankTransactionPattern(
             id = "generic-debit",

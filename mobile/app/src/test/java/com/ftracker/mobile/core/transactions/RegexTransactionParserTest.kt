@@ -382,6 +382,94 @@ class RegexTransactionParserTest {
         assertEquals("BIGBASKET", actualTransaction.merchantName)
     }
 
+    @Test
+    fun parseBhimReceivedInAccountFull(): Unit {
+        val input: TransactionAlertInput = createInput(
+            title = "Bharat Interface for Money",
+            text = "Received INR 15000.00 in your State Bank Of India account(XX2684) from SHILPA KUMARI (6206564686@axl). For further details, please check the transaction history on your BHIM app."
+        )
+        val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
+        assertEquals(TransactionType.CREDIT, actualTransaction.type)
+        assertEquals(1_500_000L, actualTransaction.amountMinor)
+        assertEquals("SBI", actualTransaction.sourceBankCode)
+        assertEquals("2684", actualTransaction.instrument.lastDigits)
+        assertEquals(PaymentInstrumentType.ACCOUNT, actualTransaction.instrument.type)
+        assertEquals("SHILPA KUMARI", actualTransaction.merchantName)
+    }
+
+    @Test
+    fun parseBhimReceivedInAccountTruncated(): Unit {
+        val input: TransactionAlertInput = createInput(
+            title = "Bharat Interface for Money",
+            text = "Received INR 3.00 in your State Bank Of India account(XX2684) from"
+        )
+        val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
+        assertEquals(TransactionType.CREDIT, actualTransaction.type)
+        assertEquals(300L, actualTransaction.amountMinor)
+        assertEquals("SBI", actualTransaction.sourceBankCode)
+        assertEquals("2684", actualTransaction.instrument.lastDigits)
+        assertNull(actualTransaction.merchantName)
+    }
+
+    @Test
+    fun parseSliceRefundOfProcessed(): Unit {
+        val input: TransactionAlertInput = createInput(
+            title = "AD-SLCBNK-S",
+            text = "Refund of Rs. 388.68 from Uber has been successfully processed to your credit card xxxx7878 - slice"
+        )
+        val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
+        assertEquals(TransactionType.CREDIT, actualTransaction.type)
+        assertEquals(38868L, actualTransaction.amountMinor)
+        assertEquals("SLICE", actualTransaction.sourceBankCode)
+        assertEquals("7878", actualTransaction.instrument.lastDigits)
+        assertEquals(PaymentInstrumentType.CREDIT_CARD, actualTransaction.instrument.type)
+        assertEquals("Uber", actualTransaction.merchantName)
+        assertTrue(MoneyInSignals.isRefundText(input.text))
+    }
+
+    @Test
+    fun parseSliceCreditCardRepayment(): Unit {
+        val input: TransactionAlertInput = createInput(
+            title = "AD-SLCBNK-T",
+            text = "Repayment of Rs.1,567 received for the slice credit card. The amount has been credited to your card account - slice"
+        )
+        val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
+        assertEquals(TransactionType.CREDIT, actualTransaction.type)
+        assertEquals(156700L, actualTransaction.amountMinor)
+        assertEquals("SLICE", actualTransaction.sourceBankCode)
+        assertEquals(PaymentInstrumentType.CREDIT_CARD, actualTransaction.instrument.type)
+    }
+
+    @Test
+    fun parseSbiAccountCreditedBy(): Unit {
+        val input: TransactionAlertInput = createInput(
+            title = "AX-SBIUPI-S",
+            text = "Dear UPI User, your A/c XXXXXX2684-credited by Rs.3000.00 on 18-07-26 transfer from SHUBHAM KUMAR Ref No 619907388450 -SBI"
+        )
+        val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
+        assertEquals(TransactionType.CREDIT, actualTransaction.type)
+        assertEquals(300000L, actualTransaction.amountMinor)
+        assertEquals("SBI", actualTransaction.sourceBankCode)
+        assertEquals("2684", actualTransaction.instrument.lastDigits)
+        assertEquals("SHUBHAM KUMAR", actualTransaction.merchantName)
+        assertEquals("619907388450", actualTransaction.reference)
+    }
+
+    @Test
+    fun parseCreditCardPaymentReceivedWithAvailableLimit(): Unit {
+        val input: TransactionAlertInput = createInput(
+            title = "HDFCBK",
+            text = "DEAR HDFCBANK CARDMEMBER, PAYMENT OF Rs. 5000.00 RECEIVED TOWARDS YOUR CREDIT CARD ENDING WITH 0069 ON 16-4-2025.YOUR AVAILABLE LIMIT IS RS. 420069"
+        )
+        val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
+        assertEquals(TransactionType.CREDIT, actualTransaction.type)
+        assertEquals(500000L, actualTransaction.amountMinor)
+        assertEquals("HDFC", actualTransaction.sourceBankCode)
+        assertEquals("0069", actualTransaction.instrument.lastDigits)
+        assertEquals(PaymentInstrumentType.CREDIT_CARD, actualTransaction.instrument.type)
+        assertEquals(42_006_900L, actualTransaction.availableBalanceMinor)
+    }
+
     private fun createInput(title: String, text: String): TransactionAlertInput {
         return TransactionAlertInput(
             sourceId = "test-key",
