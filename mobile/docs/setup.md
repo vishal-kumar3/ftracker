@@ -198,11 +198,9 @@ Daily application id: `com.ftracker.mobile`. Debug application id: `com.ftracker
 
 ## Next setup-adjacent steps
 
-The next implementation phase should add one vertical slice at a time:
-
-1. Add explicit encrypted backup for the Room ledger. CSV export is available for user-directed portability; see [`csv_export.md`](./csv_export.md). Local sync is documented in [`local_sync.md`](./local_sync.md).
-2. Harden the Phase 3 dashboard in [`../../web/`](../../web/) (category budgets + burn/overspend analytics in browser `localStorage`). Merchant→category rules and budgets currently live in the browser; move them to the phone when a shared API is needed across devices.
-3. Add richer category metadata on mobile after the dashboard write path stays stable.
+1. **M2 Reconciliation** — match statement imports / statement alerts to captured transactions; surface parser misses so analytics are not silently incomplete.
+2. **M4 Durability** — explicit encrypted Room backup (CSV export already exists; see [`csv_export.md`](./csv_export.md)).
+3. Keep expanding bank fixtures only when real Inbox misses appear; document each in [`supported_transaction_patterns.md`](./supported_transaction_patterns.md).
 
 Each slice should include its smallest relevant test or build check. The project must not claim notification data is complete until it has a reconciliation path for parser misses.
 
