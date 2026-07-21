@@ -615,3 +615,15 @@ Flow: notification → `RegexTransactionParser` → `RoomTransactionInboxReposit
 SBI Credit Card spent (including Mathematical Sans-Serif lookalike body) is covered by unit tests. Re-post the ASCII ADB example on device after installing a build that includes NFKC + `sbi-credit-card-spent` to refresh the hardware row.
 
 Screenshot from a live pass: `docs/ftracker_parser_adb_test.png`.
+
+## Device checklist result (2026-07-21) — BHIM / Slice / SBI credits (M1 close)
+
+Posted via `post_test_notifications.sh` on `moto g96 5G` with `com.ftracker.mobile.debug`; Room confirmed `hasParsedTransaction=1` (not Unsupported). Corpus also locked in `RegexTransactionParserTest.parseTmpShouldBeSupportedCreditCorpus`.
+
+| Case | Pattern id | Type | Amount | Digits / note |
+| --- | --- | --- | --- | --- |
+| BHIM truncated receive | `generic-received-in-account` | CREDIT | ₹3.00 | **2684 |
+| BHIM full receive | `generic-received-in-account` | CREDIT | ₹15,000.00 | **2684 · SHILPA KUMARI |
+| Slice refund of | `generic-refund-of` | CREDIT | ₹388.68 | **7878 · Uber · `["refund"]` |
+| Slice repayment | `slice-credit-card-repayment` | CREDIT | ₹1,567.00 | SLICE · usage drops via AccountMetrics |
+| SBI A/c credited by | `generic-account-credited-by` | CREDIT | ₹3,000.00 | **2684 · SHUBHAM KUMAR |

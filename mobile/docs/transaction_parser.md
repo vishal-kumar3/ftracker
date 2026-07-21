@@ -275,11 +275,12 @@ Capture treats inbound money as `CREDIT`. Refunds are a tagged subset so spend m
 
 Device fixtures: `generic-refund` and `generic-money-in` in [`supported_transaction_patterns.md`](./supported_transaction_patterns.md); post via [`post_test_notifications.sh`](./post_test_notifications.sh).
 
+- M1 capture reliability (BHIM / Slice / SBI credit corpus) closed 2026-07-21 — device checklist in [`supported_transaction_patterns.md`](./supported_transaction_patterns.md). Next: statement↔txn reconciliation (M2).
+
 ## Future Work
 
 - Add explicit encrypted backup before Ktor sync. CSV export details live in [`csv_export.md`](./csv_export.md).
 - Add direct SMS import only if notification capture misses too many formats and the permission tradeoff is acceptable.
-- Add more bank/card fixtures before relying on parser output for analytics.
 - Add reconciliation against statement line items because some transactions may not produce notifications.
 - Add pending/reversal lifecycle linking (link refund CREDIT back to original DEBIT).
 - Live issuer rewards balances (statement points SMS or manual balance entry).

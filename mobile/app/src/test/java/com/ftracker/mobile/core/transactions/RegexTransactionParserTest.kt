@@ -470,6 +470,71 @@ class RegexTransactionParserTest {
         assertEquals(42_006_900L, actualTransaction.availableBalanceMinor)
     }
 
+    @Test
+    fun parseTmpShouldBeSupportedCreditCorpus(): Unit {
+        data class Fixture(
+            val title: String,
+            val text: String,
+            val expectedAmountMinor: Long,
+            val expectedLastDigits: String?
+        )
+        val fixtures: List<Fixture> = listOf(
+            Fixture(
+                title = "Bharat Interface for Money",
+                text = "Received INR 3.00 in your State Bank Of India account(XX2684) from",
+                expectedAmountMinor = 300L,
+                expectedLastDigits = "2684"
+            ),
+            Fixture(
+                title = "AD-SLCBNK-S",
+                text = "Refund of Rs. 388.68 from Uber has been successfully processed to your credit card xxxx7878 - slice",
+                expectedAmountMinor = 38868L,
+                expectedLastDigits = "7878"
+            ),
+            Fixture(
+                title = "Bharat Interface for Money",
+                text = "Received INR 50.00 in your State Bank Of India account(XX2684) from",
+                expectedAmountMinor = 5000L,
+                expectedLastDigits = "2684"
+            ),
+            Fixture(
+                title = "AD-SLCBNK-T",
+                text = "Repayment of Rs.1,567 received for the slice credit card. The amount has been credited to your card account - slice",
+                expectedAmountMinor = 156700L,
+                expectedLastDigits = null
+            ),
+            Fixture(
+                title = "AX-SBIUPI-S",
+                text = "Dear UPI User, your A/c XXXXXX2684-credited by Rs.3000.00 on 18-07-26 transfer from SHUBHAM KUMAR Ref No 619907388450 -SBI",
+                expectedAmountMinor = 300000L,
+                expectedLastDigits = "2684"
+            ),
+            Fixture(
+                title = "Bharat Interface for Money",
+                text = "Received INR 28.83 in your State Bank Of India account(XX2684) from",
+                expectedAmountMinor = 2883L,
+                expectedLastDigits = "2684"
+            ),
+            Fixture(
+                title = "Bharat Interface for Money",
+                text = "Received INR 15000.00 in your State Bank Of India account(XX2684) from SHILPA KUMARI (6206564686@axl). For further details, please check the transaction history on your BHIM app.",
+                expectedAmountMinor = 1_500_000L,
+                expectedLastDigits = "2684"
+            )
+        )
+        for (fixture in fixtures) {
+            val actualTransaction: ParsedTransaction = assertNotNull(
+                parser.parse(createInput(title = fixture.title, text = fixture.text)),
+                "expected parse for: ${fixture.text.take(80)}"
+            )
+            assertEquals(TransactionType.CREDIT, actualTransaction.type, fixture.text)
+            assertEquals(fixture.expectedAmountMinor, actualTransaction.amountMinor, fixture.text)
+            if (fixture.expectedLastDigits != null) {
+                assertEquals(fixture.expectedLastDigits, actualTransaction.instrument.lastDigits, fixture.text)
+            }
+        }
+    }
+
     private fun createInput(title: String, text: String): TransactionAlertInput {
         return TransactionAlertInput(
             sourceId = "test-key",
