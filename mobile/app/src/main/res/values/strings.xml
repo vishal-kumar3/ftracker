@@ -147,6 +147,10 @@
     <string name="delete_account_confirm">Delete</string>
     <string name="edit_account_identity_conflict">Another account already uses this bank, digits, and type.</string>
     <string name="notification_approved">Approved</string>
+    <string name="inbox_approved">Moved to ledger</string>
+    <string name="inbox_rejected">Removed from inbox</string>
+    <string name="inbox_dismissed">Hidden from inbox</string>
+    <string name="action_undo">Undo</string>
     <string name="notification_pending_review">Needs review</string>
     <string name="notification_possible_duplicate">Possible duplicate</string>
     <string name="notification_low_confidence">Low confidence</string>

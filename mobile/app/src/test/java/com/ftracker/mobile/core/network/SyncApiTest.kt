@@ -514,8 +514,11 @@ class SyncApiTest {
         override suspend fun reparseUnmatchedAlerts(): Int = 0
         override suspend fun approve(transactionId: String): Boolean = true
         override suspend fun editAndApprove(update: TransactionCandidateUpdate): Boolean = true
+        override suspend fun unapprove(transactionId: String): Boolean = true
         override suspend fun reject(transactionId: String): Boolean = true
+        override suspend fun unreject(transactionId: String): Boolean = true
         override suspend fun dismiss(alertId: String): Boolean = true
+        override suspend fun undismiss(alertId: String): Boolean = true
         override suspend fun clearInbox(): Int = 0
         override suspend fun exportLedgerCsv(includeUnmatchedAlerts: Boolean, writer: Writer): Int = 0
         override suspend fun listTransactionsForSync(

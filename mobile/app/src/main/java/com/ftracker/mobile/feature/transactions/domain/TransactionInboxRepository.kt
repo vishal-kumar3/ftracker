@@ -11,8 +11,11 @@ interface TransactionInboxRepository {
     suspend fun reparseUnmatchedAlerts(): Int
     suspend fun approve(transactionId: String): Boolean
     suspend fun editAndApprove(update: TransactionCandidateUpdate): Boolean
+    suspend fun unapprove(transactionId: String): Boolean
     suspend fun reject(transactionId: String): Boolean
+    suspend fun unreject(transactionId: String): Boolean
     suspend fun dismiss(alertId: String): Boolean
+    suspend fun undismiss(alertId: String): Boolean
     suspend fun clearInbox(): Int
     suspend fun exportLedgerCsv(includeUnmatchedAlerts: Boolean, writer: Writer): Int
     suspend fun listTransactionsForSync(cursor: TransactionSyncCursor, limit: Int): TransactionSyncPage

@@ -336,6 +336,56 @@ class TransactionInboxDaoTest {
     }
 
     @Test
+    fun unapproveReturnsReviewedRowToInbox(): Unit = runTest {
+        val input: TransactionAlertInput = createInput(
+            sourceId = "undo-approve",
+            title = "AXISBK",
+            text = "INR 120 spent on UPI to OLA-CABS on 12-Jul. Ref 339400."
+        )
+        repository.capture(input, parser.parseResult(input))
+        val transactionId: String = repository.observeInbox().first().first().transactionId!!
+        assertTrue(repository.approve(transactionId))
+        assertTrue(repository.observeInbox().first().first().isReviewed)
+        assertTrue(repository.unapprove(transactionId))
+        val restored: TransactionInboxItem = repository.observeInbox().first().first()
+        assertEquals(transactionId, restored.transactionId)
+        assertFalse(restored.isReviewed)
+    }
+
+    @Test
+    fun unrejectRestoresTombstoneAndAlert(): Unit = runTest {
+        val input: TransactionAlertInput = createInput(
+            sourceId = "undo-reject",
+            title = "AXISBK",
+            text = "INR 120 spent on UPI to OLA-CABS on 12-Jul. Ref 339400."
+        )
+        repository.capture(input, parser.parseResult(input))
+        val transactionId: String = repository.observeInbox().first().first().transactionId!!
+        assertTrue(repository.reject(transactionId))
+        assertTrue(repository.observeInbox().first().isEmpty())
+        assertTrue(repository.unreject(transactionId))
+        val restored: TransactionInboxItem = repository.observeInbox().first().first()
+        assertEquals(transactionId, restored.transactionId)
+        assertFalse(restored.isReviewed)
+        assertEquals(1, database.transactionInboxDao().countActiveTransactions())
+    }
+
+    @Test
+    fun undismissReturnsHiddenAlert(): Unit = runTest {
+        val input: TransactionAlertInput = createInput(
+            sourceId = "undo-dismiss",
+            title = "UNKNOWNBK",
+            text = "Rs.250.00 debited for mystery rail XYZ-999."
+        )
+        repository.capture(input, parser.parseResult(input))
+        val alertId: String = repository.observeInbox().first().first().alertId
+        assertTrue(repository.dismiss(alertId))
+        assertTrue(repository.observeInbox().first().isEmpty())
+        assertTrue(repository.undismiss(alertId))
+        assertEquals(alertId, repository.observeInbox().first().first().alertId)
+    }
+
+    @Test
     fun exportLedgerCsvIncludesOnlyReviewedActiveTransactionsByDefault(): Unit = runTest {
         val approvedInput: TransactionAlertInput = createInput(
             sourceId = "export-approved",

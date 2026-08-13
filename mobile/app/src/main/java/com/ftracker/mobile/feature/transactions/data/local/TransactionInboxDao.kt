@@ -134,11 +134,38 @@ interface TransactionInboxDao {
     @Query(
         """
         UPDATE transactions
+        SET isReviewed = 0, updatedAtEpochMs = :updatedAt
+        WHERE id = :id AND deletedAtEpochMs IS NULL AND isReviewed = 1
+        """
+    )
+    suspend fun unapprove(id: String, updatedAt: Long): Int
+
+    @Query(
+        """
+        UPDATE transactions
         SET isReviewed = 1, deletedAtEpochMs = :deletedAt, updatedAtEpochMs = :deletedAt
         WHERE id = :id AND deletedAtEpochMs IS NULL
         """
     )
     suspend fun reject(id: String, deletedAt: Long): Int
+
+    @Query(
+        """
+        UPDATE transactions
+        SET isReviewed = 0, deletedAtEpochMs = NULL, updatedAtEpochMs = :updatedAt
+        WHERE id = :id AND deletedAtEpochMs IS NOT NULL
+        """
+    )
+    suspend fun restoreRejected(id: String, updatedAt: Long): Int
+
+    @Query(
+        """
+        UPDATE captured_alerts
+        SET dismissedAtEpochMs = NULL
+        WHERE id = :alertId AND dismissedAtEpochMs IS NOT NULL
+        """
+    )
+    suspend fun undismissAlert(alertId: String): Int
 
     @Query(
         """
