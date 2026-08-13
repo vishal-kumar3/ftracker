@@ -40,8 +40,8 @@ ConnectForm ──connect──► App shell
                                 Ledger   → search/filter + categorize/delete
                                 Cards    → stack tiles + due timeline
                                 Card     → same tile summary + activity/settings
-                                Budgets  → browser-local category caps
-                                Rules    → browser-local merchant → category
+                                Budgets  → phone Room caps (localStorage cache)
+                                Rules    → phone Room merchant → category (localStorage cache)
 ```
 
 | Layer | Role | Primary files |
@@ -308,7 +308,7 @@ Empty states are contextual: active filters → **Clear filters**; no rows at al
 
 Pending uncategorized rows from approved cards are grouped by account so categorization work stays card-scoped. Apply merchant rules stays a header action. Empty state routes to Cards when setup is incomplete.
 
-Browser-local merchant rules (`src/lib/rules/merchantRules.ts`) run on connect/refresh and from Review’s Apply action.
+Merchant rules (`src/lib/rules/merchantRules.ts`) run on connect/refresh and from Review’s Apply action. When Sync is connected, phone Room is the source of truth; `localStorage` is a cache.
 
 ---
 
