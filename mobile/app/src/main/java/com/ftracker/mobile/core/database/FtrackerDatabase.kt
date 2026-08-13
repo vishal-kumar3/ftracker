@@ -14,6 +14,8 @@ import com.ftracker.mobile.feature.budgets.data.local.CategoryBudgetEntity
 import com.ftracker.mobile.feature.rules.data.local.MerchantRuleDao
 import com.ftracker.mobile.feature.rules.data.local.MerchantRuleEntity
 import com.ftracker.mobile.feature.transactions.data.local.CapturedAlertEntity
+import com.ftracker.mobile.feature.transactions.data.local.LedgerCategoryDao
+import com.ftracker.mobile.feature.transactions.data.local.LedgerCategoryEntity
 import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
 import com.ftracker.mobile.feature.transactions.data.local.TransactionInboxDao
 
@@ -24,9 +26,10 @@ import com.ftracker.mobile.feature.transactions.data.local.TransactionInboxDao
         AccountEntity::class,
         CardStatementEntity::class,
         CategoryBudgetEntity::class,
-        MerchantRuleEntity::class
+        MerchantRuleEntity::class,
+        LedgerCategoryEntity::class
     ],
-    version = 11,
+    version = 12,
     exportSchema = true
 )
 abstract class FtrackerDatabase : RoomDatabase() {
@@ -34,6 +37,7 @@ abstract class FtrackerDatabase : RoomDatabase() {
     abstract fun accountDao(): AccountDao
     abstract fun categoryBudgetDao(): CategoryBudgetDao
     abstract fun merchantRuleDao(): MerchantRuleDao
+    abstract fun ledgerCategoryDao(): LedgerCategoryDao
 
     companion object {
         private const val DATABASE_NAME: String = "ftracker.db"
@@ -241,6 +245,51 @@ abstract class FtrackerDatabase : RoomDatabase() {
                 db.execSQL("ALTER TABLE transactions ADD COLUMN tagsJson TEXT")
             }
         }
+        val MIGRATION_11_12: Migration = object : Migration(11, 12) {
+            override fun migrate(db: SupportSQLiteDatabase): Unit {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS ledger_categories (
+                        id TEXT NOT NULL PRIMARY KEY,
+                        label TEXT NOT NULL,
+                        position INTEGER NOT NULL,
+                        isBuiltIn INTEGER NOT NULL,
+                        updatedAtEpochMs INTEGER NOT NULL
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    "INSERT OR IGNORE INTO ledger_categories (id, label, position, isBuiltIn, updatedAtEpochMs) VALUES ('dining', 'Dining', 0, 1, 0)"
+                )
+                db.execSQL(
+                    "INSERT OR IGNORE INTO ledger_categories (id, label, position, isBuiltIn, updatedAtEpochMs) VALUES ('groceries', 'Groceries', 1, 1, 0)"
+                )
+                db.execSQL(
+                    "INSERT OR IGNORE INTO ledger_categories (id, label, position, isBuiltIn, updatedAtEpochMs) VALUES ('transport', 'Transport', 2, 1, 0)"
+                )
+                db.execSQL(
+                    "INSERT OR IGNORE INTO ledger_categories (id, label, position, isBuiltIn, updatedAtEpochMs) VALUES ('shopping', 'Shopping', 3, 1, 0)"
+                )
+                db.execSQL(
+                    "INSERT OR IGNORE INTO ledger_categories (id, label, position, isBuiltIn, updatedAtEpochMs) VALUES ('bills', 'Bills', 4, 1, 0)"
+                )
+                db.execSQL(
+                    "INSERT OR IGNORE INTO ledger_categories (id, label, position, isBuiltIn, updatedAtEpochMs) VALUES ('health', 'Health', 5, 1, 0)"
+                )
+                db.execSQL(
+                    "INSERT OR IGNORE INTO ledger_categories (id, label, position, isBuiltIn, updatedAtEpochMs) VALUES ('entertainment', 'Entertainment', 6, 1, 0)"
+                )
+                db.execSQL(
+                    "INSERT OR IGNORE INTO ledger_categories (id, label, position, isBuiltIn, updatedAtEpochMs) VALUES ('transfer', 'Transfer', 7, 1, 0)"
+                )
+                db.execSQL(
+                    "INSERT OR IGNORE INTO ledger_categories (id, label, position, isBuiltIn, updatedAtEpochMs) VALUES ('income', 'Income', 8, 1, 0)"
+                )
+                db.execSQL(
+                    "INSERT OR IGNORE INTO ledger_categories (id, label, position, isBuiltIn, updatedAtEpochMs) VALUES ('other', 'Other', 9, 1, 0)"
+                )
+            }
+        }
 
         fun create(context: Context): FtrackerDatabase {
             return Room.databaseBuilder(
@@ -258,7 +307,8 @@ abstract class FtrackerDatabase : RoomDatabase() {
                     MIGRATION_7_8,
                     MIGRATION_8_9,
                     MIGRATION_9_10,
-                    MIGRATION_10_11
+                    MIGRATION_10_11,
+                    MIGRATION_11_12
                 )
                 .build()
         }

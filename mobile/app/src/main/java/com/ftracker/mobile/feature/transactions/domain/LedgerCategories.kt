@@ -14,11 +14,14 @@ object LedgerCategories {
         "other"
     )
 
-    fun spinnerIds(selectedId: String?): List<String> {
-        if (selectedId.isNullOrBlank() || selectedId in IDS) {
-            return IDS
+    fun spinnerIds(
+        selectedId: String?,
+        catalogIds: List<String> = IDS
+    ): List<String> {
+        if (selectedId.isNullOrBlank() || selectedId in catalogIds) {
+            return catalogIds
         }
-        return IDS + selectedId
+        return catalogIds + selectedId
     }
 
     fun label(categoryId: String): String {

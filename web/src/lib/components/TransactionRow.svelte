@@ -1,8 +1,9 @@
 <script lang="ts">
   import type { SyncTransaction } from "../api/types";
-  import { labelCategory } from "../categories";
+  import { catalogOptions, labelCategory } from "../categories";
   import { formatOccurredCompact } from "../format/money";
   import { hrefFor } from "../router";
+  import { ledger } from "../store/ledger.svelte";
   import { formatTagsInput, parseTagsInput } from "../transactions/tags";
   import Amount from "./Amount.svelte";
   import CategoryPicker from "./CategoryPicker.svelte";
@@ -77,7 +78,7 @@
     <div class="title">
       <strong>{row.merchantName ?? "Unknown merchant"}</strong>
       {#if !showCategoryPicker}
-        <span class="category">{labelCategory(row.categoryId)}</span>
+        <span class="category">{labelCategory(row.categoryId, catalogOptions(ledger.categories))}</span>
       {/if}
     </div>
     <div class="meta">
@@ -143,7 +144,11 @@
   <div class="actions">
     <Amount amountMinor={row.amountMinor} type={row.type} emphasize />
     {#if showCategoryPicker && onCategoryChange}
-      <CategoryPicker value={row.categoryId} onChange={onCategoryChange} />
+      <CategoryPicker
+        value={row.categoryId}
+        options={catalogOptions(ledger.categories)}
+        onChange={onCategoryChange}
+      />
     {/if}
     {#if onDelete}
       <button type="button" class="btn btn-danger delete" onclick={onDelete}>Delete</button>

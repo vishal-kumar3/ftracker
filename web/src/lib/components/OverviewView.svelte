@@ -22,7 +22,7 @@
   } from "../analytics/dashboardFilters";
   import { buildDueTimeline, countNeedsAttentionDues } from "../analytics/dueTimeline";
   import { loadBudgets, totalBudgetMinor } from "../budgets/categoryBudgets";
-  import { labelCategory } from "../categories";
+  import { catalogOptions, labelCategory } from "../categories";
   import { formatDateOnly, formatInrMajor } from "../format/money";
   import { hrefFor } from "../router";
   import { dashboardFilters } from "../store/dashboardFilters.svelte";
@@ -180,6 +180,7 @@
     accounts={ledger.activeAccounts}
     {merchants}
     resultCount={filteredRows.length}
+    categoryOptions={catalogOptions(ledger.categories)}
     onChange={(next) => dashboardFilters.setFilters(next)}
     onClear={() => dashboardFilters.clear()}
   />

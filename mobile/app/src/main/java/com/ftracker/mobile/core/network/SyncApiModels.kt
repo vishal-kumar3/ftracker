@@ -252,3 +252,30 @@ data class SyncMerchantRuleBody(
 data class SyncRulesReplaceBody(
     val rules: List<SyncMerchantRuleBody>
 )
+
+@Serializable
+data class SyncLedgerCategoryResponse(
+    val id: String,
+    val label: String,
+    val position: Int,
+    val isBuiltIn: Boolean,
+    val updatedAtEpochMs: Long
+)
+
+@Serializable
+data class SyncCategoriesResponse(
+    val items: List<SyncLedgerCategoryResponse>
+)
+
+@Serializable
+data class SyncLedgerCategoryBody(
+    val id: String,
+    val label: String,
+    val position: Int,
+    val isBuiltIn: Boolean
+)
+
+@Serializable
+data class SyncCategoriesReplaceBody(
+    val categories: List<SyncLedgerCategoryBody>
+)

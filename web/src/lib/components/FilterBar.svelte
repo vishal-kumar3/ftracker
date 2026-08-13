@@ -6,7 +6,7 @@
     monthPresetToDates,
     type DashboardFilters,
   } from "../analytics/dashboardFilters";
-  import { CATEGORIES, labelCategory } from "../categories";
+  import { catalogOptions, labelCategory, type CategoryOption } from "../categories";
   import { onMount } from "svelte";
 
   type Props = {
@@ -14,11 +14,20 @@
     accounts: SyncAccount[];
     merchants: string[];
     resultCount: number;
+    categoryOptions?: readonly CategoryOption[];
     onChange: (next: DashboardFilters) => void;
     onClear: () => void;
   };
 
-  let { filters, accounts, merchants, resultCount, onChange, onClear }: Props = $props();
+  let {
+    filters,
+    accounts,
+    merchants,
+    resultCount,
+    categoryOptions = catalogOptions([]),
+    onChange,
+    onClear,
+  }: Props = $props();
 
   let searchInput: HTMLInputElement | undefined = $state();
 
@@ -143,8 +152,8 @@
           patch({ categoryFilter: (event.currentTarget as HTMLSelectElement).value })}
       >
         <option value="all">All categories</option>
-        {#each CATEGORIES as category}
-          <option value={category}>{labelCategory(category)}</option>
+        {#each categoryOptions as category}
+          <option value={category.id}>{category.label}</option>
         {/each}
       </select>
     </label>
@@ -262,7 +271,7 @@
         </span>
       {:else if filters.categoryFilter !== "all"}
         <span class="chip">
-          {labelCategory(filters.categoryFilter)}
+          {labelCategory(filters.categoryFilter, categoryOptions)}
           <button
             type="button"
             aria-label="Clear category"

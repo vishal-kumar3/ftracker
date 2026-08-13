@@ -1,6 +1,6 @@
 <script lang="ts">
   import { fetchRules, putRules, SyncApiError } from "../api/syncClient";
-  import { CATEGORIES, labelCategory } from "../categories";
+  import { catalogOptions, labelCategory } from "../categories";
   import {
     loadRules,
     saveRules,
@@ -16,7 +16,8 @@
 
   let rules = $state<MerchantRule[]>(loadRules());
   let merchantContains = $state("");
-  let categoryId = $state(CATEGORIES[0]);
+  const categoryOptions = $derived(catalogOptions(ledger.categories));
+  let categoryId = $state(catalogOptions([])[0]?.id ?? "dining");
   let page = $state(1);
   let status = $state<string | null>(null);
   let isBusy = $state(false);
@@ -146,8 +147,8 @@
     <label class="field">
       Category
       <select bind:value={categoryId} disabled={isBusy}>
-        {#each CATEGORIES as category}
-          <option value={category}>{labelCategory(category)}</option>
+        {#each categoryOptions as category}
+          <option value={category.id}>{category.label}</option>
         {/each}
       </select>
     </label>
@@ -165,7 +166,7 @@
         <li>
           <span class="copy">
             If merchant contains <strong>{rule.merchantContains}</strong> →
-            {labelCategory(rule.categoryId)}
+            {labelCategory(rule.categoryId, categoryOptions)}
           </span>
           <button
             type="button"

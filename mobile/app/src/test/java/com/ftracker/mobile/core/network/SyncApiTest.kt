@@ -397,6 +397,54 @@ class SyncApiTest {
     }
 
     @Test
+    fun categoriesReplaceAndList(): Unit = testApplication {
+        val pin: SyncPin = SyncPin(clock = fixedClock)
+        val pinValue: String = pin.rotate()
+        val store: com.ftracker.mobile.feature.transactions.domain.InMemoryCategoryStore =
+            com.ftracker.mobile.feature.transactions.domain.InMemoryCategoryStore()
+        application {
+            configureSyncApi(
+                repository = FakeRepository(),
+                accountRepository = FakeAccountRepository(),
+                syncPin = pin,
+                clock = fixedClock,
+                categoryStore = store
+            )
+        }
+        val empty = client.get("/api/v1/categories") {
+            header(HttpHeaders.Authorization, "Bearer $pinValue")
+        }
+        assertEquals(HttpStatusCode.OK, empty.status)
+        assertTrue(empty.bodyAsText().contains("\"items\":[]"))
+        val put = client.put("/api/v1/categories") {
+            header(HttpHeaders.Authorization, "Bearer $pinValue")
+            contentType(ContentType.Application.Json)
+            setBody(
+                """
+                {"categories":[{"id":"dining","label":"Dining","position":0,"isBuiltIn":true},{"id":"pets","label":"Pets","position":1,"isBuiltIn":false}]}
+                """.trimIndent()
+            )
+        }
+        assertEquals(HttpStatusCode.OK, put.status)
+        assertTrue(put.bodyAsText().contains("\"id\":\"pets\""))
+        val listed = client.get("/api/v1/categories") {
+            header(HttpHeaders.Authorization, "Bearer $pinValue")
+        }
+        assertEquals(HttpStatusCode.OK, listed.status)
+        assertTrue(listed.bodyAsText().contains("\"label\":\"Pets\""))
+        val duplicate = client.put("/api/v1/categories") {
+            header(HttpHeaders.Authorization, "Bearer $pinValue")
+            contentType(ContentType.Application.Json)
+            setBody(
+                """
+                {"categories":[{"id":"dining","label":"Dining","position":0,"isBuiltIn":true},{"id":"dining","label":"Food","position":1,"isBuiltIn":false}]}
+                """.trimIndent()
+            )
+        }
+        assertEquals(HttpStatusCode.BadRequest, duplicate.status)
+    }
+
+    @Test
     fun corsPreflightAllowsViteOrigin(): Unit = testApplication {
         val pin: SyncPin = SyncPin(clock = fixedClock).also { value -> value.rotate() }
         application {
@@ -512,7 +560,7 @@ class SyncApiTest {
         override fun observeInbox(): Flow<List<TransactionInboxItem>> = flowOf(emptyList())
         override suspend fun capture(input: TransactionAlertInput, result: TransactionParseResult): Unit = Unit
         override suspend fun reparseUnmatchedAlerts(): Int = 0
-        override suspend fun approve(transactionId: String): Boolean = true
+        override suspend fun approve(transactionId: String, categoryId: String?): Boolean = true
         override suspend fun editAndApprove(update: TransactionCandidateUpdate): Boolean = true
         override suspend fun unapprove(transactionId: String): Boolean = true
         override suspend fun reject(transactionId: String): Boolean = true

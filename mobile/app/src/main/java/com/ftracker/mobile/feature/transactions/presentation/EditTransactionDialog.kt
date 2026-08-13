@@ -11,6 +11,7 @@ import com.ftracker.mobile.core.ui.HapticFeedbacks
 import com.ftracker.mobile.databinding.DialogEditTransactionBinding
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 import com.ftracker.mobile.feature.transactions.domain.LedgerCategories
+import com.ftracker.mobile.feature.transactions.domain.LedgerCategory
 import com.ftracker.mobile.feature.transactions.domain.TransactionCandidateUpdate
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
 import com.ftracker.mobile.feature.transactions.domain.TransactionTags
@@ -23,6 +24,7 @@ object EditTransactionDialog {
         fragment: Fragment,
         item: TransactionInboxItem,
         accounts: List<AccountEntity>,
+        categories: List<LedgerCategory> = emptyList(),
         onSave: (TransactionCandidateUpdate) -> Unit
     ): Unit {
         val transactionId: String = item.transactionId ?: return
@@ -43,10 +45,18 @@ object EditTransactionDialog {
             }.orEmpty()
         )
         dialogBinding.merchantInput.setText(item.merchantName.orEmpty())
-        val categoryIds: List<String> = LedgerCategories.spinnerIds(item.categoryId)
+        val catalogIds: List<String> = if (categories.isEmpty()) {
+            LedgerCategories.IDS
+        } else {
+            categories.map { category -> category.id }
+        }
+        val labelsById: Map<String, String> = categories.associate { category ->
+            category.id to category.label
+        }
+        val categoryIds: List<String> = LedgerCategories.spinnerIds(item.categoryId, catalogIds)
         val categoryLabels: List<String> = listOf(
             context.getString(R.string.edit_category_uncategorized)
-        ) + categoryIds.map { id -> LedgerCategories.label(id) }
+        ) + categoryIds.map { id -> labelsById[id] ?: LedgerCategories.label(id) }
         dialogBinding.categorySpinner.adapter = ArrayAdapter(
             context,
             android.R.layout.simple_spinner_dropdown_item,

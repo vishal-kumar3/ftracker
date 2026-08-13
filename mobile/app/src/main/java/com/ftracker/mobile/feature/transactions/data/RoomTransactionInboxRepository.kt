@@ -249,12 +249,15 @@ class RoomTransactionInboxRepository(
         return true
     }
 
-    override suspend fun approve(transactionId: String): Boolean {
+    override suspend fun approve(transactionId: String, categoryId: String?): Boolean {
         val row: TransactionEntity = dao.findTransactionById(transactionId) ?: return false
         val wasUpdated: Boolean = dao.approve(
             id = transactionId,
             updatedAt = clock.millis(),
-            categoryId = categoryForApprove(row.categoryId, row.merchantName)
+            categoryId = categoryForApprove(
+                existingCategoryId = categoryId ?: row.categoryId,
+                merchantName = row.merchantName
+            )
         ) > 0
         if (wasUpdated) {
             approveLinkedAccount(transactionId)
