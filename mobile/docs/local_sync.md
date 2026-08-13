@@ -16,11 +16,11 @@ Implemented:
 - CORS for Vite origins (`http://localhost:5173`, `http://127.0.0.1:5173`)
 - Same-origin SPA from packaged `web/dist` at `/` when the dashboard build is present
 - SBI savings statement import (`POST /api/v1/imports/statements`) from the dashboard Import page
+- Category budgets and merchant rules (`GET`/`PUT /api/v1/budgets`, `GET`/`PUT /api/v1/rules`). Phone Room wins when Sync is connected; browser `localStorage` is a cache.
 
 Not in this phase:
 
 - Encrypted backup
-- Phone-side rules / category catalog API (browser `localStorage` rules live in `web/`)
 - Other banks / OCR of scanned statement PDFs
 - TLS / HTTPS
 
