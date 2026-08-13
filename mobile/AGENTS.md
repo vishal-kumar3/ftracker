@@ -1,0 +1,104 @@
+# Mobile (`mobile/`)
+
+Native Android app. One `:app` module. XML + ViewBinding + Fragments. Material 3 DayNight. No Jetpack Compose, no extra modules, no DI framework.
+
+Package: `com.ftracker.mobile`. JDK 17, minSdk 26, compile/target 35. Kotlin 2.3.21, AGP 8.10.1, Room 2.8.4, Ktor 3.5.1.
+
+Human docs: `docs/setup.md`, `docs/transaction_parser.md`, `docs/supported_transaction_patterns.md`, `docs/local_sync.md`, `docs/csv_export.md`.
+
+## Layout
+
+```text
+app/src/main/java/com/ftracker/mobile/
+  FtrackerApplication.kt      # composition root
+  MainActivity.kt             # bottom nav host
+  core/
+    database/                 # Room + migrations
+    notifications/            # NotificationListenerService
+    transactions/             # parser (framework-free)
+    network/                  # Ktor Sync Mode
+    ui/                       # money format, insets, haptics
+  feature/
+    home/                     # period spend + attention
+    notifications/            # Inbox UI (review candidates)
+    accounts/                 # cards, statements, due reminders
+    transactions/             # inbox repo, CSV, statement import
+    budgets/                  # category caps
+    rules/                    # merchant → category
+    settings/                 # Sync Mode start/stop, capture help
+app/src/main/res/             # layouts, values, values-night, navigation
+schemas/                      # Room export (keep in lockstep with version)
+```
+
+Bottom nav: Home, Inbox, Accounts, Settings (`res/menu/main_bottom_navigation.xml`, `res/navigation/main_navigation.xml`). Card detail is a nested destination from Accounts.
+
+## Layers
+
+Feature packages use `presentation` / `domain` / `data`:
+
+- **presentation:** Fragment + ViewBinding, `*ViewModel`, immutable `*UiState`, sealed `*Event`, one-shot `*Effect` (`SharedFlow`). UI calls `viewModel.onEvent(...)`.
+- **domain:** models, repository interfaces, pure helpers (`PeriodSpend`, `AccountMetrics`, `StatementLineMatcher`). No Android UI types.
+- **data:** Room entities/DAOs, repository implementations, exporters.
+- **core:** shared by more than one feature. Do not park feature-only logic here.
+
+ViewModels take `Application` and cast to `FtrackerApplication` for repositories. Match that, do not introduce a ViewModel factory graph.
+
+Canonical MVI example: `feature/notifications/presentation/NotificationsViewModel.kt`.
+
+## Kotlin conventions (this codebase)
+
+- Explicit types on properties, parameters, and return values.
+- No blank lines inside a function.
+- `data class` for state; `sealed interface` for events/effects/results.
+- Boolean names: `isReviewed`, `hasParsedTransaction`, `can…`.
+- Functions start with a verb. Booleans: `isX` / `hasX` / `canX`.
+- Colors/dimens/strings live in resources. Use `?attr/…` in layouts, not hardcoded hex.
+
+## Persistence
+
+- `FtrackerDatabase` version **11**. Additive changes need `MIGRATION_N_N+1`, `exportSchema` JSON under `mobile/schemas/`, and an update to `FtrackerDatabaseMigrationTest`.
+- Fingerprint dedupe on `captured_alerts`. Exact duplicates refresh `lastSeenAtEpochMs`. Possible duplicates are flagged (`possibleDuplicateOfId`), never auto-merged.
+- `reparseUnmatchedAlerts()` runs on process start. Newly matching formats become candidates; gate failures are dismissed.
+- Approve/edit sets `isReviewed = true`. Reject tombstones. Unmatched finance-like alerts stay in Inbox until dismissed.
+- Account match: bank + last digits + instrument kind (`AccountMatcher`). Unapproved accounts are hidden from spend/utilization.
+
+## Parser
+
+Flow is documented in `docs/transaction_parser.md`. Do not skip the fixture-first loop:
+
+1. Redacted real notification → failing test in `RegexTransactionParserTest.kt`.
+2. One `BankTransactionPattern` in `IndianBankTransactionPatterns.kt` **above** generic fallbacks.
+3. `./gradlew :app:testDebugUnitTest`.
+
+First regex wins. NFKC normalization runs before the finance gate. `parseStatement` (credit-card bill due) runs before transaction patterns. Order comments in `IndianBankTransactionPatterns` are load-bearing (e.g. `spent … at` must not fall through to Axis UPI).
+
+Refunds: pattern + `MoneyInSignals` → `tagsJson` includes `refund`. That is what `PeriodSpend` subtracts.
+
+ADB fixtures: `docs/supported_transaction_patterns.md` and `docs/post_test_notifications.sh`.
+
+## Sync Mode
+
+- Foreground service, bind `0.0.0.0:8080`, PIN in memory, DNS-SD name `Ftracker` / `_http._tcp.`.
+- Routes live in `core/network/SyncApi.kt`. JSON models in `SyncApiModels.kt`. Tests in `SyncApiTest.kt`.
+- If `web/dist/index.html` exists, `copyDashboardAssets` packs it as classpath `dashboard/` and Ktor serves the SPA at `/`.
+- Dashboard “pending review” ≠ Inbox. Inbox is unreviewed captures.
+
+When you change a route or DTO, update `web/src/lib/api/` in the same change.
+
+## Tests
+
+| Kind | Command | What belongs there |
+| --- | --- | --- |
+| Unit | `./gradlew :app:testDebugUnitTest` | Parser, PIN, LWW API, money, metrics, tags, matcher |
+| Instrumented | `./gradlew :app:connectedDebugAndroidTest` | Room DAO, migrations |
+
+Arrange-Act-Assert. Names: `inputX`, `actualX`, `expectedX`. Parser tests are the regression corpus — do not “clean up” fixtures.
+
+## Do not
+
+- Enable `allowBackup`.
+- Add Compose, Hilt, a second Gradle module, or a remote backend.
+- Auto-merge possible duplicates.
+- Treat mark-paid as a bank payment.
+- Parse from collapsed notification one-liners only — listener already prefers `EXTRA_BIG_TEXT` / lines / MessagingStyle.
+- Hardcode colors in Kotlin or layouts.

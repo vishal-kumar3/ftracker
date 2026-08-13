@@ -1,0 +1,156 @@
+# Ftracker
+
+Local-first India/INR expense and credit-card tracker. The **Android phone is the source of truth**. The Svelte dashboard is a temporary LAN client of the phone’s Sync Mode HTTP server. There is no cloud backend.
+
+Cursor: read this file first. Then open the nested `AGENTS.md` in the tree you are editing (`mobile/` or `web/`). Open human docs only for the slice you are changing. Do not dump `research/`, `design/`, or every phase plan into context.
+
+## Instruction stack
+
+| Layer | Role |
+| --- | --- |
+| This file | Repo map, product constraints, where to look, commands |
+| `mobile/AGENTS.md`, `web/AGENTS.md` | Package conventions; **win on conflict** with this file |
+| `.cursor/skills/ship-task` | Auto-applied for implementation work: test, bug-plan, fix, commit. Skip for Q&A, plan-only, or reviews. |
+| `.cursor/rules/*.mdc` | Glob-scoped style (Kotlin XML, Svelte, finance UI) |
+| `plan.md` → one `plans/phase_*.plan.md` | Product sequencing; gitignored locally |
+
+Do not invent a cloud API, SMS inbox reader, Jetpack Compose UI, extra Gradle modules, or a new design system.
+
+## Product constraints (do not regress)
+
+- Money is `Long` **paise** (`amountMinor`). Never `Double`/`Float` for amounts.
+- Currency is INR. Statement-day matching uses `Asia/Kolkata` (`StatementLineMatcher.IST`).
+- Android auto-backup is off (`allowBackup=false`). Do not turn it on. CSV export is the portability path; encrypted backup is still future work.
+- Notification listener only — no `READ_SMS` / `RECEIVE_SMS` unless the user explicitly asks and accepts the permission tradeoff.
+- Sync Mode is an **attended** LAN session: explicit start/stop, in-memory 4-digit PIN, plain HTTP, CORS only for Vite `localhost:5173` / `127.0.0.1:5173`. PIN is never persisted (phone or browser).
+- Sync mutations are last-write-wins on `updatedAtEpochMs` (strictly newer). Stale writes return `409`.
+- Soft-delete with `deletedAtEpochMs`. Sync GET includes tombstones.
+- “Pending review” on the **dashboard** means reviewed ledger rows with `categoryId == null`. The phone **Inbox** is unreviewed notification candidates (`isReviewed = false`).
+- Mark-paid updates local statement `paidMinor`/`status`. It does not pay a bank.
+- Charts need a text takeaway plus a table/list alternative. Color is never the only signal for income/expense/usage.
+- Prefer undo for reversible delete/recategorize. Confirm irreversible bulk delete, export, or permission-sensitive actions.
+
+## Repository layout
+
+```text
+ftracker/
+  mobile/                 # Android app (Kotlin, one `:app` module)
+  web/                    # Svelte 5 + Vite SPA (packaged into the APK)
+  statement_examples/     # Redacted PDF/text fixtures for statement parsers
+  plan.md, plans/, design/, research/   # Product docs (gitignored)
+  AGENTS.md               # This file
+```
+
+There is no root Gradle or npm workspace. `mobile/` and `web/` are sibling projects that meet at Sync Mode and `copyDashboardAssets`.
+
+### Canonical human docs (open the one you need)
+
+| Topic | File |
+| --- | --- |
+| Android setup, ADB, debug vs release ids | `mobile/docs/setup.md` |
+| Parser flow, adding a bank regex | `mobile/docs/transaction_parser.md` |
+| Regex IDs + ADB fixtures | `mobile/docs/supported_transaction_patterns.md` |
+| Ktor Sync API, PIN, import reconciliation | `mobile/docs/local_sync.md` |
+| CSV export contract | `mobile/docs/csv_export.md` |
+| Dashboard implementation | `web/README.md` |
+| Dashboard visual spec | `design/web_dashboard.design.md` |
+
+## Runtime architecture
+
+```text
+Bank/UPI notification
+        → FtrackerNotificationListener
+        → RegexTransactionParser (NFKC + gate + first regex win)
+        → RoomTransactionInboxRepository.capture
+        → Room (captured_alerts, transactions, accounts, card_statements)
+
+Settings → Start Sync Mode → SyncForegroundService → Ktor :8080
+        → web SPA (same-origin from APK, or Vite :5173 via CORS)
+        → ledger.svelte.ts pull/push
+```
+
+**Statement import:** PDF bytes stay in the browser (`web/src/lib/statements/*`). Only parsed rows POST to `POST /api/v1/imports/statements`. Phone reconciles against notification captures (`StatementLineMatcher`); misses insert as reviewed rows tagged `statement_only`.
+
+**Spend math:** period spend = DEBIT − CREDIT rows tagged `refund`. Untagged credits (salary, UPI receive) do not reduce spend. See `PeriodSpend` and `MoneyInSignals`.
+
+## Data (Room v11)
+
+Database: `FtrackerDatabase` → `mobile/schemas/com.ftracker.mobile.core.database.FtrackerDatabase/`. Schema export is required. Never bump `version` without a `Migration` and a new JSON schema.
+
+| Table | Purpose |
+| --- | --- |
+| `captured_alerts` | Raw finance-like notifications (matched and unmatched) |
+| `transactions` | Candidates + reviewed ledger; FK to alert + optional account |
+| `accounts` | Unique `(bankCode, lastDigits, kind)`; `isApproved` gate |
+| `card_statements` | Total/min due, due date, paid, status |
+| `category_budgets` | Category caps (phone is SoT when Sync is connected) |
+| `merchant_rules` | Merchant substring → categoryId |
+
+Transaction extras: `note`, `tagsJson` (normalized lowercase tags, max 8 × 32 chars). Known tags: `refund`, `statement_only`.
+
+Manual composition root: `FtrackerApplication`. ViewModels read repositories from the `Application`. Do not add Hilt/Koin unless asked.
+
+## Where to look
+
+| Task | Start here |
+| --- | --- |
+| New bank **notification** format | `IndianBankTransactionPatterns.kt` + fixture in `RegexTransactionParserTest.kt` |
+| Notification capture / inbox review | `FtrackerNotificationListener.kt`, `RoomTransactionInboxRepository.kt`, `feature/notifications/` |
+| Sync HTTP API | `core/network/SyncApi.kt`, `web/src/lib/api/syncClient.ts` |
+| LWW category / notes / delete | `TransactionInboxRepository` + `SyncApi.kt` |
+| Statement PDF parse (browser) | `web/src/lib/statements/registry.ts` |
+| Import + match to notifications | `StatementLineMatcher.kt`, `POST /imports/statements` |
+| Card utilization / available | `AccountMetrics.kt` (phone), `web/src/lib/analytics/cardMetrics.ts` |
+| Due timeline | `feature/accounts/domain/DueTimeline.kt`, `web/src/lib/analytics/dueTimeline.ts` |
+| Home period hero | `feature/home/domain/PeriodSpend.kt` |
+| Dashboard filters / spend | `web/src/lib/analytics/dashboardFilters.ts`, `aggregates.ts` |
+| Hash routes / shell | `web/src/lib/router.ts`, `web/src/App.svelte` |
+| CSV export | `CsvLedgerExporter.kt` |
+| Room migration | `FtrackerDatabase.kt` + `FtrackerDatabaseMigrationTest.kt` |
+
+## Commands
+
+### Web (`web/`)
+
+```bash
+cd web
+npm install
+npm run dev          # Vite :5173
+npm test             # vitest run
+npm run check        # svelte-check
+npm run build        # dist/ copied into the APK on next mobile build
+```
+
+Optional: `web/.env.local` with `VITE_SYNC_ORIGIN=http://PHONE_IP:8080` so the Vite proxy targets the phone.
+
+### Android (`mobile/`)
+
+```bash
+cd mobile
+./gradlew :app:testDebugUnitTest
+./gradlew :app:assembleDebug
+./gradlew :app:installDebug
+# device/emulator:
+./gradlew :app:connectedDebugAndroidTest
+```
+
+Debug application id is `com.ftracker.mobile.debug` (launcher **Ftracker Dev**). Release is `com.ftracker.mobile`. Do not run Sync Mode on both at once (both bind `8080`).
+
+```bash
+adb shell am start -n com.ftracker.mobile.debug/com.ftracker.mobile.MainActivity
+```
+
+## Security and privacy
+
+- Do not log PINs, full account numbers, or raw alert bodies in new code.
+- Do not commit `.env`, `.env.local`, or unredacted statements. Fixtures in `statement_examples/` and parser tests must stay redacted.
+- Sync is trusted-LAN only. Do not add remote auth, accounts, or telemetry.
+- Constant-time PIN compare already exists (`SyncPin`). Keep lockout behavior.
+
+## Definition of done
+
+- Touched parser/sync/money/tag logic has a unit test (or androidTest for Room).
+- UI still answers: what happened, is data safe, what next.
+- No new dependency or module without a demonstrated need.
+- If you change Sync JSON, update both `SyncApi.kt` / `SyncApiModels.kt` and `web/src/lib/api/types.ts` + `syncClient.ts`.
+- If you change a convention, update this file or the nested `AGENTS.md` in the same change.
