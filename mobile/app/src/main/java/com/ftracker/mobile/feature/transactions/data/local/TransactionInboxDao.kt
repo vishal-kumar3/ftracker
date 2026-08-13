@@ -90,11 +90,13 @@ interface TransactionInboxDao {
     @Query(
         """
         UPDATE transactions
-        SET isReviewed = 1, updatedAtEpochMs = :updatedAt
+        SET isReviewed = 1,
+            categoryId = COALESCE(:categoryId, categoryId),
+            updatedAtEpochMs = :updatedAt
         WHERE id = :id AND deletedAtEpochMs IS NULL
         """
     )
-    suspend fun approve(id: String, updatedAt: Long): Int
+    suspend fun approve(id: String, updatedAt: Long, categoryId: String?): Int
 
     @Query(
         """
@@ -109,6 +111,7 @@ interface TransactionInboxDao {
             note = :note,
             tagsJson = :tagsJson,
             isReviewed = 1,
+            categoryId = COALESCE(:categoryId, categoryId),
             updatedAtEpochMs = :updatedAt
         WHERE id = :id AND deletedAtEpochMs IS NULL
         """
@@ -124,7 +127,8 @@ interface TransactionInboxDao {
         transferCounterpartyAccountId: String?,
         note: String?,
         tagsJson: String?,
-        updatedAt: Long
+        updatedAt: Long,
+        categoryId: String?
     ): Int
 
     @Query(

@@ -11,6 +11,8 @@ import com.ftracker.mobile.core.transactions.TransactionChannel
 import com.ftracker.mobile.core.transactions.TransactionType
 import com.ftracker.mobile.feature.accounts.data.RoomAccountRepository
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
+import com.ftracker.mobile.feature.rules.domain.InMemoryMerchantRuleStore
+import com.ftracker.mobile.feature.rules.domain.MerchantRuleRow
 import com.ftracker.mobile.feature.transactions.data.local.CapturedAlertEntity
 import com.ftracker.mobile.feature.transactions.domain.TransactionCandidateUpdate
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
@@ -202,6 +204,39 @@ class TransactionInboxDaoTest {
         assertTrue(repository.approve(transactionId!!))
         val item: TransactionInboxItem = repository.observeInbox().first().first()
         assertTrue(item.isReviewed)
+    }
+
+    @Test
+    fun approveAppliesMatchingMerchantRule(): Unit = runTest {
+        val ruleStore: InMemoryMerchantRuleStore = InMemoryMerchantRuleStore()
+        ruleStore.replaceRules(
+            listOf(
+                MerchantRuleRow(
+                    id = "rule-ola",
+                    merchantContains = "ola",
+                    categoryId = "transport",
+                    updatedAtEpochMs = 1L
+                )
+            )
+        )
+        val inbox: RoomTransactionInboxRepository = RoomTransactionInboxRepository(
+            database = database,
+            clock = fixedClock,
+            ruleStore = ruleStore
+        )
+        val input: TransactionAlertInput = createInput(
+            sourceId = "key-rule-ola",
+            title = "AXISBK",
+            text = "INR 120 spent on UPI to OLA-CABS on 12-Jul. Ref 339400."
+        )
+        inbox.capture(input, parser.parseResult(input))
+        val transactionId: String? = inbox.observeInbox().first().first().transactionId
+        assertNotNull(transactionId)
+        assertTrue(inbox.approve(transactionId!!))
+        assertEquals(
+            "transport",
+            database.transactionInboxDao().findTransactionById(transactionId)?.categoryId
+        )
     }
 
     @Test

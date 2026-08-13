@@ -48,6 +48,20 @@ class DueTimelineTest {
         assertEquals(listOf("later"), groups[2].items.map { item -> item.statement.id })
         assertEquals(0L, groups[3].items[0].outstandingMinor)
         assertEquals(3, DueTimeline.countNeedsAttention(groups))
+        assertEquals("over", DueTimeline.nextOpenItem(groups)?.statement?.id)
+    }
+
+    @Test
+    fun nextOpenItemReturnsNullWhenOnlyPaid(): Unit {
+        val account: AccountEntity = sampleAccount()
+        val groups: List<DueTimelineGroup> = DueTimeline.build(
+            statements = listOf(
+                sampleStatement(id = "paid", dueDateEpochMs = nowEpochMs - 10L, status = "PAID", paidMinor = 10_000L)
+            ),
+            accounts = listOf(account),
+            nowEpochMs = nowEpochMs
+        )
+        assertEquals(null, DueTimeline.nextOpenItem(groups))
     }
 
     @Test

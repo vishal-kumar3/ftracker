@@ -43,7 +43,8 @@ class FtrackerApplication : Application() {
             clock = Clock.systemUTC(),
             onStatementCaptured = { statement ->
                 StatementDueScheduler.scheduleReminders(this, statement)
-            }
+            },
+            ruleStore = merchantRuleStore
         )
     }
     val categoryBudgetStore: CategoryBudgetStore by lazy {
