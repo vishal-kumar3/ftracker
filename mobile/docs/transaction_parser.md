@@ -193,7 +193,7 @@ BankTransactionPattern(
 
 - The parser only sees notifications that Android exposes to `NotificationListenerService`.
 - It does not scan historical SMS messages.
-- Notification capture is not a complete statement ledger; missed alerts still need reconciliation.
+- Notification capture is not a complete statement ledger; import reconciliation (M2) surfaces statement lines with no matching notification as `statement_only`.
 - It is India/INR-focused for now.
 - Merchant extraction is best-effort and depends on bank text shape.
 - A missed parse is expected for unknown formats; add a fixture and pattern rather than hiding the raw finance-like alert.
@@ -275,16 +275,18 @@ Capture treats inbound money as `CREDIT`. Refunds are a tagged subset so spend m
 
 Device fixtures: `generic-refund` and `generic-money-in` in [`supported_transaction_patterns.md`](./supported_transaction_patterns.md); post via [`post_test_notifications.sh`](./post_test_notifications.sh).
 
-- M1 capture reliability (BHIM / Slice / SBI credit corpus) closed 2026-07-21 — device checklist in [`supported_transaction_patterns.md`](./supported_transaction_patterns.md). Next: statement↔txn reconciliation (M2).
+- M1 capture reliability (BHIM / Slice / SBI credit corpus) closed 2026-07-21 — device checklist in [`supported_transaction_patterns.md`](./supported_transaction_patterns.md).
+- **M2 reconciliation** — `POST /api/v1/imports/statements` matches statement line items to notification captures via `StatementLineMatcher` (UPI `reference` or unique IST-day amount on the import account). Unmatched lines insert as reviewed rows tagged `statement_only`; the Import page shows matched / missed / already-imported counts. See [`local_sync.md`](./local_sync.md).
 
 ## Future Work
 
 - Add explicit encrypted backup before Ktor sync. CSV export details live in [`csv_export.md`](./csv_export.md).
 - Add direct SMS import only if notification capture misses too many formats and the permission tradeoff is acceptable.
-- Add reconciliation against statement line items because some transactions may not produce notifications.
+- Broader statement bank formats (M3).
 - Add pending/reversal lifecycle linking (link refund CREDIT back to original DEBIT).
 - Live issuer rewards balances (statement points SMS or manual balance entry).
 - Richer money-in UI: distinct refund vs income chips on Inbox / Ledger.
+- Reverse reconciliation: notification rows in period with no statement line.
 
 ## Accounts and statements
 

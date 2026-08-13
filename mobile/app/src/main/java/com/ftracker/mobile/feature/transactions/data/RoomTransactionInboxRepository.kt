@@ -16,6 +16,7 @@ import com.ftracker.mobile.feature.accounts.domain.AccountResolveResult
 import com.ftracker.mobile.feature.transactions.data.export.CsvLedgerExporter
 import com.ftracker.mobile.feature.transactions.data.local.CapturedAlertEntity
 import com.ftracker.mobile.feature.transactions.data.local.CapturedAlertWithTransaction
+import com.ftracker.mobile.feature.transactions.data.local.ReconcileCandidateRow
 import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
 import com.ftracker.mobile.feature.transactions.data.local.TransactionInboxDao
 import com.ftracker.mobile.feature.transactions.data.local.TransactionSyncRow
@@ -23,9 +24,11 @@ import com.ftracker.mobile.feature.transactions.data.local.UnmatchedAlertExportR
 import com.ftracker.mobile.feature.transactions.domain.AnnotationsSyncUpdate
 import com.ftracker.mobile.feature.transactions.domain.CategorySyncUpdate
 import com.ftracker.mobile.feature.transactions.domain.DeleteSyncUpdate
+import com.ftracker.mobile.feature.transactions.domain.StatementImportMiss
 import com.ftracker.mobile.feature.transactions.domain.StatementImportRequest
 import com.ftracker.mobile.feature.transactions.domain.StatementImportResult
 import com.ftracker.mobile.feature.transactions.domain.StatementImportTxn
+import com.ftracker.mobile.feature.transactions.domain.StatementLineMatcher
 import com.ftracker.mobile.feature.transactions.domain.SyncMutationResult
 import com.ftracker.mobile.feature.transactions.domain.TransactionCandidateUpdate
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
@@ -292,9 +295,20 @@ class RoomTransactionInboxRepository(
         require(account.deletedAtEpochMs == null) { "accountId not found" }
         val nowEpochMs: Long = clock.millis()
         var inserted: Int = 0
+        var matched: Int = 0
         var skippedDuplicate: Int = 0
         val duplicateIds: MutableList<String> = mutableListOf()
+        val matchedIds: MutableList<String> = mutableListOf()
+        val missed: MutableList<StatementImportMiss> = mutableListOf()
+        val (windowFromMs: Long, windowToMs: Long) = reconcileWindow(request)
         database.withTransaction {
+            val candidates: MutableList<StatementLineMatcher.Candidate> =
+                loadReconcileCandidates(
+                    accountId = request.accountId,
+                    fromEpochMs = windowFromMs,
+                    toEpochMs = windowToMs,
+                    transactions = request.transactions
+                )
             for (txn: StatementImportTxn in request.transactions) {
                 val fingerprint: String = createStatementFingerprint(
                     sourceBankCode = request.sourceBankCode,
@@ -309,15 +323,22 @@ class RoomTransactionInboxRepository(
                     }
                     continue
                 }
-                val existingByReference: TransactionEntity? = if (!txn.reference.isNullOrBlank()) {
-                    dao.findByReference(reference = txn.reference, type = txn.type)
-                } else {
-                    null
-                }
-                if (existingByReference != null && existingByReference.amountMinor == txn.amountMinor) {
-                    skippedDuplicate += 1
-                    duplicateIds.add(existingByReference.id)
-                    continue
+                val outcome: StatementLineMatcher.Outcome = StatementLineMatcher.match(
+                    type = txn.type,
+                    amountMinor = txn.amountMinor,
+                    reference = txn.reference,
+                    accountId = request.accountId,
+                    occurredAtEpochMs = txn.occurredAtEpochMs,
+                    candidates = candidates
+                )
+                when (outcome) {
+                    is StatementLineMatcher.Outcome.Matched -> {
+                        matched += 1
+                        matchedIds.add(outcome.transactionId)
+                        candidates.removeAll { candidate -> candidate.id == outcome.transactionId }
+                        continue
+                    }
+                    StatementLineMatcher.Outcome.Miss -> Unit
                 }
                 val alertId: String = UUID.randomUUID().toString()
                 val description: String = txn.descriptionRaw.trim().ifBlank { "${txn.type} ${txn.amountMinor}" }
@@ -358,20 +379,33 @@ class RoomTransactionInboxRepository(
                         updatedAtEpochMs = nowEpochMs,
                         deletedAtEpochMs = null,
                         isReviewed = true,
-                        possibleDuplicateOfId = existingByReference?.id,
+                        possibleDuplicateOfId = null,
                         categoryId = null,
                         accountId = request.accountId,
                         transferCounterpartyAccountId = null,
-                        tagsJson = moneyInTagsJson(description)
+                        tagsJson = statementOnlyTagsJson(description)
                     )
                 )
                 inserted += 1
+                if (missed.size < MAX_MISSED_DESCRIPTIONS) {
+                    missed.add(
+                        StatementImportMiss(
+                            descriptionRaw = description,
+                            amountMinor = txn.amountMinor,
+                            type = txn.type,
+                            occurredAtEpochMs = txn.occurredAtEpochMs
+                        )
+                    )
+                }
             }
         }
         return StatementImportResult(
             inserted = inserted,
+            matched = matched,
             skippedDuplicate = skippedDuplicate,
-            duplicateIds = duplicateIds
+            duplicateIds = duplicateIds,
+            matchedIds = matchedIds,
+            missed = missed
         )
     }
 
@@ -592,10 +626,86 @@ class RoomTransactionInboxRepository(
         return TransactionTags.encode(listOf(MoneyInSignals.TAG_REFUND))
     }
 
+    private fun statementOnlyTagsJson(description: String): String? {
+        return TransactionTags.encode(
+            buildList {
+                add(StatementLineMatcher.STATEMENT_ONLY_TAG)
+                if (MoneyInSignals.isRefundText(description)) {
+                    add(MoneyInSignals.TAG_REFUND)
+                }
+            }
+        )
+    }
+
+    private fun reconcileWindow(request: StatementImportRequest): Pair<Long, Long> {
+        val minOccurred: Long = request.statementFromEpochMs
+            ?: request.transactions.minOf { txn -> txn.occurredAtEpochMs }
+        val maxOccurred: Long = request.statementToEpochMs
+            ?: request.transactions.maxOf { txn -> txn.occurredAtEpochMs }
+        val fromBound: Long = StatementLineMatcher.istDayBounds(minOccurred).first
+        val toBound: Long = StatementLineMatcher.istDayBounds(maxOccurred).second
+        return fromBound to toBound
+    }
+
+    private suspend fun loadReconcileCandidates(
+        accountId: String,
+        fromEpochMs: Long,
+        toEpochMs: Long,
+        transactions: List<StatementImportTxn>
+    ): MutableList<StatementLineMatcher.Candidate> {
+        val byId: LinkedHashMap<String, StatementLineMatcher.Candidate> = linkedMapOf()
+        for (row: ReconcileCandidateRow in dao.listReconcileCandidates(
+            accountId = accountId,
+            fromEpochMs = fromEpochMs,
+            toEpochMs = toEpochMs
+        )) {
+            byId[row.id] = toMatcherCandidate(row)
+        }
+        val seenRefs: MutableSet<String> = mutableSetOf()
+        for (txn: StatementImportTxn in transactions) {
+            val reference: String = txn.reference?.trim().orEmpty()
+            if (reference.isEmpty() || !seenRefs.add(reference)) {
+                continue
+            }
+            val existing: TransactionEntity = dao.findByReference(
+                reference = reference,
+                type = txn.type
+            ) ?: continue
+            if (byId.containsKey(existing.id)) {
+                continue
+            }
+            val alert: CapturedAlertEntity? = dao.findAlertById(existing.sourceAlertId)
+            byId[existing.id] = StatementLineMatcher.Candidate(
+                id = existing.id,
+                reference = existing.reference,
+                type = existing.type,
+                amountMinor = existing.amountMinor,
+                accountId = existing.accountId,
+                occurredAtEpochMs = existing.occurredAtEpochMs,
+                isStatementImport = alert?.sourcePackage?.startsWith(STATEMENT_IMPORT_PACKAGE_PREFIX) == true
+            )
+        }
+        return byId.values.toMutableList()
+    }
+
+    private fun toMatcherCandidate(row: ReconcileCandidateRow): StatementLineMatcher.Candidate {
+        return StatementLineMatcher.Candidate(
+            id = row.id,
+            reference = row.reference,
+            type = row.type,
+            amountMinor = row.amountMinor,
+            accountId = row.accountId,
+            occurredAtEpochMs = row.occurredAtEpochMs,
+            isStatementImport = row.sourcePackage.startsWith(STATEMENT_IMPORT_PACKAGE_PREFIX)
+        )
+    }
+
     companion object {
         const val PARSER_VERSION: Int = 1
         private const val STATEMENT_IMPORT_PARSER_VERSION: Int = 100
+        private const val STATEMENT_IMPORT_PACKAGE_PREFIX: String = "statement.import."
         private const val CONFLICT_IGNORED: Long = -1L
         private const val DUPLICATE_WINDOW_MS: Long = 120_000L
+        private const val MAX_MISSED_DESCRIPTIONS: Int = 50
     }
 }

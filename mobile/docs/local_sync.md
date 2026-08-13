@@ -149,12 +149,29 @@ Rules:
 - Max 5000 transactions per request; each `amountMinor` must be `> 0`.
 - Inserts synthetic `captured_alerts` rows (`sourcePackage = statement.import.<bank>`) so existing `sourceAlertId` FK stays satisfied.
 - Imported transactions are `isReviewed = true` so they appear in sync/ledger/analytics immediately.
-- Idempotent: duplicate fingerprints or matching `reference`+`type`+`amount` are skipped.
+- **M2 reconciliation** per line (after fingerprint check):
+  1. Same statement fingerprint → `skippedDuplicate` (idempotent re-import).
+  2. Else match a **non-import** notification txn: unique `reference`+`type`+`amountMinor`, else unique `accountId`+`type`+`amountMinor` on the same Asia/Kolkata calendar day → `matched` (no insert).
+  3. Else insert with tag `statement_only` (capture miss) → `inserted` / `missed` (list capped at 50).
 
 Response:
 
 ```json
-{"inserted":16,"skippedDuplicate":0,"duplicateIds":[]}
+{
+  "inserted": 3,
+  "matched": 13,
+  "skippedDuplicate": 0,
+  "duplicateIds": [],
+  "matchedIds": ["…"],
+  "missed": [
+    {
+      "descriptionRaw": "ATM WDL …",
+      "amountMinor": 200000,
+      "type": "DEBIT",
+      "occurredAtEpochMs": 1775003400000
+    }
+  ]
+}
 ```
 
 ### Status codes

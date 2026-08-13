@@ -35,3 +35,13 @@ data class UnmatchedAlertExportRow(
     val lastSeenAtEpochMs: Long,
     val parserVersion: Int
 )
+
+data class ReconcileCandidateRow(
+    val id: String,
+    val reference: String?,
+    val type: String,
+    val amountMinor: Long,
+    val accountId: String?,
+    val occurredAtEpochMs: Long,
+    val sourcePackage: String
+)

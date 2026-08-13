@@ -198,11 +198,13 @@ Daily application id: `com.ftracker.mobile`. Debug application id: `com.ftracker
 
 ## Next setup-adjacent steps
 
-1. **M2 Reconciliation** — match statement imports / statement alerts to captured transactions; surface parser misses so analytics are not silently incomplete.
+1. **M3 Statements** — broader bank statement parsers / formats beyond SBI savings + HDFC CC.
 2. **M4 Durability** — explicit encrypted Room backup (CSV export already exists; see [`csv_export.md`](./csv_export.md)).
 3. Keep expanding bank fixtures only when real Inbox misses appear; document each in [`supported_transaction_patterns.md`](./supported_transaction_patterns.md).
 
-Each slice should include its smallest relevant test or build check. The project must not claim notification data is complete until it has a reconciliation path for parser misses.
+**M2 Reconciliation** (2026-07-21): statement import matches notification captures (reference or unique same-day amount on the account) and surfaces `statement_only` misses on the Import page — see [`local_sync.md`](./local_sync.md).
+
+Each slice should include its smallest relevant test or build check.
 
 ## Capture reliability (Phase 5)
 
