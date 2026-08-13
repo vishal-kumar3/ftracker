@@ -22,7 +22,7 @@ Same-origin (after `npm run build` and an Android assemble that copies `web/dist
 
 - `npm run dev` — Vite on `:5173` (CORS allowed on the phone)
 - `npm run build` — output to `dist/` (packaged into the Android APK)
-- `npm test` — analytics, account setup, card metrics, money formatting
+- `npm test` — analytics, account setup, card metrics, money, category catalog fallback
 - `npm run check` — `svelte-check`
 
 ---
@@ -33,7 +33,7 @@ Same-origin (after `npm run build` and an Android assemble that copies `web/dist
 ConnectForm ──connect──► App shell
                            │
                            ├─ hash router (router.ts)
-                           ├─ ledger store (ledger.svelte.ts)
+                           ├─ ledger store (ledger.svelte.ts) — rows, accounts, statements, categories
                            └─ views
                                 Overview → cards + burn + charts + recent
                                 Review   → pending categories (grouped by account)
@@ -49,7 +49,7 @@ ConnectForm ──connect──► App shell
 | Shell | Nav, session, loading, titles | `src/App.svelte` |
 | Tokens | Shared visual language | `src/app.css` |
 | Router | Hash routes only | `src/lib/router.ts` |
-| Store | Sync pull/push, toasts, deletes | `src/lib/store/ledger.svelte.ts` |
+| Store | Sync pull/push, category catalog, toasts, deletes | `src/lib/store/ledger.svelte.ts` |
 | Analytics | Spend, dues, card metrics | `src/lib/analytics/*` |
 | Views | One screen each | `src/lib/components/*View.svelte` |
 
@@ -294,7 +294,7 @@ On Cards, stack comes **before** the due timeline so limit/usage remains the pri
 | From / To | Inclusive calendar days; empty side is open-ended |
 | Accounts | Multi-select checkboxes (empty = all) |
 | Merchants / names | Multi-select from distinct ledger merchant names |
-| Category | Single select, or Uncategorized only |
+| Category | Single select from the phone catalog (`catalogOptions(ledger.categories)`), or Uncategorized only |
 
 Pure helpers live in `src/lib/analytics/dashboardFilters.ts` (`applyDashboardFilters`, `sumPeriodTotals`, `topMerchantsByDebit`, `previousEqualRange`). Legacy `ftracker.ledger.filters` shapes (single `accountFilter` / `monthFilter`) are migrated on read.
 
@@ -306,7 +306,7 @@ Empty states are contextual: active filters → **Clear filters**; no rows at al
 
 ## Review
 
-Pending uncategorized rows from approved cards are grouped by account so categorization work stays card-scoped. Apply merchant rules stays a header action. Empty state routes to Cards when setup is incomplete.
+Pending uncategorized rows from approved cards are grouped by account so categorization work stays card-scoped. Pickers use the synced catalog (`GET /api/v1/categories`); there is no create-category UI on the dashboard. Apply merchant rules stays a header action. Empty state routes to Cards when setup is incomplete.
 
 Merchant rules (`src/lib/rules/merchantRules.ts`) run on connect/refresh and from Review’s Apply action. When Sync is connected, phone Room is the source of truth; `localStorage` is a cache.
 
@@ -350,6 +350,7 @@ Tabular numerals use `.tabular` / IBM Plex Mono.
 - `ledgerSearch` — search needles
 - `accountSetup` — needs-approval rules
 - `format/money` — compact timestamps
+- `categories` — `catalogOptions` fallback to built-in ids when the phone catalog is empty
 
 UI structure is enforced by shared CSS + component reuse rather than snapshot tests.
 
@@ -358,6 +359,7 @@ UI structure is enforced by shared CSS + component reuse rather than snapshot te
 ## Product constraints (do not regress)
 
 - Phone is source of truth; web never invents live bank balances.
+- Category dropdowns use the phone catalog (`GET /api/v1/categories`); do not add a dashboard create-category UI.
 - Mark paid / sync mutations must remain undoable or clearly labeled.
 - Motion stays subtle; honor `prefers-reduced-motion`.
 - Charts need takeaway text + table/list alternative.

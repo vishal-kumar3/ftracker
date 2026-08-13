@@ -291,6 +291,12 @@ tap_id approveButton
 sleep 1
 printf 'swipe + approve ok\n'
 
+# Approve also markAccountApproveds the linked account, so reviewed spends
+# never leave a pending card. Post one more CC and leave it unreviewed.
+post_alert "SBICARD" "e2e_pending_${UNIQ}" \
+  "Rs.80.00 spent on your SBI Credit Card ending with 9999 at E2EPENDING on 12-07-26 via UPI (Ref No. ${UNIQ}9)."
+sleep 2
+
 adb shell input tap 540 200 >/dev/null
 sleep 0.5
 tap_id accountsFragment || die "could not open Accounts tab"
@@ -302,7 +308,7 @@ if has_id approveAccountButton; then
   require_id lastDigitsInput
   printf 'approve-card lastDigitsInput ok\n'
 else
-  die "approveAccountButton missing (need a pending detected card from the posted CC alerts)"
+  die "approveAccountButton missing (need a pending detected card from an unreviewed CC alert)"
 fi
 
 printf 'inbox_review_e2e.sh passed\n'

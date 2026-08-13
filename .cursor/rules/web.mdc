@@ -14,5 +14,6 @@ Follow `web/AGENTS.md`. This rule is conventions only.
 - Mirror phone JSON in `lib/api/types.ts` + `syncClient.ts`. Never persist the PIN.
 - Do not invent live bank balances. Mark-paid is local statement status.
 - `localStorage` budgets/rules are a cache; connected Sync Mode uses phone Room.
+- Category dropdowns use `catalogOptions(ledger.categories)` from `GET /api/v1/categories` (fallback: built-in `CATEGORIES`).
 
 Example store: `web/src/lib/store/ledger.svelte.ts`

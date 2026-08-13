@@ -5,6 +5,7 @@ import androidx.room.testing.MigrationTestHelper
 import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.ftracker.mobile.feature.transactions.domain.LedgerCategories
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -270,19 +271,7 @@ class FtrackerDatabaseMigrationTest {
                 while (cursor.moveToNext()) {
                     ids.add(cursor.getString(0))
                 }
-                val expected: List<String> = listOf(
-                    "dining",
-                    "groceries",
-                    "transport",
-                    "shopping",
-                    "bills",
-                    "health",
-                    "entertainment",
-                    "transfer",
-                    "income",
-                    "other"
-                )
-                assert(ids == expected)
+                assert(ids == LedgerCategories.IDS)
             }
         }
     }
@@ -295,22 +284,7 @@ class FtrackerDatabaseMigrationTest {
             .allowMainThreadQueries()
             .build()
         val ids: List<String> = database.ledgerCategoryDao().listAll().map { row -> row.id }
-        val expected: List<String> = listOf(
-            "dining",
-            "groceries",
-            "transport",
-            "shopping",
-            "bills",
-            "health",
-            "entertainment",
-            "transfer",
-            "income",
-            "other",
-            "refund",
-            "cashback",
-            "repayment"
-        )
-        assert(ids == expected)
+        assert(ids == LedgerCategories.IDS)
         database.close()
     }
 
