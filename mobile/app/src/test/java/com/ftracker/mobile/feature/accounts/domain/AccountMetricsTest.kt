@@ -127,6 +127,46 @@ class AccountMetricsTest {
     }
 
     @Test
+    fun estimateRewardsMinorUsesBaseBpsAndCategoryOverride(): Unit {
+        val account: AccountEntity = creditCard(creditLimitMinor = 100_000_00L).copy(
+            rewardBaseBps = 100,
+            rewardCategoryJson = """{"dining":200}"""
+        )
+        val actual: Long = AccountMetrics.estimateRewardsMinor(
+            account = account,
+            transactions = listOf(
+                txn(id = "base", amountMinor = 1_000_00L, occurredAtEpochMs = 10L),
+                txn(
+                    id = "dine",
+                    amountMinor = 1_000_00L,
+                    occurredAtEpochMs = 11L,
+                    categoryId = "dining"
+                ),
+                txn(id = "credit", amountMinor = 1_000_00L, type = "CREDIT", occurredAtEpochMs = 12L),
+                txn(id = "old", amountMinor = 1_000_00L, occurredAtEpochMs = 1L),
+                txn(id = "other", amountMinor = 1_000_00L, occurredAtEpochMs = 10L).copy(
+                    accountId = "acc-2"
+                )
+            ),
+            startMs = 5L,
+            endMs = 20L
+        )
+        assertEquals(3_000L, actual)
+    }
+
+    @Test
+    fun estimateRewardsMinorIsZeroWithoutBps(): Unit {
+        val account: AccountEntity = creditCard(creditLimitMinor = 100_000_00L)
+        val actual: Long = AccountMetrics.estimateRewardsMinor(
+            account = account,
+            transactions = listOf(txn(amountMinor = 1_000_00L)),
+            startMs = 0L,
+            endMs = 20L
+        )
+        assertEquals(0L, actual)
+    }
+
+    @Test
     fun forUnapprovedAccountHidesDueMetrics(): Unit {
         val account: AccountEntity = creditCard(creditLimitMinor = 100_000_00L).copy(isApproved = false)
         val open: CardStatementEntity = openStatement(
@@ -189,7 +229,8 @@ class AccountMetricsTest {
         amountMinor: Long,
         type: String = "DEBIT",
         availableBalanceMinor: Long? = null,
-        occurredAtEpochMs: Long = 10L
+        occurredAtEpochMs: Long = 10L,
+        categoryId: String? = null
     ): TransactionEntity {
         return TransactionEntity(
             id = id,
@@ -211,7 +252,7 @@ class AccountMetricsTest {
             deletedAtEpochMs = null,
             isReviewed = true,
             possibleDuplicateOfId = null,
-            categoryId = null,
+            categoryId = categoryId,
             accountId = "acc-1",
             transferCounterpartyAccountId = null
         )

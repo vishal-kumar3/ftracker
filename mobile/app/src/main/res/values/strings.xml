@@ -42,6 +42,7 @@
     <string name="card_detail_edit_settings">Edit card settings</string>
     <string name="card_detail_outstanding_none">No open statement</string>
     <string name="card_detail_available_format">Available %1$s</string>
+    <string name="card_detail_rewards_mtd_format">Est. rewards MTD %1$s</string>
     <string name="card_detail_marked_paid">Statement marked paid</string>
     <string name="home_recent_empty_capture_off">Turn on capture to pull bank alerts onto this phone. Data stays local.</string>
     <string name="notifications_empty_capture_off_title">Capture is off</string>
