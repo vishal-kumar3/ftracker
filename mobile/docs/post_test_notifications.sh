@@ -68,6 +68,9 @@ Pattern ids:
   generic-refund-of
   generic-received-in-account
   generic-account-credited-by
+  sbi-imps-credit
+  sbi-neft-credit
+  generic-debit-towards
   hdfc-statement
   sbi-statement
   axis-statement
@@ -80,6 +83,10 @@ Pattern ids:
   matcher-credit-vs-debit-dc
   promo-offer
   sale
+  groww-statement
+  slice-statement-ready
+  failed-repayment
+  jiotunes-zero
 
 Env:
   DELAY_SEC  seconds between posts (default 0.8)
@@ -178,6 +185,15 @@ post "generic-received-in-account" "Bharat Interface for Money" "bhim_full" \
 post "generic-account-credited-by" "AX-SBIUPI-S" "sbi_cr" \
   "Dear UPI User, your A/c XXXXXX2684-credited by Rs.3000.00 on 18-07-26 transfer from SHUBHAM KUMAR Ref No 619907388450 -SBI"
 
+post "sbi-imps-credit" "JK-SBIPSG-T" "sbi_imps" \
+  "Dear Customer, Your a/c no. XXXXXXXX2684 is credited by Rs.5465.92 on 28-07-26 by a/c linked to mobile 6XXXXXX111-GROWW INVE (IMPS Ref# 620910577666)-SBI"
+
+post "sbi-neft-credit" "JD-SBIPSG-S" "sbi_neft" \
+  "Dear Customer, INR 50,000.00 credited to your A/c No XX2684 on 01/08/2026 through NEFT with UTR IBKL260801576582 by INSTITUTE OF ENGINEERING MANAGEMENT, INFO: BATCHID:0034 NEFT//-SBI"
+
+post "generic-debit-towards" "Bharat Interface for Money" "bhim_si" \
+  "Rs. 1.00 has been debited from your account towards JioHotstar. Please check SI history for further details."
+
 # Statement → dues (open Accounts after posting)
 post "hdfc-statement" "HDFCBK" "hdfc_stmt" \
   "Your statement for HDFC Bank Card ending XX1234 for Rs.45,000.00 is generated. Min amount due is Rs.4,500. Payment due date is 28 Mar 2026."
@@ -219,5 +235,17 @@ post "promo-offer" "BANK" "promo_offer" \
 
 post "sale" "Amazon Wow" "sale" \
   "Get Rs.500 off on shoes today"
+
+post "groww-statement" "Groww" "groww_stmt" \
+  "Report: Statement of Accounts of Funds"
+
+post "slice-statement-ready" "slice" "slice_stmt_ready" \
+  "Your slice credit card statement for August 2026 is ready"
+
+post "failed-repayment" "AD-SLCBNK-S" "slice_repay_fail" \
+  "Your repayment of Rs.1,000 has failed. Any amount deducted would be credited back in 5-7 days to your original source account. Please try again - slice"
+
+post "jiotunes-zero" "JX-JIOSVC-S" "jio_zero" \
+  "Jiotunes song has been changed as per the request received from you. Charges : Rs 0.0 To Deactivate, please Call or SMS STOP."
 
 printf 'done (filter=%s, delay=%ss)\n' "$FILTER" "$DELAY_SEC"

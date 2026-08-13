@@ -511,6 +511,7 @@ class SyncApiTest {
         var annotationsCalls: Int = 0
         override fun observeInbox(): Flow<List<TransactionInboxItem>> = flowOf(emptyList())
         override suspend fun capture(input: TransactionAlertInput, result: TransactionParseResult): Unit = Unit
+        override suspend fun reparseUnmatchedAlerts(): Int = 0
         override suspend fun approve(transactionId: String): Boolean = true
         override suspend fun editAndApprove(update: TransactionCandidateUpdate): Boolean = true
         override suspend fun reject(transactionId: String): Boolean = true

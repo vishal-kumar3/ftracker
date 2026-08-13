@@ -175,6 +175,25 @@ class RegexTransactionParserTest {
     }
 
     @Test
+    fun ignoreNonPaymentNoiseFromDeviceInbox(): Unit {
+        val fixtures: List<Pair<String, String>> = listOf(
+            "Groww" to "Report: Statement of Accounts of Funds",
+            "slice" to "Your slice credit card statement for August 2026 is ready",
+            "Lenskart" to "POP MART x Labubu Has Arrived! From playful designs to statement-making styles, your next favourite pair is here.",
+            "SBI Rewardz" to "E-statement: You have 336 Points worth Rs.84 as on 30, June 2026",
+            "Flipkart Saathi" to "Superfast Refund in just 2 mins. Amount : 1641.0 Transferred to : UPI Account. View your updated bank account statement.",
+            "JX-JIOSVC-S" to "Jiotunes song has been changed as per the request received from you. Charges : Rs 0.0 To Deactivate, please Call or SMS STOP.",
+            "AD-SLCBNK-S" to "Your repayment of Rs.1,000 has failed. Any amount deducted would be credited back in 5-7 days to your original source account. Please try again - slice"
+        )
+        for ((title, text) in fixtures) {
+            val result: TransactionParseResult = parser.parseResult(createInput(title = title, text = text))
+            assertFalse(result.isFinancialCandidate, "expected ignore for: $title")
+            assertNull(result.transaction, title)
+            assertNull(result.statement, title)
+        }
+    }
+
+    @Test
     fun parseCreditCardStatement(): Unit {
         val input: TransactionAlertInput = createInput(
             title = "HDFCBK",
@@ -533,6 +552,50 @@ class RegexTransactionParserTest {
                 assertEquals(fixture.expectedLastDigits, actualTransaction.instrument.lastDigits, fixture.text)
             }
         }
+    }
+
+    @Test
+    fun parseSbiNeftCredit(): Unit {
+        val input: TransactionAlertInput = createInput(
+            title = "JD-SBIPSG-S",
+            text = "Dear Customer, INR 50,000.00 credited to your A/c No XX2684 on 01/08/2026 through NEFT with UTR IBKL260801576582 by INSTITUTE OF ENGINEERING MANAGEMENT, INFO: BATCHID:0034 NEFT//-SBI"
+        )
+        val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
+        assertEquals(TransactionType.CREDIT, actualTransaction.type)
+        assertEquals(5_000_000L, actualTransaction.amountMinor)
+        assertEquals(TransactionChannel.NEFT, actualTransaction.channel)
+        assertEquals("SBI", actualTransaction.sourceBankCode)
+        assertEquals("2684", actualTransaction.instrument.lastDigits)
+        assertEquals("IBKL260801576582", actualTransaction.reference)
+        assertEquals("INSTITUTE OF ENGINEERING MANAGEMENT", actualTransaction.merchantName)
+    }
+
+    @Test
+    fun parseSbiImpsCredit(): Unit {
+        val input: TransactionAlertInput = createInput(
+            title = "JK-SBIPSG-T",
+            text = "Dear Customer, Your a/c no. XXXXXXXX2684 is credited by Rs.5465.92 on 28-07-26 by a/c linked to mobile 6XXXXXX111-GROWW INVE (IMPS Ref# 620910577666)-SBI"
+        )
+        val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
+        assertEquals(TransactionType.CREDIT, actualTransaction.type)
+        assertEquals(546592L, actualTransaction.amountMinor)
+        assertEquals(TransactionChannel.IMPS, actualTransaction.channel)
+        assertEquals("SBI", actualTransaction.sourceBankCode)
+        assertEquals("2684", actualTransaction.instrument.lastDigits)
+        assertEquals("GROWW INVE", actualTransaction.merchantName)
+        assertEquals("620910577666", actualTransaction.reference)
+    }
+
+    @Test
+    fun parseBhimStandingInstructionDebit(): Unit {
+        val input: TransactionAlertInput = createInput(
+            title = "Bharat Interface for Money",
+            text = "Rs. 1.00 has been debited from your account towards JioHotstar. Please check SI history for further details."
+        )
+        val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
+        assertEquals(TransactionType.DEBIT, actualTransaction.type)
+        assertEquals(100L, actualTransaction.amountMinor)
+        assertEquals("JioHotstar", actualTransaction.merchantName)
     }
 
     private fun createInput(title: String, text: String): TransactionAlertInput {

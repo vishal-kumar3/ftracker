@@ -163,6 +163,25 @@ interface TransactionInboxDao {
     @Query("SELECT * FROM captured_alerts WHERE id = :id LIMIT 1")
     suspend fun findAlertById(id: String): CapturedAlertEntity?
 
+    @Query(
+        """
+        SELECT * FROM captured_alerts
+        WHERE hasParsedTransaction = 0
+          AND dismissedAtEpochMs IS NULL
+        ORDER BY postedAtEpochMs ASC
+        """
+    )
+    suspend fun listVisibleUnmatchedAlerts(): List<CapturedAlertEntity>
+
+    @Query(
+        """
+        UPDATE captured_alerts
+        SET hasParsedTransaction = 1
+        WHERE id = :alertId
+        """
+    )
+    suspend fun markAlertParsed(alertId: String): Int
+
     @Query("SELECT * FROM transactions WHERE id = :id LIMIT 1")
     suspend fun findTransactionById(id: String): TransactionEntity?
 

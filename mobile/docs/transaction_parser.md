@@ -74,7 +74,8 @@ Persisted Room rows add UUID primary keys, `updatedAtEpochMs`, soft-delete `dele
 - Unrelated notifications are discarded.
 - Finance-like unmatched alerts are retained in `captured_alerts` without a transaction row.
 - Matched alerts create a transaction candidate with `isReviewed = false`.
-- Exact fingerprint duplicates only refresh `lastSeenAtEpochMs`.
+- On process start, `reparseUnmatchedAlerts` re-runs the current parser on visible unmatched rows: newly matching formats become transaction/statement candidates; rows that fail the gate are dismissed.
+- Exact fingerprint duplicates only refresh `lastSeenAtEpochMs`, unless the stored row is unmatched and the new parse succeeded — then the transaction/statement is attached.
 - Same reference or same amount/type within ±120 seconds is flagged as a possible duplicate and still requires review.
 - Approve/edit set `isReviewed = true`. Reject sets a tombstone and hides the row from the inbox.
 - Android automatic backup is disabled for this sensitive local database.
@@ -91,11 +92,14 @@ NFKC maps compatibility lookalikes (for example Mathematical Sans-Serif letters 
 
 Before running the bank patterns, the parser requires:
 
-- an INR amount signal like `Rs.450.00` or `INR 2,000.50`;
+- an INR amount signal like `Rs.450.00` or `INR 2,000.50` that is not zero (`Rs 0` / `INR 0.0`);
 - a strong transaction verb like `debited`, `credited`, `spent`, `paid`, `withdrawn`, `transferred`, `received`, or `deposited`;
-- no obvious promotional signal like `offer`, `pre-approved`, `sale`, or `discount`.
+- no obvious promotional signal like `offer`, `pre-approved`, `sale`, or `discount`;
+- no failed-payment wording like `has failed`.
 
-This prevents common false positives such as credit card offers that mention spending.
+Bare “statement” in Gmail/marketing copy is not enough. Credit-card bill SMS still match first via `parseStatement` when they include total due and a pay-by date.
+
+This prevents common false positives such as credit card offers that mention spending, brokerage e-statements, and failed repayment SMS.
 
 ### 3. Match First Pattern
 
