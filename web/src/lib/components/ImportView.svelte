@@ -1,6 +1,10 @@
 <script lang="ts">
   import { importStatement, SyncApiError } from "../api/syncClient";
-  import type { StatementImportRequest, SyncAccount } from "../api/types";
+  import type {
+    StatementImportRequest,
+    StatementImportResponse,
+    SyncAccount,
+  } from "../api/types";
   import { defaultAccountDisplayName } from "../accounts/accountSetup";
   import { formatInrFromMinor, formatInrMajor } from "../format/money";
   import { navigate } from "../router";
@@ -25,6 +29,7 @@
   let isImporting = $state(false);
   let localError = $state<string | null>(null);
   let localInfo = $state<string | null>(null);
+  let importResult = $state<StatementImportResponse | null>(null);
 
   const supportedLabel: string = supportedStatementLabels().join(", ");
 
@@ -62,6 +67,7 @@
     localError = null;
     localInfo = null;
     parseResult = null;
+    importResult = null;
     selectedAccountId = "";
     if (file === undefined) {
       fileName = null;
@@ -166,10 +172,10 @@
       };
       const result = await importStatement(session, body);
       await ledger.refresh();
+      importResult = result;
       ledger.showToast({
-        message: `Imported ${result.inserted} · skipped ${result.skippedDuplicate} duplicates`,
+        message: `Matched ${result.matched} · imported ${result.inserted} misses · already imported ${result.skippedDuplicate}`,
       });
-      navigate({ name: "ledger" });
     } catch (err: unknown) {
       if (err instanceof SyncApiError) {
         localError = err.message;
@@ -227,6 +233,57 @@
   {/if}
   {#if localInfo}
     <p class="banner info" role="status">{localInfo}</p>
+  {/if}
+
+  {#if importResult}
+    <div class="panel result-panel" role="status">
+      <h2 class="section-title">Reconciliation result</h2>
+      <dl class="facts">
+        <div>
+          <dt>Matched</dt>
+          <dd>{importResult.matched}</dd>
+        </div>
+        <div>
+          <dt>Imported (not in notifications)</dt>
+          <dd>{importResult.inserted}</dd>
+        </div>
+        <div>
+          <dt>Already imported</dt>
+          <dd>{importResult.skippedDuplicate}</dd>
+        </div>
+      </dl>
+      <p class="meta">
+        Matched rows were already captured from notifications. Imported rows had no notification match
+        and are tagged <code>statement_only</code>.
+      </p>
+      {#if importResult.missed.length > 0}
+        <div class="table-panel" role="region" aria-label="Statement lines not in notifications">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Description</th>
+                <th scope="col">Type</th>
+                <th scope="col">Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              {#each importResult.missed as miss}
+                <tr>
+                  <td>{miss.descriptionRaw}</td>
+                  <td>{miss.type}</td>
+                  <td>{formatInrFromMinor(miss.amountMinor, miss.type)}</td>
+                </tr>
+              {/each}
+            </tbody>
+          </table>
+        </div>
+      {/if}
+      <div class="actions">
+        <button type="button" class="btn btn-primary" onclick={() => navigate({ name: "ledger" })}>
+          Open ledger
+        </button>
+      </div>
+    </div>
   {/if}
 
   {#if parseResult}
@@ -326,6 +383,7 @@
 
   .form-panel,
   .summary,
+  .result-panel,
   .table-panel {
     display: grid;
     gap: calc(var(--space) * 1.25);

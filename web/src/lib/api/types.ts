@@ -140,10 +140,20 @@ export type StatementImportRequest = {
   transactions: StatementImportTxn[];
 };
 
+export type StatementImportMiss = {
+  descriptionRaw: string;
+  amountMinor: number;
+  type: string;
+  occurredAtEpochMs: number;
+};
+
 export type StatementImportResponse = {
   inserted: number;
+  matched: number;
   skippedDuplicate: number;
   duplicateIds: string[];
+  matchedIds: string[];
+  missed: StatementImportMiss[];
 };
 
 export type SyncCategoryBudget = {

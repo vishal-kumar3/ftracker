@@ -472,8 +472,18 @@ fun Application.configureSyncApi(
                         HttpStatusCode.OK,
                         StatementImportResponse(
                             inserted = result.inserted,
+                            matched = result.matched,
                             skippedDuplicate = result.skippedDuplicate,
-                            duplicateIds = result.duplicateIds
+                            duplicateIds = result.duplicateIds,
+                            matchedIds = result.matchedIds,
+                            missed = result.missed.map { miss ->
+                                StatementImportMissBody(
+                                    descriptionRaw = miss.descriptionRaw,
+                                    amountMinor = miss.amountMinor,
+                                    type = miss.type,
+                                    occurredAtEpochMs = miss.occurredAtEpochMs
+                                )
+                            }
                         )
                     )
                 }

@@ -81,8 +81,18 @@ data class StatementImportRequest(
     val transactions: List<StatementImportTxn>
 )
 
+data class StatementImportMiss(
+    val descriptionRaw: String,
+    val amountMinor: Long,
+    val type: String,
+    val occurredAtEpochMs: Long
+)
+
 data class StatementImportResult(
     val inserted: Int,
+    val matched: Int,
     val skippedDuplicate: Int,
-    val duplicateIds: List<String>
+    val duplicateIds: List<String>,
+    val matchedIds: List<String>,
+    val missed: List<StatementImportMiss>
 )

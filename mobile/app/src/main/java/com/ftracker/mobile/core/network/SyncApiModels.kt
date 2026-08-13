@@ -188,10 +188,21 @@ data class StatementImportBody(
 )
 
 @Serializable
+data class StatementImportMissBody(
+    val descriptionRaw: String,
+    val amountMinor: Long,
+    val type: String,
+    val occurredAtEpochMs: Long
+)
+
+@Serializable
 data class StatementImportResponse(
     val inserted: Int,
+    val matched: Int,
     val skippedDuplicate: Int,
-    val duplicateIds: List<String>
+    val duplicateIds: List<String>,
+    val matchedIds: List<String>,
+    val missed: List<StatementImportMissBody>
 )
 
 @Serializable

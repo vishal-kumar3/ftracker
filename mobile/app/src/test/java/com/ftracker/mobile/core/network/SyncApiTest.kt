@@ -207,8 +207,11 @@ class SyncApiTest {
         val repository: FakeRepository = FakeRepository(
             importResult = StatementImportResult(
                 inserted = 2,
+                matched = 0,
                 skippedDuplicate = 0,
-                duplicateIds = emptyList()
+                duplicateIds = emptyList(),
+                matchedIds = emptyList(),
+                missed = emptyList()
             )
         )
         application {
@@ -263,11 +266,15 @@ class SyncApiTest {
         }
         assertEquals(HttpStatusCode.OK, first.status)
         assertTrue(first.bodyAsText().contains("\"inserted\":2"))
+        assertTrue(first.bodyAsText().contains("\"matched\":0"))
         assertEquals(1, repository.importCalls)
         repository.importResult = StatementImportResult(
             inserted = 0,
+            matched = 0,
             skippedDuplicate = 2,
-            duplicateIds = listOf(transactionId)
+            duplicateIds = listOf(transactionId),
+            matchedIds = emptyList(),
+            missed = emptyList()
         )
         val second = client.post("/api/v1/imports/statements") {
             header(HttpHeaders.Authorization, "Bearer $pinValue")
@@ -493,8 +500,11 @@ class SyncApiTest {
         private val deleteResult: SyncMutationResult = SyncMutationResult.NotFound,
         var importResult: StatementImportResult = StatementImportResult(
             inserted = 0,
+            matched = 0,
             skippedDuplicate = 0,
-            duplicateIds = emptyList()
+            duplicateIds = emptyList(),
+            matchedIds = emptyList(),
+            missed = emptyList()
         )
     ) : TransactionInboxRepository {
         var importCalls: Int = 0

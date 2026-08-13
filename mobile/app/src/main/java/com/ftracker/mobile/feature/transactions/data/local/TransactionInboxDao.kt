@@ -317,4 +317,22 @@ interface TransactionInboxDao {
 
     @Query("SELECT COUNT(*) FROM transactions WHERE deletedAtEpochMs IS NULL")
     suspend fun countActiveTransactions(): Int
+
+    @Query(
+        """
+        SELECT t.id AS id, t.reference AS reference, t.type AS type, t.amountMinor AS amountMinor,
+               t.accountId AS accountId, t.occurredAtEpochMs AS occurredAtEpochMs,
+               a.sourcePackage AS sourcePackage
+        FROM transactions t
+        INNER JOIN captured_alerts a ON a.id = t.sourceAlertId
+        WHERE t.deletedAtEpochMs IS NULL
+          AND t.accountId = :accountId
+          AND t.occurredAtEpochMs BETWEEN :fromEpochMs AND :toEpochMs
+        """
+    )
+    suspend fun listReconcileCandidates(
+        accountId: String,
+        fromEpochMs: Long,
+        toEpochMs: Long
+    ): List<ReconcileCandidateRow>
 }
