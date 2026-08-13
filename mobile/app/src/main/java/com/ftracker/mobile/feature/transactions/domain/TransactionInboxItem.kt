@@ -13,7 +13,8 @@ data class TransactionCandidateUpdate(
     val accountId: String?,
     val transferCounterpartyAccountId: String? = null,
     val note: String? = null,
-    val tags: List<String> = emptyList()
+    val tags: List<String> = emptyList(),
+    val categoryId: String? = null
 )
 
 data class TransactionInboxItem(
@@ -35,6 +36,7 @@ data class TransactionInboxItem(
     val isReviewed: Boolean,
     val isPossibleDuplicate: Boolean,
     val hasParsedTransaction: Boolean,
+    val categoryId: String? = null,
     val accountId: String? = null,
     val accountDisplayName: String? = null,
     val transferCounterpartyAccountId: String? = null

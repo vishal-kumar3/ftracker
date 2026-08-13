@@ -158,6 +158,8 @@
     <string name="edit_notification_content_title">Notification</string>
     <string name="edit_amount_hint">Amount</string>
     <string name="edit_merchant_hint">Merchant</string>
+    <string name="edit_category_hint">Category</string>
+    <string name="edit_category_uncategorized">Uncategorized</string>
     <string name="edit_type_hint">Type (Expense, Income, or Transfer)</string>
     <string name="edit_channel_hint">Channel</string>
     <string name="edit_instrument_hint">Last digits</string>
