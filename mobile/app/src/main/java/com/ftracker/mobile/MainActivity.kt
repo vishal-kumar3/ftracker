@@ -1,5 +1,6 @@
 package com.ftracker.mobile
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
@@ -9,6 +10,8 @@ import androidx.navigation.ui.NavigationUI
 import com.ftracker.mobile.core.ui.HapticFeedbacks
 import com.ftracker.mobile.core.ui.applySystemBarInsets
 import com.ftracker.mobile.databinding.ActivityMainBinding
+import com.ftracker.mobile.feature.accounts.presentation.CardDetailFragment
+import com.ftracker.mobile.feature.accounts.reminders.StatementDueScheduler
 import com.google.android.material.bottomnavigation.BottomNavigationView
 
 class MainActivity : AppCompatActivity() {
@@ -32,15 +35,29 @@ class MainActivity : AppCompatActivity() {
             NavigationUI.onNavDestinationSelected(menuItem, navController)
         }
         navController.addOnDestinationChangedListener { _, destination, _ ->
+            val checkedId: Int = if (destination.id == R.id.cardDetailFragment) {
+                R.id.accountsFragment
+            } else {
+                destination.id
+            }
             val menu = binding.bottomNavigation.menu
             for (index in 0 until menu.size()) {
                 val item = menu.getItem(index)
-                if (item.itemId == destination.id) {
+                if (item.itemId == checkedId) {
                     item.isChecked = true
                     break
                 }
             }
         }
+        if (savedInstanceState == null) {
+            openCardFromIntent(intent)
+        }
+    }
+
+    override fun onNewIntent(intent: Intent): Unit {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        openCardFromIntent(intent)
     }
 
     fun updateInboxBadge(pendingCount: Int): Unit {
@@ -52,5 +69,18 @@ class MainActivity : AppCompatActivity() {
             badge.isVisible = false
             badge.clearNumber()
         }
+    }
+
+    private fun openCardFromIntent(intent: Intent): Unit {
+        val accountId: String = intent.getStringExtra(StatementDueScheduler.EXTRA_ACCOUNT_ID)
+            ?.takeIf { id -> id.isNotBlank() } ?: return
+        intent.removeExtra(StatementDueScheduler.EXTRA_ACCOUNT_ID)
+        val navHostFragment: NavHostFragment =
+            supportFragmentManager.findFragmentById(binding.navHostFragment.id) as NavHostFragment
+        val navController: NavController = navHostFragment.navController
+        navController.navigate(
+            R.id.action_global_cardDetail,
+            CardDetailFragment.args(accountId)
+        )
     }
 }

@@ -9,7 +9,9 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import androidx.core.app.NotificationCompat
+import com.ftracker.mobile.MainActivity
 import com.ftracker.mobile.R
+import com.ftracker.mobile.core.ui.MoneyFormats
 import com.ftracker.mobile.feature.accounts.data.local.CardStatementEntity
 
 /** ponytail: AlarmManager one-shots only; upgrade to WorkManager if reminders need reliability across Doze. */
@@ -60,6 +62,16 @@ object StatementDueScheduler {
         }
     }
 
+    fun notificationBodyAmount(totalDueMinor: Long, currencyCode: String = "INR"): String {
+        return MoneyFormats.formatAbsolute(totalDueMinor, currencyCode)
+    }
+
+    fun rescheduleOpenStatements(context: Context, statements: List<CardStatementEntity>): Unit {
+        statements.forEach { statement ->
+            scheduleReminders(context, statement)
+        }
+    }
+
     private fun ensureChannel(context: Context): Unit {
         val manager: NotificationManager = context.getSystemService(NotificationManager::class.java)
             ?: return
@@ -83,21 +95,38 @@ class StatementDueReceiver : BroadcastReceiver() {
         if (!ReminderPreferences(context).areDueRemindersEnabled()) {
             return
         }
+        val accountId: String? = intent.getStringExtra(StatementDueScheduler.EXTRA_ACCOUNT_ID)
         val totalDueMinor: Long = intent.getLongExtra(StatementDueScheduler.EXTRA_TOTAL_DUE_MINOR, 0L)
         val dueDateEpochMs: Long = intent.getLongExtra(StatementDueScheduler.EXTRA_DUE_DATE_EPOCH_MS, 0L)
         val manager: NotificationManager = context.getSystemService(NotificationManager::class.java)
             ?: return
+        val tapIntent: Intent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or
+                Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                Intent.FLAG_ACTIVITY_SINGLE_TOP
+            if (!accountId.isNullOrBlank()) {
+                putExtra(StatementDueScheduler.EXTRA_ACCOUNT_ID, accountId)
+            }
+        }
+        val notificationId: Int = (dueDateEpochMs xor totalDueMinor).toInt()
+        val tapPending: PendingIntent = PendingIntent.getActivity(
+            context,
+            notificationId,
+            tapIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
         val notification = NotificationCompat.Builder(context, StatementDueScheduler.CHANNEL_ID_PUBLIC)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setContentTitle(context.getString(R.string.statement_due_notification_title))
             .setContentText(
                 context.getString(
                     R.string.statement_due_notification_body,
-                    String.format("%.2f", totalDueMinor / 100.0)
+                    StatementDueScheduler.notificationBodyAmount(totalDueMinor)
                 )
             )
+            .setContentIntent(tapPending)
             .setAutoCancel(true)
             .build()
-        manager.notify((dueDateEpochMs xor totalDueMinor).toInt(), notification)
+        manager.notify(notificationId, notification)
     }
 }

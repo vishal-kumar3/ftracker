@@ -9,6 +9,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.ftracker.mobile.FtrackerApplication
 import com.ftracker.mobile.R
+import com.ftracker.mobile.feature.notifications.domain.InboxVisibleItems
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -42,7 +43,7 @@ class NotificationsViewModel(
         viewModelScope.launch {
             repository.observeInbox().collect { items ->
                 mutableUiState.update { currentState ->
-                    currentState.copy(items = items)
+                    currentState.copy(items = InboxVisibleItems.from(items))
                 }
             }
         }
