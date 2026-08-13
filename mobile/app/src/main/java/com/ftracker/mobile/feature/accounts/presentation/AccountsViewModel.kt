@@ -95,6 +95,7 @@ class AccountsViewModel(
                 accountRepository.updateAccount(
                     accountId = event.accountId,
                     displayName = event.displayName,
+                    lastDigits = event.lastDigits,
                     creditLimitMinor = event.creditLimitMinor,
                     rewardBaseBps = event.rewardBaseBps,
                     rewardCategoryJson = null,

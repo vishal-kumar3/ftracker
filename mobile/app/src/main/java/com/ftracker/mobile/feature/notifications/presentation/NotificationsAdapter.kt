@@ -107,7 +107,11 @@ class NotificationsAdapter(
             binding.accountGuessText.text = formatAccountGuess(item)
             binding.confidenceText.text = formatConfidence(item)
             binding.statusChip.text = formatStatus(item)
-            binding.rawBodyText.text = formatRawAlert(item)
+            binding.rawBodyText.text = InboxRawAlert.format(
+                item = item,
+                unknownFallback = binding.root.context.getString(R.string.accounts_digits_unknown),
+                unparsedDetail = binding.root.context.getString(R.string.notification_unparsed_detail)
+            )
             binding.rawBodyText.isVisible = false
             binding.rawToggle.setText(R.string.show_alert_details)
             binding.rawToggle.setOnClickListener {
@@ -216,21 +220,6 @@ class NotificationsAdapter(
             } else {
                 binding.root.context.getString(R.string.notification_pending_review)
             }
-        }
-
-        private fun formatRawAlert(item: TransactionInboxItem): String {
-            val title: String = item.title.ifBlank {
-                binding.root.context.getString(R.string.accounts_digits_unknown)
-            }
-            val body: String = item.text.ifBlank {
-                binding.root.context.getString(R.string.accounts_digits_unknown)
-            }
-            val detailPrefix: String = if (!item.hasParsedTransaction) {
-                binding.root.context.getString(R.string.notification_unparsed_detail) + "\n"
-            } else {
-                ""
-            }
-            return "$detailPrefix${item.sourcePackage}\n$title\n$body"
         }
 
         private companion object {

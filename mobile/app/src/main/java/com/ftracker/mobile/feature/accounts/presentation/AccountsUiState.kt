@@ -33,6 +33,7 @@ sealed interface AccountsEvent {
     data class ApproveAccount(
         val accountId: String,
         val displayName: String,
+        val lastDigits: String,
         val creditLimitMinor: Long?,
         val rewardBaseBps: Int?
     ) : AccountsEvent

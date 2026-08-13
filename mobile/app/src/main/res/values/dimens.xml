@@ -7,5 +7,5 @@
     <dimen name="list_item_inner_spacing">4dp</dimen>
     <dimen name="min_touch_target">48dp</dimen>
     <dimen name="divider_inset">16dp</dimen>
-    <dimen name="inbox_card_min_height">280dp</dimen>
+    <dimen name="inbox_category_match_list_height">200dp</dimen>
 </resources>

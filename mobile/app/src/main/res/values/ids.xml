@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="inbox_add_category_chip" type="id" />
+    <item name="inbox_filter_more_chip" type="id" />
+</resources>

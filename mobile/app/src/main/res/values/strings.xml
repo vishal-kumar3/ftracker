@@ -261,7 +261,17 @@
     <string name="inbox_filter_empty_title">No matching inbox items</string>
     <string name="inbox_filter_empty_body">Nothing matches the current filters. Clear them to see waiting payments again.</string>
     <string name="inbox_account_label">Account: %1$s</string>
+    <string name="inbox_card_number_label">Card: %1$s</string>
     <string name="inbox_reference_format">Ref: %1$s</string>
+    <string name="inbox_filter_more">More</string>
+    <string name="inbox_filter_sheet_title">Filters</string>
+    <string name="inbox_filter_parse_label">Alerts</string>
+    <string name="inbox_filter_date_label">Date</string>
+    <string name="inbox_filter_account_label">Account</string>
+    <string name="inbox_filter_any_time">Any time</string>
+    <string name="inbox_filter_close">Close</string>
+    <string name="inbox_category_pick_title">Find or add category</string>
+    <string name="inbox_category_create_hint">Create “%1$s”</string>
     <plurals name="inbox_remaining">
         <item quantity="one">%d left</item>
         <item quantity="other">%d left</item>

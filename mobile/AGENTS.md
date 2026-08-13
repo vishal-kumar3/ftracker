@@ -4,7 +4,7 @@ Native Android app. One `:app` module. XML + ViewBinding + Fragments. Material 3
 
 Package: `com.ftracker.mobile`. JDK 17, minSdk 26, compile/target 35. Kotlin 2.3.21, AGP 8.10.1, Room 2.8.4, Ktor 3.5.1.
 
-Human docs: `docs/setup.md`, `docs/transaction_parser.md`, `docs/supported_transaction_patterns.md`, `docs/local_sync.md`, `docs/csv_export.md`.
+Human docs: `docs/setup.md`, `docs/inbox.md`, `docs/transaction_parser.md`, `docs/supported_transaction_patterns.md`, `docs/local_sync.md`, `docs/csv_export.md`.
 
 ## Layout
 
@@ -20,7 +20,7 @@ app/src/main/java/com/ftracker/mobile/
     ui/                       # money format, insets, haptics
   feature/
     home/                     # period spend + attention
-    notifications/            # Inbox UI (review candidates)
+    notifications/            # Inbox UI (card review + compact list)
     accounts/                 # cards, statements, due reminders
     transactions/             # inbox repo, CSV, statement import
     budgets/                  # category caps
@@ -60,8 +60,8 @@ Canonical MVI example: `feature/notifications/presentation/NotificationsViewMode
 - Fingerprint dedupe on `captured_alerts`. Exact duplicates refresh `lastSeenAtEpochMs`. Possible duplicates are flagged (`possibleDuplicateOfId`), never auto-merged.
 - `reparseUnmatchedAlerts()` runs on process start. Newly matching formats become candidates; gate failures are dismissed.
 - Approve/edit sets `isReviewed = true`. Reject tombstones. Unmatched finance-like alerts stay in Inbox until dismissed. Approve, reject, and dismiss offer snackbar undo (unapprove / restore tombstone+alert / undismiss).
-- Inbox card review: swipe left or right approves a parsed item. Discard / compact left-swipe rejects (or dismisses unmatched) with undo. Compact right-swipe approves.
-- Category chips and the edit dialog read `CategoryStore` (`ledger_categories`, seeded from `LedgerCategories.IDS`). Approve still applies a matching merchant rule when `categoryId` is null.
+- Inbox card review: swipe left or right approves a parsed item. Discard / compact left-swipe rejects (or dismisses unmatched) with undo. Compact right-swipe approves. The card fills to the bottom nav: hero (amount, account, last digits, time, payee, confidence, remaining count), collapsed raw alert, scrollable category chips, pinned Discard/Approve.
+- Category chips list the full `CategoryStore` catalog (`ledger_categories`, seeded from `LedgerCategories.IDS`). Add searches labels and creates only when none match. One `categoryId` per transaction. Approve still applies a matching merchant rule when `categoryId` is null.
 - Account match: bank + last digits + instrument kind (`AccountMatcher`). Unapproved accounts are hidden from spend/utilization.
 
 ## Parser
@@ -76,7 +76,7 @@ First regex wins. NFKC normalization runs before the finance gate. `parseStateme
 
 Refunds: pattern + `MoneyInSignals` → `tagsJson` includes `refund`. That is what `PeriodSpend` subtracts.
 
-ADB fixtures: `docs/supported_transaction_patterns.md` and `docs/post_test_notifications.sh`.
+ADB fixtures: `docs/supported_transaction_patterns.md`, `docs/post_test_notifications.sh`, and inbox UI `docs/inbox_review_e2e.sh`.
 
 ## Sync Mode
 
@@ -92,7 +92,8 @@ When you change a route or DTO, update `web/src/lib/api/` in the same change.
 | Kind | Command | What belongs there |
 | --- | --- | --- |
 | Unit | `./gradlew :app:testDebugUnitTest` | Parser, PIN, LWW API, money, metrics, tags, matcher |
-| Instrumented | `./gradlew :app:connectedDebugAndroidTest` | Room DAO, migrations |
+| Instrumented | `./gradlew :app:connectedDebugAndroidTest` | Room DAO, migrations, inbox/account layout inflate |
+| Device UI | `docs/inbox_review_e2e.sh` | Inbox card hero/raw/chips/filters + approve-card last digits |
 
 Arrange-Act-Assert. Names: `inputX`, `actualX`, `expectedX`. Parser tests are the regression corpus — do not “clean up” fixtures.
 

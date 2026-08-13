@@ -10,10 +10,12 @@ import androidx.lifecycle.viewModelScope
 import com.ftracker.mobile.FtrackerApplication
 import com.ftracker.mobile.R
 import com.ftracker.mobile.feature.notifications.InboxPreferences
+import com.ftracker.mobile.feature.notifications.domain.CategoryLabelMatch
 import com.ftracker.mobile.feature.notifications.domain.InboxFilteredItems
 import com.ftracker.mobile.feature.notifications.domain.InboxListFilter
 import com.ftracker.mobile.feature.notifications.domain.InboxVisibleItems
 import com.ftracker.mobile.feature.transactions.domain.CategoryStore
+import com.ftracker.mobile.feature.transactions.domain.LedgerCategory
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxRepository
 import kotlinx.coroutines.Dispatchers
@@ -219,15 +221,23 @@ class NotificationsViewModel(
                 currentState.copy(selectedAlertIds = emptySet())
             }
             is NotificationsEvent.CreateCategory -> viewModelScope.launch {
-                runCatching {
-                    categoryStore.create(event.label, System.currentTimeMillis())
-                }.onSuccess { created ->
+                val existing: LedgerCategory? = CategoryLabelMatch.exact(mutableUiState.value.categories, event.label)
+                if (existing != null) {
                     val reviewId: String? = mutableUiState.value.currentReviewItem?.transactionId
                     if (reviewId != null) {
-                        onEvent(NotificationsEvent.SelectCategory(reviewId, created.id))
+                        onEvent(NotificationsEvent.SelectCategory(reviewId, existing.id))
                     }
-                }.onFailure {
-                    mutableEffects.emit(NotificationsEffect.ShowMessage(R.string.inbox_category_invalid))
+                } else {
+                    runCatching {
+                        categoryStore.create(event.label, System.currentTimeMillis())
+                    }.onSuccess { created ->
+                        val reviewId: String? = mutableUiState.value.currentReviewItem?.transactionId
+                        if (reviewId != null) {
+                            onEvent(NotificationsEvent.SelectCategory(reviewId, created.id))
+                        }
+                    }.onFailure {
+                        mutableEffects.emit(NotificationsEffect.ShowMessage(R.string.inbox_category_invalid))
+                    }
                 }
             }
             is NotificationsEvent.RenameCategory -> viewModelScope.launch {

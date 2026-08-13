@@ -84,20 +84,21 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/parserMissHintText">
 
-        <include
-            android:id="@+id/reviewCard"
-            layout="@layout/item_inbox_review_card"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content" />
-
         <TextView
             android:id="@+id/unsupportedHintText"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/content_spacing"
             android:textAppearance="@style/TextAppearance.Material3.BodySmall"
             android:textColor="?attr/colorOnSurfaceVariant"
             android:visibility="gone" />
+
+        <include
+            android:id="@+id/reviewCard"
+            layout="@layout/item_inbox_review_card"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="@dimen/content_spacing"
+            android:layout_weight="1" />
 
         <LinearLayout
             android:id="@+id/reviewEmptyGroup"

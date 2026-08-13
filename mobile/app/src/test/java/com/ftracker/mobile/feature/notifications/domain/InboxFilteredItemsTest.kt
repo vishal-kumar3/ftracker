@@ -80,6 +80,71 @@ class InboxFilteredItemsTest {
     }
 
     @Test
+    fun apply_unsupportedOnlyDropsParsed(): Unit {
+        val unparsed: TransactionInboxItem = sampleItem(
+            alertId = "unparsed",
+            hasParsedTransaction = false,
+            postedAtEpochMs = todayEpochMs
+        )
+        val pending: TransactionInboxItem = sampleItem(
+            alertId = "pending",
+            hasParsedTransaction = true,
+            postedAtEpochMs = todayEpochMs
+        )
+        val actual: List<String> = InboxFilteredItems.apply(
+            items = listOf(unparsed, pending),
+            filter = InboxListFilter(parseStatus = InboxParseStatus.UNSUPPORTED),
+            nowEpochMs = nowEpochMs,
+            zone = zone
+        ).map { item -> item.alertId }
+        assertEquals(listOf("unparsed"), actual)
+    }
+
+    @Test
+    fun apply_namedAccountKeepsThatAccount(): Unit {
+        val hdfc: TransactionInboxItem = sampleItem(
+            alertId = "hdfc",
+            hasParsedTransaction = true,
+            postedAtEpochMs = todayEpochMs,
+            accountId = "acc-hdfc"
+        )
+        val sbi: TransactionInboxItem = sampleItem(
+            alertId = "sbi",
+            hasParsedTransaction = true,
+            postedAtEpochMs = todayEpochMs,
+            accountId = "acc-sbi"
+        )
+        val actual: List<String> = InboxFilteredItems.apply(
+            items = listOf(hdfc, sbi),
+            filter = InboxListFilter(accountId = "acc-hdfc"),
+            nowEpochMs = nowEpochMs,
+            zone = zone
+        ).map { item -> item.alertId }
+        assertEquals(listOf("hdfc"), actual)
+    }
+
+    @Test
+    fun apply_thisMonthDropsPriorMonth(): Unit {
+        val thisMonth: TransactionInboxItem = sampleItem(
+            alertId = "august",
+            hasParsedTransaction = true,
+            postedAtEpochMs = todayEpochMs
+        )
+        val priorMonth: TransactionInboxItem = sampleItem(
+            alertId = "july",
+            hasParsedTransaction = true,
+            postedAtEpochMs = Instant.parse("2026-07-31T08:00:00Z").toEpochMilli()
+        )
+        val actual: List<String> = InboxFilteredItems.apply(
+            items = listOf(thisMonth, priorMonth),
+            filter = InboxListFilter(date = InboxDateFilter.ThisMonth),
+            nowEpochMs = nowEpochMs,
+            zone = zone
+        ).map { item -> item.alertId }
+        assertEquals(listOf("august"), actual)
+    }
+
+    @Test
     fun reviewQueue_keepsParsedAfterFilter(): Unit {
         val unparsed: TransactionInboxItem = sampleItem(
             alertId = "unparsed",
