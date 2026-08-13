@@ -309,6 +309,10 @@ class RoomTransactionInboxRepository(
         accountDao.markAccountApproved(id = accountId, updatedAt = clock.millis())
     }
 
+    override suspend fun unapprove(transactionId: String): Boolean {
+        return dao.unapprove(id = transactionId, updatedAt = clock.millis()) > 0
+    }
+
     override suspend fun reject(transactionId: String): Boolean {
         val deletedAt: Long = clock.millis()
         val wasRejected: Boolean = dao.reject(id = transactionId, deletedAt = deletedAt) > 0
@@ -321,9 +325,25 @@ class RoomTransactionInboxRepository(
         return wasRejected
     }
 
+    override suspend fun unreject(transactionId: String): Boolean {
+        val transaction: TransactionEntity = dao.findTransactionById(transactionId) ?: return false
+        val wasRestored: Boolean = dao.restoreRejected(
+            id = transactionId,
+            updatedAt = clock.millis()
+        ) > 0
+        if (wasRestored) {
+            dao.undismissAlert(alertId = transaction.sourceAlertId)
+        }
+        return wasRestored
+    }
+
     override suspend fun dismiss(alertId: String): Boolean {
         val dismissedAt: Long = clock.millis()
         return dao.dismissAlert(alertId = alertId, dismissedAt = dismissedAt) > 0
+    }
+
+    override suspend fun undismiss(alertId: String): Boolean {
+        return dao.undismissAlert(alertId = alertId) > 0
     }
 
     override suspend fun clearInbox(): Int {

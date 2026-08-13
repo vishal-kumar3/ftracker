@@ -10,6 +10,7 @@ sealed interface NotificationsEvent {
     data class EditAndApprove(val update: TransactionCandidateUpdate) : NotificationsEvent
     data class Reject(val transactionId: String) : NotificationsEvent
     data class Dismiss(val alertId: String) : NotificationsEvent
+    data class Undo(val undo: InboxUndo) : NotificationsEvent
     data object ClearInbox : NotificationsEvent
     data class ExportCsv(
         val uri: Uri,

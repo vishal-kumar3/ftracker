@@ -65,22 +65,60 @@ class NotificationsViewModel(
                 )
             }
             is NotificationsEvent.Approve -> viewModelScope.launch {
-                if (!repository.approve(event.transactionId)) {
+                if (repository.approve(event.transactionId)) {
+                    mutableEffects.emit(
+                        NotificationsEffect.OfferUndo(
+                            messageResId = R.string.inbox_approved,
+                            undo = InboxUndo.Approve(event.transactionId)
+                        )
+                    )
+                } else {
                     mutableEffects.emit(NotificationsEffect.ShowMessage(R.string.notification_action_failed))
                 }
             }
             is NotificationsEvent.EditAndApprove -> viewModelScope.launch {
-                if (!repository.editAndApprove(event.update)) {
+                if (repository.editAndApprove(event.update)) {
+                    mutableEffects.emit(
+                        NotificationsEffect.OfferUndo(
+                            messageResId = R.string.inbox_approved,
+                            undo = InboxUndo.Approve(event.update.transactionId)
+                        )
+                    )
+                } else {
                     mutableEffects.emit(NotificationsEffect.ShowMessage(R.string.notification_action_failed))
                 }
             }
             is NotificationsEvent.Reject -> viewModelScope.launch {
-                if (!repository.reject(event.transactionId)) {
+                if (repository.reject(event.transactionId)) {
+                    mutableEffects.emit(
+                        NotificationsEffect.OfferUndo(
+                            messageResId = R.string.inbox_rejected,
+                            undo = InboxUndo.Reject(event.transactionId)
+                        )
+                    )
+                } else {
                     mutableEffects.emit(NotificationsEffect.ShowMessage(R.string.notification_action_failed))
                 }
             }
             is NotificationsEvent.Dismiss -> viewModelScope.launch {
-                if (!repository.dismiss(event.alertId)) {
+                if (repository.dismiss(event.alertId)) {
+                    mutableEffects.emit(
+                        NotificationsEffect.OfferUndo(
+                            messageResId = R.string.inbox_dismissed,
+                            undo = InboxUndo.Dismiss(event.alertId)
+                        )
+                    )
+                } else {
+                    mutableEffects.emit(NotificationsEffect.ShowMessage(R.string.notification_action_failed))
+                }
+            }
+            is NotificationsEvent.Undo -> viewModelScope.launch {
+                val wasRestored: Boolean = when (val undo = event.undo) {
+                    is InboxUndo.Approve -> repository.unapprove(undo.transactionId)
+                    is InboxUndo.Reject -> repository.unreject(undo.transactionId)
+                    is InboxUndo.Dismiss -> repository.undismiss(undo.alertId)
+                }
+                if (!wasRestored) {
                     mutableEffects.emit(NotificationsEffect.ShowMessage(R.string.notification_action_failed))
                 }
             }

@@ -4,11 +4,21 @@ import android.content.Intent
 import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
 
+sealed interface InboxUndo {
+    data class Approve(val transactionId: String) : InboxUndo
+    data class Reject(val transactionId: String) : InboxUndo
+    data class Dismiss(val alertId: String) : InboxUndo
+}
+
 sealed interface NotificationsEffect {
     data class OpenIntent(val intent: Intent) : NotificationsEffect
     data class ShowMessage(@StringRes val messageResId: Int) : NotificationsEffect
     data class ShowQuantityMessage(
         @PluralsRes val messageResId: Int,
         val quantity: Int
+    ) : NotificationsEffect
+    data class OfferUndo(
+        @StringRes val messageResId: Int,
+        val undo: InboxUndo
     ) : NotificationsEffect
 }

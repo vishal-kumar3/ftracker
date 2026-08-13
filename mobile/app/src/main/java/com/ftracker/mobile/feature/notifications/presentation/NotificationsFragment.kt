@@ -164,6 +164,7 @@ class NotificationsFragment : Fragment() {
             is NotificationsEffect.ShowQuantityMessage -> showSnackbar(
                 resources.getQuantityString(effect.messageResId, effect.quantity, effect.quantity)
             )
+            is NotificationsEffect.OfferUndo -> showUndoSnackbar(effect)
         }
     }
 
@@ -211,6 +212,15 @@ class NotificationsFragment : Fragment() {
     private fun showSnackbar(message: String): Unit {
         val viewBinding: FragmentNotificationsBinding = binding ?: return
         Snackbar.make(viewBinding.root, message, Snackbar.LENGTH_LONG).show()
+    }
+
+    private fun showUndoSnackbar(effect: NotificationsEffect.OfferUndo): Unit {
+        val viewBinding: FragmentNotificationsBinding = binding ?: return
+        Snackbar.make(viewBinding.root, effect.messageResId, Snackbar.LENGTH_LONG)
+            .setAction(R.string.action_undo) {
+                viewModel.onEvent(NotificationsEvent.Undo(effect.undo))
+            }
+            .show()
     }
 
     private fun createExportFileName(): String {

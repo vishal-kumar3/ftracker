@@ -59,7 +59,7 @@ Canonical MVI example: `feature/notifications/presentation/NotificationsViewMode
 - `FtrackerDatabase` version **11**. Additive changes need `MIGRATION_N_N+1`, `exportSchema` JSON under `mobile/schemas/`, and an update to `FtrackerDatabaseMigrationTest`.
 - Fingerprint dedupe on `captured_alerts`. Exact duplicates refresh `lastSeenAtEpochMs`. Possible duplicates are flagged (`possibleDuplicateOfId`), never auto-merged.
 - `reparseUnmatchedAlerts()` runs on process start. Newly matching formats become candidates; gate failures are dismissed.
-- Approve/edit sets `isReviewed = true`. Reject tombstones. Unmatched finance-like alerts stay in Inbox until dismissed.
+- Approve/edit sets `isReviewed = true`. Reject tombstones. Unmatched finance-like alerts stay in Inbox until dismissed. Approve, reject, and dismiss offer snackbar undo (unapprove / restore tombstone+alert / undismiss).
 - Edit dialog can set `categoryId` from `LedgerCategories` (same ids as `web/src/lib/categories.ts`). Approve still applies a matching merchant rule when `categoryId` is null.
 - Account match: bank + last digits + instrument kind (`AccountMatcher`). Unapproved accounts are hidden from spend/utilization.
 
