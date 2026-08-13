@@ -1,0 +1,18 @@
+---
+description: Svelte 5 dashboard conventions. Phone Sync API is the source of truth.
+globs: web/**/*.ts,web/**/*.svelte,web/**/*.css
+alwaysApply: false
+---
+
+# Web dashboard (Ftracker)
+
+Follow `web/AGENTS.md`. This rule is conventions only.
+
+- Svelte 5 runes (`$state`, `$derived`, `$effect`, `$props`). Hash router only (`lib/router.ts`).
+- Views render; metrics/filters live in `lib/analytics/` and get Vitest coverage.
+- Reuse `src/app.css` tokens and primitives. No new CSS framework or design system.
+- Mirror phone JSON in `lib/api/types.ts` + `syncClient.ts`. Never persist the PIN.
+- Do not invent live bank balances. Mark-paid is local statement status.
+- `localStorage` budgets/rules are a cache; connected Sync Mode uses phone Room.
+
+Example store: `web/src/lib/store/ledger.svelte.ts`

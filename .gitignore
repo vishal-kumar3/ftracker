@@ -7,3 +7,11 @@ research/
 .env
 .env*
 
+# ~/.gitignore_global ignores `.cursor`; keep shareable project rules and skills.
+!.cursor/
+.cursor/*
+!.cursor/rules/
+!.cursor/rules/**
+!.cursor/skills/
+!.cursor/skills/**
+

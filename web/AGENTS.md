@@ -1,0 +1,86 @@
+# Web dashboard (`web/`)
+
+Svelte 5 + Vite + TypeScript SPA. It talks only to the phone Sync Mode API. The phone remains the source of truth. This app is a dense local workspace, not a second database.
+
+Human docs: `README.md` (implementation), `../design/web_dashboard.design.md` (intent).
+
+## Layout
+
+```text
+src/
+  App.svelte                 # shell, hash nav, connect
+  app.css                    # design tokens + shared primitives
+  lib/
+    router.ts                # hash routes only
+    api/                     # syncClient.ts + types.ts (mirror phone JSON)
+    store/ledger.svelte.ts   # session, pull/push, toasts, delayed delete
+    store/dashboardFilters.svelte.ts
+    analytics/               # pure spend / card / filter / search helpers
+    statements/              # in-browser PDF/text parsers (no bytes to phone)
+    components/*View.svelte  # one screen each
+    format/money.ts
+    categories.ts
+    budgets/  rules/         # localStorage cache; persist to phone when connected
+```
+
+## Routes
+
+Hash-only so the SPA works from the phone’s Ktor static server (no History API):
+
+`overview` · `review` · `ledger` · `import` · `cards` · `cards/:accountId` · `budgets` · `rules`
+
+Nav groups in `App.svelte`: **Work** (overview, review, ledger, import) and **Manage** (cards, budgets, rules).
+
+## Svelte / TS conventions
+
+- Svelte 5 runes: `$state`, `$derived`, `$effect`, `$props()`. No Svelte 4 stores for new UI state.
+- Explicit types on variables, parameters, and returns. No `any`.
+- Views render; they do not invent metrics. Put spend/due/utilization/filter math in `lib/analytics/` (or the existing domain helper) and unit-test it with Vitest.
+- Reuse `app.css` classes (`.page`, `.panel`, `.btn-*`, `.chip`, `.data-table`, `.control`). Do not invent a parallel visual system or add a CSS framework.
+- Page titles go through `PageHeader.svelte`.
+- Long lists: `lib/ui/paginate.ts` + `PaginationBar` (ledger 25, review 15/group, dues 10/group, rules 20).
+- Money: `formatInrMajor` / `formatInrFromMinor`. Tabular numerals via `.tabular`.
+
+Canonical store: `src/lib/store/ledger.svelte.ts`. Canonical API types: `src/lib/api/types.ts` — keep in lockstep with `mobile/.../SyncApiModels.kt`.
+
+## Connect and session
+
+- `ConnectForm` stores last Sync URL in `localStorage` key `ftracker.sync.baseUrl`. **Never persist the PIN.**
+- Same-origin (APK): default base URL is `window.location.origin` when the port is not `5173`.
+- Vite dev: user pastes `http://PHONE_IP:8080` + PIN. CORS on the phone allows `:5173`. Optional proxy: `VITE_SYNC_ORIGIN`.
+
+## Source of truth
+
+- Ledger, accounts, statements: pulled from the phone. Mutations use LWW timestamps from `Date.now()` and must handle `409`.
+- Deletes: delayed (~5s) with undo in the store — keep that behavior.
+- Budgets and merchant rules: `localStorage` is a cache. When a Sync session exists, **phone Room wins**; empty phone + existing local keys migrate once (`BudgetsView` / `RulesView`). Do not add a second competing schema.
+- Review’s “pending” = approved-account rows with `categoryId == null`, not the phone Inbox.
+- Available / utilization: prefer latest txn `availableBalanceMinor` when present; otherwise the formula in `lib/analytics/cardMetrics.ts`. Do not invent live bank balances.
+- Mark paid → `PUT /api/v1/statements/{id}/payment`. Status only.
+
+## Statement import
+
+1. User picks a PDF on `#/import`.
+2. `pdf_text.ts` unlocks in-browser (password default = filename stem).
+3. `statements/registry.ts` — first matching parser wins (HDFC CC, SBI savings).
+4. POST parsed rows only. Phone tags unmatched lines `statement_only`.
+
+Add a bank by: redacted fixture under `statement_examples/` + `*.test.ts` + parser module + registry entry. Supported import bank codes on the phone today: `SBI`, `HDFC`.
+
+## Tests and commands
+
+```bash
+npm test          # vitest — analytics, parsers, money, tags, setup
+npm run check     # svelte-check
+npm run build     # writes dist/; mobile copyDashboardAssets packs it
+```
+
+Do not add snapshot tests for layout. Shared CSS + component reuse is the UI contract.
+
+## Do not
+
+- Introduce React, a CSS framework, or a client-side database as SoT.
+- Persist PINs or raw PDF bytes on the phone.
+- Encode income/expense/usage with color alone.
+- Ignore `prefers-reduced-motion` (tokens already cap motion at `--ease`).
+- Change Sync JSON here without the matching Kotlin DTO and unit test.
