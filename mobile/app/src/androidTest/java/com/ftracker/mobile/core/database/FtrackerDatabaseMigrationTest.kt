@@ -9,6 +9,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.IOException
+import kotlinx.coroutines.test.runTest
 
 @RunWith(AndroidJUnit4::class)
 class FtrackerDatabaseMigrationTest {
@@ -284,6 +285,30 @@ class FtrackerDatabaseMigrationTest {
                 assert(ids == expected)
             }
         }
+    }
+
+    @Test
+    fun emptyOpenSeedsBuiltInCategories(): Unit = runTest {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val database: FtrackerDatabase = Room.inMemoryDatabaseBuilder(context, FtrackerDatabase::class.java)
+            .addCallback(FtrackerDatabase.SEED_CATEGORIES_CALLBACK)
+            .allowMainThreadQueries()
+            .build()
+        val ids: List<String> = database.ledgerCategoryDao().listAll().map { row -> row.id }
+        val expected: List<String> = listOf(
+            "dining",
+            "groceries",
+            "transport",
+            "shopping",
+            "bills",
+            "health",
+            "entertainment",
+            "transfer",
+            "income",
+            "other"
+        )
+        assert(ids == expected)
+        database.close()
     }
 
     companion object {

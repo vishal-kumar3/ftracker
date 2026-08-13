@@ -258,36 +258,19 @@ abstract class FtrackerDatabase : RoomDatabase() {
                     )
                     """.trimIndent()
                 )
-                db.execSQL(
-                    "INSERT OR IGNORE INTO ledger_categories (id, label, position, isBuiltIn, updatedAtEpochMs) VALUES ('dining', 'Dining', 0, 1, 0)"
-                )
-                db.execSQL(
-                    "INSERT OR IGNORE INTO ledger_categories (id, label, position, isBuiltIn, updatedAtEpochMs) VALUES ('groceries', 'Groceries', 1, 1, 0)"
-                )
-                db.execSQL(
-                    "INSERT OR IGNORE INTO ledger_categories (id, label, position, isBuiltIn, updatedAtEpochMs) VALUES ('transport', 'Transport', 2, 1, 0)"
-                )
-                db.execSQL(
-                    "INSERT OR IGNORE INTO ledger_categories (id, label, position, isBuiltIn, updatedAtEpochMs) VALUES ('shopping', 'Shopping', 3, 1, 0)"
-                )
-                db.execSQL(
-                    "INSERT OR IGNORE INTO ledger_categories (id, label, position, isBuiltIn, updatedAtEpochMs) VALUES ('bills', 'Bills', 4, 1, 0)"
-                )
-                db.execSQL(
-                    "INSERT OR IGNORE INTO ledger_categories (id, label, position, isBuiltIn, updatedAtEpochMs) VALUES ('health', 'Health', 5, 1, 0)"
-                )
-                db.execSQL(
-                    "INSERT OR IGNORE INTO ledger_categories (id, label, position, isBuiltIn, updatedAtEpochMs) VALUES ('entertainment', 'Entertainment', 6, 1, 0)"
-                )
-                db.execSQL(
-                    "INSERT OR IGNORE INTO ledger_categories (id, label, position, isBuiltIn, updatedAtEpochMs) VALUES ('transfer', 'Transfer', 7, 1, 0)"
-                )
-                db.execSQL(
-                    "INSERT OR IGNORE INTO ledger_categories (id, label, position, isBuiltIn, updatedAtEpochMs) VALUES ('income', 'Income', 8, 1, 0)"
-                )
-                db.execSQL(
-                    "INSERT OR IGNORE INTO ledger_categories (id, label, position, isBuiltIn, updatedAtEpochMs) VALUES ('other', 'Other', 9, 1, 0)"
-                )
+                seedBuiltInLedgerCategories(db)
+            }
+        }
+        val SEED_CATEGORIES_CALLBACK: RoomDatabase.Callback = object : RoomDatabase.Callback() {
+            override fun onCreate(db: SupportSQLiteDatabase): Unit {
+                seedBuiltInLedgerCategories(db)
+            }
+            override fun onOpen(db: SupportSQLiteDatabase): Unit {
+                db.query("SELECT COUNT(*) FROM ledger_categories").use { cursor ->
+                    if (cursor.moveToFirst() && cursor.getLong(0) == 0L) {
+                        seedBuiltInLedgerCategories(db)
+                    }
+                }
             }
         }
 
@@ -310,7 +293,34 @@ abstract class FtrackerDatabase : RoomDatabase() {
                     MIGRATION_10_11,
                     MIGRATION_11_12
                 )
+                .addCallback(SEED_CATEGORIES_CALLBACK)
                 .build()
+        }
+
+        fun seedBuiltInLedgerCategories(db: SupportSQLiteDatabase): Unit {
+            val rows: List<Pair<String, String>> = listOf(
+                "dining" to "Dining",
+                "groceries" to "Groceries",
+                "transport" to "Transport",
+                "shopping" to "Shopping",
+                "bills" to "Bills",
+                "health" to "Health",
+                "entertainment" to "Entertainment",
+                "transfer" to "Transfer",
+                "income" to "Income",
+                "other" to "Other"
+            )
+            rows.forEachIndexed { index, row ->
+                val bindArgs: Array<Any> = arrayOf(row.first, row.second, index)
+                db.execSQL(
+                    """
+                    INSERT OR IGNORE INTO ledger_categories
+                    (id, label, position, isBuiltIn, updatedAtEpochMs)
+                    VALUES (?, ?, ?, 1, 0)
+                    """.trimIndent(),
+                    bindArgs
+                )
+            }
         }
     }
 }
