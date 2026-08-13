@@ -35,6 +35,7 @@ class HomeViewModel(
         (application as FtrackerApplication).accountRepository
     private val budgetStore: CategoryBudgetStore =
         (application as FtrackerApplication).categoryBudgetStore
+    private val categoryStore = (application as FtrackerApplication).categoryStore
     private val mutableUiState: MutableStateFlow<HomeUiState> = MutableStateFlow(HomeUiState())
     val uiState: StateFlow<HomeUiState> = mutableUiState.asStateFlow()
     private val mutableEffects: MutableSharedFlow<HomeEffect> = MutableSharedFlow()
@@ -107,6 +108,13 @@ class HomeViewModel(
                         accounts = result.accounts,
                         periodSpend = result.periodSpend
                     )
+                }
+            }
+        }
+        viewModelScope.launch {
+            categoryStore.observeCategories().collect { categories ->
+                mutableUiState.update { currentState ->
+                    currentState.copy(categories = categories)
                 }
             }
         }

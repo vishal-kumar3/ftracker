@@ -54,6 +54,7 @@ Canonical store: `src/lib/store/ledger.svelte.ts`. Canonical API types: `src/lib
 - Ledger, accounts, statements: pulled from the phone. Mutations use LWW timestamps from `Date.now()` and must handle `409`.
 - Deletes: delayed (~5s) with undo in the store — keep that behavior.
 - Budgets and merchant rules: `localStorage` is a cache. When a Sync session exists, **phone Room wins**; empty phone + existing local keys migrate once (`BudgetsView` / `RulesView`). Do not add a second competing schema.
+- Category pickers, filters, rules, and budget dropdowns use the phone catalog from `GET /api/v1/categories` (fallback: hardcoded `CATEGORIES` if the route is missing).
 - Review’s “pending” = approved-account rows with `categoryId == null`, not the phone Inbox.
 - Available / utilization: prefer latest txn `availableBalanceMinor` when present; otherwise the formula in `lib/analytics/cardMetrics.ts`. Do not invent live bank balances.
 - Mark paid → `PUT /api/v1/statements/{id}/payment`. Status only.

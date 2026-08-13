@@ -22,8 +22,23 @@ class NotificationsAdapter(
     private val onEdit: (TransactionInboxItem) -> Unit,
     private val onReject: (String) -> Unit,
     private val onDismiss: (String) -> Unit,
+    private val onToggleSelection: (String) -> Unit,
     private val onActionHaptic: (View) -> Unit = { }
 ) : ListAdapter<TransactionInboxItem, NotificationsAdapter.NotificationViewHolder>(DiffCallback) {
+    var isSelecting: Boolean = false
+        private set
+    var selectedAlertIds: Set<String> = emptySet()
+        private set
+
+    fun setSelectionState(isSelecting: Boolean, selectedAlertIds: Set<String>): Unit {
+        val changed: Boolean = this.isSelecting != isSelecting || this.selectedAlertIds != selectedAlertIds
+        this.isSelecting = isSelecting
+        this.selectedAlertIds = selectedAlertIds
+        if (changed) {
+            notifyDataSetChanged()
+        }
+    }
+
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): NotificationViewHolder {
         val binding: ItemNotificationBinding = ItemNotificationBinding.inflate(
             LayoutInflater.from(parent.context),
@@ -36,12 +51,13 @@ class NotificationsAdapter(
             onEdit,
             onReject,
             onDismiss,
+            onToggleSelection,
             onActionHaptic
         )
     }
 
     override fun onBindViewHolder(holder: NotificationViewHolder, position: Int): Unit {
-        holder.bind(getItem(position))
+        holder.bind(getItem(position), isSelecting, selectedAlertIds)
     }
 
     class NotificationViewHolder(
@@ -50,9 +66,14 @@ class NotificationsAdapter(
         private val onEdit: (TransactionInboxItem) -> Unit,
         private val onReject: (String) -> Unit,
         private val onDismiss: (String) -> Unit,
+        private val onToggleSelection: (String) -> Unit,
         private val onActionHaptic: (View) -> Unit
     ) : RecyclerView.ViewHolder(binding.root) {
-        fun bind(item: TransactionInboxItem): Unit {
+        fun bind(
+            item: TransactionInboxItem,
+            isSelecting: Boolean,
+            selectedAlertIds: Set<String>
+        ): Unit {
             val merchant: String = item.merchantName?.takeIf { value -> value.isNotBlank() }
                 ?: item.title.ifBlank {
                     binding.root.context.getString(R.string.accounts_digits_unknown)
@@ -100,8 +121,11 @@ class NotificationsAdapter(
                     }
                 )
             }
+            binding.selectCheckBox.isVisible = isSelecting
+            binding.selectCheckBox.isChecked = item.alertId in selectedAlertIds
+            binding.actionsRow.isVisible = !isSelecting
+            binding.rawToggle.isVisible = !isSelecting
             val canReview: Boolean = item.transactionId != null && !item.isReviewed
-            binding.actionsRow.isVisible = true
             binding.approveButton.isVisible = canReview
             binding.editButton.isVisible = canReview
             binding.rejectButton.isVisible = canReview
@@ -126,6 +150,15 @@ class NotificationsAdapter(
             binding.dismissButton.setOnClickListener { button ->
                 onActionHaptic(button)
                 onDismiss(item.alertId)
+            }
+            binding.root.setOnLongClickListener {
+                onToggleSelection(item.alertId)
+                true
+            }
+            binding.root.setOnClickListener {
+                if (isSelecting) {
+                    onToggleSelection(item.alertId)
+                }
             }
         }
 

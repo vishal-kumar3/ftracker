@@ -1,12 +1,15 @@
 package com.ftracker.mobile.feature.notifications.presentation
 
 import android.net.Uri
+import com.ftracker.mobile.feature.notifications.domain.InboxDateFilter
+import com.ftracker.mobile.feature.notifications.domain.InboxParseStatus
 import com.ftracker.mobile.feature.transactions.domain.TransactionCandidateUpdate
 
 sealed interface NotificationsEvent {
     data object RefreshListenerStatus : NotificationsEvent
     data object OpenListenerSettings : NotificationsEvent
-    data class Approve(val transactionId: String) : NotificationsEvent
+    data class Approve(val transactionId: String, val categoryId: String? = null) : NotificationsEvent
+    data class ApproveMany(val transactionIds: List<String>) : NotificationsEvent
     data class EditAndApprove(val update: TransactionCandidateUpdate) : NotificationsEvent
     data class Reject(val transactionId: String) : NotificationsEvent
     data class Dismiss(val alertId: String) : NotificationsEvent
@@ -16,4 +19,17 @@ sealed interface NotificationsEvent {
         val uri: Uri,
         val includeUnmatchedAlerts: Boolean
     ) : NotificationsEvent
+    data object ToggleCompactView : NotificationsEvent
+    data object ToggleFilterRow : NotificationsEvent
+    data class SetParseStatus(val status: InboxParseStatus) : NotificationsEvent
+    data class SetAccountFilter(val accountId: String?) : NotificationsEvent
+    data class SetDateFilter(val date: InboxDateFilter) : NotificationsEvent
+    data object ClearFilters : NotificationsEvent
+    data class SelectCategory(val transactionId: String, val categoryId: String?) : NotificationsEvent
+    data class ToggleSelection(val alertId: String) : NotificationsEvent
+    data object SelectAllVisible : NotificationsEvent
+    data object ClearSelection : NotificationsEvent
+    data class CreateCategory(val label: String) : NotificationsEvent
+    data class RenameCategory(val id: String, val label: String) : NotificationsEvent
+    data class DeleteCategory(val id: String) : NotificationsEvent
 }

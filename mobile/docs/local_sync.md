@@ -16,7 +16,7 @@ Implemented:
 - CORS for Vite origins (`http://localhost:5173`, `http://127.0.0.1:5173`)
 - Same-origin SPA from packaged `web/dist` at `/` when the dashboard build is present
 - SBI savings statement import (`POST /api/v1/imports/statements`) from the dashboard Import page
-- Category budgets and merchant rules (`GET`/`PUT /api/v1/budgets`, `GET`/`PUT /api/v1/rules`). Phone Room wins when Sync is connected; browser `localStorage` is a cache.
+- Category budgets, merchant rules, and the category catalog (`GET`/`PUT /api/v1/budgets`, `GET`/`PUT /api/v1/rules`, `GET`/`PUT /api/v1/categories`). Phone Room wins when Sync is connected; browser `localStorage` is a cache for budgets/rules.
 
 Not in this phase:
 
@@ -91,6 +91,19 @@ Body:
 - `isReviewed = 1`
 - `deletedAtEpochMs IS NULL`
 - incoming `updatedAtEpochMs` is strictly greater than the stored value
+
+### `GET` / `PUT /api/v1/categories`
+
+Replace-all catalog of ledger categories (built-in seeds plus user-created). Max 64 rows. `id` 1..128 characters, `label` 1..64 characters. Phone Room is source of truth; the dashboard pickers fall back to the built-in 10 ids if this route is missing (older APK).
+
+```json
+{
+  "categories": [
+    {"id":"dining","label":"Dining","position":0,"isBuiltIn":true},
+    {"id":"pets","label":"Pets","position":10,"isBuiltIn":false}
+  ]
+}
+```
 
 ### `DELETE /api/v1/transactions/{id}`
 

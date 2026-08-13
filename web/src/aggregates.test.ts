@@ -135,6 +135,9 @@ describe("categoryBudgets", () => {
       { categoryId: "groceries", amountMinor: 300000 },
     ]);
     expect(upsertBudget([], "income", 100000)).toEqual([]);
+    expect(upsertBudget([], "pets", 100000)).toEqual([
+      { categoryId: "pets", amountMinor: 100000 },
+    ]);
   });
 });
 

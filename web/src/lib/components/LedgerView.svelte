@@ -5,6 +5,7 @@
     sumPeriodTotals,
     uniqueMerchantNames,
   } from "../analytics/dashboardFilters";
+  import { catalogOptions } from "../categories";
   import { dashboardFilters } from "../store/dashboardFilters.svelte";
   import { ledger } from "../store/ledger.svelte";
   import { paginate } from "../ui/paginate";
@@ -69,6 +70,7 @@
     accounts={ledger.activeAccounts}
     {merchants}
     resultCount={filtered.length}
+    categoryOptions={catalogOptions(ledger.categories)}
     onChange={(next) => dashboardFilters.setFilters(next)}
     onClear={() => dashboardFilters.clear()}
   />

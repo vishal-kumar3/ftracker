@@ -184,3 +184,24 @@ export type SyncRulesResponse = {
 export type SyncRulesReplaceBody = {
   rules: Array<{ id: string; merchantContains: string; categoryId: string }>;
 };
+
+export type SyncLedgerCategory = {
+  id: string;
+  label: string;
+  position: number;
+  isBuiltIn: boolean;
+  updatedAtEpochMs: number;
+};
+
+export type SyncCategoriesResponse = {
+  items: SyncLedgerCategory[];
+};
+
+export type SyncCategoriesReplaceBody = {
+  categories: Array<{
+    id: string;
+    label: string;
+    position: number;
+    isBuiltIn: boolean;
+  }>;
+};

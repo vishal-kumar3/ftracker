@@ -1,4 +1,4 @@
-import { CATEGORIES } from "../categories";
+import { catalogOptions, type CategoryOption } from "../categories";
 
 export type CategoryBudget = {
   categoryId: string;
@@ -7,9 +7,19 @@ export type CategoryBudget = {
 
 const STORAGE_KEY = "ftracker.categoryBudgets.v1";
 
-export const BUDGETABLE_CATEGORIES: readonly string[] = CATEGORIES.filter(
-  (id: string): boolean => id !== "income" && id !== "transfer"
-);
+export const BUDGETABLE_CATEGORIES: readonly string[] = catalogOptions([])
+  .map((row) => row.id)
+  .filter((id: string): boolean => isBudgetable(id));
+
+export function isBudgetable(categoryId: string): boolean {
+  return categoryId !== "income" && categoryId !== "transfer";
+}
+
+export function budgetableCatalog(
+  catalog: readonly { id: string; label: string }[]
+): readonly CategoryOption[] {
+  return catalogOptions(catalog).filter((row) => isBudgetable(row.id));
+}
 
 export function loadBudgets(): CategoryBudget[] {
   try {
@@ -39,7 +49,7 @@ export function upsertBudget(
   const cleaned: CategoryBudget[] = budgets.filter(
     (row: CategoryBudget): boolean => row.categoryId !== categoryId
   );
-  if (amountMinor <= 0 || !BUDGETABLE_CATEGORIES.includes(categoryId)) {
+  if (amountMinor <= 0 || !isBudgetable(categoryId)) {
     return cleaned;
   }
   return [...cleaned, { categoryId, amountMinor }].sort((a, b) =>

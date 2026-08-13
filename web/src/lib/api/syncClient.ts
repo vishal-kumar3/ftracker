@@ -7,6 +7,9 @@ import type {
   SyncBudgetsReplaceBody,
   SyncBudgetsResponse,
   SyncCursor,
+  SyncCategoriesReplaceBody,
+  SyncCategoriesResponse,
+  SyncLedgerCategory,
   SyncRulesReplaceBody,
   SyncRulesResponse,
   SyncMutation,
@@ -277,6 +280,28 @@ export function putRules(
   body: SyncRulesReplaceBody
 ): Promise<SyncRulesResponse> {
   return request(session, "/api/v1/rules", {
+    method: "PUT",
+    body: JSON.stringify(body),
+  });
+}
+
+export async function fetchCategories(session: Session): Promise<SyncLedgerCategory[]> {
+  try {
+    const body: SyncCategoriesResponse = await request(session, "/api/v1/categories");
+    return body.items;
+  } catch (err) {
+    if (err instanceof SyncApiError && err.status === 404) {
+      return [];
+    }
+    throw err;
+  }
+}
+
+export function putCategories(
+  session: Session,
+  body: SyncCategoriesReplaceBody
+): Promise<SyncCategoriesResponse> {
+  return request(session, "/api/v1/categories", {
     method: "PUT",
     body: JSON.stringify(body),
   });

@@ -31,6 +31,7 @@ class HomeFragment : Fragment() {
             fragment = this,
             item = item,
             accounts = viewModel.uiState.value.accounts,
+            categories = viewModel.uiState.value.categories,
             onSave = { update -> viewModel.onEvent(HomeEvent.EditAndApprove(update)) }
         )
     }

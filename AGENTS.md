@@ -25,7 +25,7 @@ Do not invent a cloud API, SMS inbox reader, Jetpack Compose UI, extra Gradle mo
 - Sync Mode is an **attended** LAN session: explicit start/stop, in-memory 4-digit PIN, plain HTTP, CORS only for Vite `localhost:5173` / `127.0.0.1:5173`. PIN is never persisted (phone or browser).
 - Sync mutations are last-write-wins on `updatedAtEpochMs` (strictly newer). Stale writes return `409`.
 - Soft-delete with `deletedAtEpochMs`. Sync GET includes tombstones.
-- “Pending review” on the **dashboard** means reviewed ledger rows with `categoryId == null`. The phone **Inbox** is unreviewed notification candidates (`isReviewed = false`).
+- “Pending review” on the **dashboard** means reviewed ledger rows with `categoryId == null`. The phone **Inbox** is unreviewed notification candidates (`isReviewed = false`). Inbox defaults to a swipe-to-approve card queue for parsed items; compact view is the list with filters, selection, and swipe.
 - Mark-paid updates local statement `paidMinor`/`status`. It does not pay a bank.
 - Charts need a text takeaway plus a table/list alternative. Color is never the only signal for income/expense/usage.
 - Prefer undo for reversible delete/recategorize. Confirm irreversible bulk delete, export, or permission-sensitive actions.
@@ -73,7 +73,7 @@ Settings → Start Sync Mode → SyncForegroundService → Ktor :8080
 
 **Spend math:** period spend = DEBIT − CREDIT rows tagged `refund`. Untagged credits (salary, UPI receive) do not reduce spend. See `PeriodSpend` and `MoneyInSignals`.
 
-## Data (Room v11)
+## Data (Room v12)
 
 Database: `FtrackerDatabase` → `mobile/schemas/com.ftracker.mobile.core.database.FtrackerDatabase/`. Schema export is required. Never bump `version` without a `Migration` and a new JSON schema.
 
@@ -85,6 +85,7 @@ Database: `FtrackerDatabase` → `mobile/schemas/com.ftracker.mobile.core.databa
 | `card_statements` | Total/min due, due date, paid, status |
 | `category_budgets` | Category caps (phone is SoT when Sync is connected) |
 | `merchant_rules` | Merchant substring → categoryId |
+| `ledger_categories` | User-editable category catalog (seeded with the 10 built-in ids) |
 
 Transaction extras: `note`, `tagsJson` (normalized lowercase tags, max 8 × 32 chars). Known tags: `refund`, `statement_only`.
 
@@ -96,6 +97,7 @@ Manual composition root: `FtrackerApplication`. ViewModels read repositories fro
 | --- | --- |
 | New bank **notification** format | `IndianBankTransactionPatterns.kt` + fixture in `RegexTransactionParserTest.kt` |
 | Notification capture / inbox review | `FtrackerNotificationListener.kt`, `RoomTransactionInboxRepository.kt`, `feature/notifications/` |
+| Category catalog | `CategoryStore` / `ledger_categories`; Sync `GET`/`PUT /api/v1/categories` |
 | Sync HTTP API | `core/network/SyncApi.kt`, `web/src/lib/api/syncClient.ts` |
 | LWW category / notes / delete | `TransactionInboxRepository` + `SyncApi.kt` |
 | Statement PDF parse (browser) | `web/src/lib/statements/registry.ts` |

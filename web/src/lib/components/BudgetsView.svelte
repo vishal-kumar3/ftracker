@@ -2,7 +2,7 @@
   import { fetchBudgets, putBudgets, SyncApiError } from "../api/syncClient";
   import { labelCategory } from "../categories";
   import {
-    BUDGETABLE_CATEGORIES,
+    budgetableCatalog,
     loadBudgets,
     saveBudgets,
     upsertBudget,
@@ -14,7 +14,8 @@
   import PageHeader from "./PageHeader.svelte";
 
   let budgets = $state<CategoryBudget[]>(loadBudgets());
-  let categoryId = $state(BUDGETABLE_CATEGORIES[0]);
+  const budgetOptions = $derived(budgetableCatalog(ledger.categories));
+  let categoryId = $state(budgetableCatalog([])[0]?.id ?? "dining");
   let amountMajor = $state("");
   let status = $state<string | null>(null);
   let isBusy = $state(false);
@@ -124,8 +125,8 @@
     <label class="field">
       Category
       <select bind:value={categoryId} disabled={isBusy}>
-        {#each BUDGETABLE_CATEGORIES as category}
-          <option value={category}>{labelCategory(category)}</option>
+        {#each budgetOptions as category}
+          <option value={category.id}>{category.label}</option>
         {/each}
       </select>
     </label>
@@ -154,7 +155,7 @@
       {#each budgets as budget (budget.categoryId)}
         <li>
           <span class="copy">
-            {labelCategory(budget.categoryId)} —
+            {labelCategory(budget.categoryId, budgetOptions)} —
             <span class="tabular">{formatInrMajor(budget.amountMinor)}</span>
           </span>
           <button

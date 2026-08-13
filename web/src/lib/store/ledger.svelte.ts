@@ -6,6 +6,7 @@ import {
   pullAllAccounts,
   pullAllStatements,
   pullAllTransactions,
+  fetchCategories,
   putAccount,
   putAnnotations,
   putCategory,
@@ -13,7 +14,7 @@ import {
   SyncApiError,
   type Session,
 } from "../api/syncClient";
-import type { SyncAccount, SyncConflict, SyncStatement, SyncTransaction } from "../api/types";
+import type { SyncAccount, SyncConflict, SyncLedgerCategory, SyncStatement, SyncTransaction } from "../api/types";
 import { accountNeedsApproval } from "../accounts/accountSetup";
 import { loadRules, matchRule } from "../rules/merchantRules";
 import { navigate } from "../router";
@@ -32,6 +33,7 @@ class LedgerStore {
   rows = $state<Map<string, SyncTransaction>>(new Map());
   accounts = $state<Map<string, SyncAccount>>(new Map());
   statements = $state<Map<string, SyncStatement>>(new Map());
+  categories = $state<SyncLedgerCategory[]>([]);
   isLoading = $state(false);
   lastSyncedAtEpochMs = $state<number | null>(null);
   error = $state<string | null>(null);
@@ -99,6 +101,7 @@ class LedgerStore {
     this.rows = new Map();
     this.accounts = new Map();
     this.statements = new Map();
+    this.categories = [];
     this.error = null;
     this.toast = null;
     this.lastSyncedAtEpochMs = null;
@@ -142,14 +145,16 @@ class LedgerStore {
   }
 
   private async loadAll(session: Session): Promise<void> {
-    const [items, accounts, statements] = await Promise.all([
+    const [items, accounts, statements, categories] = await Promise.all([
       pullAllTransactions(session),
       pullAllAccounts(session),
       pullAllStatements(session),
+      fetchCategories(session),
     ]);
     this.rows = new Map(items.map((item) => [item.id, item]));
     this.accounts = new Map(accounts.map((item) => [item.id, item]));
     this.statements = new Map(statements.map((item) => [item.id, item]));
+    this.categories = categories;
     this.lastSyncedAtEpochMs = Date.now();
   }
 

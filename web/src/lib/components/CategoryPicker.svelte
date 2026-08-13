@@ -1,13 +1,14 @@
 <script lang="ts">
-  import { CATEGORIES, labelCategory } from "../categories";
+  import { catalogOptions, type CategoryOption } from "../categories";
 
   type Props = {
     value: string | null;
     disabled?: boolean;
+    options?: readonly CategoryOption[];
     onChange: (categoryId: string | null) => void;
   };
 
-  let { value, disabled = false, onChange }: Props = $props();
+  let { value, disabled = false, options = catalogOptions([]), onChange }: Props = $props();
 </script>
 
 <select
@@ -21,8 +22,8 @@
   }}
 >
   <option value="">Uncategorized</option>
-  {#each CATEGORIES as category}
-    <option value={category}>{labelCategory(category)}</option>
+  {#each options as category}
+    <option value={category.id}>{category.label}</option>
   {/each}
 </select>
 

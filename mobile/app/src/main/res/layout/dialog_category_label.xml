@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.textfield.TextInputLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/Widget.Ftracker.TextInputLayout"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:hint="@string/inbox_category_name_hint"
+    android:paddingStart="@dimen/section_spacing"
+    android:paddingEnd="@dimen/section_spacing"
+    android:paddingTop="@dimen/content_spacing">
+
+    <com.google.android.material.textfield.TextInputEditText
+        android:id="@+id/categoryNameInput"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:inputType="textCapWords"
+        android:maxLength="64"
+        android:minHeight="@dimen/min_touch_target" />
+</com.google.android.material.textfield.TextInputLayout>

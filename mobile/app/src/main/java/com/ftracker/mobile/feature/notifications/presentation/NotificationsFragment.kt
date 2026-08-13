@@ -4,32 +4,53 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
+import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.recyclerview.widget.ItemTouchHelper
 import com.ftracker.mobile.MainActivity
 import com.ftracker.mobile.R
+import com.ftracker.mobile.core.transactions.TransactionChannel
 import com.ftracker.mobile.core.ui.HapticFeedbacks
+import com.ftracker.mobile.core.ui.MoneyFormats
 import com.ftracker.mobile.core.ui.PermissionPrompts
+import com.ftracker.mobile.databinding.DialogCategoryLabelBinding
 import com.ftracker.mobile.databinding.FragmentNotificationsBinding
+import com.ftracker.mobile.feature.notifications.domain.InboxDateFilter
+import com.ftracker.mobile.feature.notifications.domain.InboxParseStatus
+import com.ftracker.mobile.feature.transactions.domain.LedgerCategory
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
 import com.ftracker.mobile.feature.transactions.presentation.EditTransactionDialog
+import com.google.android.material.chip.Chip
+import com.google.android.material.datepicker.MaterialDatePicker
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.launch
+import java.text.DateFormat
 import java.time.LocalDate
 import java.time.ZoneOffset
+import java.util.Date
+import java.util.concurrent.TimeUnit
 
 class NotificationsFragment : Fragment() {
     private var binding: FragmentNotificationsBinding? = null
     private val viewModel: NotificationsViewModel by viewModels()
     private var pendingExportIncludesUnmatchedAlerts: Boolean = false
+    private var reviewGestures: InboxReviewCardGestures? = null
+    private var boundReviewTransactionId: String? = null
+    private val selectionBackCallback: OnBackPressedCallback = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed(): Unit {
+            viewModel.onEvent(NotificationsEvent.ClearSelection)
+        }
+    }
     private val createCsvDocument: ActivityResultLauncher<String> = registerForActivityResult(
         ActivityResultContracts.CreateDocument("text/csv")
     ) { uri ->
@@ -53,6 +74,9 @@ class NotificationsFragment : Fragment() {
         onDismiss = { alertId ->
             viewModel.onEvent(NotificationsEvent.Dismiss(alertId))
         },
+        onToggleSelection = { alertId ->
+            viewModel.onEvent(NotificationsEvent.ToggleSelection(alertId))
+        },
         onActionHaptic = { view ->
             HapticFeedbacks.performConfirm(view)
         }
@@ -70,7 +94,43 @@ class NotificationsFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?): Unit {
         super.onViewCreated(view, savedInstanceState)
         val viewBinding: FragmentNotificationsBinding = binding!!
+        requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, selectionBackCallback)
         viewBinding.notificationsList.adapter = adapter
+        ItemTouchHelper(
+            InboxItemTouchCallback(
+                isEnabled = {
+                    val state = viewModel.uiState.value
+                    state.isCompactView && !state.isSelecting
+                },
+                itemAt = { position -> adapter.currentList.getOrNull(position) },
+                onApprove = { item ->
+                    val transactionId: String = item.transactionId ?: return@InboxItemTouchCallback
+                    viewModel.onEvent(
+                        NotificationsEvent.Approve(transactionId, viewModel.uiState.value.categoryIdFor(item))
+                    )
+                },
+                onReject = { transactionId ->
+                    viewModel.onEvent(NotificationsEvent.Reject(transactionId))
+                },
+                onDismiss = { alertId ->
+                    viewModel.onEvent(NotificationsEvent.Dismiss(alertId))
+                }
+            )
+        ).attachToRecyclerView(viewBinding.notificationsList)
+        val cardBinding = viewBinding.reviewCard
+        reviewGestures = InboxReviewCardGestures(
+            swipeArea = cardBinding.reviewSwipeArea,
+            card = cardBinding.root,
+            hint = cardBinding.reviewSwipeHint,
+            onApprove = {
+                val item: TransactionInboxItem = viewModel.uiState.value.currentReviewItem ?: return@InboxReviewCardGestures
+                val transactionId: String = item.transactionId ?: return@InboxReviewCardGestures
+                viewModel.onEvent(
+                    NotificationsEvent.Approve(transactionId, viewModel.uiState.value.categoryIdFor(item))
+                )
+            }
+        )
+        reviewGestures?.attach()
         viewBinding.emptyState.emptyStateTitle.setText(R.string.notifications_empty_title)
         viewBinding.emptyState.emptyStateBody.setText(R.string.notifications_empty_body)
         viewBinding.emptyState.emptyStateAction.setText(R.string.home_enable_capture)
@@ -82,8 +142,32 @@ class NotificationsFragment : Fragment() {
             HapticFeedbacks.performConfirm(button)
             showListenerTrustDialog()
         }
+        viewBinding.openCompactButton.setOnClickListener { button ->
+            HapticFeedbacks.performConfirm(button)
+            viewModel.onEvent(NotificationsEvent.ToggleCompactView)
+        }
+        viewBinding.approveSelectedButton.setOnClickListener { button ->
+            HapticFeedbacks.performConfirm(button)
+            val state = viewModel.uiState.value
+            val ids: List<String> = state.visibleItems.mapNotNull { item ->
+                if (item.alertId in state.selectedAlertIds) item.transactionId else null
+            }
+            viewModel.onEvent(NotificationsEvent.ApproveMany(ids))
+        }
         viewBinding.inboxToolbar.setOnMenuItemClickListener { menuItem ->
             when (menuItem.itemId) {
+                R.id.action_compact_view -> {
+                    viewModel.onEvent(NotificationsEvent.ToggleCompactView)
+                    true
+                }
+                R.id.action_toggle_filters -> {
+                    viewModel.onEvent(NotificationsEvent.ToggleFilterRow)
+                    true
+                }
+                R.id.action_select_all -> {
+                    viewModel.onEvent(NotificationsEvent.SelectAllVisible)
+                    true
+                }
                 R.id.action_clear_inbox -> {
                     showClearInboxConfirmation()
                     true
@@ -117,6 +201,7 @@ class NotificationsFragment : Fragment() {
     }
 
     override fun onDestroyView(): Unit {
+        reviewGestures = null
         binding = null
         super.onDestroyView()
     }
@@ -131,30 +216,328 @@ class NotificationsFragment : Fragment() {
             }
         )
         viewBinding.enableListenerButton.isVisible = !state.isListenerEnabled
-        val isEmpty: Boolean = state.items.isEmpty()
-        viewBinding.emptyState.root.isVisible = isEmpty
-        if (isEmpty && !state.isListenerEnabled) {
-            viewBinding.emptyState.emptyStateTitle.setText(
-                R.string.notifications_empty_capture_off_title
-            )
-            viewBinding.emptyState.emptyStateBody.setText(
-                R.string.notifications_empty_capture_off_body
-            )
+        selectionBackCallback.isEnabled = state.isSelecting
+        val hasInboxItems: Boolean = state.items.isNotEmpty()
+        val hasVisibleItems: Boolean = state.visibleItems.isNotEmpty()
+        val showGlobalEmpty: Boolean = !hasInboxItems
+        val showFilterEmpty: Boolean = hasInboxItems && !hasVisibleItems && state.isCompactView
+        viewBinding.emptyState.root.isVisible = showGlobalEmpty || showFilterEmpty
+        if (showGlobalEmpty && !state.isListenerEnabled) {
+            viewBinding.emptyState.emptyStateTitle.setText(R.string.notifications_empty_capture_off_title)
+            viewBinding.emptyState.emptyStateBody.setText(R.string.notifications_empty_capture_off_body)
             viewBinding.emptyState.emptyStateAction.isVisible = true
-        } else if (isEmpty) {
+        } else if (showFilterEmpty) {
+            viewBinding.emptyState.emptyStateTitle.setText(R.string.inbox_filter_empty_title)
+            viewBinding.emptyState.emptyStateBody.setText(R.string.inbox_filter_empty_body)
+            viewBinding.emptyState.emptyStateAction.isVisible = false
+        } else if (showGlobalEmpty) {
             viewBinding.emptyState.emptyStateTitle.setText(R.string.notifications_empty_title)
             viewBinding.emptyState.emptyStateBody.setText(R.string.notifications_empty_body)
             viewBinding.emptyState.emptyStateAction.isVisible = false
         }
-        viewBinding.notificationsList.isVisible = !isEmpty
+        val showCard: Boolean = !state.isCompactView && hasInboxItems
+        val showList: Boolean = state.isCompactView && hasVisibleItems
+        viewBinding.reviewContainer.isVisible = showCard
+        viewBinding.notificationsList.isVisible = showList
+        viewBinding.parserMissHintText.isVisible = state.isCompactView && hasInboxItems
+        viewBinding.filterScroll.isVisible = state.isFilterRowVisible || state.filter.isActive
+        viewBinding.approveSelectedButton.isVisible = state.isSelecting
+        renderToolbar(state)
+        renderFilterChips(state)
+        if (showCard) {
+            renderReviewCard(state)
+        }
         viewBinding.inboxToolbar.menu.findItem(R.id.action_export_csv)?.isEnabled = !state.isExporting
         viewBinding.inboxToolbar.menu.findItem(R.id.action_clear_inbox)?.isEnabled =
             !state.isExporting && state.items.isNotEmpty()
-        adapter.submitList(state.items)
+        adapter.setSelectionState(state.isSelecting, state.selectedAlertIds)
+        adapter.submitList(state.visibleItems)
         val pendingCount: Int = state.items.count { item ->
             item.hasParsedTransaction && !item.isReviewed
         }
         (activity as? MainActivity)?.updateInboxBadge(pendingCount)
+    }
+
+    private fun renderToolbar(state: NotificationsUiState): Unit {
+        val viewBinding: FragmentNotificationsBinding = binding ?: return
+        val menu = viewBinding.inboxToolbar.menu
+        menu.findItem(R.id.action_select_all)?.isVisible = state.isSelecting
+        menu.findItem(R.id.action_compact_view)?.isVisible = !state.isSelecting
+        menu.findItem(R.id.action_toggle_filters)?.isVisible = !state.isSelecting
+        val compactItem = menu.findItem(R.id.action_compact_view)
+        compactItem?.isChecked = state.isCompactView
+        compactItem?.setIcon(
+            if (state.isCompactView) R.drawable.ic_inbox_cards else R.drawable.ic_inbox_compact
+        )
+        compactItem?.setTitle(
+            if (state.isCompactView) R.string.inbox_card_view else R.string.inbox_compact_view
+        )
+        if (state.isSelecting) {
+            viewBinding.inboxToolbar.title = resources.getQuantityString(
+                R.plurals.inbox_selected,
+                state.selectedAlertIds.size,
+                state.selectedAlertIds.size
+            )
+            viewBinding.inboxToolbar.subtitle = null
+        } else {
+            viewBinding.inboxToolbar.setTitle(R.string.notifications_title)
+            viewBinding.inboxToolbar.subtitle = if (!state.isCompactView && state.remainingCount > 0) {
+                resources.getQuantityString(R.plurals.inbox_remaining, state.remainingCount, state.remainingCount)
+            } else {
+                null
+            }
+        }
+    }
+
+    private fun renderReviewCard(state: NotificationsUiState): Unit {
+        val viewBinding: FragmentNotificationsBinding = binding ?: return
+        val item: TransactionInboxItem? = state.currentReviewItem
+        val hasReview: Boolean = item != null
+        viewBinding.reviewCard.root.isVisible = hasReview
+        viewBinding.reviewEmptyGroup.isVisible = !hasReview
+        val unmatched: Int = state.unmatchedCount
+        viewBinding.unsupportedHintText.isVisible = hasReview && unmatched > 0
+        if (unmatched > 0) {
+            viewBinding.unsupportedHintText.text = getString(R.string.inbox_unsupported_in_compact, unmatched)
+        }
+        if (item == null) {
+            boundReviewTransactionId = null
+            reviewGestures?.reset()
+            return
+        }
+        if (boundReviewTransactionId != item.transactionId) {
+            reviewGestures?.reset()
+            boundReviewTransactionId = item.transactionId
+        }
+        bindReviewContent(item, state)
+    }
+
+    private fun bindReviewContent(item: TransactionInboxItem, state: NotificationsUiState): Unit {
+        val card = binding?.reviewCard ?: return
+        val merchant: String = item.merchantName?.takeIf { value -> value.isNotBlank() }
+            ?: item.title.ifBlank { getString(R.string.accounts_digits_unknown) }
+        card.merchantText.text = merchant
+        val amountMinor: Long? = item.amountMinor
+        if (amountMinor == null) {
+            card.amountText.text = getString(R.string.notification_unparsed_amount)
+        } else {
+            card.amountText.text = MoneyFormats.formatSignedAmount(
+                amountMinor = amountMinor,
+                currencyCode = item.currencyCode ?: "INR",
+                type = item.type
+            )
+            card.amountText.setTextColor(
+                ContextCompat.getColor(requireContext(), MoneyFormats.amountColorRes(item.type))
+            )
+        }
+        val accountLabel: String = item.accountDisplayName
+            ?: item.instrumentLastDigits?.let { digits ->
+                getString(R.string.accounts_digits_masked, digits)
+            }
+            ?: getString(R.string.accounts_digits_unknown)
+        card.accountText.text = getString(R.string.inbox_account_label, accountLabel)
+        val time: String = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT)
+            .format(Date(item.postedAtEpochMs))
+        val channel: String = item.channel?.name ?: TransactionChannel.UNKNOWN.name
+        card.metaText.text = getString(R.string.inbox_meta_no_account, time, channel)
+        val reference: String? = item.reference?.takeIf { value -> value.isNotBlank() }
+        card.referenceText.isVisible = reference != null
+        if (reference != null) {
+            card.referenceText.text = getString(R.string.inbox_reference_format, reference)
+        }
+        val showStatus: Boolean = item.isPossibleDuplicate || (item.confidence ?: 1.0) < 0.70
+        card.statusChip.isVisible = showStatus
+        if (item.isPossibleDuplicate) {
+            card.statusChip.setText(R.string.notification_possible_duplicate)
+        } else if ((item.confidence ?: 1.0) < 0.70) {
+            card.statusChip.setText(R.string.notification_low_confidence)
+        }
+        bindCategoryChips(item, state.categories, state.categoryIdFor(item))
+        val transactionId: String? = item.transactionId
+        card.approveButton.setOnClickListener { button ->
+            HapticFeedbacks.performConfirm(button)
+            if (transactionId != null) {
+                viewModel.onEvent(NotificationsEvent.Approve(transactionId, state.categoryIdFor(item)))
+            }
+        }
+        card.discardButton.setOnClickListener { button ->
+            HapticFeedbacks.performConfirm(button)
+            if (transactionId != null) {
+                viewModel.onEvent(NotificationsEvent.Reject(transactionId))
+            }
+        }
+    }
+
+    private fun bindCategoryChips(
+        item: TransactionInboxItem,
+        categories: List<LedgerCategory>,
+        selectedId: String?
+    ): Unit {
+        val group = binding?.reviewCard?.categoryChipGroup ?: return
+        val transactionId: String = item.transactionId ?: return
+        group.removeAllViews()
+        for (category in categories) {
+            val chip: Chip = Chip(requireContext())
+            chip.text = category.label
+            chip.isCheckable = true
+            chip.isChecked = category.id == selectedId
+            chip.setOnClickListener {
+                val nextId: String? = if (chip.isChecked) category.id else null
+                viewModel.onEvent(NotificationsEvent.SelectCategory(transactionId, nextId))
+            }
+            chip.setOnLongClickListener {
+                showCategoryEditDialog(category)
+                true
+            }
+            group.addView(chip)
+        }
+        val addChip: Chip = Chip(requireContext())
+        addChip.text = getString(R.string.inbox_add_category)
+        addChip.isCheckable = false
+        addChip.setOnClickListener { showCategoryCreateDialog() }
+        group.addView(addChip)
+    }
+
+    private fun renderFilterChips(state: NotificationsUiState): Unit {
+        val group = binding?.inboxFilterChipGroup ?: return
+        group.removeAllViews()
+        addFilterChip(group, getString(R.string.inbox_filter_all), state.filter.parseStatus == InboxParseStatus.ALL) {
+            viewModel.onEvent(NotificationsEvent.SetParseStatus(InboxParseStatus.ALL))
+        }
+        addFilterChip(group, getString(R.string.inbox_filter_supported), state.filter.parseStatus == InboxParseStatus.SUPPORTED) {
+            viewModel.onEvent(NotificationsEvent.SetParseStatus(InboxParseStatus.SUPPORTED))
+        }
+        addFilterChip(group, getString(R.string.inbox_filter_unsupported), state.filter.parseStatus == InboxParseStatus.UNSUPPORTED) {
+            viewModel.onEvent(NotificationsEvent.SetParseStatus(InboxParseStatus.UNSUPPORTED))
+        }
+        val unknownSelected: Boolean = state.filter.accountId == ""
+        addFilterChip(group, getString(R.string.inbox_filter_unknown_account), unknownSelected) {
+            val next: String? = if (unknownSelected) null else ""
+            viewModel.onEvent(NotificationsEvent.SetAccountFilter(next))
+        }
+        val seenAccounts: MutableSet<String> = mutableSetOf()
+        for (item in state.items) {
+            val accountId: String = item.accountId ?: continue
+            if (!seenAccounts.add(accountId)) {
+                continue
+            }
+            val label: String = item.accountDisplayName
+                ?: item.instrumentLastDigits?.let { digits -> getString(R.string.accounts_digits_masked, digits) }
+                ?: accountId
+            val selected: Boolean = state.filter.accountId == accountId
+            addFilterChip(group, label, selected) {
+                val next: String? = if (selected) null else accountId
+                viewModel.onEvent(NotificationsEvent.SetAccountFilter(next))
+            }
+        }
+        addFilterChip(group, getString(R.string.inbox_filter_today), state.filter.date == InboxDateFilter.Today) {
+            viewModel.onEvent(NotificationsEvent.SetDateFilter(InboxDateFilter.Today))
+        }
+        addFilterChip(group, getString(R.string.inbox_filter_7d), state.filter.date == InboxDateFilter.Last7Days) {
+            viewModel.onEvent(NotificationsEvent.SetDateFilter(InboxDateFilter.Last7Days))
+        }
+        addFilterChip(group, getString(R.string.inbox_filter_month), state.filter.date == InboxDateFilter.ThisMonth) {
+            viewModel.onEvent(NotificationsEvent.SetDateFilter(InboxDateFilter.ThisMonth))
+        }
+        val isCustom: Boolean = state.filter.date is InboxDateFilter.Custom
+        addFilterChip(group, getString(R.string.inbox_filter_custom), isCustom) {
+            showDateRangePicker()
+        }
+        if (state.filter.isActive) {
+            val clear: Chip = Chip(requireContext())
+            clear.text = getString(R.string.inbox_filter_clear)
+            clear.isCheckable = false
+            clear.setOnClickListener { viewModel.onEvent(NotificationsEvent.ClearFilters) }
+            group.addView(clear)
+        }
+    }
+
+    private fun addFilterChip(
+        group: com.google.android.material.chip.ChipGroup,
+        label: String,
+        checked: Boolean,
+        onClick: () -> Unit
+    ): Unit {
+        val chip: Chip = Chip(requireContext())
+        chip.text = label
+        chip.isCheckable = true
+        chip.isChecked = checked
+        chip.setOnClickListener { onClick() }
+        group.addView(chip)
+    }
+
+    private fun showDateRangePicker(): Unit {
+        val picker: MaterialDatePicker<androidx.core.util.Pair<Long, Long>> =
+            MaterialDatePicker.Builder.dateRangePicker()
+                .setTitleText(R.string.inbox_filter_custom)
+                .build()
+        picker.addOnPositiveButtonClickListener { selection ->
+            val start: Long = selection.first ?: return@addOnPositiveButtonClickListener
+            val endInclusive: Long = selection.second ?: start
+            viewModel.onEvent(
+                NotificationsEvent.SetDateFilter(
+                    InboxDateFilter.Custom(
+                        startInclusiveEpochMs = start,
+                        endExclusiveEpochMs = endInclusive + TimeUnit.DAYS.toMillis(1)
+                    )
+                )
+            )
+        }
+        picker.show(parentFragmentManager, "inbox_dates")
+    }
+
+    private fun showCategoryCreateDialog(): Unit {
+        val dialogBinding: DialogCategoryLabelBinding = DialogCategoryLabelBinding.inflate(layoutInflater)
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.inbox_category_create_title)
+            .setView(dialogBinding.root)
+            .setNegativeButton(R.string.edit_cancel, null)
+            .setPositiveButton(R.string.inbox_category_create) { _, _ ->
+                val label: String = dialogBinding.categoryNameInput.text?.toString().orEmpty()
+                viewModel.onEvent(NotificationsEvent.CreateCategory(label))
+            }
+            .show()
+    }
+
+    private fun showCategoryEditDialog(category: LedgerCategory): Unit {
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(category.label)
+            .setItems(
+                arrayOf(getString(R.string.inbox_category_rename), getString(R.string.inbox_category_delete))
+            ) { _, which ->
+                if (which == 0) {
+                    showCategoryRenameDialog(category)
+                } else {
+                    showCategoryDeleteConfirm(category)
+                }
+            }
+            .setNegativeButton(R.string.edit_cancel, null)
+            .show()
+    }
+
+    private fun showCategoryRenameDialog(category: LedgerCategory): Unit {
+        val dialogBinding: DialogCategoryLabelBinding = DialogCategoryLabelBinding.inflate(layoutInflater)
+        dialogBinding.categoryNameInput.setText(category.label)
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.inbox_category_rename_title)
+            .setView(dialogBinding.root)
+            .setNegativeButton(R.string.edit_cancel, null)
+            .setPositiveButton(R.string.inbox_category_rename) { _, _ ->
+                val label: String = dialogBinding.categoryNameInput.text?.toString().orEmpty()
+                viewModel.onEvent(NotificationsEvent.RenameCategory(category.id, label))
+            }
+            .show()
+    }
+
+    private fun showCategoryDeleteConfirm(category: LedgerCategory): Unit {
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.inbox_category_delete_title)
+            .setMessage(R.string.inbox_category_delete_message)
+            .setNegativeButton(R.string.edit_cancel, null)
+            .setPositiveButton(R.string.inbox_category_delete) { _, _ ->
+                viewModel.onEvent(NotificationsEvent.DeleteCategory(category.id))
+            }
+            .show()
     }
 
     private fun handleEffect(effect: NotificationsEffect): Unit {
@@ -233,6 +616,7 @@ class NotificationsFragment : Fragment() {
             fragment = this,
             item = item,
             accounts = viewModel.uiState.value.accounts,
+            categories = viewModel.uiState.value.categories,
             onSave = { update ->
                 viewModel.onEvent(NotificationsEvent.EditAndApprove(update))
             }

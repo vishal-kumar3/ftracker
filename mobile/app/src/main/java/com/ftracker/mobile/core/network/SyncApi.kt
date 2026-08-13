@@ -13,6 +13,9 @@ import com.ftracker.mobile.feature.rules.domain.InMemoryMerchantRuleStore
 import com.ftracker.mobile.feature.rules.domain.MerchantRuleRow
 import com.ftracker.mobile.feature.rules.domain.MerchantRuleStore
 import com.ftracker.mobile.feature.transactions.domain.AnnotationsSyncUpdate
+import com.ftracker.mobile.feature.transactions.domain.CategoryStore
+import com.ftracker.mobile.feature.transactions.domain.InMemoryCategoryStore
+import com.ftracker.mobile.feature.transactions.domain.LedgerCategory
 import com.ftracker.mobile.feature.transactions.domain.CategorySyncUpdate
 import com.ftracker.mobile.feature.transactions.domain.DeleteSyncUpdate
 import com.ftracker.mobile.feature.transactions.domain.StatementImportRequest
@@ -54,7 +57,8 @@ fun Application.configureSyncApi(
     syncPin: SyncPin,
     clock: Clock = Clock.systemUTC(),
     budgetStore: CategoryBudgetStore = InMemoryCategoryBudgetStore(),
-    ruleStore: MerchantRuleStore = InMemoryMerchantRuleStore()
+    ruleStore: MerchantRuleStore = InMemoryMerchantRuleStore(),
+    categoryStore: CategoryStore = InMemoryCategoryStore()
 ): Unit {
     install(ContentNegotiation) {
         json(
@@ -416,6 +420,67 @@ fun Application.configureSyncApi(
                     )
                 }
             }
+            route("/categories") {
+                install(createSyncPinPlugin(syncPin))
+                get {
+                    val items: List<LedgerCategory> = categoryStore.listCategories()
+                    call.respond(
+                        HttpStatusCode.OK,
+                        SyncCategoriesResponse(
+                            items = items.map { row ->
+                                SyncLedgerCategoryResponse(
+                                    id = row.id,
+                                    label = row.label,
+                                    position = row.position,
+                                    isBuiltIn = row.isBuiltIn,
+                                    updatedAtEpochMs = row.updatedAtEpochMs
+                                )
+                            }
+                        )
+                    )
+                }
+                put {
+                    val body: SyncCategoriesReplaceBody = call.receive()
+                    require(body.categories.size <= MAX_LEDGER_CATEGORIES) {
+                        "categories must be at most $MAX_LEDGER_CATEGORIES"
+                    }
+                    val nowEpochMs: Long = clock.millis()
+                    val seenIds: MutableSet<String> = mutableSetOf()
+                    val rows: List<LedgerCategory> = body.categories.map { item ->
+                        val id: String = item.id.trim()
+                        require(id.isNotEmpty() && id.length <= MAX_CATEGORY_LENGTH) {
+                            "id must be 1..$MAX_CATEGORY_LENGTH characters"
+                        }
+                        require(seenIds.add(id)) { "duplicate category id: $id" }
+                        val label: String = item.label.trim()
+                        require(label.isNotEmpty() && label.length <= MAX_CATEGORY_LABEL_LENGTH) {
+                            "label must be 1..$MAX_CATEGORY_LABEL_LENGTH characters"
+                        }
+                        LedgerCategory(
+                            id = id,
+                            label = label,
+                            position = item.position,
+                            isBuiltIn = item.isBuiltIn,
+                            updatedAtEpochMs = nowEpochMs
+                        )
+                    }
+                    categoryStore.replaceAll(rows)
+                    call.respond(
+                        HttpStatusCode.OK,
+                        SyncCategoriesResponse(
+                            items = rows.map { row ->
+                                SyncLedgerCategoryResponse(
+                                    id = row.id,
+                                    label = row.label,
+                                    position = row.position,
+                                    isBuiltIn = row.isBuiltIn,
+                                    updatedAtEpochMs = row.updatedAtEpochMs
+                                )
+                            }
+                        )
+                    )
+                }
+            }
             route("/imports") {
                 install(createSyncPinPlugin(syncPin))
                 post("/statements") {
@@ -663,5 +728,7 @@ private const val MAX_IMPORT_TXNS: Int = 5000
 private const val MAX_DESCRIPTION_LENGTH: Int = 4000
 private const val MAX_BUDGETS: Int = 64
 private const val MAX_RULES: Int = 200
+private const val MAX_LEDGER_CATEGORIES: Int = 64
+private const val MAX_CATEGORY_LABEL_LENGTH: Int = 64
 private const val MAX_MERCHANT_CONTAINS_LENGTH: Int = 128
 private const val MAX_FUTURE_SKEW_MS: Long = 5L * 60L * 1000L

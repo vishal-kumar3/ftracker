@@ -227,4 +227,47 @@
     <string name="sync_notification_starting">Starting local sync server…</string>
     <string name="sync_notification_active">PIN %1$s · %2$s</string>
     <string name="sync_error_start_failed">Could not start the local sync server. Your Room data is unchanged.</string>
+    <string name="inbox_compact_view">Compact view</string>
+    <string name="inbox_card_view">Card view</string>
+    <string name="inbox_filters">Filters</string>
+    <string name="inbox_filter_all">All</string>
+    <string name="inbox_filter_supported">Supported</string>
+    <string name="inbox_filter_unsupported">Unsupported</string>
+    <string name="inbox_filter_today">Today</string>
+    <string name="inbox_filter_7d">Last 7 days</string>
+    <string name="inbox_filter_month">This month</string>
+    <string name="inbox_filter_custom">Custom dates</string>
+    <string name="inbox_filter_clear">Clear filters</string>
+    <string name="inbox_filter_unknown_account">Unknown account</string>
+    <string name="inbox_swipe_approve">Approve</string>
+    <string name="inbox_swipe_remove">Remove</string>
+    <string name="inbox_discard">Discard</string>
+    <string name="inbox_add_category">Add</string>
+    <string name="inbox_category_name_hint">Category name</string>
+    <string name="inbox_category_create_title">New category</string>
+    <string name="inbox_category_rename_title">Rename category</string>
+    <string name="inbox_category_delete_title">Delete category?</string>
+    <string name="inbox_category_delete_message">Payments already using this category keep the old label. It will no longer appear in the list.</string>
+    <string name="inbox_category_delete">Delete</string>
+    <string name="inbox_category_rename">Rename</string>
+    <string name="inbox_category_create">Create</string>
+    <string name="inbox_category_invalid">Enter a category name of 1 to 64 characters.</string>
+    <string name="inbox_approve_selected">Approve selected</string>
+    <string name="inbox_select_all">Select all</string>
+    <string name="inbox_review_empty_title">No parsed payments to review</string>
+    <string name="inbox_review_empty_body">Unsupported alerts stay in compact view until you dismiss them.</string>
+    <string name="inbox_open_compact">Open compact view</string>
+    <string name="inbox_unsupported_in_compact">%d unsupported in compact view</string>
+    <string name="inbox_filter_empty_title">No matching inbox items</string>
+    <string name="inbox_filter_empty_body">Nothing matches the current filters. Clear them to see waiting payments again.</string>
+    <string name="inbox_account_label">Account: %1$s</string>
+    <string name="inbox_reference_format">Ref: %1$s</string>
+    <plurals name="inbox_remaining">
+        <item quantity="one">%d left</item>
+        <item quantity="other">%d left</item>
+    </plurals>
+    <plurals name="inbox_selected">
+        <item quantity="one">%d selected</item>
+        <item quantity="other">%d selected</item>
+    </plurals>
 </resources>

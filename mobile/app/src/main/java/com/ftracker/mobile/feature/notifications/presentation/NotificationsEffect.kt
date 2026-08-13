@@ -5,7 +5,7 @@ import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
 
 sealed interface InboxUndo {
-    data class Approve(val transactionId: String) : InboxUndo
+    data class Approve(val transactionIds: List<String>) : InboxUndo
     data class Reject(val transactionId: String) : InboxUndo
     data class Dismiss(val alertId: String) : InboxUndo
 }

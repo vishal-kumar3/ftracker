@@ -254,6 +254,38 @@ class FtrackerDatabaseMigrationTest {
         }
     }
 
+    @Test
+    @Throws(IOException::class)
+    fun migrate11To12CreatesLedgerCategories(): Unit {
+        helper.createDatabase(TEST_DB_V11, 11).close()
+        helper.runMigrationsAndValidate(
+            TEST_DB_V11,
+            12,
+            true,
+            FtrackerDatabase.MIGRATION_11_12
+        ).use { db ->
+            db.query("SELECT id FROM ledger_categories ORDER BY position ASC").use { cursor ->
+                val ids: MutableList<String> = mutableListOf()
+                while (cursor.moveToNext()) {
+                    ids.add(cursor.getString(0))
+                }
+                val expected: List<String> = listOf(
+                    "dining",
+                    "groceries",
+                    "transport",
+                    "shopping",
+                    "bills",
+                    "health",
+                    "entertainment",
+                    "transfer",
+                    "income",
+                    "other"
+                )
+                assert(ids == expected)
+            }
+        }
+    }
+
     companion object {
         private const val TEST_DB: String = "migration-test"
         private const val TEST_DB_V2: String = "migration-test-v2"
@@ -262,5 +294,6 @@ class FtrackerDatabaseMigrationTest {
         private const val TEST_DB_V8: String = "migration-test-v8"
         private const val TEST_DB_V9: String = "migration-test-v9"
         private const val TEST_DB_V10: String = "migration-test-v10"
+        private const val TEST_DB_V11: String = "migration-test-v11"
     }
 }

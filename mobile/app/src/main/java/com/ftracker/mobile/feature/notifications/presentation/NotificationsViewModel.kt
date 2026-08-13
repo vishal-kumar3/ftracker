@@ -9,7 +9,12 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.ftracker.mobile.FtrackerApplication
 import com.ftracker.mobile.R
+import com.ftracker.mobile.feature.notifications.InboxPreferences
+import com.ftracker.mobile.feature.notifications.domain.InboxFilteredItems
+import com.ftracker.mobile.feature.notifications.domain.InboxListFilter
 import com.ftracker.mobile.feature.notifications.domain.InboxVisibleItems
+import com.ftracker.mobile.feature.transactions.domain.CategoryStore
+import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -24,6 +29,7 @@ import kotlinx.coroutines.withContext
 import java.io.OutputStream
 import java.io.OutputStreamWriter
 import java.nio.charset.StandardCharsets
+import java.time.ZoneId
 
 class NotificationsViewModel(
     application: Application
@@ -31,8 +37,11 @@ class NotificationsViewModel(
     private val repository: TransactionInboxRepository =
         (application as FtrackerApplication).transactionInboxRepository
     private val accountRepository = (application as FtrackerApplication).accountRepository
+    private val categoryStore: CategoryStore = (application as FtrackerApplication).categoryStore
+    private val merchantRuleStore = (application as FtrackerApplication).merchantRuleStore
+    private val inboxPreferences: InboxPreferences = InboxPreferences(application)
     private val mutableUiState: MutableStateFlow<NotificationsUiState> = MutableStateFlow(
-        NotificationsUiState()
+        NotificationsUiState(isCompactView = inboxPreferences.isCompactView())
     )
     val uiState: StateFlow<NotificationsUiState> = mutableUiState.asStateFlow()
     private val mutableEffects: MutableSharedFlow<NotificationsEffect> = MutableSharedFlow()
@@ -42,8 +51,14 @@ class NotificationsViewModel(
         refreshListenerStatus()
         viewModelScope.launch {
             repository.observeInbox().collect { items ->
+                val rules = merchantRuleStore.listRules()
                 mutableUiState.update { currentState ->
-                    currentState.copy(items = InboxVisibleItems.from(items))
+                    refreshDerived(
+                        currentState.copy(
+                            items = InboxVisibleItems.from(items),
+                            merchantRules = rules
+                        )
+                    )
                 }
             }
         }
@@ -51,6 +66,13 @@ class NotificationsViewModel(
             accountRepository.observeAccounts().collect { accounts ->
                 mutableUiState.update { currentState ->
                     currentState.copy(accounts = accounts.filter { account -> !account.isArchived })
+                }
+            }
+        }
+        viewModelScope.launch {
+            categoryStore.observeCategories().collect { categories ->
+                mutableUiState.update { currentState ->
+                    currentState.copy(categories = categories)
                 }
             }
         }
@@ -65,11 +87,25 @@ class NotificationsViewModel(
                 )
             }
             is NotificationsEvent.Approve -> viewModelScope.launch {
-                if (repository.approve(event.transactionId)) {
+                approveOne(event.transactionId, event.categoryId)
+            }
+            is NotificationsEvent.ApproveMany -> viewModelScope.launch {
+                val succeeded: MutableList<String> = mutableListOf()
+                for (transactionId in event.transactionIds) {
+                    val categoryId: String? =
+                        mutableUiState.value.pendingCategoryByTransactionId[transactionId]
+                    if (repository.approve(transactionId, categoryId)) {
+                        succeeded.add(transactionId)
+                    }
+                }
+                if (succeeded.isNotEmpty()) {
+                    mutableUiState.update { currentState ->
+                        currentState.copy(selectedAlertIds = emptySet())
+                    }
                     mutableEffects.emit(
                         NotificationsEffect.OfferUndo(
                             messageResId = R.string.inbox_approved,
-                            undo = InboxUndo.Approve(event.transactionId)
+                            undo = InboxUndo.Approve(succeeded)
                         )
                     )
                 } else {
@@ -81,7 +117,7 @@ class NotificationsViewModel(
                     mutableEffects.emit(
                         NotificationsEffect.OfferUndo(
                             messageResId = R.string.inbox_approved,
-                            undo = InboxUndo.Approve(event.update.transactionId)
+                            undo = InboxUndo.Approve(listOf(event.update.transactionId))
                         )
                     )
                 } else {
@@ -114,7 +150,15 @@ class NotificationsViewModel(
             }
             is NotificationsEvent.Undo -> viewModelScope.launch {
                 val wasRestored: Boolean = when (val undo = event.undo) {
-                    is InboxUndo.Approve -> repository.unapprove(undo.transactionId)
+                    is InboxUndo.Approve -> {
+                        var restoredAny: Boolean = false
+                        for (transactionId in undo.transactionIds) {
+                            if (repository.unapprove(transactionId)) {
+                                restoredAny = true
+                            }
+                        }
+                        restoredAny
+                    }
                     is InboxUndo.Reject -> repository.unreject(undo.transactionId)
                     is InboxUndo.Dismiss -> repository.undismiss(undo.alertId)
                 }
@@ -129,7 +173,116 @@ class NotificationsViewModel(
                 uri = event.uri,
                 includeUnmatchedAlerts = event.includeUnmatchedAlerts
             )
+            NotificationsEvent.ToggleCompactView -> {
+                val isCompact: Boolean = !mutableUiState.value.isCompactView
+                inboxPreferences.setCompactView(isCompact)
+                mutableUiState.update { currentState ->
+                    currentState.copy(isCompactView = isCompact, selectedAlertIds = emptySet())
+                }
+            }
+            NotificationsEvent.ToggleFilterRow -> mutableUiState.update { currentState ->
+                currentState.copy(isFilterRowVisible = !currentState.isFilterRowVisible)
+            }
+            is NotificationsEvent.SetParseStatus -> updateFilter { filter ->
+                filter.copy(parseStatus = event.status)
+            }
+            is NotificationsEvent.SetAccountFilter -> updateFilter { filter ->
+                filter.copy(accountId = event.accountId)
+            }
+            is NotificationsEvent.SetDateFilter -> updateFilter { filter ->
+                filter.copy(date = event.date)
+            }
+            NotificationsEvent.ClearFilters -> updateFilter { InboxListFilter() }
+            is NotificationsEvent.SelectCategory -> mutableUiState.update { currentState ->
+                val next: MutableMap<String, String> =
+                    currentState.pendingCategoryByTransactionId.toMutableMap()
+                if (event.categoryId.isNullOrBlank()) {
+                    next.remove(event.transactionId)
+                } else {
+                    next[event.transactionId] = event.categoryId
+                }
+                currentState.copy(pendingCategoryByTransactionId = next)
+            }
+            is NotificationsEvent.ToggleSelection -> mutableUiState.update { currentState ->
+                val next: MutableSet<String> = currentState.selectedAlertIds.toMutableSet()
+                if (!next.add(event.alertId)) {
+                    next.remove(event.alertId)
+                }
+                currentState.copy(selectedAlertIds = next)
+            }
+            NotificationsEvent.SelectAllVisible -> mutableUiState.update { currentState ->
+                currentState.copy(
+                    selectedAlertIds = currentState.visibleItems.map { item -> item.alertId }.toSet()
+                )
+            }
+            NotificationsEvent.ClearSelection -> mutableUiState.update { currentState ->
+                currentState.copy(selectedAlertIds = emptySet())
+            }
+            is NotificationsEvent.CreateCategory -> viewModelScope.launch {
+                runCatching {
+                    categoryStore.create(event.label, System.currentTimeMillis())
+                }.onSuccess { created ->
+                    val reviewId: String? = mutableUiState.value.currentReviewItem?.transactionId
+                    if (reviewId != null) {
+                        onEvent(NotificationsEvent.SelectCategory(reviewId, created.id))
+                    }
+                }.onFailure {
+                    mutableEffects.emit(NotificationsEffect.ShowMessage(R.string.inbox_category_invalid))
+                }
+            }
+            is NotificationsEvent.RenameCategory -> viewModelScope.launch {
+                runCatching {
+                    categoryStore.rename(event.id, event.label, System.currentTimeMillis())
+                }.onFailure {
+                    mutableEffects.emit(NotificationsEffect.ShowMessage(R.string.inbox_category_invalid))
+                }
+            }
+            is NotificationsEvent.DeleteCategory -> viewModelScope.launch {
+                categoryStore.delete(event.id)
+                mutableUiState.update { currentState ->
+                    val next: MutableMap<String, String> =
+                        currentState.pendingCategoryByTransactionId.toMutableMap()
+                    next.entries.removeAll { entry -> entry.value == event.id }
+                    currentState.copy(pendingCategoryByTransactionId = next)
+                }
+            }
         }
+    }
+
+    private suspend fun approveOne(transactionId: String, categoryId: String?): Unit {
+        val resolved: String? = categoryId
+            ?: mutableUiState.value.pendingCategoryByTransactionId[transactionId]
+        if (repository.approve(transactionId, resolved)) {
+            mutableEffects.emit(
+                NotificationsEffect.OfferUndo(
+                    messageResId = R.string.inbox_approved,
+                    undo = InboxUndo.Approve(listOf(transactionId))
+                )
+            )
+        } else {
+            mutableEffects.emit(NotificationsEffect.ShowMessage(R.string.notification_action_failed))
+        }
+    }
+
+    private fun updateFilter(transform: (InboxListFilter) -> InboxListFilter): Unit {
+        mutableUiState.update { currentState ->
+            refreshDerived(currentState.copy(filter = transform(currentState.filter)))
+        }
+    }
+
+    private fun refreshDerived(state: NotificationsUiState): NotificationsUiState {
+        val nowEpochMs: Long = System.currentTimeMillis()
+        val zone: ZoneId = ZoneId.systemDefault()
+        val visible: List<TransactionInboxItem> =
+            InboxFilteredItems.apply(state.items, state.filter, nowEpochMs, zone)
+        val queue: List<TransactionInboxItem> =
+            InboxFilteredItems.reviewQueue(state.items, state.filter, nowEpochMs, zone)
+        val visibleIds: Set<String> = visible.map { item -> item.alertId }.toSet()
+        return state.copy(
+            visibleItems = visible,
+            reviewQueue = queue,
+            selectedAlertIds = state.selectedAlertIds.intersect(visibleIds)
+        )
     }
 
     private fun exportCsv(uri: Uri, includeUnmatchedAlerts: Boolean): Unit {
