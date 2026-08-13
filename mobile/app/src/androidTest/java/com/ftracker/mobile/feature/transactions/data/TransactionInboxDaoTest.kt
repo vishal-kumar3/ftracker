@@ -270,6 +270,56 @@ class TransactionInboxDaoTest {
     }
 
     @Test
+    fun editAndApprovePersistsExplicitCategoryOverRule(): Unit = runTest {
+        val ruleStore: InMemoryMerchantRuleStore = InMemoryMerchantRuleStore()
+        ruleStore.replaceRules(
+            listOf(
+                MerchantRuleRow(
+                    id = "rule-ola",
+                    merchantContains = "ola",
+                    categoryId = "transport",
+                    updatedAtEpochMs = 1L
+                )
+            )
+        )
+        val inbox: RoomTransactionInboxRepository = RoomTransactionInboxRepository(
+            database = database,
+            clock = fixedClock,
+            ruleStore = ruleStore
+        )
+        val input: TransactionAlertInput = createInput(
+            sourceId = "key-edit-cat",
+            title = "AXISBK",
+            text = "INR 120 spent on UPI to OLA-CABS on 12-Jul. Ref 339400."
+        )
+        inbox.capture(input, parser.parseResult(input))
+        val transactionId: String? = inbox.observeInbox().first().first().transactionId
+        assertNotNull(transactionId)
+        assertTrue(
+            inbox.editAndApprove(
+                TransactionCandidateUpdate(
+                    transactionId = transactionId!!,
+                    amountMinor = 12000L,
+                    merchantName = "OLA-CABS",
+                    type = TransactionType.DEBIT,
+                    channel = TransactionChannel.UPI,
+                    instrumentLastDigits = "1234",
+                    accountId = null,
+                    categoryId = "dining"
+                )
+            )
+        )
+        assertEquals(
+            "dining",
+            database.transactionInboxDao().findTransactionById(transactionId)?.categoryId
+        )
+        assertEquals(
+            "dining",
+            inbox.observeInbox().first().first().categoryId
+        )
+    }
+
+    @Test
     fun rejectTombsTransactionButKeepsAlertCount(): Unit = runTest {
         val input: TransactionAlertInput = createInput(
             sourceId = "key-8",

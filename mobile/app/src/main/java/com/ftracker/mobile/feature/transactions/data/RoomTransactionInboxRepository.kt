@@ -277,7 +277,10 @@ class RoomTransactionInboxRepository(
             note = update.note?.trim()?.ifBlank { null },
             tagsJson = TransactionTags.encode(update.tags),
             updatedAt = clock.millis(),
-            categoryId = categoryForApprove(existing?.categoryId, update.merchantName)
+            categoryId = categoryForApprove(
+                existingCategoryId = update.categoryId ?: existing?.categoryId,
+                merchantName = update.merchantName
+            )
         ) > 0
         if (wasUpdated) {
             val accountId: String? = update.accountId
@@ -662,6 +665,7 @@ class RoomTransactionInboxRepository(
             isReviewed = transaction?.isReviewed == true,
             isPossibleDuplicate = transaction?.possibleDuplicateOfId != null,
             hasParsedTransaction = row.alert.hasParsedTransaction && transaction != null,
+            categoryId = transaction?.categoryId,
             accountId = transaction?.accountId,
             accountDisplayName = transaction?.accountId?.let { id -> accountsById[id]?.displayName },
             transferCounterpartyAccountId = transaction?.transferCounterpartyAccountId

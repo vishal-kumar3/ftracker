@@ -10,6 +10,7 @@ import com.ftracker.mobile.core.transactions.TransactionType
 import com.ftracker.mobile.core.ui.HapticFeedbacks
 import com.ftracker.mobile.databinding.DialogEditTransactionBinding
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
+import com.ftracker.mobile.feature.transactions.domain.LedgerCategories
 import com.ftracker.mobile.feature.transactions.domain.TransactionCandidateUpdate
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
 import com.ftracker.mobile.feature.transactions.domain.TransactionTags
@@ -42,6 +43,19 @@ object EditTransactionDialog {
             }.orEmpty()
         )
         dialogBinding.merchantInput.setText(item.merchantName.orEmpty())
+        val categoryIds: List<String> = LedgerCategories.spinnerIds(item.categoryId)
+        val categoryLabels: List<String> = listOf(
+            context.getString(R.string.edit_category_uncategorized)
+        ) + categoryIds.map { id -> LedgerCategories.label(id) }
+        dialogBinding.categorySpinner.adapter = ArrayAdapter(
+            context,
+            android.R.layout.simple_spinner_dropdown_item,
+            categoryLabels
+        )
+        val selectedCategoryIndex: Int = item.categoryId?.let { id ->
+            categoryIds.indexOf(id).let { index -> if (index >= 0) index + 1 else 0 }
+        } ?: 0
+        dialogBinding.categorySpinner.setSelection(selectedCategoryIndex)
         dialogBinding.typeInput.setText(formatTypeLabel(context, item.type))
         dialogBinding.channelInput.setText(item.channel?.name.orEmpty())
         dialogBinding.instrumentInput.setText(item.instrumentLastDigits.orEmpty())
@@ -71,6 +85,12 @@ object EditTransactionDialog {
             .create()
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val categoryPosition: Int = dialogBinding.categorySpinner.selectedItemPosition
+                val categoryId: String? = if (categoryPosition <= 0) {
+                    null
+                } else {
+                    categoryIds.getOrNull(categoryPosition - 1)
+                }
                 val accountPosition: Int = dialogBinding.accountSpinner.selectedItemPosition
                 val accountId: String? = if (accountPosition <= 0) {
                     null
@@ -94,6 +114,7 @@ object EditTransactionDialog {
                     instrumentText = dialogBinding.instrumentInput.text?.toString().orEmpty(),
                     noteText = dialogBinding.noteInput.text?.toString().orEmpty(),
                     tagsText = dialogBinding.tagsInput.text?.toString().orEmpty(),
+                    categoryId = categoryId,
                     accountId = accountId,
                     transferCounterpartyAccountId = transferCounterpartyAccountId,
                     dialogBinding = dialogBinding
@@ -118,6 +139,7 @@ object EditTransactionDialog {
         instrumentText: String,
         noteText: String,
         tagsText: String,
+        categoryId: String?,
         accountId: String?,
         transferCounterpartyAccountId: String?,
         dialogBinding: DialogEditTransactionBinding
@@ -167,7 +189,8 @@ object EditTransactionDialog {
             accountId = accountId,
             transferCounterpartyAccountId = transferCounterpartyAccountId,
             note = note,
-            tags = tags
+            tags = tags,
+            categoryId = categoryId
         )
     }
 
