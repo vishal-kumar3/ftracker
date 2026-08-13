@@ -98,6 +98,9 @@ import sys, re, xml.etree.ElementTree as ET, subprocess
 path, needle = sys.argv[1], sys.argv[2]
 root = ET.parse(path).getroot()
 for node in root.iter():
+    cls = node.attrib.get("class", "")
+    if cls.endswith("EditText"):
+        continue
     text = node.attrib.get("text", "")
     desc = node.attrib.get("content-desc", "")
     if needle != text and needle != desc:
@@ -113,23 +116,52 @@ sys.exit(1)
 PY
 }
 
-is_displayed() {
-  local value
-  value="$(node_attr "$1" "displayed" || true)"
-  [[ "$value" == "true" ]]
+is_visible() {
+  python3 - "$DUMP" "$PKG" "$1" <<'PY'
+import sys, re, xml.etree.ElementTree as ET
+path, pkg, rid = sys.argv[1], sys.argv[2], sys.argv[3]
+wanted = f"{pkg}:id/{rid}"
+root = ET.parse(path).getroot()
+for node in root.iter():
+    if node.attrib.get("resource-id") != wanted:
+        continue
+    if node.attrib.get("displayed") == "false":
+        sys.exit(1)
+    m = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.attrib.get("bounds", ""))
+    if not m:
+        sys.exit(1)
+    l, t, r, b = map(int, m.groups())
+    if r <= l or b <= t:
+        sys.exit(1)
+    sys.exit(0)
+sys.exit(1)
+PY
 }
 
 require_device
 command -v python3 >/dev/null || die "python3 is required to parse uiautomator dumps"
 
-adb shell am start -n "${PKG}/${ACTIVITY}" >/dev/null
+adb shell am force-stop "$PKG" >/dev/null
+adb shell am start --user 0 -n "${PKG}/${ACTIVITY}" >/dev/null
 sleep 2
-tap_text "Inbox" || die "could not open Inbox tab"
+tap_id notificationsFragment || tap_text "Inbox" || die "could not open Inbox tab"
 sleep 1
 
-printf 'posting SBI + HDFC credit-card fixtures\n'
-DELAY_SEC=1 "${SCRIPT_DIR}/post_test_notifications.sh" sbi-credit-card-spent
-DELAY_SEC=1 "${SCRIPT_DIR}/post_test_notifications.sh" hdfc-credit-card-debit
+printf 'posting unique SBI + HDFC credit-card fixtures\n'
+UNIQ="$(date +%s)"
+post_alert() {
+  local title="$1" tag="$2" body="$3"
+  local escaped_body
+  escaped_body="${body//\\/\\\\}"
+  escaped_body="${escaped_body//\"/\\\"}"
+  adb shell "cmd notification post -t \"${title}\" ${tag} \"${escaped_body}\""
+  sleep 1
+}
+post_alert "SBICARD" "e2e_sbi_${UNIQ}" \
+  "Rs.70.00 spent on your SBI Credit Card ending with 4028 at MANISHKUMARSOSUNILKU on 12-07-26 via UPI (Ref No. ${UNIQ}1)."
+HDFC_SEC="$(printf '%02d' "$((UNIQ % 50 + 10))")"
+post_alert "HDFCBK" "e2e_hdfc_${UNIQ}" \
+  "Rs.2541.00 is debited from your HDFC Bank Credit Card ending 4608 towards Swiggy on 13 Mar, 2026 at 10:07:${HDFC_SEC}."
 sleep 2
 dump_ui
 has_id amountText || die "review card amountText missing (enable notification access and prefer an empty inbox)"
@@ -139,18 +171,18 @@ for id in amountText accountText cardNumberText dateTimeText merchantText confid
 done
 printf 'hero + actions ids ok\n'
 
-if is_displayed rawBodyText; then
+if is_visible rawBodyText; then
   die "rawBodyText should be collapsed by default"
 fi
 tap_id rawToggle
 sleep 0.5
 dump_ui
-is_displayed rawBodyText || die "rawBodyText should show after Show alert"
+is_visible rawBodyText || die "rawBodyText should show after Show alert"
 has_text "SBICARD" || has_text "HDFCBK" || die "raw alert body missing package/title"
 tap_id rawToggle
 sleep 0.5
 dump_ui
-if is_displayed rawBodyText; then
+if is_visible rawBodyText; then
   die "rawBodyText should hide after Hide alert"
 fi
 printf 'raw alert toggle ok\n'
@@ -168,7 +200,7 @@ printf 'category search dialog ok\n'
 adb shell input text "Dining"
 sleep 0.5
 tap_text "Dining" || die "could not select Dining from matches"
-sleep 0.5
+sleep 1
 dump_ui
 has_text "Dining" || die "Dining chip missing after select"
 printf 'select existing category ok\n'
@@ -217,8 +249,10 @@ tap_id approveButton
 sleep 1
 printf 'discard + approve ok\n'
 
-tap_text "Accounts" || die "could not open Accounts tab"
-sleep 1
+adb shell input tap 540 200 >/dev/null
+sleep 0.5
+tap_id accountsFragment || die "could not open Accounts tab"
+sleep 2
 dump_ui
 if has_id approveAccountButton; then
   tap_id approveAccountButton
