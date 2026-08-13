@@ -145,13 +145,16 @@ class RegexTransactionParser(
 
     private fun hasTransactionSignal(text: String): Boolean {
         val lowerText: String = text.lowercase(Locale.US)
-        if (statementSignal.any { signal -> lowerText.contains(signal) }) {
-            return true
+        if (ignoreSignals.any { signal -> lowerText.contains(signal) }) {
+            return false
         }
         val hasAmount: Boolean = amountSignal.containsMatchIn(lowerText)
+        if (!hasAmount || zeroAmountSignal.containsMatchIn(lowerText)) {
+            return false
+        }
         val hasStrongVerb: Boolean = strongTransactionVerbs.any { verb -> lowerText.contains(verb) }
         val hasPromoSignal: Boolean = promotionalSignals.any { signal -> lowerText.contains(signal) }
-        return hasAmount && hasStrongVerb && !hasPromoSignal
+        return hasStrongVerb && !hasPromoSignal
     }
 
     private fun parseAmountMinor(value: String): Long? {
@@ -254,6 +257,13 @@ class RegexTransactionParser(
             "\\b(?:rs\\.?|inr)\\s*[0-9,]+(?:\\.[0-9]{1,2})?",
             RegexOption.IGNORE_CASE
         )
+        private val zeroAmountSignal: Regex = Regex(
+            """\b(?:rs\.?|inr)\s*0+(?:\.0+)?\b""",
+            RegexOption.IGNORE_CASE
+        )
+        private val ignoreSignals: List<String> = listOf(
+            "has failed"
+        )
         private val instrumentSignal: Regex = Regex(
             """(?:ending\s+(?:with\s+)?|(?:a/c|acct|account|card)\(?[^a-zA-Z0-9]{0,4})([xX*•·\-\s]*[0-9]{3,6})""",
             RegexOption.IGNORE_CASE
@@ -288,20 +298,6 @@ class RegexTransactionParser(
         private val minimumDuePattern: Regex = Regex(
             """(?:min(?:imum)?(?:\s+amt|\s+amount)?\s+due|mad)\s*(?:is|:)?\s*(?:rs\.?|inr)?[.\s]*(?<min>[0-9,]+(?:\.[0-9]{1,2})?)""",
             RegexOption.IGNORE_CASE
-        )
-        private val statementSignal: List<String> = listOf(
-            "statement",
-            "total due",
-            "total amount due",
-            "minimum due",
-            "min amount due",
-            "min due",
-            "payment due date",
-            "pay by",
-            "amount payable",
-            "bill of",
-            "outstanding amount",
-            "outstanding balance"
         )
         private val strongTransactionVerbs: List<String> = listOf(
             "debited",

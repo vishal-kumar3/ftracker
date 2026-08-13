@@ -27,11 +27,14 @@ adb shell "cmd notification post -t \"Amazon Wow\" sale \"Get Rs.500 off on shoe
 
 Before any bank regex runs, the NFKC-normalized `title + body` must:
 
-1. Contain an INR amount (`Rs.` / `Rs` / `INR` + number).
+1. Contain an INR amount (`Rs.` / `Rs` / `INR` + number) that is not zero (`Rs 0` / `INR 0.0`).
 2. Contain a strong verb: `debited`, `credited`, `deducted`, `spent`, `paid`, `withdrawn`, `transferred`, `received`, `deposited`, `has been used`, `refunded`, `reversed`, `refund`, `reversal`, `repayment`, `payment of`, `payment received`, `credited by`, `credited with`.
 3. Not contain a promo signal: `offer`, `cashback offer`, `apply now`, `pre-approved`, `pre approved`, `sale`, `discount`.
+4. Not contain failed-payment wording: `has failed`.
 
-Fail the gate → UI shows `Not parsed as a transaction`.
+Bare “statement” (Gmail brokerage, “statement is ready”, marketing “statement-making”) is not a finance signal. Credit-card bill SMS with total due + pay-by date still match via `parseStatement` before this gate.
+
+Fail the gate → UI shows `Not parsed as a transaction`. Visible unmatched rows are reparsed on process start (`reparseUnmatchedAlerts`); noise is dismissed, newly supported formats become candidates.
 
 Without NFKC, alerts whose verbs are Unicode lookalikes (e.g. Mathematical Sans-Serif `𝗌𝗉𝖾𝗇𝗍`) fail step 2 even though they look like normal English on screen. `RegexTransactionParser` applies NFKC after joining title + body and collapsing whitespace.
 
@@ -60,11 +63,14 @@ First match wins. Bank-specific rules sit above generics:
 17. `generic-refund-of`
 18. `generic-refund`
 19. `generic-received-in-account`
-20. `generic-account-credited-by`
-21. `generic-account-credited-with`
-22. `generic-debit`
-23. `generic-credit`
-24. `generic-money-in`
+20. `sbi-imps-credit`
+21. `generic-account-credited-by`
+22. `generic-account-credited-with`
+23. `generic-debit-towards`
+24. `generic-debit`
+25. `generic-credit`
+26. `sbi-neft-credit`
+27. `generic-money-in`
 
 `sbi-credit-card-spent`, `slice-credit-card-spent`, and `axis-credit-card-spent` must stay above `axis-upi-debit`. After NFKC, `spent … at MERCHANT` matches the Axis UPI rule and would mis-label those credit-card alerts.
 
@@ -498,6 +504,56 @@ adb shell "cmd notification post -t \"SBIBNK\" generic_money_in \"INR 25,000.00 
 
 **Expect:** `CREDIT ₹25,000.00 • **4321 • EMPLOYER PVT LTD` (no `refund` tag).
 
+`generic-money-in` also accepts `A/c No XX1234` (optional `no`) so NEFT-shaped credits still parse if `sbi-neft-credit` does not fire.
+
+---
+
+## 25. `sbi-imps-credit`
+
+**Bank:** `SBI` · **Type:** `CREDIT` · **Channel:** `IMPS` · **Instrument:** `ACCOUNT`
+
+**Matches:** `a/c no. mask is credited by Rs|INR amount …` then last `-MERCHANT (IMPS Ref# reference)` (greedy hyphen so `28-07-26` is not the merchant).
+
+**ADB example:**
+
+```shell
+adb shell "cmd notification post -t \"JK-SBIPSG-T\" sbi_imps \"Dear Customer, Your a/c no. XXXXXXXX2684 is credited by Rs.5465.92 on 28-07-26 by a/c linked to mobile 6XXXXXX111-GROWW INVE (IMPS Ref# 620910577666)-SBI\""
+```
+
+**Expect:** `CREDIT ₹5,465.92 • IMPS • SBI • **2684 • GROWW INVE • Ref 620910577666`
+
+---
+
+## 26. `sbi-neft-credit`
+
+**Bank:** `SBI` · **Type:** `CREDIT` · **Channel:** `NEFT` · **Instrument:** `ACCOUNT`
+
+**Matches:** `INR|Rs amount credited to your A/c No mask … NEFT … UTR reference by MERCHANT`.
+
+**ADB example:**
+
+```shell
+adb shell "cmd notification post -t \"JD-SBIPSG-S\" sbi_neft \"Dear Customer, INR 50,000.00 credited to your A/c No XX2684 on 01/08/2026 through NEFT with UTR IBKL260801576582 by INSTITUTE OF ENGINEERING MANAGEMENT, INFO: BATCHID:0034 NEFT//-SBI\""
+```
+
+**Expect:** `CREDIT ₹50,000.00 • NEFT • SBI • **2684 • INSTITUTE OF ENGINEERING MANAGEMENT • Ref IBKL260801576582`
+
+---
+
+## 27. `generic-debit-towards`
+
+**Bank:** detected when possible · **Type:** `DEBIT`
+
+**Matches:** amount + `has been debited|deducted|paid from your account towards MERCHANT` (no available-balance required). BHIM standing-instruction alerts use this shape.
+
+**ADB example:**
+
+```shell
+adb shell "cmd notification post -t \"Bharat Interface for Money\" bhim_si \"Rs. 1.00 has been debited from your account towards JioHotstar. Please check SI history for further details.\""
+```
+
+**Expect:** `DEBIT ₹1.00 • JioHotstar`
+
 ---
 
 ## Manual AccountMatcher ADB
@@ -529,6 +585,17 @@ adb shell "cmd notification post -t \"Amazon Wow\" sale \"Get Rs.500 off on shoe
 ```
 
 **Device result:** `Not parsed as a transaction` (no strong transaction verb; title/body also lack a debit/credit shape).
+
+### Brokerage / statement-ready / failed payment (device inbox)
+
+These fail the gate (no amount+verb, zero amount, or `has failed`). They are not retained as unmatched:
+
+- Groww / Zerodha / eCAS Gmail “Statement of Accounts”
+- Slice “credit card statement for August 2026 is ready” (no total/due; import the PDF instead)
+- SBI Rewardz points snapshot (`worth Rs.84` with no transaction verb)
+- Flipkart WhatsApp merchant refund (amount without `Rs`/`INR`)
+- JioTunes `Charges : Rs 0.0`
+- Slice `Your repayment of Rs.1,000 has failed`
 
 ---
 

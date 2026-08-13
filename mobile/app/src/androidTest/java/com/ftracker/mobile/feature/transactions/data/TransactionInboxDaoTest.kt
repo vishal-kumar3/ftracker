@@ -11,6 +11,7 @@ import com.ftracker.mobile.core.transactions.TransactionChannel
 import com.ftracker.mobile.core.transactions.TransactionType
 import com.ftracker.mobile.feature.accounts.data.RoomAccountRepository
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
+import com.ftracker.mobile.feature.transactions.data.local.CapturedAlertEntity
 import com.ftracker.mobile.feature.transactions.domain.TransactionCandidateUpdate
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
 import kotlinx.coroutines.flow.first
@@ -80,6 +81,51 @@ class TransactionInboxDaoTest {
         assertFalse(items[0].hasParsedTransaction)
         assertNull(items[0].transactionId)
         assertEquals(0, database.transactionInboxDao().countActiveTransactions())
+    }
+
+    @Test
+    fun reparseUnmatchedUpgradesPaymentsAndDismissesNoise(): Unit = runTest {
+        val dao = database.transactionInboxDao()
+        dao.insertAlert(
+            CapturedAlertEntity(
+                id = "noise-1",
+                fingerprint = "noise-fp",
+                notificationKey = "noise-key",
+                sourcePackage = "com.google.android.gm",
+                title = "Groww",
+                text = "Report: Statement of Accounts of Funds",
+                normalizedText = "Groww Report: Statement of Accounts of Funds",
+                postedAtEpochMs = 1_700_000_000_000L,
+                firstSeenAtEpochMs = 1_700_000_000_000L,
+                lastSeenAtEpochMs = 1_700_000_000_000L,
+                parserVersion = 1,
+                hasParsedTransaction = false
+            )
+        )
+        dao.insertAlert(
+            CapturedAlertEntity(
+                id = "repay-1",
+                fingerprint = "repay-fp",
+                notificationKey = "repay-key",
+                sourcePackage = "com.google.android.apps.messaging",
+                title = "AD-SLCBNK-T",
+                text = "Repayment of Rs.1,567 received for the slice credit card. The amount has been credited to your card account - slice",
+                normalizedText = "AD-SLCBNK-T Repayment of Rs.1,567 received for the slice credit card. The amount has been credited to your card account - slice",
+                postedAtEpochMs = 1_700_000_000_100L,
+                firstSeenAtEpochMs = 1_700_000_000_100L,
+                lastSeenAtEpochMs = 1_700_000_000_100L,
+                parserVersion = 1,
+                hasParsedTransaction = false
+            )
+        )
+        val changedCount: Int = repository.reparseUnmatchedAlerts()
+        assertEquals(2, changedCount)
+        val items: List<TransactionInboxItem> = repository.observeInbox().first()
+        assertEquals(1, items.size)
+        assertTrue(items[0].hasParsedTransaction)
+        assertEquals(156700L, items[0].amountMinor)
+        assertEquals(TransactionType.CREDIT, items[0].type)
+        assertFalse(items.any { item -> item.title == "Groww" })
     }
 
     @Test

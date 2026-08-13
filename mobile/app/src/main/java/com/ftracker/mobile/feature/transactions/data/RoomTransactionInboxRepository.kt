@@ -4,6 +4,7 @@ import androidx.room.withTransaction
 import com.ftracker.mobile.core.database.FtrackerDatabase
 import com.ftracker.mobile.core.transactions.MoneyInSignals
 import com.ftracker.mobile.core.transactions.PaymentInstrumentType
+import com.ftracker.mobile.core.transactions.RegexTransactionParser
 import com.ftracker.mobile.core.transactions.TransactionAlertInput
 import com.ftracker.mobile.core.transactions.TransactionChannel
 import com.ftracker.mobile.core.transactions.TransactionParseResult
@@ -107,77 +108,141 @@ class RoomTransactionInboxRepository(
             )
             if (insertResult == CONFLICT_IGNORED) {
                 dao.updateLastSeen(fingerprint = fingerprint, seenAt = nowEpochMs)
+                val existing: CapturedAlertEntity = dao.findAlertByFingerprint(fingerprint)
+                    ?: return@withTransaction
+                if (!existing.hasParsedTransaction && hasParsed) {
+                    persistParsedResult(
+                        alert = existing,
+                        result = result,
+                        occurredAtEpochMs = input.postedAtEpochMs,
+                        nowEpochMs = nowEpochMs
+                    )
+                    dao.markAlertParsed(existing.id)
+                }
                 return@withTransaction
             }
             val alert: CapturedAlertEntity = dao.findAlertByFingerprint(fingerprint)
                 ?: return@withTransaction
-            val parsedStatement = result.statement
-            if (parsedStatement != null) {
-                val account: AccountEntity = resolveAccount(
-                    bankCode = parsedStatement.sourceBankCode,
-                    instrumentType = PaymentInstrumentType.CREDIT_CARD,
-                    lastDigits = parsedStatement.lastDigits,
-                    nowEpochMs = nowEpochMs
-                )
-                val statement: CardStatementEntity = CardStatementEntity(
-                    id = UUID.randomUUID().toString(),
-                    accountId = account.id,
-                    sourceAlertId = alert.id,
-                    totalDueMinor = parsedStatement.totalDueMinor,
-                    minimumDueMinor = parsedStatement.minimumDueMinor,
-                    dueDateEpochMs = parsedStatement.dueDateEpochMs,
-                    statementDateEpochMs = parsedStatement.statementDateEpochMs,
-                    paidMinor = 0L,
-                    status = "OPEN",
-                    createdAtEpochMs = nowEpochMs,
-                    updatedAtEpochMs = nowEpochMs,
-                    deletedAtEpochMs = null
-                )
-                accountDao.insertStatement(statement)
-                onStatementCaptured?.invoke(statement)
-                return@withTransaction
-            }
-            val parsedTransaction = result.transaction ?: return@withTransaction
-            val account: AccountEntity = resolveAccount(
-                bankCode = parsedTransaction.sourceBankCode,
-                instrumentType = parsedTransaction.instrument.type,
-                lastDigits = parsedTransaction.instrument.lastDigits,
+            persistParsedResult(
+                alert = alert,
+                result = result,
+                occurredAtEpochMs = input.postedAtEpochMs,
                 nowEpochMs = nowEpochMs
             )
-            val duplicateId: String? = findPossibleDuplicateId(
-                reference = parsedTransaction.reference,
+        }
+    }
+
+    // ponytail: O(n) regex over visible unmatched on each cold start. n is leftover
+    // unknown-format inbox. If n grows, gate by parserVersion.
+    override suspend fun reparseUnmatchedAlerts(): Int {
+        val parser: RegexTransactionParser = RegexTransactionParser()
+        val alerts: List<CapturedAlertEntity> = dao.listVisibleUnmatchedAlerts()
+        var changedCount: Int = 0
+        for (alert: CapturedAlertEntity in alerts) {
+            val input: TransactionAlertInput = TransactionAlertInput(
+                sourceId = alert.notificationKey,
+                sourcePackage = alert.sourcePackage,
+                title = alert.title,
+                text = alert.text,
+                postedAtEpochMs = alert.postedAtEpochMs
+            )
+            val result: TransactionParseResult = parser.parseResult(input)
+            val didChange: Boolean = database.withTransaction {
+                if (result.transaction != null || result.statement != null) {
+                    persistParsedResult(
+                        alert = alert,
+                        result = result,
+                        occurredAtEpochMs = alert.postedAtEpochMs,
+                        nowEpochMs = clock.millis()
+                    )
+                    dao.markAlertParsed(alert.id)
+                    true
+                } else if (!result.isFinancialCandidate) {
+                    dao.dismissAlert(alertId = alert.id, dismissedAt = clock.millis()) > 0
+                } else {
+                    false
+                }
+            }
+            if (didChange) {
+                changedCount += 1
+            }
+        }
+        return changedCount
+    }
+
+    private suspend fun persistParsedResult(
+        alert: CapturedAlertEntity,
+        result: TransactionParseResult,
+        occurredAtEpochMs: Long,
+        nowEpochMs: Long
+    ): Boolean {
+        val parsedStatement = result.statement
+        if (parsedStatement != null) {
+            val account: AccountEntity = resolveAccount(
+                bankCode = parsedStatement.sourceBankCode,
+                instrumentType = PaymentInstrumentType.CREDIT_CARD,
+                lastDigits = parsedStatement.lastDigits,
+                nowEpochMs = nowEpochMs
+            )
+            val statement: CardStatementEntity = CardStatementEntity(
+                id = UUID.randomUUID().toString(),
+                accountId = account.id,
+                sourceAlertId = alert.id,
+                totalDueMinor = parsedStatement.totalDueMinor,
+                minimumDueMinor = parsedStatement.minimumDueMinor,
+                dueDateEpochMs = parsedStatement.dueDateEpochMs,
+                statementDateEpochMs = parsedStatement.statementDateEpochMs,
+                paidMinor = 0L,
+                status = "OPEN",
+                createdAtEpochMs = nowEpochMs,
+                updatedAtEpochMs = nowEpochMs,
+                deletedAtEpochMs = null
+            )
+            accountDao.insertStatement(statement)
+            onStatementCaptured?.invoke(statement)
+            return true
+        }
+        val parsedTransaction = result.transaction ?: return false
+        val account: AccountEntity = resolveAccount(
+            bankCode = parsedTransaction.sourceBankCode,
+            instrumentType = parsedTransaction.instrument.type,
+            lastDigits = parsedTransaction.instrument.lastDigits,
+            nowEpochMs = nowEpochMs
+        )
+        val duplicateId: String? = findPossibleDuplicateId(
+            reference = parsedTransaction.reference,
+            type = parsedTransaction.type.name,
+            amountMinor = parsedTransaction.amountMinor,
+            occurredAtEpochMs = occurredAtEpochMs
+        )
+        dao.insertTransaction(
+            TransactionEntity(
+                id = UUID.randomUUID().toString(),
+                sourceAlertId = alert.id,
+                sourceBankCode = parsedTransaction.sourceBankCode,
                 type = parsedTransaction.type.name,
                 amountMinor = parsedTransaction.amountMinor,
-                occurredAtEpochMs = input.postedAtEpochMs
+                currencyCode = parsedTransaction.currencyCode,
+                channel = parsedTransaction.channel.name,
+                instrumentType = parsedTransaction.instrument.type.name,
+                instrumentLastDigits = parsedTransaction.instrument.lastDigits,
+                merchantName = parsedTransaction.merchantName,
+                reference = parsedTransaction.reference,
+                availableBalanceMinor = parsedTransaction.availableBalanceMinor,
+                confidence = parsedTransaction.confidence,
+                occurredAtEpochMs = occurredAtEpochMs,
+                createdAtEpochMs = nowEpochMs,
+                updatedAtEpochMs = nowEpochMs,
+                deletedAtEpochMs = null,
+                isReviewed = false,
+                possibleDuplicateOfId = duplicateId,
+                categoryId = null,
+                accountId = account.id,
+                transferCounterpartyAccountId = null,
+                tagsJson = moneyInTagsJson(parsedTransaction.rawText)
             )
-            dao.insertTransaction(
-                TransactionEntity(
-                    id = UUID.randomUUID().toString(),
-                    sourceAlertId = alert.id,
-                    sourceBankCode = parsedTransaction.sourceBankCode,
-                    type = parsedTransaction.type.name,
-                    amountMinor = parsedTransaction.amountMinor,
-                    currencyCode = parsedTransaction.currencyCode,
-                    channel = parsedTransaction.channel.name,
-                    instrumentType = parsedTransaction.instrument.type.name,
-                    instrumentLastDigits = parsedTransaction.instrument.lastDigits,
-                    merchantName = parsedTransaction.merchantName,
-                    reference = parsedTransaction.reference,
-                    availableBalanceMinor = parsedTransaction.availableBalanceMinor,
-                    confidence = parsedTransaction.confidence,
-                    occurredAtEpochMs = input.postedAtEpochMs,
-                    createdAtEpochMs = nowEpochMs,
-                    updatedAtEpochMs = nowEpochMs,
-                    deletedAtEpochMs = null,
-                    isReviewed = false,
-                    possibleDuplicateOfId = duplicateId,
-                    categoryId = null,
-                    accountId = account.id,
-                    transferCounterpartyAccountId = null,
-                    tagsJson = moneyInTagsJson(parsedTransaction.rawText)
-                )
-            )
-        }
+        )
+        return true
     }
 
     override suspend fun approve(transactionId: String): Boolean {

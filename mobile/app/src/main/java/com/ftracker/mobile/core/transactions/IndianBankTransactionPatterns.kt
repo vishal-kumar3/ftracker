@@ -274,6 +274,21 @@ object IndianBankTransactionPatterns {
             instrumentGroup = "instrument",
             confidenceBonus = 0.1
         ),
+        BankTransactionPattern(
+            id = "sbi-imps-credit",
+            bankCode = "SBI",
+            bodyPattern = Regex(
+                """(?:a/c|acct|account)(?:\s*no\.?)?\s*$instrument\s+is\s+credited\s+by\s+(?:rs\.?|inr)\s*$amount.*-\s*$merchant\s+\(imps\s+ref#?\s*$reference""",
+                options
+            ),
+            type = TransactionType.CREDIT,
+            channel = TransactionChannel.IMPS,
+            instrumentType = PaymentInstrumentType.ACCOUNT,
+            merchantGroup = "merchant",
+            instrumentGroup = "instrument",
+            referenceGroup = "reference",
+            confidenceBonus = 0.16
+        ),
         // SBI / CBoI: "A/c XXXXXX2684-credited by Rs.3000 … from NAME Ref No …"
         BankTransactionPattern(
             id = "generic-account-credited-by",
@@ -303,6 +318,17 @@ object IndianBankTransactionPatterns {
             confidenceBonus = 0.08
         ),
         BankTransactionPattern(
+            id = "generic-debit-towards",
+            bankCode = null,
+            bodyPattern = Regex(
+                """(?:rs\.?|inr)\s*$amount\s+(?:has\s+been\s+)?(?:debited|deducted|paid)\s+from\s+your\s+account\s+towards\s*$merchant(?:\.|,|;|$)""",
+                options
+            ),
+            type = TransactionType.DEBIT,
+            merchantGroup = "merchant",
+            confidenceBonus = 0.08
+        ),
+        BankTransactionPattern(
             id = "generic-debit",
             bankCode = null,
             bodyPattern = Regex(
@@ -328,12 +354,27 @@ object IndianBankTransactionPatterns {
             balanceGroup = "balance",
             confidenceBonus = 0.05
         ),
+        BankTransactionPattern(
+            id = "sbi-neft-credit",
+            bankCode = "SBI",
+            bodyPattern = Regex(
+                """(?:rs\.?|inr)\s*$amount\s+credited\s+to\s+your\s+(?:a/c|acct|account)\s*(?:no\.?)?\s*$instrument.*?neft.*?utr\s*$reference\s+by\s*$merchant(?:\.|,|;|$|\s+info)""",
+                options
+            ),
+            type = TransactionType.CREDIT,
+            channel = TransactionChannel.NEFT,
+            instrumentType = PaymentInstrumentType.ACCOUNT,
+            merchantGroup = "merchant",
+            instrumentGroup = "instrument",
+            referenceGroup = "reference",
+            confidenceBonus = 0.16
+        ),
         // Money-in without available-balance (salary / UPI credit alerts often omit bal).
         BankTransactionPattern(
             id = "generic-money-in",
             bankCode = null,
             bodyPattern = Regex(
-                """(?:rs\.?|inr)\s*$amount\s+(?:has\s+been\s+)?(?:credited|received|deposited).*?(?:(?:a/c|acct|account|card)\s*$instrument).*?(?:(?:from|by)\s*$merchant)?(?:\.|,|;|$|\s+upi|\s+ref|\s+on\b)""",
+                """(?:rs\.?|inr)\s*$amount\s+(?:has\s+been\s+)?(?:credited|received|deposited).*?(?:(?:a/c|acct|account|card)(?:\s*no\.?)?\s*$instrument).*?(?:(?:from|by)\s*$merchant)?(?:\.|,|;|$|\s+upi|\s+ref|\s+on\b)""",
                 options
             ),
             type = TransactionType.CREDIT,

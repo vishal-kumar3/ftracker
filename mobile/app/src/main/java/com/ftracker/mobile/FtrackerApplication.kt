@@ -85,6 +85,7 @@ class FtrackerApplication : Application() {
         applicationScope.launch {
             accountRepository.backfillAccountsFromTransactions()
             accountRepository.refreshOverdueStatuses()
+            transactionInboxRepository.reparseUnmatchedAlerts()
         }
     }
 
