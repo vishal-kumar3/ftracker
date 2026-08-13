@@ -100,4 +100,8 @@ object DueTimeline {
             }
         }
     }
+
+    fun nextOpenItem(groups: List<DueTimelineGroup>): DueTimelineItem? {
+        return groups.firstOrNull { group -> group.id != DueGroupId.PAID }?.items?.firstOrNull()
+    }
 }

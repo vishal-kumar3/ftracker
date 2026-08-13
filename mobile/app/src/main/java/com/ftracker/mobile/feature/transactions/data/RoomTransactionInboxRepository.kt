@@ -12,6 +12,9 @@ import com.ftracker.mobile.core.transactions.TransactionType
 import com.ftracker.mobile.feature.accounts.data.local.AccountDao
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 import com.ftracker.mobile.feature.accounts.data.local.CardStatementEntity
+import com.ftracker.mobile.feature.rules.domain.MerchantRuleMatcher
+import com.ftracker.mobile.feature.rules.domain.MerchantRuleRow
+import com.ftracker.mobile.feature.rules.domain.MerchantRuleStore
 import com.ftracker.mobile.feature.accounts.domain.AccountMatcher
 import com.ftracker.mobile.feature.accounts.domain.AccountResolveResult
 import com.ftracker.mobile.feature.transactions.data.export.CsvLedgerExporter
@@ -52,7 +55,8 @@ class RoomTransactionInboxRepository(
     private val accountDao: AccountDao = database.accountDao(),
     private val clock: Clock = Clock.systemUTC(),
     private val csvLedgerExporter: CsvLedgerExporter = CsvLedgerExporter(),
-    private val onStatementCaptured: ((CardStatementEntity) -> Unit)? = null
+    private val onStatementCaptured: ((CardStatementEntity) -> Unit)? = null,
+    private val ruleStore: MerchantRuleStore? = null
 ) : TransactionInboxRepository {
     override fun observeInbox(): Flow<List<TransactionInboxItem>> {
         return combine(dao.observeInbox(), accountDao.observeAccounts()) { rows, accounts ->
@@ -246,7 +250,12 @@ class RoomTransactionInboxRepository(
     }
 
     override suspend fun approve(transactionId: String): Boolean {
-        val wasUpdated: Boolean = dao.approve(id = transactionId, updatedAt = clock.millis()) > 0
+        val row: TransactionEntity = dao.findTransactionById(transactionId) ?: return false
+        val wasUpdated: Boolean = dao.approve(
+            id = transactionId,
+            updatedAt = clock.millis(),
+            categoryId = categoryForApprove(row.categoryId, row.merchantName)
+        ) > 0
         if (wasUpdated) {
             approveLinkedAccount(transactionId)
             linkPaymentIfTransfer(transactionId)
@@ -255,6 +264,7 @@ class RoomTransactionInboxRepository(
     }
 
     override suspend fun editAndApprove(update: TransactionCandidateUpdate): Boolean {
+        val existing: TransactionEntity? = dao.findTransactionById(update.transactionId)
         val wasUpdated: Boolean = dao.editAndApprove(
             id = update.transactionId,
             amountMinor = update.amountMinor,
@@ -266,7 +276,8 @@ class RoomTransactionInboxRepository(
             transferCounterpartyAccountId = update.transferCounterpartyAccountId,
             note = update.note?.trim()?.ifBlank { null },
             tagsJson = TransactionTags.encode(update.tags),
-            updatedAt = clock.millis()
+            updatedAt = clock.millis(),
+            categoryId = categoryForApprove(existing?.categoryId, update.merchantName)
         ) > 0
         if (wasUpdated) {
             val accountId: String? = update.accountId
@@ -277,6 +288,17 @@ class RoomTransactionInboxRepository(
             linkPaymentIfTransfer(update.transactionId)
         }
         return wasUpdated
+    }
+
+    private suspend fun categoryForApprove(
+        existingCategoryId: String?,
+        merchantName: String?
+    ): String? {
+        if (existingCategoryId != null) {
+            return existingCategoryId
+        }
+        val rules: List<MerchantRuleRow> = ruleStore?.listRules().orEmpty()
+        return MerchantRuleMatcher.matchCategory(merchantName, rules)
     }
 
     private suspend fun approveLinkedAccount(transactionId: String): Unit {

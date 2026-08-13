@@ -10,6 +10,8 @@ import com.ftracker.mobile.FtrackerApplication
 import com.ftracker.mobile.R
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 import com.ftracker.mobile.feature.accounts.domain.DueTimeline
+import com.ftracker.mobile.feature.accounts.domain.DueTimelineGroup
+import com.ftracker.mobile.feature.accounts.domain.DueTimelineItem
 import com.ftracker.mobile.feature.budgets.domain.CategoryBudgetStore
 import com.ftracker.mobile.feature.home.domain.PeriodSpend
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
@@ -63,12 +65,21 @@ class HomeViewModel(
                             item.accountId in approvedAccountIds
                     }
                     .take(RECENT_LIMIT)
-                val dueGroups = DueTimeline.build(
+                val dueGroups: List<DueTimelineGroup> = DueTimeline.build(
                     statements = statements,
                     accounts = accounts,
                     nowEpochMs = System.currentTimeMillis()
                 )
                 val dueAttentionCount: Int = DueTimeline.countNeedsAttention(dueGroups)
+                val nextOpen: DueTimelineItem? = DueTimeline.nextOpenItem(dueGroups)
+                val nextDue: HomeNextDue? = nextOpen?.account?.let { account ->
+                    HomeNextDue(
+                        accountDisplayName = account.displayName,
+                        outstandingMinor = nextOpen.outstandingMinor,
+                        dueDateEpochMs = nextOpen.statement.dueDateEpochMs,
+                        currencyCode = account.currencyCode
+                    )
+                }
                 val editableAccounts = accounts.filter { account -> !account.isArchived }
                 val budgetTotalMinor: Long = budgets.sumOf { row -> row.amountMinor }
                 val periodSpend = PeriodSpend.forCurrentMonth(
@@ -82,6 +93,7 @@ class HomeViewModel(
                     pendingCount = pendingCount,
                     recentItems = recentItems,
                     dueAttentionCount = dueAttentionCount,
+                    nextDue = nextDue,
                     accounts = editableAccounts,
                     periodSpend = periodSpend
                 )
@@ -91,6 +103,7 @@ class HomeViewModel(
                         pendingCount = result.pendingCount,
                         recentItems = result.recentItems,
                         dueAttentionCount = result.dueAttentionCount,
+                        nextDue = result.nextDue,
                         accounts = result.accounts,
                         periodSpend = result.periodSpend
                     )
@@ -106,6 +119,12 @@ class HomeViewModel(
                 mutableEffects.emit(
                     HomeEffect.OpenIntent(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
                 )
+            }
+            HomeEvent.OpenInbox -> viewModelScope.launch {
+                mutableEffects.emit(HomeEffect.OpenInbox)
+            }
+            HomeEvent.OpenAccounts -> viewModelScope.launch {
+                mutableEffects.emit(HomeEffect.OpenAccounts)
             }
             is HomeEvent.EditAndApprove -> viewModelScope.launch {
                 if (!repository.editAndApprove(event.update)) {
@@ -128,6 +147,7 @@ class HomeViewModel(
         val pendingCount: Int,
         val recentItems: List<TransactionInboxItem>,
         val dueAttentionCount: Int,
+        val nextDue: HomeNextDue?,
         val accounts: List<AccountEntity>,
         val periodSpend: com.ftracker.mobile.feature.home.domain.PeriodSpendSummary
     )

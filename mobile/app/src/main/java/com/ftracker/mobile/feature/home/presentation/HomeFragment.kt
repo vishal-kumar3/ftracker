@@ -20,6 +20,8 @@ import com.ftracker.mobile.feature.home.domain.PeriodSpendComparison
 import com.ftracker.mobile.feature.transactions.presentation.EditTransactionDialog
 import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.launch
+import java.text.DateFormat
+import java.util.Date
 
 class HomeFragment : Fragment() {
     private var binding: FragmentHomeBinding? = null
@@ -56,6 +58,14 @@ class HomeFragment : Fragment() {
         viewBinding.enableCaptureButton.setOnClickListener { button ->
             HapticFeedbacks.performConfirm(button)
             showListenerTrustDialog()
+        }
+        viewBinding.openInboxButton.setOnClickListener { button ->
+            HapticFeedbacks.performConfirm(button)
+            viewModel.onEvent(HomeEvent.OpenInbox)
+        }
+        viewBinding.openAccountsButton.setOnClickListener { button ->
+            HapticFeedbacks.performConfirm(button)
+            viewModel.onEvent(HomeEvent.OpenAccounts)
         }
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -109,6 +119,7 @@ class HomeFragment : Fragment() {
         viewBinding.captureDetailText.isVisible = !state.isListenerEnabled
         viewBinding.enableCaptureButton.isVisible = !state.isListenerEnabled
         renderPeriodSpend(state)
+        renderAttentionCards(state)
         val isEmpty: Boolean = state.recentItems.isEmpty()
         viewBinding.recentEmptyState.root.isVisible = isEmpty
         viewBinding.recentList.isVisible = !isEmpty
@@ -177,6 +188,41 @@ class HomeFragment : Fragment() {
         ).joinToString(". ")
     }
 
+    private fun renderAttentionCards(state: HomeUiState): Unit {
+        val viewBinding: FragmentHomeBinding = binding ?: return
+        viewBinding.pendingCountText.text = if (state.pendingCount > 0) {
+            resources.getQuantityString(
+                R.plurals.home_pending_count,
+                state.pendingCount,
+                state.pendingCount
+            )
+        } else {
+            getString(R.string.home_pending_none)
+        }
+        viewBinding.openInboxButton.isVisible = state.pendingCount > 0
+        viewBinding.duesCountText.text = if (state.dueAttentionCount > 0) {
+            resources.getQuantityString(
+                R.plurals.home_dues_attention_count,
+                state.dueAttentionCount,
+                state.dueAttentionCount
+            )
+        } else {
+            getString(R.string.home_dues_none)
+        }
+        val nextDue: HomeNextDue? = state.nextDue
+        viewBinding.duesNextText.isVisible = nextDue != null
+        if (nextDue != null) {
+            viewBinding.duesNextText.text = getString(
+                R.string.home_dues_next_format,
+                nextDue.accountDisplayName,
+                MoneyFormats.formatAbsolute(nextDue.outstandingMinor, nextDue.currencyCode),
+                DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(nextDue.dueDateEpochMs))
+            )
+        }
+        viewBinding.openAccountsButton.isVisible =
+            nextDue != null || state.dueAttentionCount > 0
+    }
+
     private fun handleEffect(effect: HomeEffect): Unit {
         when (effect) {
             is HomeEffect.OpenIntent -> startActivity(effect.intent)
@@ -187,6 +233,14 @@ class HomeFragment : Fragment() {
                     effect.messageResId,
                     Snackbar.LENGTH_LONG
                 ).show()
+            }
+            HomeEffect.OpenInbox -> {
+                (activity as? MainActivity)?.bottomNavigation?.selectedItemId =
+                    R.id.notificationsFragment
+            }
+            HomeEffect.OpenAccounts -> {
+                (activity as? MainActivity)?.bottomNavigation?.selectedItemId =
+                    R.id.accountsFragment
             }
         }
     }
