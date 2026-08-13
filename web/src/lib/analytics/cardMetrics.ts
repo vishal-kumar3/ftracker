@@ -1,5 +1,5 @@
 import type { SyncAccount, SyncStatement, SyncTransaction } from "../api/types";
-import { currentMonthBounds } from "./aggregates";
+import { currentMonthBounds, spendContributionMinor } from "./aggregates";
 
 export type CardStackRow = {
   account: SyncAccount;
@@ -65,18 +65,12 @@ export function spendMtdForAccount(
 ): number {
   let total: number = 0;
   for (const row of rows) {
-    if (
-      row.deletedAtEpochMs !== null ||
-      row.type !== "DEBIT" ||
-      row.accountId !== accountId ||
-      row.occurredAtEpochMs < startMs ||
-      row.occurredAtEpochMs >= endMs
-    ) {
+    if (row.accountId !== accountId || row.occurredAtEpochMs < startMs || row.occurredAtEpochMs >= endMs) {
       continue;
     }
-    total += row.amountMinor;
+    total += spendContributionMinor(row);
   }
-  return total;
+  return Math.max(0, total);
 }
 
 /** Net card activity: DEBIT increases usage, CREDIT decreases. TRANSFER ignored. */

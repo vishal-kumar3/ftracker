@@ -15,7 +15,7 @@ adb shell "cmd notification post -t \"TITLE\" tag \"BODY TEXT\""
 - Final quoted string is the notification body.
 - Posts come from `com.android.shell`. The listener ignores only Ftracker’s own package, so shell posts are captured.
 - Keep ~0.7–1.0s between posts. Bursting many shell notifications can drop later `onNotificationPosted` deliveries on this device.
-- Leave the Transaction inbox screen open while posting, or reopen it afterward. Rows persist in Room across process restarts. Exact duplicate callbacks are ignored by fingerprint.
+- Leave the Inbox screen open while posting, or reopen it afterward. Parsed posts appear on the card queue; unmatched posts land in compact view as **Unsupported**. Rows persist in Room across process restarts. Exact duplicate callbacks are ignored by fingerprint.
 
 Example the device accepts:
 
@@ -62,23 +62,24 @@ First match wins. Bank-specific rules sit above generics:
 16. `credit-card-payment-received`
 17. `generic-refund-of`
 18. `generic-refund`
-19. `generic-received-in-account`
-20. `sbi-imps-credit`
-21. `generic-account-credited-by`
-22. `generic-account-credited-with`
-23. `generic-debit-towards`
-24. `generic-debit`
-25. `generic-credit`
-26. `sbi-neft-credit`
-27. `generic-money-in`
+19. `generic-cashback`
+20. `generic-received-in-account`
+21. `sbi-imps-credit`
+22. `generic-account-credited-by`
+23. `generic-account-credited-with`
+24. `generic-debit-towards`
+25. `generic-debit`
+26. `generic-credit`
+27. `sbi-neft-credit`
+28. `generic-money-in`
 
 `sbi-credit-card-spent`, `slice-credit-card-spent`, and `axis-credit-card-spent` must stay above `axis-upi-debit`. After NFKC, `spent … at MERCHANT` matches the Axis UPI rule and would mis-label those credit-card alerts.
 
-`generic-refund` / `generic-refund-of` must stay above `generic-credit` / `generic-money-in` so “refund credited” is tagged as a refund, not ordinary money-in.
+`generic-refund` / `generic-refund-of` / `generic-cashback` must stay above `generic-credit` / `generic-money-in` so those CREDITS are not treated as ordinary money-in.
 
 `kotak-upi-credit` stays above `generic-received-in-account` (same verb-first shape, Kotak-specific).
 
-CC repayment CREDITS reduce card usage via `AccountMetrics` (`ΣDEBIT − ΣCREDIT`). Approving a repayment / payment-received CREDIT also bumps open statement `paidMinor` (same path as TRANSFER bill pay).
+CC repayment / bill-payment CREDITS reduce card usage via `AccountMetrics` (`ΣDEBIT − ΣCREDIT`). Capture auto-approves those kinds (and refund/cashback) and bumps open statement `paidMinor` for repayment/bill-payment CREDIT only — not for merchant refunds.
 
 ## Shared capture fragments
 
@@ -402,7 +403,7 @@ adb shell "cmd notification post -t \"AD-SLCBNK-S\" slice_refund \"Refund of Rs.
 
 **Matches:** amount + `refunded|reversed|credited as refund` + optional instrument + optional merchant (`from|by|at|towards`).
 
-**How it works:** `IndianBankTransactionPatterns.generic-refund` parses as `CREDIT`. On insert, `RoomTransactionInboxRepository` calls `MoneyInSignals.isRefundText` and sets `tagsJson` to `["refund"]`. `PeriodSpend` subtracts tagged refunds from the Home month hero so net spend reflects money returned.
+**How it works:** `generic-refund` parses as `CREDIT`. Capture classifies it as `CaptureKind.REFUND`, sets `tagsJson` to `["refund"]` and `categoryId` to `refund`, and auto-approves (skip Inbox) unless it is a possible duplicate. `PeriodSpend` subtracts tagged refunds. Merchant refunds do not bump statement `paidMinor`.
 
 **ADB example:**
 
@@ -410,11 +411,27 @@ adb shell "cmd notification post -t \"AD-SLCBNK-S\" slice_refund \"Refund of Rs.
 adb shell "cmd notification post -t \"HDFCBK\" generic_refund \"Rs.499.00 has been refunded to your credit card XX1234 from AMAZON on 18-Jul-26.\""
 ```
 
-**Expect:** `CREDIT ₹499.00 • **1234 • AMAZON` with tag `refund`.
+**Expect:** `CREDIT ₹499.00 • **1234 • AMAZON` with tag `refund` (auto-approved).
 
 ---
 
-## 19. `generic-received-in-account`
+## 19. `generic-cashback`
+
+**Bank:** detected from title/text when possible · **Type:** `CREDIT` · **Tag:** `cashback`
+
+**Matches:** `Rs|INR amount cashback` or `Rs|INR amount as cashback`. The named amount group appears once (Java forbids duplicates across alternatives). Promo `cashback offer` still fails the finance gate.
+
+**ADB example:**
+
+```shell
+adb shell "cmd notification post -t \"HDFCBK\" generic_cashback \"Rs.50.00 cashback has been credited to your credit card XX1234 on 13-Aug-26.\""
+```
+
+**Expect:** `CREDIT ₹50.00 • **1234` with tag `cashback`, category `cashback`, auto-approved.
+
+---
+
+## 20. `generic-received-in-account`
 
 **Bank:** detected via aliases (`State Bank Of India` → `SBI`) · **Type:** `CREDIT` · **Channel:** `UPI` · **Instrument:** `ACCOUNT`
 
@@ -432,7 +449,7 @@ adb shell "cmd notification post -t \"Bharat Interface for Money\" bhim_trunc \"
 
 ---
 
-## 20. `generic-account-credited-by`
+## 21. `generic-account-credited-by`
 
 **Bank:** detected · **Type:** `CREDIT` · **Channel:** `UPI` · **Instrument:** `ACCOUNT`
 
@@ -448,7 +465,7 @@ adb shell "cmd notification post -t \"AX-SBIUPI-S\" sbi_cr \"Dear UPI User, your
 
 ---
 
-## 21. `generic-account-credited-with`
+## 22. `generic-account-credited-with`
 
 **Bank:** detected · **Type:** `CREDIT` · **Instrument:** `ACCOUNT`
 
@@ -456,7 +473,7 @@ adb shell "cmd notification post -t \"AX-SBIUPI-S\" sbi_cr \"Dear UPI User, your
 
 ---
 
-## 22. `generic-debit`
+## 23. `generic-debit`
 
 **Bank:** detected from title/text when possible · **Type:** `DEBIT`
 
@@ -472,7 +489,7 @@ adb shell "cmd notification post -t \"BANK\" generic_debit \"INR 750.00 debited 
 
 ---
 
-## 23. `generic-credit`
+## 24. `generic-credit`
 
 **Bank:** detected from title/text when possible · **Type:** `CREDIT`
 
@@ -488,7 +505,7 @@ adb shell "cmd notification post -t \"BANK\" generic_credit \"INR 2,000.50 credi
 
 ---
 
-## 24. `generic-money-in`
+## 25. `generic-money-in`
 
 **Bank:** detected from title/text when possible · **Type:** `CREDIT`
 
@@ -508,7 +525,7 @@ adb shell "cmd notification post -t \"SBIBNK\" generic_money_in \"INR 25,000.00 
 
 ---
 
-## 25. `sbi-imps-credit`
+## 26. `sbi-imps-credit`
 
 **Bank:** `SBI` · **Type:** `CREDIT` · **Channel:** `IMPS` · **Instrument:** `ACCOUNT`
 
@@ -524,7 +541,7 @@ adb shell "cmd notification post -t \"JK-SBIPSG-T\" sbi_imps \"Dear Customer, Yo
 
 ---
 
-## 26. `sbi-neft-credit`
+## 27. `sbi-neft-credit`
 
 **Bank:** `SBI` · **Type:** `CREDIT` · **Channel:** `NEFT` · **Instrument:** `ACCOUNT`
 
@@ -540,7 +557,7 @@ adb shell "cmd notification post -t \"JD-SBIPSG-S\" sbi_neft \"Dear Customer, IN
 
 ---
 
-## 27. `generic-debit-towards`
+## 28. `generic-debit-towards`
 
 **Bank:** detected when possible · **Type:** `DEBIT`
 
@@ -677,7 +694,7 @@ Posted via `post_test_notifications.sh` on `moto g96 5G`; Room rows confirmed:
 | `generic-refund` | CREDIT | ₹499.00 | AMAZON | 1234 | `["refund"]` |
 | `generic-money-in` | CREDIT | ₹25,000.00 | EMPLOYER PVT LTD | 4321 | (null — not a refund) |
 
-Flow: notification → `RegexTransactionParser` → `RoomTransactionInboxRepository.moneyInTagsJson` → `PeriodSpend` nets only tagged refunds.
+Flow: notification → `RegexTransactionParser` → `MoneyInSignals.classify` → tag/category/auto-approve → `PeriodSpend` nets refund and cashback credits.
 
 SBI Credit Card spent (including Mathematical Sans-Serif lookalike body) is covered by unit tests. Re-post the ASCII ADB example on device after installing a build that includes NFKC + `sbi-credit-card-spent` to refresh the hardware row.
 

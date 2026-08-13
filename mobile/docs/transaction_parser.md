@@ -29,7 +29,7 @@ TransactionInboxRepository.capture
         +--> transactions (when a pattern matches)
         |
         v
-Room Flow -> NotificationsViewModel -> review inbox
+Room Flow -> NotificationsViewModel -> Inbox (card review + compact list; see inbox.md)
 ```
 
 `FtrackerNotificationListener` extracts the notification title and text, creates a `TransactionAlertInput`, and asks `RegexTransactionParser.parseResult` to classify it. Only finance-like alerts (amount + transaction verb, no promo) are persisted. Matched alerts also create a reviewable transaction candidate. Exact callback duplicates are ignored by fingerprint; possible cross-source duplicates are flagged, never auto-merged.
@@ -44,7 +44,7 @@ Room Flow -> NotificationsViewModel -> review inbox
 - `app/src/main/java/com/ftracker/mobile/core/transactions/RegexTransactionParser.kt` contains normalization, filtering, matching, extraction, and confidence scoring.
 - `app/src/main/java/com/ftracker/mobile/core/notifications/FtrackerNotificationListener.kt` wires parsing into durable capture.
 - `app/src/main/java/com/ftracker/mobile/feature/transactions/data/RoomTransactionInboxRepository.kt` owns fingerprinting, atomic writes, and review mutations.
-- `app/src/main/java/com/ftracker/mobile/feature/notifications/presentation/NotificationsAdapter.kt` renders the Room-backed inbox with approve/edit/reject.
+- Inbox review UX (card queue, compact list, category chips) is documented in [`inbox.md`](./inbox.md). `NotificationsFragment` / `NotificationsViewModel` own that screen; `NotificationsAdapter.kt` is the compact list.
 - `app/src/test/java/com/ftracker/mobile/core/transactions/RegexTransactionParserTest.kt` is the regression test suite for supported formats.
 - `app/src/androidTest/java/com/ftracker/mobile/feature/transactions/data/TransactionInboxDaoTest.kt` covers persistence, dedupe, and review.
 
@@ -77,7 +77,7 @@ Persisted Room rows add UUID primary keys, `updatedAtEpochMs`, soft-delete `dele
 - On process start, `reparseUnmatchedAlerts` re-runs the current parser on visible unmatched rows: newly matching formats become transaction/statement candidates; rows that fail the gate are dismissed.
 - Exact fingerprint duplicates only refresh `lastSeenAtEpochMs`, unless the stored row is unmatched and the new parse succeeded — then the transaction/statement is attached.
 - Same reference or same amount/type within ±120 seconds is flagged as a possible duplicate and still requires review.
-- Approve/edit set `isReviewed = true`. Reject sets a tombstone and hides the row from the inbox.
+- Approve/edit set `isReviewed = true`. Reject sets a tombstone and hides the row from the inbox. Card review swipes approve; Discard / compact left-swipe reject (or dismiss unmatched). See [`inbox.md`](./inbox.md).
 - Android automatic backup is disabled for this sensitive local database.
 
 ## Parser Stages
@@ -231,9 +231,9 @@ Manual validation:
 1. Install **Ftracker Dev** (`./gradlew :app:installDebug` → `com.ftracker.mobile.debug`).
 2. Enable notification access for Ftracker Dev (disallow daily Ftracker listener if you do not want dual capture).
 3. Trigger or receive bank/card notifications (or ADB-post fixtures).
-4. Check the transaction inbox in Ftracker Dev.
-5. Parsed alerts should show type, amount, channel, merchant or account details, confidence, and review actions.
-6. Unmatched finance-like alerts should show `Unsupported format — raw alert retained`.
+4. Check the transaction inbox in Ftracker Dev (card queue for parsed items; compact view for unmatched).
+5. Parsed alerts should show type, amount, channel, merchant or account details, and Approve / Discard (or compact row actions).
+6. Unmatched finance-like alerts appear in compact view as **Unsupported** (`Unsupported format — raw alert retained`).
 7. Restart the app and confirm rows survive process death.
 
 The listener reads the richest notification body available (`EXTRA_BIG_TEXT` / text lines / MessagingStyle / `EXTRA_TEXT`) so long BHIM-style alerts are not parsed from the collapsed one-liner only.
@@ -253,7 +253,7 @@ adb shell "cmd notification post -t \"HDFCBK\" hdfc_upi \"Rs.450.00 debited from
 Full export contract and safety rules: [`csv_export.md`](./csv_export.md).
 
 1. Approve at least one parsed transaction.
-2. Tap **Export CSV** in the transaction inbox.
+2. Open the inbox overflow menu and tap **Export CSV**.
 3. Confirm the plaintext warning and choose a private destination in the Android file picker.
 4. Open the CSV and confirm it contains approved, non-deleted rows only.
 5. Repeat with **Include unsupported raw alerts** enabled and confirm unmatched finance-like alerts appear as `unmatched_alert` rows.
@@ -269,15 +269,17 @@ Full export contract and safety rules: [`csv_export.md`](./csv_export.md).
 
 Minimum due is scraped separately via `min… due` **or** `MAD`. Due dates parse `d MMM yyyy`, `d MMM, yyyy`, `dd-MMM-yy`, `dd/MM/yyyy`, and similar.
 
-## Refunds and money-in (G7 / G8)
+## Refunds, cashback, repayment, bill payment
 
-Capture treats inbound money as `CREDIT`. Refunds are a tagged subset so spend math stays honest.
+Capture treats inbound money as `CREDIT`. `MoneyInSignals.classify` assigns a kind so those alerts skip Inbox (auto-approve) unless they are a possible duplicate.
 
-1. **Parse** — `IndianBankTransactionPatterns` matches `generic-refund` (`refunded|reversed|credited as refund`) and `generic-money-in` (credited/received/deposited without requiring available balance). Strong verbs in `RegexTransactionParser` include `refunded`, `reversed`, `refund`, `reversal`.
-2. **Tag** — `RoomTransactionInboxRepository.moneyInTagsJson` uses `MoneyInSignals.isRefundText(rawText)` and writes `tagsJson = ["refund"]` when the alert is a refund. Ordinary income stays untagged.
-3. **Net spend** — `PeriodSpend.forCurrentMonth` sums `DEBIT` amounts and subtracts `CREDIT` rows whose tags include `refund`. Untagged credits (salary, UPI receive) do not reduce the Home period hero.
+1. **Parse** — `generic-refund` / `generic-refund-of`, `generic-cashback`, `slice-credit-card-repayment`, `credit-card-payment-received`. Strong verbs include `refunded`, `cashback`, `repayment`.
+2. **Tag + category** — `refund` / `cashback` / `repayment` / `bill_payment` tags; categories `refund`, `cashback`, `repayment`, or existing `bills`.
+3. **Net spend** — `PeriodSpend` (and dashboard `monthlyBurn`) sums DEBIT except `repayment`/`bill_payment` tags, then subtracts CREDIT tagged `refund` or `cashback`. Untagged credits (salary, UPI receive) do not reduce spend.
+4. **Usage** — card CREDIT already nets in `AccountMetrics`. Repayment / bill-payment CREDIT on a credit card also bumps open statement `paidMinor`. Merchant refunds do **not**.
+5. **Statements** — `parseStatement` inserts `card_statements` and dismisses the source alert (not an Inbox card).
 
-Device fixtures: `generic-refund` and `generic-money-in` in [`supported_transaction_patterns.md`](./supported_transaction_patterns.md); post via [`post_test_notifications.sh`](./post_test_notifications.sh).
+Device fixtures: `generic-refund`, `generic-cashback`, `generic-money-in` in [`supported_transaction_patterns.md`](./supported_transaction_patterns.md); post via [`post_test_notifications.sh`](./post_test_notifications.sh).
 
 - M1 capture reliability (BHIM / Slice / SBI credit corpus) closed 2026-07-21 — device checklist in [`supported_transaction_patterns.md`](./supported_transaction_patterns.md).
 - **M2 reconciliation** — `POST /api/v1/imports/statements` matches statement line items to notification captures via `StatementLineMatcher` (UPI `reference` or unique IST-day amount on the import account). Unmatched lines insert as reviewed rows tagged `statement_only`; the Import page shows matched / missed / already-imported counts. See [`local_sync.md`](./local_sync.md).

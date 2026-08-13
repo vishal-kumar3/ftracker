@@ -93,6 +93,21 @@ class AccountMetricsTest {
     }
 
     @Test
+    fun forAccountReducesUsageByCashbackCredit(): Unit {
+        val account: AccountEntity = creditCard(creditLimitMinor = 10_000_00L)
+        val metrics: AccountGlanceMetrics = AccountMetrics.forAccount(
+            account,
+            emptyList(),
+            listOf(
+                txn(id = "spend", amountMinor = 5_000_00L),
+                txn(id = "cashback", amountMinor = 50_00L, type = "CREDIT")
+            )
+        )
+        assertEquals(5_050_00L, metrics.availableMinor)
+        assertEquals(50, metrics.utilizationPct)
+    }
+
+    @Test
     fun forAccountPrefersLatestBankReportedAvailableBalance(): Unit {
         val account: AccountEntity = creditCard(creditLimitMinor = 200_000_00L)
         val open: CardStatementEntity = openStatement(

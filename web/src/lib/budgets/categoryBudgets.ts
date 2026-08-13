@@ -12,7 +12,13 @@ export const BUDGETABLE_CATEGORIES: readonly string[] = catalogOptions([])
   .filter((id: string): boolean => isBudgetable(id));
 
 export function isBudgetable(categoryId: string): boolean {
-  return categoryId !== "income" && categoryId !== "transfer";
+  return (
+    categoryId !== "income" &&
+    categoryId !== "transfer" &&
+    categoryId !== "refund" &&
+    categoryId !== "cashback" &&
+    categoryId !== "repayment"
+  );
 }
 
 export function budgetableCatalog(

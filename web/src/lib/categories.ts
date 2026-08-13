@@ -9,6 +9,9 @@ export const CATEGORIES: readonly string[] = [
   "transfer",
   "income",
   "other",
+  "refund",
+  "cashback",
+  "repayment",
 ] as const;
 
 export type CategoryOption = {

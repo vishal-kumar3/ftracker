@@ -11,11 +11,13 @@ import com.ftracker.mobile.core.transactions.TransactionChannel
 import com.ftracker.mobile.core.transactions.TransactionType
 import com.ftracker.mobile.feature.accounts.data.RoomAccountRepository
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
+import com.ftracker.mobile.feature.accounts.data.local.CardStatementEntity
 import com.ftracker.mobile.feature.rules.domain.InMemoryMerchantRuleStore
 import com.ftracker.mobile.feature.rules.domain.MerchantRuleRow
 import com.ftracker.mobile.feature.transactions.data.local.CapturedAlertEntity
 import com.ftracker.mobile.feature.transactions.domain.TransactionCandidateUpdate
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
+import com.ftracker.mobile.feature.transactions.domain.TransactionTags
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -127,6 +129,8 @@ class TransactionInboxDaoTest {
         assertTrue(items[0].hasParsedTransaction)
         assertEquals(156700L, items[0].amountMinor)
         assertEquals(TransactionType.CREDIT, items[0].type)
+        assertTrue(items[0].isReviewed)
+        assertEquals("repayment", items[0].categoryId)
         assertFalse(items.any { item -> item.title == "Groww" })
     }
 
@@ -509,6 +513,137 @@ class TransactionInboxDaoTest {
         val account: AccountEntity? = database.accountDao().findAccountById(accountId)
         assertNotNull(account)
         assertNotNull(account!!.deletedAtEpochMs)
+    }
+
+    @Test
+    fun captureAutoApprovesRefundWithCategoryAndTag(): Unit = runTest {
+        val input: TransactionAlertInput = createInput(
+            sourceId = "auto-refund",
+            title = "HDFCBK",
+            text = "Rs.499.00 has been refunded to your credit card XX1234 from AMAZON on 18-Jul-26."
+        )
+        repository.capture(input, parser.parseResult(input))
+        val item: TransactionInboxItem = repository.observeInbox().first().first()
+        assertTrue(item.isReviewed)
+        assertEquals("refund", item.categoryId)
+        val row = database.transactionInboxDao().findTransactionById(item.transactionId!!)
+        assertNotNull(row)
+        assertTrue(TransactionTags.decode(row!!.tagsJson).contains("refund"))
+    }
+
+    @Test
+    fun captureRepaymentBumpsOpenStatementPaidMinor(): Unit = runTest {
+        database.accountDao().insertAccount(
+            AccountEntity(
+                id = "acc-hdfc-0069",
+                displayName = "HDFC ••••0069",
+                kind = "CREDIT_CARD",
+                bankCode = "HDFC",
+                lastDigits = "0069",
+                currencyCode = "INR",
+                creditLimitMinor = null,
+                rewardBaseBps = null,
+                rewardCategoryJson = null,
+                colorHex = null,
+                isArchived = false,
+                isApproved = false,
+                createdAtEpochMs = 1L,
+                updatedAtEpochMs = 1L,
+                deletedAtEpochMs = null
+            )
+        )
+        database.accountDao().insertStatement(
+            CardStatementEntity(
+                id = "st-pay",
+                accountId = "acc-hdfc-0069",
+                sourceAlertId = null,
+                totalDueMinor = 10_000_00L,
+                minimumDueMinor = 1_000_00L,
+                dueDateEpochMs = 2L,
+                statementDateEpochMs = null,
+                paidMinor = 0L,
+                status = "OPEN",
+                createdAtEpochMs = 1L,
+                updatedAtEpochMs = 1L,
+                deletedAtEpochMs = null
+            )
+        )
+        val input: TransactionAlertInput = createInput(
+            sourceId = "auto-repay",
+            title = "HDFCBK",
+            text = "DEAR HDFCBANK CARDMEMBER, PAYMENT OF Rs. 5000.00 RECEIVED TOWARDS YOUR CREDIT CARD ENDING WITH 0069 ON 16-4-2025.YOUR AVAILABLE LIMIT IS RS. 420069"
+        )
+        repository.capture(input, parser.parseResult(input))
+        val item: TransactionInboxItem = repository.observeInbox().first().first()
+        assertTrue(item.isReviewed)
+        assertEquals("bills", item.categoryId)
+        val statement = database.accountDao().findOpenStatement("acc-hdfc-0069")
+        assertNotNull(statement)
+        assertEquals(5_000_00L, statement!!.paidMinor)
+        assertEquals("PARTIAL", statement.status)
+    }
+
+    @Test
+    fun captureRefundDoesNotBumpStatementPaidMinor(): Unit = runTest {
+        database.accountDao().insertAccount(
+            AccountEntity(
+                id = "acc-hdfc-1234",
+                displayName = "HDFC ••••1234",
+                kind = "CREDIT_CARD",
+                bankCode = "HDFC",
+                lastDigits = "1234",
+                currencyCode = "INR",
+                creditLimitMinor = null,
+                rewardBaseBps = null,
+                rewardCategoryJson = null,
+                colorHex = null,
+                isArchived = false,
+                isApproved = false,
+                createdAtEpochMs = 1L,
+                updatedAtEpochMs = 1L,
+                deletedAtEpochMs = null
+            )
+        )
+        database.accountDao().insertStatement(
+            CardStatementEntity(
+                id = "st-refund",
+                accountId = "acc-hdfc-1234",
+                sourceAlertId = null,
+                totalDueMinor = 10_000_00L,
+                minimumDueMinor = 1_000_00L,
+                dueDateEpochMs = 2L,
+                statementDateEpochMs = null,
+                paidMinor = 0L,
+                status = "OPEN",
+                createdAtEpochMs = 1L,
+                updatedAtEpochMs = 1L,
+                deletedAtEpochMs = null
+            )
+        )
+        val input: TransactionAlertInput = createInput(
+            sourceId = "refund-no-paid",
+            title = "HDFCBK",
+            text = "Rs.499.00 has been refunded to your credit card XX1234 from AMAZON on 18-Jul-26."
+        )
+        repository.capture(input, parser.parseResult(input))
+        val statement = database.accountDao().findOpenStatement("acc-hdfc-1234")
+        assertNotNull(statement)
+        assertEquals(0L, statement!!.paidMinor)
+        assertEquals("OPEN", statement.status)
+    }
+
+    @Test
+    fun captureStatementDismissesSourceAlert(): Unit = runTest {
+        val input: TransactionAlertInput = createInput(
+            sourceId = "stmt-dismiss",
+            title = "HDFCBK",
+            text = "Your statement for HDFC Bank Card ending XX1234 for Rs.45,000.00 is generated. Min amount due is Rs.4,500. Payment due date is 28 Mar 2026."
+        )
+        repository.capture(input, parser.parseResult(input))
+        assertTrue(repository.observeInbox().first().isEmpty())
+        val statements = database.accountDao().observeStatements().first()
+        assertEquals(1, statements.size)
+        assertEquals(45_000_00L, statements[0].totalDueMinor)
     }
 
     private fun createInput(

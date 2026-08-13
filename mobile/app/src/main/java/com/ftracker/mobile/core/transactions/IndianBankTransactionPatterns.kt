@@ -259,6 +259,20 @@ object IndianBankTransactionPatterns {
             instrumentGroup = "instrument",
             confidenceBonus = 0.12
         ),
+        // Requires "cashback" after the amount so ordinary "Rs.X credited" is not stolen.
+        // One named group only — Java forbids duplicate (?<amount>) even across alternatives.
+        BankTransactionPattern(
+            id = "generic-cashback",
+            bankCode = null,
+            bodyPattern = Regex(
+                """(?:rs\.?|inr)\s*$amount\s+(?:cashback|as\s+cashback)""",
+                options
+            ),
+            type = TransactionType.CREDIT,
+            instrumentType = PaymentInstrumentType.UNKNOWN,
+            instrumentGroup = "instrument",
+            confidenceBonus = 0.12
+        ),
         // BHIM / verb-first: "Received INR X in your … account(XX) from …"
         BankTransactionPattern(
             id = "generic-received-in-account",

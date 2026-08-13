@@ -266,11 +266,9 @@ abstract class FtrackerDatabase : RoomDatabase() {
                 seedBuiltInLedgerCategories(db)
             }
             override fun onOpen(db: SupportSQLiteDatabase): Unit {
-                db.query("SELECT COUNT(*) FROM ledger_categories").use { cursor ->
-                    if (cursor.moveToFirst() && cursor.getLong(0) == 0L) {
-                        seedBuiltInLedgerCategories(db)
-                    }
-                }
+                // ponytail: INSERT OR IGNORE backfills new built-ins; a user-deleted
+                // built-in returns on next open. Upgrade: tombstone deleted built-in ids.
+                seedBuiltInLedgerCategories(db)
             }
         }
 
@@ -308,7 +306,10 @@ abstract class FtrackerDatabase : RoomDatabase() {
                 "entertainment" to "Entertainment",
                 "transfer" to "Transfer",
                 "income" to "Income",
-                "other" to "Other"
+                "other" to "Other",
+                "refund" to "Refund",
+                "cashback" to "Cashback",
+                "repayment" to "Repayment"
             )
             rows.forEachIndexed { index, row ->
                 val bindArgs: Array<Any> = arrayOf(row.first, row.second, index)

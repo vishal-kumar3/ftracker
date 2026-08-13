@@ -305,7 +305,10 @@ class FtrackerDatabaseMigrationTest {
             "entertainment",
             "transfer",
             "income",
-            "other"
+            "other",
+            "refund",
+            "cashback",
+            "repayment"
         )
         assert(ids == expected)
         database.close()

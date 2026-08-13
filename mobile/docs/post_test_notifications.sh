@@ -55,6 +55,7 @@ Pattern ids:
   sbi-upi-debit
   icici-debit
   generic-refund
+  generic-cashback
   generic-debit
   generic-credit
   generic-money-in
@@ -144,6 +145,9 @@ post "icici-debit" "ICICIBK" "icici_debit" \
 
 post "generic-refund" "HDFCBK" "generic_refund" \
   "Rs.499.00 has been refunded to your credit card XX1234 from AMAZON on 18-Jul-26."
+
+post "generic-cashback" "HDFCBK" "generic_cashback" \
+  "Rs.50.00 cashback has been credited to your credit card XX1234 on 13-Aug-26."
 
 post "generic-debit" "BANK" "generic_debit" \
   "INR 750.00 debited from A/c XX5555. Avl Bal INR 8,000.00"

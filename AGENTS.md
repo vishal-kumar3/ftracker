@@ -51,6 +51,7 @@ There is no root Gradle or npm workspace. `mobile/` and `web/` are sibling proje
 | Parser flow, adding a bank regex | `mobile/docs/transaction_parser.md` |
 | Regex IDs + ADB fixtures | `mobile/docs/supported_transaction_patterns.md` |
 | Ktor Sync API, PIN, import reconciliation | `mobile/docs/local_sync.md` |
+| Phone Inbox (card + compact, categories) | `mobile/docs/inbox.md` |
 | CSV export contract | `mobile/docs/csv_export.md` |
 | Dashboard implementation | `web/README.md` |
 | Dashboard visual spec | `design/web_dashboard.design.md` |
@@ -71,7 +72,7 @@ Settings → Start Sync Mode → SyncForegroundService → Ktor :8080
 
 **Statement import:** PDF bytes stay in the browser (`web/src/lib/statements/*`). Only parsed rows POST to `POST /api/v1/imports/statements`. Phone reconciles against notification captures (`StatementLineMatcher`); misses insert as reviewed rows tagged `statement_only`.
 
-**Spend math:** period spend = DEBIT − CREDIT rows tagged `refund`. Untagged credits (salary, UPI receive) do not reduce spend. See `PeriodSpend` and `MoneyInSignals`.
+**Spend math:** period spend = DEBIT (except `repayment` / `bill_payment` tags) − CREDIT tagged `refund` or `cashback`. Untagged credits (salary, UPI receive) do not reduce spend. Refund / cashback / repayment / bill-payment captures auto-categorize and auto-approve (skip Inbox) unless flagged as a possible duplicate. See `PeriodSpend` and `MoneyInSignals`.
 
 ## Data (Room v12)
 
@@ -85,9 +86,9 @@ Database: `FtrackerDatabase` → `mobile/schemas/com.ftracker.mobile.core.databa
 | `card_statements` | Total/min due, due date, paid, status |
 | `category_budgets` | Category caps (phone is SoT when Sync is connected) |
 | `merchant_rules` | Merchant substring → categoryId |
-| `ledger_categories` | User-editable category catalog (seeded with the 10 built-in ids) |
+| `ledger_categories` | User-editable category catalog (seeded with the 13 built-in ids) |
 
-Transaction extras: `note`, `tagsJson` (normalized lowercase tags, max 8 × 32 chars). Known tags: `refund`, `statement_only`.
+Transaction extras: `note`, `tagsJson` (normalized lowercase tags, max 8 × 32 chars). Known tags: `refund`, `cashback`, `repayment`, `bill_payment`, `statement_only`.
 
 Manual composition root: `FtrackerApplication`. ViewModels read repositories from the `Application`. Do not add Hilt/Koin unless asked.
 
@@ -96,7 +97,7 @@ Manual composition root: `FtrackerApplication`. ViewModels read repositories fro
 | Task | Start here |
 | --- | --- |
 | New bank **notification** format | `IndianBankTransactionPatterns.kt` + fixture in `RegexTransactionParserTest.kt` |
-| Notification capture / inbox review | `FtrackerNotificationListener.kt`, `RoomTransactionInboxRepository.kt`, `feature/notifications/` |
+| Notification capture / inbox review | `FtrackerNotificationListener.kt`, `RoomTransactionInboxRepository.kt`, `feature/notifications/` (UX: `mobile/docs/inbox.md`) |
 | Category catalog | `CategoryStore` / `ledger_categories`; Sync `GET`/`PUT /api/v1/categories` |
 | Sync HTTP API | `core/network/SyncApi.kt`, `web/src/lib/api/syncClient.ts` |
 | LWW category / notes / delete | `TransactionInboxRepository` + `SyncApi.kt` |

@@ -10,7 +10,7 @@ Default is **card review**. Toolbar list icon switches to **compact view** (the 
 
 ### Card review (parsed only)
 
-The review card fills the space above bottom navigation. Swipe starts on the hero so chips and buttons stay tappable.
+The review card fills the space above bottom navigation. Swipe the hero and empty card body; chips and Approve/Discard stay tappable.
 
 Hero, left: signed amount (debit red / credit green), account display name, card last digits, date/time, payee (merchant or title), confidence percent. Duplicate rows still show a status chip. Hero, right: remaining parsed count (`N left`).
 
@@ -40,7 +40,9 @@ Device UI check: [`inbox_review_e2e.sh`](./inbox_review_e2e.sh) (ADB uiautomator
 
 ## Categories
 
-Catalog table: `ledger_categories` (Room v12). Seeded with the same 10 ids as before (`dining`, `groceries`, `transport`, `shopping`, `bills`, `health`, `entertainment`, `transfer`, `income`, `other`). A fresh v12 database or an empty catalog is filled with those built-ins on open. Users can add, rename, and delete. Deleting a catalog row does not rewrite transactions; orphan `categoryId` values still display.
+Catalog table: `ledger_categories` (Room v12). Seeded with the built-in ids (`dining`, `groceries`, `transport`, `shopping`, `bills`, `health`, `entertainment`, `transfer`, `income`, `other`, `refund`, `cashback`, `repayment`). `onOpen` `INSERT OR IGNORE`s that list so existing databases pick up new ids. Users can add, rename, and delete. Deleting a catalog row does not rewrite transactions; orphan `categoryId` values still display.
+
+Refund, cashback, repayment, and bill-payment alerts are classified at capture (`MoneyInSignals.classify`): they get a tag + category and are auto-approved (skip the card queue) unless flagged as a possible duplicate. Statement-generated alerts create a `card_statements` row and dismiss the source alert. Merchant spends still go through Inbox chips.
 
 Add is find-or-create: an exact label match (ignore case) selects the existing row instead of inserting a duplicate slug. Phone CRUD: `CategoryStore`. Sync: `GET` / `PUT /api/v1/categories` (replace-all, max 64). Dashboard pickers use the synced catalog; older APKs without the route fall back to the built-in list. See [`local_sync.md`](./local_sync.md).
 
