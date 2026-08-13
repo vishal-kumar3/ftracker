@@ -94,16 +94,24 @@ Body:
 
 ### `GET` / `PUT /api/v1/categories`
 
-Replace-all catalog of ledger categories (built-in seeds plus user-created). Max 64 rows. `id` 1..128 characters, `label` 1..64 characters. Phone Room is source of truth; the dashboard pickers fall back to the built-in 10 ids if this route is missing (older APK).
+Replace-all catalog of ledger categories (built-in seeds plus user-created). Max 64 rows. `id` 1..128 characters, `label` 1..64 characters. Phone Room is source of truth. Creating or renaming categories on the phone Inbox writes Room directly; `PUT` is for replace-all sync, not required for phone CRUD. The dashboard `fetchCategories` treats a missing route (`404`) as an empty catalog and falls back to the built-in ids (including `refund`, `cashback`, `repayment`) so older APKs still connect.
+
+```shell
+curl --fail --show-error \
+  -H 'Authorization: Bearer 0427' \
+  http://PHONE_WIFI_IP:8080/api/v1/categories
+```
 
 ```json
 {
-  "categories": [
-    {"id":"dining","label":"Dining","position":0,"isBuiltIn":true},
-    {"id":"pets","label":"Pets","position":10,"isBuiltIn":false}
+  "items": [
+    {"id":"dining","label":"Dining","position":0,"isBuiltIn":true,"updatedAtEpochMs":0},
+    {"id":"pets","label":"Pets","position":10,"isBuiltIn":false,"updatedAtEpochMs":1783890000000}
   ]
 }
 ```
+
+PUT body uses `{"categories":[...]}` (no `updatedAtEpochMs`; the phone stamps it).
 
 ### `DELETE /api/v1/transactions/{id}`
 
@@ -248,7 +256,8 @@ Physical-device checks:
 
 1. Start Sync Mode, curl health without auth.
 2. Curl transactions with the PIN against real reviewed Room rows.
-3. PUT a newer category, then PUT an equal/older timestamp and expect `409`.
-4. DELETE with a newer timestamp and confirm the tombstone appears in the next GET.
-5. Stop Sync Mode and confirm the port no longer answers.
-6. Disconnect Wi‑Fi during an active session and confirm Sync Mode keeps running; same-device loopback still works.
+3. PUT a newer category on a reviewed row, then PUT an equal/older timestamp and expect `409`.
+4. GET `/api/v1/categories` and confirm the seeded catalog (plus any phone-created rows).
+5. DELETE with a newer timestamp and confirm the tombstone appears in the next GET.
+6. Stop Sync Mode and confirm the port no longer answers.
+7. Disconnect Wi‑Fi during an active session and confirm Sync Mode keeps running; same-device loopback still works.

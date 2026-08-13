@@ -19,7 +19,7 @@ src/
     statements/              # in-browser PDF/text parsers (no bytes to phone)
     components/*View.svelte  # one screen each
     format/money.ts
-    categories.ts
+    categories.ts            # built-in ids; catalogOptions() prefers phone GET /categories
     budgets/  rules/         # localStorage cache; persist to phone when connected
 ```
 
