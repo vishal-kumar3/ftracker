@@ -72,6 +72,38 @@ class PeriodSpendTest {
     }
 
     @Test
+    fun netsCashbackCreditsAndIgnoresBillPaymentDebits(): Unit {
+        val nowEpochMs: Long = 1_784_000_000_000L
+        val debit: TransactionEntity = txn(
+            id = "d1",
+            amountMinor = 10_000_00L,
+            occurredAtEpochMs = nowEpochMs
+        )
+        val cashback: TransactionEntity = txn(
+            id = "cb1",
+            amountMinor = 50_00L,
+            type = "CREDIT",
+            occurredAtEpochMs = nowEpochMs,
+            tagsJson = """["cashback"]"""
+        )
+        val billPay: TransactionEntity = txn(
+            id = "bp1",
+            amountMinor = 3_000_00L,
+            occurredAtEpochMs = nowEpochMs,
+            tagsJson = """["bill_payment"]"""
+        )
+        val summary: PeriodSpendSummary = PeriodSpend.forCurrentMonth(
+            transactions = listOf(debit, cashback, billPay),
+            accounts = emptyList(),
+            statements = emptyList(),
+            budgetTotalMinor = 0L,
+            nowEpochMs = nowEpochMs,
+            zoneId = ZoneOffset.UTC
+        )
+        assertEquals(9_950_00L, summary.spendMinor)
+    }
+
+    @Test
     fun fallsBackToAvailableWhenNoBudget(): Unit {
         val nowEpochMs: Long = 1_784_000_000_000L
         val account: AccountEntity = AccountEntity(

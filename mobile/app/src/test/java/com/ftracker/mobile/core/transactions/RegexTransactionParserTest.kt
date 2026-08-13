@@ -127,6 +127,19 @@ class RegexTransactionParserTest {
     }
 
     @Test
+    fun parseGenericCashbackOnCreditCard(): Unit {
+        val input: TransactionAlertInput = createInput(
+            title = "HDFCBK",
+            text = "Rs.50.00 cashback has been credited to your credit card XX1234 on 13-Aug-26."
+        )
+        val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
+        assertEquals(TransactionType.CREDIT, actualTransaction.type)
+        assertEquals(5000L, actualTransaction.amountMinor)
+        assertEquals("1234", actualTransaction.instrument.lastDigits)
+        assertEquals(CaptureKind.CASHBACK, MoneyInSignals.classify(actualTransaction.rawText))
+    }
+
+    @Test
     fun parseGenericMoneyInWithoutBalance(): Unit {
         val input: TransactionAlertInput = createInput(
             title = "SBIBNK",

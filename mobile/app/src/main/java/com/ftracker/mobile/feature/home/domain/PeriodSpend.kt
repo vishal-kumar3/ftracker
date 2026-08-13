@@ -53,8 +53,10 @@ object PeriodSpend {
                 continue
             }
             when (row.type) {
-                "DEBIT" -> spendMinor += row.amountMinor
-                "CREDIT" -> if (isRefundCredit(row)) {
+                "DEBIT" -> if (!isNonSpendDebit(row)) {
+                    spendMinor += row.amountMinor
+                }
+                "CREDIT" -> if (isSpendOffsetCredit(row)) {
                     spendMinor -= row.amountMinor
                 }
             }
@@ -103,7 +105,15 @@ object PeriodSpend {
         }
     }
 
-    private fun isRefundCredit(row: TransactionEntity): Boolean {
-        return TransactionTags.decode(row.tagsJson).contains(MoneyInSignals.TAG_REFUND)
+    private fun isSpendOffsetCredit(row: TransactionEntity): Boolean {
+        val tags: List<String> = TransactionTags.decode(row.tagsJson)
+        return tags.contains(MoneyInSignals.TAG_REFUND) ||
+            tags.contains(MoneyInSignals.TAG_CASHBACK)
+    }
+
+    private fun isNonSpendDebit(row: TransactionEntity): Boolean {
+        val tags: List<String> = TransactionTags.decode(row.tagsJson)
+        return tags.contains(MoneyInSignals.TAG_REPAYMENT) ||
+            tags.contains(MoneyInSignals.TAG_BILL_PAYMENT)
     }
 }

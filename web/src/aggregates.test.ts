@@ -61,6 +61,37 @@ describe("aggregates", () => {
     expect(categoryTakeaway(sumSpendByCategory(rows, startMs, endMs))).toContain("Groceries");
   });
 
+  it("nets refund and cashback credits and skips bill-payment debits", () => {
+    const { startMs, endMs } = monthBounds(2026, 6);
+    const rows = [
+      tx({ id: "d", amountMinor: 100000, categoryId: "dining", occurredAtEpochMs: Date.UTC(2026, 6, 5) }),
+      tx({
+        id: "r",
+        amountMinor: 20000,
+        type: "CREDIT",
+        categoryId: "refund",
+        tags: ["refund"],
+        occurredAtEpochMs: Date.UTC(2026, 6, 6),
+      }),
+      tx({
+        id: "c",
+        amountMinor: 5000,
+        type: "CREDIT",
+        categoryId: "cashback",
+        tags: ["cashback"],
+        occurredAtEpochMs: Date.UTC(2026, 6, 7),
+      }),
+      tx({
+        id: "b",
+        amountMinor: 30000,
+        categoryId: "bills",
+        tags: ["bill_payment"],
+        occurredAtEpochMs: Date.UTC(2026, 6, 8),
+      }),
+    ];
+    expect(monthlyBurn(rows, startMs, endMs)).toBe(75000);
+  });
+
   it("computes percent change", () => {
     expect(percentChange(110, 100)).toBe(10);
     expect(percentChange(0, 0)).toBe(0);
@@ -135,6 +166,7 @@ describe("categoryBudgets", () => {
       { categoryId: "groceries", amountMinor: 300000 },
     ]);
     expect(upsertBudget([], "income", 100000)).toEqual([]);
+    expect(upsertBudget([], "refund", 100000)).toEqual([]);
     expect(upsertBudget([], "pets", 100000)).toEqual([
       { categoryId: "pets", amountMinor: 100000 },
     ]);

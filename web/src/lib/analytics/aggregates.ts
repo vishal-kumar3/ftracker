@@ -26,17 +26,32 @@ export function previousMonthBounds(now: Date = new Date()): MonthBounds {
   return monthBounds(now.getFullYear(), now.getMonth() - 1);
 }
 
-function isActiveDebitInRange(
-  row: SyncTransaction,
-  startMs: number,
-  endMs: number
-): boolean {
-  return (
-    row.deletedAtEpochMs === null &&
-    row.type === "DEBIT" &&
-    row.occurredAtEpochMs >= startMs &&
-    row.occurredAtEpochMs < endMs
-  );
+function hasTag(row: SyncTransaction, tag: string): boolean {
+  return (row.tags ?? []).includes(tag);
+}
+
+/** DEBIT spend minus refund/cashback credits; repayment/bill-payment debits are not spend. */
+export function spendContributionMinor(row: SyncTransaction): number {
+  if (row.deletedAtEpochMs !== null) {
+    return 0;
+  }
+  if (row.type === "DEBIT") {
+    if (hasTag(row, "repayment") || hasTag(row, "bill_payment")) {
+      return 0;
+    }
+    return row.amountMinor;
+  }
+  if (row.type === "CREDIT") {
+    if (hasTag(row, "refund") || hasTag(row, "cashback")) {
+      return -row.amountMinor;
+    }
+    return 0;
+  }
+  return 0;
+}
+
+function isInRange(row: SyncTransaction, startMs: number, endMs: number): boolean {
+  return row.occurredAtEpochMs >= startMs && row.occurredAtEpochMs < endMs;
 }
 
 export function monthlyBurn(
@@ -46,11 +61,12 @@ export function monthlyBurn(
 ): number {
   let total: number = 0;
   for (const row of rows) {
-    if (isActiveDebitInRange(row, startMs, endMs)) {
-      total += row.amountMinor;
+    if (!isInRange(row, startMs, endMs)) {
+      continue;
     }
+    total += spendContributionMinor(row);
   }
-  return total;
+  return Math.max(0, total);
 }
 
 export function sumSpendByCategory(
@@ -60,11 +76,15 @@ export function sumSpendByCategory(
 ): CategorySpend[] {
   const totals = new Map<string, number>();
   for (const row of rows) {
-    if (!isActiveDebitInRange(row, startMs, endMs)) {
+    if (!isInRange(row, startMs, endMs)) {
+      continue;
+    }
+    const delta: number = spendContributionMinor(row);
+    if (delta === 0) {
       continue;
     }
     const key: string = row.categoryId ?? "uncategorized";
-    totals.set(key, (totals.get(key) ?? 0) + row.amountMinor);
+    totals.set(key, (totals.get(key) ?? 0) + delta);
   }
   return [...totals.entries()]
     .map(([categoryId, amountMinor]) => ({ categoryId, amountMinor }))

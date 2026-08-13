@@ -2,6 +2,7 @@ package com.ftracker.mobile.feature.transactions.data
 
 import androidx.room.withTransaction
 import com.ftracker.mobile.core.database.FtrackerDatabase
+import com.ftracker.mobile.core.transactions.CaptureKind
 import com.ftracker.mobile.core.transactions.MoneyInSignals
 import com.ftracker.mobile.core.transactions.PaymentInstrumentType
 import com.ftracker.mobile.core.transactions.RegexTransactionParser
@@ -204,6 +205,7 @@ class RoomTransactionInboxRepository(
             )
             accountDao.insertStatement(statement)
             onStatementCaptured?.invoke(statement)
+            dao.dismissAlert(alertId = alert.id, dismissedAt = nowEpochMs)
             return true
         }
         val parsedTransaction = result.transaction ?: return false
@@ -219,9 +221,11 @@ class RoomTransactionInboxRepository(
             amountMinor = parsedTransaction.amountMinor,
             occurredAtEpochMs = occurredAtEpochMs
         )
+        val kind: CaptureKind = MoneyInSignals.classify(parsedTransaction.rawText)
+        val transactionId: String = UUID.randomUUID().toString()
         dao.insertTransaction(
             TransactionEntity(
-                id = UUID.randomUUID().toString(),
+                id = transactionId,
                 sourceAlertId = alert.id,
                 sourceBankCode = parsedTransaction.sourceBankCode,
                 type = parsedTransaction.type.name,
@@ -240,12 +244,15 @@ class RoomTransactionInboxRepository(
                 deletedAtEpochMs = null,
                 isReviewed = false,
                 possibleDuplicateOfId = duplicateId,
-                categoryId = null,
+                categoryId = MoneyInSignals.categoryIdFor(kind),
                 accountId = account.id,
                 transferCounterpartyAccountId = null,
-                tagsJson = moneyInTagsJson(parsedTransaction.rawText)
+                tagsJson = captureTagsJson(kind)
             )
         )
+        if (MoneyInSignals.shouldAutoApprove(kind) && duplicateId == null) {
+            approve(transactionId, MoneyInSignals.categoryIdFor(kind))
+        }
         return true
     }
 
@@ -564,12 +571,8 @@ class RoomTransactionInboxRepository(
             return false
         }
         val alert: CapturedAlertEntity = dao.findAlertById(transaction.sourceAlertId) ?: return false
-        val lowerText: String = alert.normalizedText.lowercase(java.util.Locale.US)
-        return lowerText.contains("repayment") ||
-            lowerText.contains("payment of") ||
-            lowerText.contains("payment received") ||
-            lowerText.contains("credited to your card") ||
-            (lowerText.contains("refund") && lowerText.contains("credit card"))
+        val kind: CaptureKind = MoneyInSignals.classify(alert.normalizedText)
+        return kind == CaptureKind.REPAYMENT || kind == CaptureKind.BILL_PAYMENT
     }
 
     private suspend fun resolveAccount(
@@ -733,11 +736,9 @@ class RoomTransactionInboxRepository(
         return "statement.import.${sourceBankCode.trim().lowercase()}"
     }
 
-    private fun moneyInTagsJson(text: String): String? {
-        if (!MoneyInSignals.isRefundText(text)) {
-            return null
-        }
-        return TransactionTags.encode(listOf(MoneyInSignals.TAG_REFUND))
+    private fun captureTagsJson(kind: CaptureKind): String? {
+        val tag: String = MoneyInSignals.tagFor(kind) ?: return null
+        return TransactionTags.encode(listOf(tag))
     }
 
     private fun statementOnlyTagsJson(description: String): String? {

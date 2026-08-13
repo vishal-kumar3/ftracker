@@ -74,7 +74,7 @@ Flow is documented in `docs/transaction_parser.md`. Do not skip the fixture-firs
 
 First regex wins. NFKC normalization runs before the finance gate. `parseStatement` (credit-card bill due) runs before transaction patterns. Order comments in `IndianBankTransactionPatterns` are load-bearing (e.g. `spent … at` must not fall through to Axis UPI).
 
-Refunds: pattern + `MoneyInSignals` → `tagsJson` includes `refund`. That is what `PeriodSpend` subtracts.
+Refunds / cashback / repayment / bill-payment: `MoneyInSignals.classify` → tag + category; auto-approve unless a possible duplicate. `PeriodSpend` nets `refund`/`cashback` credits and skips repayment/bill-payment debits.
 
 ADB fixtures: `docs/supported_transaction_patterns.md`, `docs/post_test_notifications.sh`, and inbox UI `docs/inbox_review_e2e.sh`.
 

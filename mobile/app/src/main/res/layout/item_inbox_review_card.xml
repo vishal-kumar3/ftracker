@@ -13,12 +13,13 @@
 
         <FrameLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content">
+            android:layout_height="0dp"
+            android:layout_weight="1">
 
             <androidx.constraintlayout.widget.ConstraintLayout
                 android:id="@+id/reviewSwipeArea"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
+                android:layout_height="match_parent"
                 android:contentDescription="@string/inbox_swipe_approve">
 
                 <LinearLayout
@@ -138,10 +139,9 @@
 
         <androidx.core.widget.NestedScrollView
             android:layout_width="match_parent"
-            android:layout_height="0dp"
+            android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/section_spacing"
-            android:layout_weight="1"
-            android:fillViewport="true"
+            android:maxHeight="@dimen/inbox_chip_max_height"
             android:overScrollMode="ifContentScrolls">
 
             <com.google.android.material.chip.ChipGroup

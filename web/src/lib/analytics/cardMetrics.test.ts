@@ -164,4 +164,24 @@ describe("spendMtdForAccount", () => {
     );
     expect(actual).toBe(500_00);
   });
+
+  it("nets refund credits on the same account", () => {
+    const startMs = Date.UTC(2026, 6, 1);
+    const endMs = Date.UTC(2026, 7, 1);
+    const actual = spendMtdForAccount(
+      "acc-1",
+      [
+        txn({ id: "a", amountMinor: 500_00 }),
+        txn({
+          id: "r",
+          amountMinor: 100_00,
+          type: "CREDIT",
+          tags: ["refund"],
+        }),
+      ],
+      startMs,
+      endMs
+    );
+    expect(actual).toBe(400_00);
+  });
 });

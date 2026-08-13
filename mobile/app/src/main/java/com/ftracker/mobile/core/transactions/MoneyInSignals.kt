@@ -2,17 +2,89 @@ package com.ftracker.mobile.core.transactions
 
 import java.util.Locale
 
+enum class CaptureKind {
+    REFUND,
+    CASHBACK,
+    REPAYMENT,
+    BILL_PAYMENT,
+    OTHER
+}
+
 /**
- * Detects refunds vs ordinary money-in from alert / import text.
- * Used at capture time to tag refunds so period spend can net them (G7/G8).
+ * Classifies refund / cashback / repayment / bill-payment vs ordinary money-in.
+ * Used at capture to tag, auto-categorize, and auto-approve those kinds.
  */
 object MoneyInSignals {
     fun isRefundText(text: String): Boolean {
+        return classify(text) == CaptureKind.REFUND
+    }
+
+    fun classify(text: String): CaptureKind {
         val lowerText: String = text.lowercase(Locale.US)
+        if (isRefund(lowerText)) {
+            return CaptureKind.REFUND
+        }
+        if (isCashback(lowerText)) {
+            return CaptureKind.CASHBACK
+        }
+        if (isRepayment(lowerText)) {
+            return CaptureKind.REPAYMENT
+        }
+        if (isBillPayment(lowerText)) {
+            return CaptureKind.BILL_PAYMENT
+        }
+        return CaptureKind.OTHER
+    }
+
+    fun tagFor(kind: CaptureKind): String? {
+        return when (kind) {
+            CaptureKind.REFUND -> TAG_REFUND
+            CaptureKind.CASHBACK -> TAG_CASHBACK
+            CaptureKind.REPAYMENT -> TAG_REPAYMENT
+            CaptureKind.BILL_PAYMENT -> TAG_BILL_PAYMENT
+            CaptureKind.OTHER -> null
+        }
+    }
+
+    fun categoryIdFor(kind: CaptureKind): String? {
+        return when (kind) {
+            CaptureKind.REFUND -> "refund"
+            CaptureKind.CASHBACK -> "cashback"
+            CaptureKind.REPAYMENT -> "repayment"
+            CaptureKind.BILL_PAYMENT -> "bills"
+            CaptureKind.OTHER -> null
+        }
+    }
+
+    fun shouldAutoApprove(kind: CaptureKind): Boolean {
+        return kind != CaptureKind.OTHER
+    }
+
+    private fun isRefund(lowerText: String): Boolean {
         if (REFUND_BLOCKERS.any { blocker -> lowerText.contains(blocker) }) {
             return false
         }
         return REFUND_SIGNALS.any { signal -> lowerText.contains(signal) }
+    }
+
+    private fun isCashback(lowerText: String): Boolean {
+        if (lowerText.contains("cashback offer")) {
+            return false
+        }
+        return lowerText.contains("cashback")
+    }
+
+    private fun isRepayment(lowerText: String): Boolean {
+        return lowerText.contains("repayment") ||
+            lowerText.contains("payment received") ||
+            lowerText.contains("credited to your card")
+    }
+
+    private fun isBillPayment(lowerText: String): Boolean {
+        return lowerText.contains("bill payment") ||
+            lowerText.contains("towards your credit card") ||
+            lowerText.contains("credit card bill") ||
+            (lowerText.contains("payment of") && lowerText.contains("credit card"))
     }
 
     private val REFUND_SIGNALS: List<String> = listOf(
@@ -29,4 +101,7 @@ object MoneyInSignals {
         "non refundable"
     )
     const val TAG_REFUND: String = "refund"
+    const val TAG_CASHBACK: String = "cashback"
+    const val TAG_REPAYMENT: String = "repayment"
+    const val TAG_BILL_PAYMENT: String = "bill_payment"
 }

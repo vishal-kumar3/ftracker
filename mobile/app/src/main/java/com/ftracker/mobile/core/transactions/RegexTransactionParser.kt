@@ -315,6 +315,7 @@ class RegexTransactionParser(
             "refund",
             "reversal",
             "repayment",
+            "cashback",
             "payment of",
             "payment received",
             "credited by",

@@ -11,7 +11,10 @@ object LedgerCategories {
         "entertainment",
         "transfer",
         "income",
-        "other"
+        "other",
+        "refund",
+        "cashback",
+        "repayment"
     )
 
     fun spinnerIds(
