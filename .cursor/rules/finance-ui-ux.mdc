@@ -24,6 +24,7 @@ alwaysApply: false
 
 ## Core screens
 - Dashboard: lead with this period's spend versus budget or available balance, show change with its comparison period, then actionable exceptions and recent transactions.
+- Inbox: card review is a full-height parsed payment (amount, account, card number, time, payee, confidence, remaining count), collapsed raw alert, scrollable category chips with search-or-create Add, and pinned Approve/Discard. Compact list is the audit/filter path. Swipe is the fast path; Approve/Discard (or row buttons) stay visible for TalkBack. Filter icon reveals Supported / Today / This month; More opens the full filter sheet.
 - Transaction rows: prioritize merchant/category and signed amount; keep account/date secondary; show capture confidence only when action is needed.
 - Entry/edit: amount first, then category/account; keep notes and advanced fields optional. Preserve input and make correction faster than re-entry.
 - Empty states explain why the screen is empty and offer one relevant action. Errors state what happened, whether data is safe, and how to recover.

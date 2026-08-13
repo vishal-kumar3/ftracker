@@ -4,7 +4,7 @@
 
 The mobile application is the local-first hub for Ftracker. It collects finance-like transaction notifications, persists reviewable candidates on the device with Room, and exposes a controlled local-network sync surface for the web dashboard.
 
-This document covers the Android project conventions and the durable inbox foundation. Local Sync Mode (Ktor) is documented in [`local_sync.md`](./local_sync.md). The Phase 3 dashboard lives in [`../../web/`](../../web/).
+This document covers the Android project conventions and the durable inbox foundation. Inbox review UX (card + compact, categories) is in [`inbox.md`](./inbox.md). Local Sync Mode (Ktor) is documented in [`local_sync.md`](./local_sync.md). The Phase 3 dashboard lives in [`../../web/`](../../web/).
 
 ## Technology decisions
 
@@ -20,9 +20,9 @@ This document covers the Android project conventions and the durable inbox found
 - Coroutines and Flow for asynchronous work and observable state.
 - Feature-first Clean Architecture for domain boundaries.
 - MVI at the presentation boundary: user actions become events, the ViewModel produces immutable state, and the UI renders that state.
-- Navigation Component with bottom navigation for Inbox and Settings.
+- Navigation Component with bottom navigation for Home, Inbox, Accounts, and Settings.
 
-Room is wired for the transaction inbox. Local Sync Mode uses an explicit foreground-service lifecycle; see [`local_sync.md`](./local_sync.md).
+Room is wired for the transaction inbox (card review + compact list; see [`inbox.md`](./inbox.md)). Local Sync Mode uses an explicit foreground-service lifecycle; see [`local_sync.md`](./local_sync.md).
 
 ## Architecture
 
@@ -77,8 +77,10 @@ mobile/
         values-night/
   docs/
     setup.md
+    inbox.md
     transaction_parser.md
     supported_transaction_patterns.md
+    local_sync.md
     csv_export.md
 ```
 
@@ -190,6 +192,9 @@ adb shell pm path com.ftracker.mobile.debug
 # Stream logcat for the debug app
 adb logcat --pid="$(adb shell pidof -s com.ftracker.mobile.debug)"
 
+# Inbox card UI e2e (notification access + preferably empty inbox)
+./docs/inbox_review_e2e.sh
+
 # Uninstall only the debug app (daily install stays)
 adb uninstall com.ftracker.mobile.debug
 ```
@@ -208,7 +213,7 @@ Each slice should include its smallest relevant test or build check.
 
 ## Capture reliability (Phase 5)
 
-- Unsupported bank formats remain in Inbox as raw text; data stays on-device (`parser_miss_hint` on Inbox).
+- Unsupported bank formats remain in Inbox as raw text (compact view); data stays on-device (`parser_miss_hint` on compact Inbox).
 - Some OEMs pause background apps — exempt Ftracker from battery optimization if alerts stop (Settings → Capture reliability).
 - Sync Mode failures do not wipe Room; reconnect and Refresh the dashboard.
 - Web dashboard honors `prefers-reduced-motion` and visible keyboard focus.

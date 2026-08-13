@@ -346,7 +346,7 @@ class AccountsFragment : Fragment() {
         dialogBinding.bankCodeLayout.isVisible = false
         dialogBinding.kindLabel.isVisible = false
         dialogBinding.kindSpinner.isVisible = false
-        dialogBinding.lastDigitsLayout.isVisible = false
+        dialogBinding.lastDigitsInput.setText(account.lastDigits.orEmpty())
         val dialog: AlertDialog = MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.approve_account_title)
             .setMessage(
@@ -369,6 +369,12 @@ class AccountsFragment : Fragment() {
                     dialogBinding.displayNameInput.error = getString(R.string.edit_account_name_error)
                     return@setOnClickListener
                 }
+                val lastDigits: String =
+                    dialogBinding.lastDigitsInput.text?.toString()?.trim().orEmpty()
+                if (!lastDigits.matches(LAST_DIGITS_PATTERN)) {
+                    dialogBinding.lastDigitsInput.error = getString(R.string.add_account_digits_error)
+                    return@setOnClickListener
+                }
                 val creditLimitMinor: Long? = parseOptionalAmountMinor(
                     dialogBinding.creditLimitInput.text?.toString().orEmpty()
                 )
@@ -386,6 +392,7 @@ class AccountsFragment : Fragment() {
                     AccountsEvent.ApproveAccount(
                         accountId = account.id,
                         displayName = displayName,
+                        lastDigits = lastDigits,
                         creditLimitMinor = creditLimitMinor,
                         rewardBaseBps = rewardBaseBps
                     )

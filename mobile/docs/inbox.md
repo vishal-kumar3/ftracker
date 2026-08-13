@@ -1,0 +1,57 @@
+# Transaction Inbox
+
+The phone Inbox reviews **unreviewed** notification captures (`isReviewed = false`). Dashboard “pending review” is different: reviewed ledger rows with `categoryId == null`.
+
+Code: `feature/notifications/` (MVI: `NotificationsFragment` + `NotificationsViewModel`). Persistence: `TransactionInboxRepository`.
+
+## Two views
+
+Default is **card review**. Toolbar list icon switches to **compact view** (the previous list). The choice is stored in `ftracker_prefs` (`inbox_compact_view`).
+
+### Card review (parsed only)
+
+The review card fills the space above bottom navigation. Swipe starts on the hero so chips and buttons stay tappable.
+
+Hero, left: signed amount (debit red / credit green), account display name, card last digits, date/time, payee (merchant or title), confidence percent. Duplicate rows still show a status chip. Hero, right: remaining parsed count (`N left`).
+
+The raw notification (package, title, body) is collapsed behind **Show alert**. **Discard** and **Approve** sit on a full-width bar at the bottom of the card.
+
+- Swipe **left or right**, or tap **Approve**, moves the row to the ledger (`isReviewed = true`).
+- Every catalog category is a scrollable chip. One category per transaction. The selected chip is stored on approve. If none is selected, a matching merchant rule may still apply; otherwise the row stays uncategorized.
+- **Add** opens a search: type to filter existing labels; tap a match to select it; if nothing matches, Create adds a catalog row and selects it.
+- **Discard** rejects the candidate (Room tombstone, not a hard DELETE). Snackbar **Undo** restores it.
+- Unsupported alerts stay in compact view (hint under the toolbar when any exist).
+
+Long-press a category chip to rename or delete it.
+
+### Compact view (all unreviewed)
+
+List of parsed candidates and unmatched (“Unsupported”) alerts.
+
+- **Right swipe** or **Approve** reviews a parsed row.
+- **Left swipe** rejects a parsed row, or dismisses an unmatched alert. Snackbar **Undo** restores it.
+- Long-press enters selection; **Approve selected** bulk-approves parsed rows (unmatched in the selection are skipped). Undo unapproves all successes.
+- Filter icon reveals **quick chips**: Supported, Today, This month, More, and Clear when a filter is active. **More** opens a sheet with All / Supported / Unsupported, Any time / Today / 7 days / This month / custom range, and accounts in the current inbox. Date windows use the device timezone (`ZoneId.systemDefault()`), not IST. Filters apply to both views.
+- Overflow still has **Clear inbox** (dismiss all, no undo) and **Export CSV**.
+
+TalkBack: card review has Approve and Discard buttons; compact keeps row action buttons so swipe is not the only path.
+
+Device UI check: [`inbox_review_e2e.sh`](./inbox_review_e2e.sh) (ADB uiautomator; needs notification access and a debug install).
+
+## Categories
+
+Catalog table: `ledger_categories` (Room v12). Seeded with the same 10 ids as before (`dining`, `groceries`, `transport`, `shopping`, `bills`, `health`, `entertainment`, `transfer`, `income`, `other`). Users can add, rename, and delete. Deleting a catalog row does not rewrite transactions; orphan `categoryId` values still display.
+
+Add is find-or-create: an exact label match (ignore case) selects the existing row instead of inserting a duplicate slug. Phone CRUD: `CategoryStore`. Sync: `GET` / `PUT /api/v1/categories` (replace-all, max 64). Dashboard pickers use the synced catalog; older APKs without the route fall back to the built-in list. See [`local_sync.md`](./local_sync.md).
+
+## What approve / reject / dismiss do
+
+Unchanged Room semantics:
+
+| Action | Effect | Undo |
+| --- | --- | --- |
+| Approve | `isReviewed = 1`; may set `categoryId`; may approve the linked account | `unapprove` |
+| Reject | tombstone txn + dismiss source alert | `unreject` |
+| Dismiss | hide the alert (`dismissedAtEpochMs`) | `undismiss` |
+
+Unsupported alerts cannot be approved (no transaction row).
