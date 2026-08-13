@@ -10,5 +10,6 @@ data class CardDetailUiState(
     val account: AccountEntity? = null,
     val metrics: AccountGlanceMetrics? = null,
     val activity: List<TransactionEntity> = emptyList(),
-    val statements: List<CardStatementEntity> = emptyList()
+    val statements: List<CardStatementEntity> = emptyList(),
+    val estimatedRewardsMtdMinor: Long = 0L
 )

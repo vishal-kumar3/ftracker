@@ -50,12 +50,22 @@ class CardDetailViewModel(
                         row.accountId == accountId && row.deletedAtEpochMs == null
                     }
                     .sortedByDescending { row -> row.dueDateEpochMs }
+                val estimatedRewardsMtdMinor: Long = if (account == null) {
+                    0L
+                } else {
+                    AccountMetrics.estimateRewardsMtd(
+                        account = account,
+                        transactions = transactions,
+                        nowEpochMs = System.currentTimeMillis()
+                    )
+                }
                 CardDetailUiState(
                     isReady = true,
                     account = account,
                     metrics = metrics,
                     activity = activity,
-                    statements = accountStatements
+                    statements = accountStatements,
+                    estimatedRewardsMtdMinor = estimatedRewardsMtdMinor
                 )
             }.collect { state ->
                 mutableUiState.value = state

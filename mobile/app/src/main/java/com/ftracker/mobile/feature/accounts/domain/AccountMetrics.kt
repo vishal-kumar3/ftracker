@@ -3,6 +3,9 @@ package com.ftracker.mobile.feature.accounts.domain
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 import com.ftracker.mobile.feature.accounts.data.local.CardStatementEntity
 import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 import kotlin.math.roundToInt
 
 data class AccountGlanceMetrics(
@@ -66,6 +69,68 @@ object AccountMetrics {
             utilizationPct = credit?.utilizationPct,
             openStatementId = open?.id
         )
+    }
+
+    fun estimateRewardsMtd(
+        account: AccountEntity,
+        transactions: List<TransactionEntity>,
+        nowEpochMs: Long,
+        zoneId: ZoneId = ZoneId.systemDefault()
+    ): Long {
+        val nowDate: LocalDate = Instant.ofEpochMilli(nowEpochMs).atZone(zoneId).toLocalDate()
+        val startMs: Long = nowDate.withDayOfMonth(1)
+            .atStartOfDay(zoneId)
+            .toInstant()
+            .toEpochMilli()
+        val endMs: Long = nowDate.withDayOfMonth(1)
+            .plusMonths(1)
+            .atStartOfDay(zoneId)
+            .toInstant()
+            .toEpochMilli()
+        return estimateRewardsMinor(account, transactions, startMs, endMs)
+    }
+
+    fun estimateRewardsMinor(
+        account: AccountEntity,
+        transactions: List<TransactionEntity>,
+        startMs: Long,
+        endMs: Long
+    ): Long {
+        val baseBps: Int = account.rewardBaseBps ?: return 0L
+        val overrides: Map<String, Int> = parseCategoryBps(account.rewardCategoryJson)
+        var total: Long = 0L
+        for (row in transactions) {
+            if (
+                row.deletedAtEpochMs != null ||
+                row.type != "DEBIT" ||
+                row.accountId != account.id ||
+                row.occurredAtEpochMs < startMs ||
+                row.occurredAtEpochMs >= endMs
+            ) {
+                continue
+            }
+            val categoryId: String? = row.categoryId
+            val bps: Int = if (categoryId != null) {
+                overrides[categoryId] ?: baseBps
+            } else {
+                baseBps
+            }
+            total += (row.amountMinor * bps.toLong()) / 10_000L
+        }
+        return total
+    }
+
+    // ponytail: flat {"categoryId":bps} only; nested JSON needs a real parser
+    internal fun parseCategoryBps(json: String?): Map<String, Int> {
+        if (json.isNullOrBlank()) {
+            return emptyMap()
+        }
+        val overrides: MutableMap<String, Int> = mutableMapOf()
+        val matches = CATEGORY_BPS_ENTRY.findAll(json)
+        for (match in matches) {
+            overrides[match.groupValues[1]] = match.groupValues[2].toInt()
+        }
+        return overrides
     }
 
     internal fun netCardActivityMinor(
@@ -145,6 +210,7 @@ object AccountMetrics {
     )
 
     private val OPEN_STATUSES: Set<String> = setOf("OPEN", "PARTIAL", "OVERDUE")
+    private val CATEGORY_BPS_ENTRY: Regex = Regex("\"([^\"]+)\"\\s*:\\s*(-?\\d+)")
 }
 
 data class AccountListItem(

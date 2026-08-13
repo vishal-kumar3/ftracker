@@ -143,6 +143,14 @@ class CardDetailFragment : Fragment() {
                 )
             )
         }
+        if (state.estimatedRewardsMtdMinor > 0L) {
+            parts.add(
+                getString(
+                    R.string.card_detail_rewards_mtd_format,
+                    MoneyFormats.formatAbsolute(state.estimatedRewardsMtdMinor, account.currencyCode)
+                )
+            )
+        }
         viewBinding.summaryMetricsText.isVisible = parts.isNotEmpty()
         viewBinding.summaryMetricsText.text = parts.joinToString(" · ")
         viewBinding.markPaidButton.isVisible =
