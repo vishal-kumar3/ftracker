@@ -9,6 +9,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.ftracker.mobile.FtrackerApplication
 import com.ftracker.mobile.R
+import com.ftracker.mobile.core.notifications.CaptureHeartbeat
 import com.ftracker.mobile.feature.notifications.InboxPreferences
 import com.ftracker.mobile.feature.notifications.domain.CategoryLabelMatch
 import com.ftracker.mobile.feature.notifications.domain.InboxFilteredItems
@@ -326,11 +327,20 @@ class NotificationsViewModel(
     }
 
     private fun refreshListenerStatus(): Unit {
+        val application: Application = getApplication()
         val isEnabled: Boolean = NotificationManagerCompat
-            .getEnabledListenerPackages(getApplication())
-            .contains(getApplication<Application>().packageName)
+            .getEnabledListenerPackages(application)
+            .contains(application.packageName)
+        val isCaptureLikelyAlive: Boolean = CaptureHeartbeat.isLikelyAlive(
+            enabledInSettings = isEnabled,
+            connectedAtEpochMs = CaptureHeartbeat.connectedAtEpochMs(application),
+            disconnectedAtEpochMs = CaptureHeartbeat.disconnectedAtEpochMs(application)
+        )
         mutableUiState.update { currentState ->
-            currentState.copy(isListenerEnabled = isEnabled)
+            currentState.copy(
+                isListenerEnabled = isEnabled,
+                isCaptureLikelyAlive = isCaptureLikelyAlive
+            )
         }
     }
 }

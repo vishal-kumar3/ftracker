@@ -14,6 +14,8 @@ The review card fills the space above bottom navigation. Swipe the hero and empt
 
 Hero, left: signed amount (debit red / credit green), account display name, last digits labeled **Card** or **Account** from the parsed instrument type, date/time, payee (merchant or title), confidence percent. Duplicate rows show a status chip plus a short next-step hint (approve if new, discard if the same spend). Hero, right: remaining parsed count (`N left`).
 
+Listener copy matches Home: access off, paused (heartbeat disconnected), or on. Empty Inbox does not repeat **Turn on capture** on the empty-state button — only `enableListenerButton` opens the privacy rationale.
+
 The raw notification (package, title, body) is collapsed behind **Show alert**. **Discard**, **Edit**, and **Approve** sit on a full-width bar at the bottom of the card.
 
 - Swipe **right**, or tap **Approve**, moves the row to the ledger (`isReviewed = true`).

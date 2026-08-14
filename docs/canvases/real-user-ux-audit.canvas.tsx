@@ -28,8 +28,8 @@ function SeverityStrip() {
     <Grid columns={4} gap={16}>
       <Stat value="0" label="Blocker" tone="success" />
       <Stat value="0" label="High" tone="success" />
-      <Stat value="11" label="Medium" tone="info" />
-      <Stat value="7" label="Low" />
+      <Stat value="8" label="Medium" tone="info" />
+      <Stat value="3" label="Low" />
     </Grid>
   );
 }
@@ -95,12 +95,9 @@ export default function RealUserUxAudit() {
       </Stack>
 
       <Callout tone="info" title="Phone-only daily use still has sharp edges">
-        Inbox card has Edit; compact is Approve / Edit / Discard. Accounts use
-        human labels and show dues before approval. Snackbars sit above the nav.
-        Sync has Open dashboard and Copy PIN. Export is Export / Cancel plus a
-        checkbox. Settings has Budgets, Merchant rules, and buttons for
-        notification access and battery optimization. Statement import and
-        prior months still live on the dashboard.
+        Home shows one capture CTA and hides empty Needs review / dues. Inbox
+        listener copy uses the capture heartbeat. Due reminders default off.
+        Statement import and prior months still live on the dashboard.
       </Callout>
 
       <H2>Session facts</H2>
@@ -130,12 +127,11 @@ export default function RealUserUxAudit() {
       <H2>Severity</H2>
       <SeverityStrip />
       <Text size="small" tone="secondary">
-        0 blocker · 0 high · 11 medium · 7 low. Taste called out separately
-        from bugs. Counts are unique issues, not screenshot repeats. Period
-        spend, Add a spend, Home this-month ledger, Inbox chrome, account copy,
-        unapproved dues, anchored snackbars, Open dashboard / Copy PIN, export
-        checkbox, phone Budgets / Merchant rules, and capture heartbeat CTAs
-        shipped 14 Aug 2026.
+        0 blocker · 0 high · 8 medium · 3 low. Taste called out separately
+        from bugs. Counts are unique remaining issues, not screenshot repeats.
+        First-run Home CTAs, listener privacy rationale, due-reminders default
+        off, hidden healthy capture card, export IST filename, and Stop Sync
+        while off shipped 14 Aug 2026.
       </Text>
 
       <H2>Journey scorecard</H2>
@@ -165,7 +161,7 @@ export default function RealUserUxAudit() {
             "A spend just happened — did it land?",
             "6/10",
             "Posted HDFC UPI / CC / Axis / SBI fixtures with Inbox open",
-            "Badge went to 6. Home Recent stayed empty until I approved (account gate). Capture flipped on after install without the privacy dialog.",
+            "Badge went to 6. Home Recent stayed empty until I approved (account gate). ADB 14 Aug recheck: healthy capture card gone; one-shot privacy rationale if access was already granted.",
           ],
           [
             "Approve / categorize",
@@ -214,11 +210,11 @@ export default function RealUserUxAudit() {
           why="The first thing you look at after a UPI ping is this hero. Counting queue items made the product feel wrong on day one — that arithmetic is fixed; still no category breakdown on the phone."
         />
         <WorstIssue
-          title="Two Turn on capture CTAs on first Home"
-          screen="Home first run"
-          expected="One capture CTA, then spend and dues when they exist."
-          got="Capture-off Home: two identical buttons plus “Inbox is clear” and “No open statement dues” with no action."
-          why="First run still looks like a settings dump instead of a 5-second check."
+          title="Timestamp is notification posted time, not the bank’s 15-APR"
+          screen="Home / Inbox"
+          expected="Hero and Inbox show 15 Apr when the body says on 15-APR."
+          got="Hero 14/08/26 10:30 am for a body that says 15-APR. Fixtures share the same clock so Recent cannot be ordered by spend time."
+          why="occurredAt is still copied from notification postTime until Cycle 2 parses on-DATE."
         />
       </Grid>
 
@@ -377,18 +373,18 @@ export default function RealUserUxAudit() {
             "PDF import is #/import on the SPA. Home This month is current calendar month only. Caps and merchant rules are Settings screens.",
           ],
           [
-            "Medium",
-            "Bug",
+            "Low",
+            "Shipped",
             "Home first run",
-            "Two Turn on capture CTAs; dead Needs review / dues cards",
-            "Capture-off Home: two identical buttons plus “Inbox is clear” and “No open statement dues” with no action.",
+            "One Turn on capture CTA; empty Needs review / dues cards hidden",
+            "pendingCard/duesCard gone when empty. Empty-state action hidden. ADB 14 Aug: capture-on Home has zero Turn on capture; no Inbox is clear / No open statement dues.",
           ],
           [
-            "Medium",
-            "Bug",
-            "This device",
-            "Listener auto-enabled on Dev install; Home and Inbox disagreed for one paint",
-            "First Home: Capture is off. Inbox immediately: “Notification access is on.” settings list then had both Dev and daily listeners. Privacy rationale never shown.",
+            "Low",
+            "Shipped",
+            "Home / Inbox",
+            "Privacy rationale if listener already granted; Inbox uses capture heartbeat",
+            "CaptureHeartbeat.listener_trust_seen. Granted-already Home shows rationale once (Continue marks seen). Inbox paused copy matches Home. Settings Notification access shows the same rationale first.",
           ],
           [
             "Medium",
@@ -433,11 +429,11 @@ export default function RealUserUxAudit() {
             "Timeline Mark paid has no snackbar. Card detail: “Statement marked paid” + Undo paid. Same action, different safety.",
           ],
           [
-            "Medium",
-            "Gap",
+            "Low",
+            "Shipped",
             "Settings",
-            "Due reminders default on; Accounts then ambushes with a permission dialog",
-            "Switch was already on at first Settings visit. Opening Accounts with a due popped “Allow due-date reminders?”",
+            "Due reminders default off; permission prompt is on the Settings toggle",
+            "ReminderPreferences default false. ADB 14 Aug: switch checked=false; Accounts empty has no Allow due-date reminders dialog.",
           ],
           [
             "Low",
@@ -455,17 +451,17 @@ export default function RealUserUxAudit() {
           ],
           [
             "Low",
-            "Taste",
+            "Shipped",
             "Home",
-            "“Capture is on” card stays after setup; month label always English",
-            "August spend uses Locale.ROOT month name. Capture card still occupies a section once the listener is on.",
+            "Healthy capture card is hidden; month label still English",
+            "captureStatusCard visible only when off or paused. ADB 14 Aug capture-on Home: card absent. Locale.ROOT month name remains.",
           ],
           [
             "Low",
-            "Bug",
+            "Shipped",
             "Export filename",
-            "Suggested CSV name uses UTC date",
-            "Code: LocalDate.now(ZoneOffset.UTC). IST evening can be the next calendar day.",
+            "Suggested CSV name uses Asia/Kolkata",
+            "NotificationsFragment.createExportFileName: LocalDate.now(ZoneId.of(\"Asia/Kolkata\")). csv_export.md matches. CSV column timestamps stay UTC.",
           ],
           [
             "Low",
@@ -483,10 +479,10 @@ export default function RealUserUxAudit() {
           ],
           [
             "Low",
-            "Taste",
+            "Shipped",
             "Settings",
-            "Stop Sync remains visible while off (disabled)",
-            "Start + Stop always stacked. Discovery name “Ftracker” is shown; browsers cannot use mDNS.",
+            "Stop Sync hides while off",
+            "stopSyncButton.isVisible = isStopEnabled. Discovery name Ftracker remains; browsers cannot use mDNS.",
           ],
           [
             "Low",
@@ -507,8 +503,8 @@ export default function RealUserUxAudit() {
         rows={[
           [
             "Home, capture off",
-            "Turn on capture to start tracking. Two Turn on capture buttons. Needs review / dues still rendered empty.",
-            "Honest, but noisy. The privacy note is promised; on this moto, install enabled the listener before the dialog.",
+            "Turn on capture to start tracking. One capture-card CTA. Empty Needs review / dues hidden.",
+            "Shipped 14 Aug. Privacy rationale still shows once if OEM already granted the listener.",
           ],
           [
             "Home, capture on, no spends",
@@ -681,12 +677,11 @@ export default function RealUserUxAudit() {
       </CollapsibleSection>
 
       <Callout tone="info" title="Bug vs taste">
-        First-run capture CTAs and listener race are still bugs. Period spend,
-        Inbox chrome, account copy, unapproved dues, anchored snackbars, Open
-        dashboard / Copy PIN, export checkbox, and phone Budgets / Merchant
-        rules shipped 14 Aug. Capture heartbeat and Settings battery /
-        notification-access buttons shipped the same day. Statement import and
-        prior-month ledger still need the dashboard.
+        First-run capture CTAs, listener rationale, due-reminders default off,
+        and the healthy capture card shipped 14 Aug. Remaining mediums: bank
+        date vs postTime, Inbox chips/confidence, filter Close, edit form,
+        mark-paid undo, FAB overlap, card-detail merchant. Statement import
+        and prior-month ledger still need the dashboard.
       </Callout>
     </Stack>
   );

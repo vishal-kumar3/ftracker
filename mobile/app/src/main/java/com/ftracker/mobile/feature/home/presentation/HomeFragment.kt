@@ -13,6 +13,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.ftracker.mobile.MainActivity
 import com.ftracker.mobile.R
+import com.ftracker.mobile.core.notifications.CaptureHeartbeat
 import com.ftracker.mobile.core.ui.HapticFeedbacks
 import com.ftracker.mobile.core.ui.MoneyFormats
 import com.ftracker.mobile.core.ui.PermissionPrompts
@@ -27,6 +28,7 @@ import java.util.Date
 class HomeFragment : Fragment() {
     private var binding: FragmentHomeBinding? = null
     private val viewModel: HomeViewModel by viewModels()
+    private var hasOfferedListenerTrust: Boolean = false
     private val adapter: HomeRecentAdapter = HomeRecentAdapter { item ->
         EditTransactionDialog.show(
             fragment = this,
@@ -52,11 +54,7 @@ class HomeFragment : Fragment() {
         viewBinding.recentList.adapter = adapter
         viewBinding.recentEmptyState.emptyStateTitle.setText(R.string.home_recent_empty_title)
         viewBinding.recentEmptyState.emptyStateBody.setText(R.string.home_recent_empty)
-        viewBinding.recentEmptyState.emptyStateAction.setText(R.string.home_enable_capture)
-        viewBinding.recentEmptyState.emptyStateAction.setOnClickListener { button ->
-            HapticFeedbacks.performConfirm(button)
-            showListenerTrustDialog()
-        }
+        viewBinding.recentEmptyState.emptyStateAction.isVisible = false
         viewBinding.enableCaptureButton.setOnClickListener { button ->
             HapticFeedbacks.performConfirm(button)
             showListenerTrustDialog()
@@ -133,6 +131,7 @@ class HomeFragment : Fragment() {
         )
         viewBinding.captureDetailText.isVisible = !state.isListenerEnabled || isCapturePaused
         viewBinding.enableCaptureButton.isVisible = !state.isListenerEnabled
+        viewBinding.captureStatusCard.isVisible = !state.isListenerEnabled || isCapturePaused
         renderPeriodSpend(state)
         renderAttentionCards(state)
         val searchText: String = viewBinding.ledgerSearchInput.text?.toString().orEmpty()
@@ -146,24 +145,23 @@ class HomeFragment : Fragment() {
             if (state.ledgerQuery.isNotBlank()) {
                 viewBinding.recentEmptyState.emptyStateTitle.setText(R.string.home_recent_empty_title)
                 viewBinding.recentEmptyState.emptyStateBody.setText(R.string.home_ledger_empty_no_match)
-                viewBinding.recentEmptyState.emptyStateAction.isVisible = false
             } else if (state.isListenerEnabled) {
                 viewBinding.recentEmptyState.emptyStateTitle.setText(R.string.home_recent_empty_title)
                 viewBinding.recentEmptyState.emptyStateBody.setText(R.string.home_recent_empty)
-                viewBinding.recentEmptyState.emptyStateAction.isVisible = false
             } else {
                 viewBinding.recentEmptyState.emptyStateTitle.setText(R.string.home_recent_empty_title)
                 viewBinding.recentEmptyState.emptyStateBody.setText(
                     R.string.home_recent_empty_capture_off
                 )
-                viewBinding.recentEmptyState.emptyStateAction.isVisible = true
             }
+            viewBinding.recentEmptyState.emptyStateAction.isVisible = false
         }
         adapter.submit(
             items = state.ledgerItems,
             labels = state.categories.associate { category -> category.id to category.label }
         )
         (activity as? MainActivity)?.updateInboxBadge(state.pendingCount)
+        maybeShowGrantedListenerTrust(state)
     }
 
     private fun renderPeriodSpend(state: HomeUiState): Unit {
@@ -218,6 +216,8 @@ class HomeFragment : Fragment() {
 
     private fun renderAttentionCards(state: HomeUiState): Unit {
         val viewBinding: FragmentHomeBinding = binding ?: return
+        viewBinding.pendingCard.isVisible = state.pendingCount > 0
+        viewBinding.duesCard.isVisible = state.dueAttentionCount > 0 || state.nextDue != null
         viewBinding.pendingCountText.text = if (state.pendingCount > 0) {
             resources.getQuantityString(
                 R.plurals.home_pending_count,
@@ -266,6 +266,25 @@ class HomeFragment : Fragment() {
         }
     }
 
+    private fun maybeShowGrantedListenerTrust(state: HomeUiState): Unit {
+        if (hasOfferedListenerTrust || !state.isListenerEnabled || !isAdded) {
+            return
+        }
+        if (CaptureHeartbeat.hasSeenListenerTrust(requireContext())) {
+            return
+        }
+        hasOfferedListenerTrust = true
+        PermissionPrompts.showRationale(
+            fragment = this,
+            titleResId = R.string.listener_trust_title,
+            bodyResId = R.string.listener_trust_body,
+            continueResId = R.string.listener_trust_continue,
+            cancelResId = R.string.listener_trust_cancel,
+            onContinue = { CaptureHeartbeat.markListenerTrustSeen(requireContext()) },
+            onCancel = { CaptureHeartbeat.markListenerTrustSeen(requireContext()) }
+        )
+    }
+
     private fun showListenerTrustDialog(): Unit {
         PermissionPrompts.showRationale(
             fragment = this,
@@ -273,7 +292,10 @@ class HomeFragment : Fragment() {
             bodyResId = R.string.listener_trust_body,
             continueResId = R.string.listener_trust_continue,
             cancelResId = R.string.listener_trust_cancel,
-            onContinue = { viewModel.onEvent(HomeEvent.OpenListenerSettings) }
+            onContinue = {
+                CaptureHeartbeat.markListenerTrustSeen(requireContext())
+                viewModel.onEvent(HomeEvent.OpenListenerSettings)
+            }
         )
     }
 }

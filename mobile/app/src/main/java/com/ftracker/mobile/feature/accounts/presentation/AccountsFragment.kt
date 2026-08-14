@@ -31,6 +31,7 @@ import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 import com.ftracker.mobile.feature.accounts.domain.DueGroupId
 import com.ftracker.mobile.feature.accounts.domain.DueTimelineGroup
 import com.ftracker.mobile.feature.accounts.domain.DueTimelineItem
+import com.ftracker.mobile.feature.accounts.reminders.ReminderPreferences
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.launch
 import java.math.BigDecimal
@@ -127,6 +128,9 @@ class AccountsFragment : Fragment() {
 
     private fun maybePromptReminderPermissions(groups: List<DueTimelineGroup>): Unit {
         if (hasPromptedReminderPermissions || !hasOpenDues(groups) || !isAdded) {
+            return
+        }
+        if (!ReminderPreferences(requireContext()).areDueRemindersEnabled()) {
             return
         }
         if (PermissionPrompts.needsPostNotifications(requireContext())) {

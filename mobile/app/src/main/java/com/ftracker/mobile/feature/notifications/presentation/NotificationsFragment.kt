@@ -20,6 +20,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.ItemTouchHelper
 import com.ftracker.mobile.MainActivity
 import com.ftracker.mobile.R
+import com.ftracker.mobile.core.notifications.CaptureHeartbeat
 import com.ftracker.mobile.core.ui.HapticFeedbacks
 import com.ftracker.mobile.core.ui.MoneyFormats
 import com.ftracker.mobile.core.ui.PermissionPrompts
@@ -146,11 +147,7 @@ class NotificationsFragment : Fragment() {
         reviewGestures?.attach()
         viewBinding.emptyState.emptyStateTitle.setText(R.string.notifications_empty_title)
         viewBinding.emptyState.emptyStateBody.setText(R.string.notifications_empty_body)
-        viewBinding.emptyState.emptyStateAction.setText(R.string.home_enable_capture)
-        viewBinding.emptyState.emptyStateAction.setOnClickListener { button ->
-            HapticFeedbacks.performConfirm(button)
-            showListenerTrustDialog()
-        }
+        viewBinding.emptyState.emptyStateAction.isVisible = false
         viewBinding.enableListenerButton.setOnClickListener { button ->
             HapticFeedbacks.performConfirm(button)
             showListenerTrustDialog()
@@ -222,10 +219,11 @@ class NotificationsFragment : Fragment() {
     private fun render(state: NotificationsUiState): Unit {
         val viewBinding: FragmentNotificationsBinding = binding ?: return
         viewBinding.listenerStatusText.setText(
-            if (state.isListenerEnabled) {
-                R.string.listener_enabled
-            } else {
-                R.string.listener_disabled
+            when {
+                !state.isListenerEnabled -> R.string.listener_disabled
+                state.isListenerEnabled && !state.isCaptureLikelyAlive ->
+                    R.string.home_capture_paused_detail
+                else -> R.string.listener_enabled
             }
         )
         viewBinding.enableListenerButton.isVisible = !state.isListenerEnabled
@@ -238,7 +236,7 @@ class NotificationsFragment : Fragment() {
         if (showGlobalEmpty && !state.isListenerEnabled) {
             viewBinding.emptyState.emptyStateTitle.setText(R.string.notifications_empty_capture_off_title)
             viewBinding.emptyState.emptyStateBody.setText(R.string.notifications_empty_capture_off_body)
-            viewBinding.emptyState.emptyStateAction.isVisible = true
+            viewBinding.emptyState.emptyStateAction.isVisible = false
         } else if (showFilterEmpty) {
             viewBinding.emptyState.emptyStateTitle.setText(R.string.inbox_filter_empty_title)
             viewBinding.emptyState.emptyStateBody.setText(R.string.inbox_filter_empty_body)
@@ -698,7 +696,10 @@ class NotificationsFragment : Fragment() {
             bodyResId = R.string.listener_trust_body,
             continueResId = R.string.listener_trust_continue,
             cancelResId = R.string.listener_trust_cancel,
-            onContinue = { viewModel.onEvent(NotificationsEvent.OpenListenerSettings) }
+            onContinue = {
+                CaptureHeartbeat.markListenerTrustSeen(requireContext())
+                viewModel.onEvent(NotificationsEvent.OpenListenerSettings)
+            }
         )
     }
 
