@@ -10,4 +10,5 @@ sealed interface HomeEvent {
     data object OpenAccounts : HomeEvent
     data class AddSpend(val create: ManualTransactionCreate) : HomeEvent
     data class EditAndApprove(val update: TransactionCandidateUpdate) : HomeEvent
+    data class LedgerQueryChanged(val query: String) : HomeEvent
 }

@@ -201,17 +201,6 @@ const COVERAGE: CoverageRow[] = [
 
 const GAPS: Gap[] = [
   {
-    id: "h1",
-    severity: "high",
-    track: "ux",
-    title: "Phone has no ledger — search/recategorize after approve needs the dashboard",
-    dailyUse:
-      "Inbox categorizes at capture. Home Add a spend types cash/missed rows as already reviewed. After approve, Home Recent is still five rows (reviewed, or pending on an approved account). Card detail activity is 50 read-only rows. Month search, notes, and recategorize live on web Review/Ledger behind Sync Mode.",
-    evidence:
-      "main_navigation.xml: Home, Inbox, Accounts, Settings only. HomeViewModel RECENT_LIMIT=5 from observeInbox(). CardDetailViewModel ACTIVITY_LIMIT=50, adapter isClickable=false. Web LedgerView.svelte is the dense workspace.",
-    plan: "plan.md: web is the rich dashboard for review/analytics/categorization. Phone 5-second loop is Home (design/mobile_home.design.md). Gap vs Axio-like phone-only tracking, not vs Phase 4’s intended split — still a daily hole if the user never starts Sync.",
-  },
-  {
     id: "h2",
     severity: "high",
     track: "incomplete",
@@ -312,11 +301,12 @@ const GAPS: Gap[] = [
     id: "m-home",
     severity: "medium",
     track: "ux",
-    title: "Home “recent” is not the reviewed ledger",
+    title: "Home ledger is the current month only",
     dailyUse:
-      "It is the five newest parsed alerts that still have a live captured_alerts row: reviewed (including cash with no account) or pending on an approved account. Statement-dismissed alerts never appear.",
-    evidence: "HomeViewModel recentItems: hasParsedTransaction && (isReviewed || accountId in approvedAccountIds), take 5. InboxVisibleItems filters !isReviewed only in Inbox.",
-    plan: "design/mobile_home.design.md: “Recent transactions list (merchant + signed amount).”",
+      "This month lists reviewed spends with merchant/category search and tap-to-edit. Last month, dense filters, and notes-as-workspace stay on web Ledger. Card detail activity is still 50 read-only rows.",
+    evidence:
+      "HomeLedgerItems.forCurrentMonth; HomeViewModel ledgerItems from observeActiveTransactions. CardDetailViewModel ACTIVITY_LIMIT=50, adapter isClickable=false.",
+    plan: "design/mobile_home.design.md is a 5-second this-period loop. Full history was the dashboard Ledger job — still a hole if the user never starts Sync and needs July.",
   },
   {
     id: "m-link",
@@ -467,7 +457,7 @@ const JOURNEY: Array<{
     step: "4. Ledger + categories",
     status: "partial",
     detail:
-      "Approve writes isReviewed and may apply a merchant rule. Home Add a spend / POST /api/v1/transactions inserts a reviewed cash/miss row (synthetic manual.entry alert). Catalog is Room ledger_categories (13 seeds). Later recategorize, notes/tags, search, and uncategorized Review are dashboard routes behind Sync. Phone Home is still not a ledger.",
+      "Approve writes isReviewed and may apply a merchant rule. Home This month lists reviewed rows (search merchant/category, tap to recategorize). Add a spend / POST /api/v1/transactions inserts a reviewed cash/miss row. Catalog is Room ledger_categories (13 seeds). Prior months, dense filters, notes/tags, and uncategorized Review stay on the dashboard.",
   },
   {
     step: "5. Cards, due, utilization",
@@ -823,9 +813,10 @@ export default function PlanImplementationGaps() {
       </Grid>
 
       <Callout tone="warning" title="Biggest remaining hole in the daily loop">
-        Capture accepts ₹ amounts and Home can type a cash/missed spend. After Approve there is
-        still no phone ledger (search, month list, recategorize) — that stays on the dashboard
-        behind Sync Mode. Phases 0–5, UI renovation, M1, and M2 are otherwise largely shipped.
+        Home can search and recategorize this month’s spends. High remaining holes
+        are budgets/rules only on the dashboard, two-bank statement PDFs, and Inbox
+        chrome (truncated title, swipe mismatch). Phases 0–5, UI renovation, M1, and
+        M2 are otherwise largely shipped.
       </Callout>
 
       <CoverageChart />

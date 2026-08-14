@@ -26,7 +26,7 @@ const SOURCE =
 function SeverityStrip() {
   return (
     <Grid columns={4} gap={16}>
-      <Stat value="1" label="Blocker" tone="danger" />
+      <Stat value="0" label="Blocker" tone="success" />
       <Stat value="12" label="High" tone="warning" />
       <Stat value="11" label="Medium" tone="info" />
       <Stat value="7" label="Low" />
@@ -94,12 +94,11 @@ export default function RealUserUxAudit() {
         </Text>
       </Stack>
 
-      <Callout tone="danger" title="Phone-only daily use is not closed">
-        Cash and parser misses can be typed on Home (Add a spend → reviewed
-        ledger row). After Approve the snackbar still says “Moved to ledger”
-        with no search or month list on the phone. Home Recent is five rows
-        and clips under the nav. A normal user still cannot answer “on what?”
-        without Sync Mode plus a laptop.
+      <Callout tone="warning" title="Phone-only daily use still has sharp edges">
+        Home This month lists reviewed spends with merchant/category search and
+        tap-to-recategorize (ADB 14 Aug: KIRANA filter, Groceries save). Inbox
+        chrome (truncated title, swipe mismatch) and unapproved-card setup still
+        get in the way. Prior months stay on the dashboard.
       </Callout>
 
       <H2>Session facts</H2>
@@ -129,10 +128,9 @@ export default function RealUserUxAudit() {
       <H2>Severity</H2>
       <SeverityStrip />
       <Text size="small" tone="secondary">
-        1 blocker · 12 high · 11 medium · 7 low. Taste called out separately
+        0 blocker · 12 high · 11 medium · 7 low. Taste called out separately
         from bugs. Counts are unique issues, not screenshot repeats. Period
-        spend pending/duplicate inflation and Home Add a spend shipped 14 Aug
-        2026. Phone ledger search is still the remaining daily-use blocker.
+        spend math, Add a spend, and Home this-month ledger shipped 14 Aug 2026.
       </Text>
 
       <H2>Journey scorecard</H2>
@@ -143,11 +141,11 @@ export default function RealUserUxAudit() {
       <UsageBar
         total={50}
         topLeftLabel="Friction remaining across five jobs"
-        topRightLabel="26 / 50  (sum of 10 − score)"
+        topRightLabel="24 / 50  (sum of 10 − score)"
         segments={[
           { id: "capture", value: 4, color: "yellow" },
           { id: "review", value: 5, color: "orange" },
-          { id: "spend", value: 5, color: "orange" },
+          { id: "spend", value: 3, color: "yellow" },
           { id: "cards", value: 5, color: "orange" },
           { id: "export", value: 7, color: "red" },
         ]}
@@ -155,7 +153,7 @@ export default function RealUserUxAudit() {
       <Table
         headers={["Job", "Score", "What I did", "What I got"]}
         columnAlign={["left", "right", "left", "left"]}
-        rowTone={["warning", "warning", "warning", "warning", "danger"]}
+        rowTone={["warning", "warning", "info", "warning", "danger"]}
         rows={[
           [
             "A spend just happened — did it land?",
@@ -171,9 +169,9 @@ export default function RealUserUxAudit() {
           ],
           [
             "What’s my spend this period?",
-            "5/10",
-            "Opened Home after one approve; rechecked 14 Aug after pending-only fixtures",
-            "Hero used to include pending + duplicates (₹3,512). Now pending-only Home hides the spend figure. Add a spend types cash (ADB 14 Aug: ₹75 kirana). Still no breakdown, category, or full list. Recent clipped.",
+            "7/10",
+            "Opened Home; searched KIRANA; tapped the kirana row and saved Groceries",
+            "Hero ₹75. This month lists the reviewed kirana debit. Search miss shows an empty state. Recategorize stuck Groceries on the row. Prior months still need the dashboard.",
           ],
           [
             "When is the card due / how much available?",
@@ -196,11 +194,11 @@ export default function RealUserUxAudit() {
       <H2>Worst three</H2>
       <Grid columns={1} gap={12}>
         <WorstIssue
-          title="Approve dumps you into a missing ledger"
-          screen="Inbox card → snackbar “Moved to ledger” → Home / Accounts"
-          expected="After BigBasket Approve, find that spend in a list I can search or recategorize later."
-          got="Snackbar over the bottom nav. Home Recent shows five captures (and clips the third). Card activity is not tappable. Settings has no export. The word “ledger” is dashboard vocabulary."
-          why="Daily check-in is “what did I spend on Zomato this month?” That job does not exist on the phone. Sync+laptop is the only real ledger."
+          title="Inbox title truncated to “Transaction in…”"
+          screen="Inbox toolbar on 1080px"
+          expected="The screen name stays readable with the list, filter, and overflow icons."
+          got="Three icons eat the title empty and full. Every review session starts with a clipped heading."
+          why="The queue is the daily capture loop. A truncated title plus swipe/compact mismatch makes Inbox feel unfinished even when Approve works."
         />
         <WorstIssue
           title="August spend used to count the Inbox queue"
@@ -225,7 +223,7 @@ export default function RealUserUxAudit() {
         headers={["Sev", "Kind", "Screen", "Issue", "Evidence"]}
         columnAlign={["left", "left", "left", "left", "left"]}
         rowTone={[
-          "danger",
+          "neutral",
           "neutral",
           "neutral",
           "warning",
@@ -260,11 +258,11 @@ export default function RealUserUxAudit() {
         ]}
         rows={[
           [
-            "Blocker",
-            "Gap",
-            "Home / Inbox",
-            "No phone ledger after approve",
-            "Add a spend types cash. Still no Ledger tab: Recent cap 5, clipped under nav.",
+            "Low",
+            "Shipped",
+            "Home",
+            "This month is a searchable reviewed ledger",
+            "HomeLedgerItems.forCurrentMonth; search merchant/category; tap → editAndApprove. ADB 14 Aug: KIRANA match/miss, Groceries on E2EKIRANAm. Prior months still dashboard.",
           ],
           [
             "Low",
@@ -669,10 +667,11 @@ export default function RealUserUxAudit() {
       <Callout tone="info" title="Bug vs taste">
         Truncation, swipe mismatch, Remove wrapping, enum strings, snackbar
         overlap, compact hint, export button order, and listener race are bugs.
-        Period spend counting pending/duplicates and Home Add a spend shipped
-        14 Aug. “Confidence 95%”, bps, Room/HTTP copy, and chip taxonomy are
-        taste that still blocks a non-developer. Missing phone ledger / budgets
-        / rules / import is a product gap, not a visual nit.
+        Period spend counting pending/duplicates, Home Add a spend, and Home
+        this-month search/recategorize shipped 14 Aug. “Confidence 95%”, bps,
+        Room/HTTP copy, and chip taxonomy are taste that still blocks a
+        non-developer. Missing phone budgets / rules / import is a product gap,
+        not a visual nit.
       </Callout>
     </Stack>
   );

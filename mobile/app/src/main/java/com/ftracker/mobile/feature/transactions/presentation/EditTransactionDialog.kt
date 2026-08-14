@@ -98,13 +98,18 @@ object EditTransactionDialog {
             dialogBinding.channelInput.setText(TransactionChannel.UNKNOWN.name)
         } else {
             val existing: TransactionInboxItem = item ?: return
-            val title: String = existing.title.ifBlank {
-                context.getString(R.string.accounts_digits_unknown)
+            if (existing.sourcePackage.isBlank()) {
+                dialogBinding.notificationContentTitle.visibility = android.view.View.GONE
+                dialogBinding.notificationContentText.visibility = android.view.View.GONE
+            } else {
+                val title: String = existing.title.ifBlank {
+                    context.getString(R.string.accounts_digits_unknown)
+                }
+                val body: String = existing.text.ifBlank {
+                    context.getString(R.string.accounts_digits_unknown)
+                }
+                dialogBinding.notificationContentText.text = "${existing.sourcePackage}\n$title\n$body"
             }
-            val body: String = existing.text.ifBlank {
-                context.getString(R.string.accounts_digits_unknown)
-            }
-            dialogBinding.notificationContentText.text = "${existing.sourcePackage}\n$title\n$body"
             dialogBinding.amountInput.setText(
                 existing.amountMinor?.let { value ->
                     BigDecimal(value).divide(MINOR_UNIT_MULTIPLIER).toPlainString()

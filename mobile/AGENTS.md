@@ -37,7 +37,7 @@ Bottom nav: Home, Inbox, Accounts, Settings (`res/menu/main_bottom_navigation.xm
 Feature packages use `presentation` / `domain` / `data`:
 
 - **presentation:** Fragment + ViewBinding, `*ViewModel`, immutable `*UiState`, sealed `*Event`, one-shot `*Effect` (`SharedFlow`). UI calls `viewModel.onEvent(...)`.
-- **domain:** models, repository interfaces, pure helpers (`PeriodSpend`, `AccountMetrics`, `StatementLineMatcher`). No Android UI types.
+- **domain:** models, repository interfaces, pure helpers (`PeriodSpend`, `HomeLedgerItems`, `AccountMetrics`, `StatementLineMatcher`). No Android UI types.
 - **data:** Room entities/DAOs, repository implementations, exporters.
 - **core:** shared by more than one feature. Do not park feature-only logic here.
 
@@ -74,7 +74,7 @@ Flow is documented in `docs/transaction_parser.md`. Do not skip the fixture-firs
 
 First regex wins. NFKC normalization runs before the finance gate. `parseStatement` (credit-card bill due) runs before transaction patterns. Order comments in `IndianBankTransactionPatterns` are load-bearing (e.g. `spent … at` must not fall through to Axis UPI).
 
-Refunds / cashback / repayment / bill-payment: `MoneyInSignals.classify` → tag + category; auto-approve unless a possible duplicate. `PeriodSpend` nets `refund`/`cashback` credits and skips repayment/bill-payment debits. Home hero sums **reviewed** rows only and skips flagged possible-duplicates. Home **Add a spend** calls `createManual` (synthetic `manual.entry` alert, `isReviewed = true`). Cash without an approved account still appears in Recent.
+Refunds / cashback / repayment / bill-payment: `MoneyInSignals.classify` → tag + category; auto-approve unless a possible duplicate. `PeriodSpend` nets `refund`/`cashback` credits and skips repayment/bill-payment debits. Home hero sums **reviewed** rows only and skips flagged possible-duplicates. Home **This month** lists reviewed spends (`HomeLedgerItems.forCurrentMonth`) with merchant/category search and tap-to-edit (`editAndApprove`). Home **Add a spend** calls `createManual` (synthetic `manual.entry` alert, `isReviewed = true`). Cash without an approved account still appears in the month list.
 
 ADB fixtures: `docs/supported_transaction_patterns.md`, `docs/post_test_notifications.sh`, and inbox UI `docs/inbox_review_e2e.sh`.
 

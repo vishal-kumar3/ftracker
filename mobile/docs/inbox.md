@@ -40,7 +40,7 @@ Device UI check: [`inbox_review_e2e.sh`](./inbox_review_e2e.sh) (ADB uiautomator
 
 ## Cash and parser-miss spends
 
-Those are not Inbox work. Home **Add a spend** types a reviewed ledger row (`TransactionInboxRepository.createManual`, synthetic `manual.entry` alert). It never appears in the card queue. Sync clients can `POST /api/v1/transactions` (see [`local_sync.md`](./local_sync.md)).
+Those are not Inbox work. Home **Add a spend** types a reviewed ledger row (`TransactionInboxRepository.createManual`, synthetic `manual.entry` alert). It never appears in the card queue. Sync clients can `POST /api/v1/transactions` (see [`local_sync.md`](./local_sync.md)). Approved spends (notification or manual) show on Home **This month**: search merchant or category, tap a row to recategorize. Prior months stay on the dashboard Ledger.
 
 ## Categories
 
