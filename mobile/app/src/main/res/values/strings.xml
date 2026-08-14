@@ -211,7 +211,7 @@
     <string name="settings_due_reminders_body">When on, Ftracker schedules calm local alerts 7 days before, 3 days before, and on the due day. No data leaves this phone. Turn off anytime.</string>
     <string name="settings_reliability_section">Capture reliability</string>
     <string name="settings_reliability_body">Some OEMs pause background apps. If alerts stop arriving, exempt Ftracker from battery optimization and keep notification access on. Unsupported bank formats stay in Inbox as raw text — data never leaves this phone. Sync Mode failures keep the Room ledger intact; tap Refresh on the dashboard after reconnecting.</string>
-    <string name="sync_privacy_warning">Sync Mode starts a temporary local HTTP server on this phone. On Wi‑Fi or hotspot, other devices on that network can connect; otherwise open http://127.0.0.1:8080 on this device. Use only on a trusted network. Room data stays on this phone if sync fails.</string>
+    <string name="sync_privacy_warning">Sync Mode lets this phone share your ledger on Wi‑Fi for a laptop or this phone’s browser. Use only on a trusted network. Your data stays on this phone if something fails.</string>
     <string name="sync_status_off">Sync Mode is off.</string>
     <string name="sync_status_starting">Starting Sync Mode…</string>
     <string name="sync_status_active">Sync Mode is active.</string>
@@ -222,8 +222,12 @@
     <string name="sync_pin_label">Temporary PIN</string>
     <string name="sync_address_label">Fallback URL</string>
     <string name="sync_copy_address">Copy URL</string>
+    <string name="sync_copy_pin">Copy PIN</string>
+    <string name="sync_open_dashboard">Open dashboard</string>
     <string name="sync_service_name_label">Discovery name</string>
     <string name="sync_address_copied">URL copied.</string>
+    <string name="sync_pin_copied">PIN copied.</string>
+    <string name="sync_open_dashboard_failed">Could not open the dashboard. Copy the URL and paste it in a browser.</string>
     <string name="sync_notification_permission_title">Allow notifications for Sync Mode?</string>
     <string name="sync_notification_permission_body">Android needs notification permission so Sync Mode can show a persistent control while the local server runs. Transaction data stays on this phone. You can deny and Sync still starts, but the stop control may be harder to find.</string>
     <string name="sync_notification_permission_continue">Allow</string>

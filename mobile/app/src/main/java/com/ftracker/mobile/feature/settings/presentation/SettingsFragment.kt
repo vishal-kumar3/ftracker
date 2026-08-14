@@ -3,6 +3,8 @@ package com.ftracker.mobile.feature.settings.presentation
 import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -19,8 +21,8 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.ftracker.mobile.R
 import com.ftracker.mobile.core.ui.HapticFeedbacks
 import com.ftracker.mobile.core.ui.PermissionPrompts
+import com.ftracker.mobile.core.ui.showAnchoredSnackbar
 import com.ftracker.mobile.databinding.FragmentSettingsBinding
-import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.launch
 
 class SettingsFragment : Fragment() {
@@ -55,6 +57,14 @@ class SettingsFragment : Fragment() {
             HapticFeedbacks.performClick(button)
             viewModel.onEvent(SettingsEvent.CopyAddress)
         }
+        viewBinding.copyPinButton.setOnClickListener { button ->
+            HapticFeedbacks.performClick(button)
+            viewModel.onEvent(SettingsEvent.CopyPin)
+        }
+        viewBinding.openDashboardButton.setOnClickListener { button ->
+            HapticFeedbacks.performClick(button)
+            viewModel.onEvent(SettingsEvent.OpenDashboard)
+        }
         viewBinding.dueRemindersSwitch.setOnCheckedChangeListener { switchView, isChecked ->
             if (switchView.isPressed) {
                 HapticFeedbacks.performClick(switchView)
@@ -87,6 +97,7 @@ class SettingsFragment : Fragment() {
         viewBinding.syncStatusText.setText(state.statusLabelResId)
         viewBinding.startSyncButton.isEnabled = state.isStartEnabled
         viewBinding.stopSyncButton.isEnabled = state.isStopEnabled
+        viewBinding.stopSyncButton.isVisible = state.isStopEnabled
         val hasConnectionDetails: Boolean =
             state.pin != null || state.baseUrl != null || !state.serviceName.isNullOrBlank()
         viewBinding.connectionCard.isVisible = hasConnectionDetails
@@ -96,6 +107,8 @@ class SettingsFragment : Fragment() {
         viewBinding.addressLabel.isVisible = state.baseUrl != null
         viewBinding.addressValue.isVisible = state.baseUrl != null
         viewBinding.copyAddressButton.isVisible = state.baseUrl != null
+        viewBinding.copyPinButton.isVisible = state.pin != null
+        viewBinding.openDashboardButton.isVisible = state.baseUrl != null
         viewBinding.addressValue.text = state.baseUrl.orEmpty()
         viewBinding.serviceNameLabel.isVisible = !state.serviceName.isNullOrBlank()
         viewBinding.serviceNameValue.isVisible = !state.serviceName.isNullOrBlank()
@@ -113,11 +126,12 @@ class SettingsFragment : Fragment() {
             is SettingsEffect.CopyText -> {
                 val clipboard: ClipboardManager =
                     requireContext().getSystemService(ClipboardManager::class.java)
-                clipboard.setPrimaryClip(ClipData.newPlainText("sync-url", effect.value))
-                showSnackbar(getString(R.string.sync_address_copied))
+                clipboard.setPrimaryClip(ClipData.newPlainText("ftracker-sync", effect.value))
+                showAnchoredSnackbar(effect.messageResId)
             }
-            is SettingsEffect.ShowMessage -> showSnackbar(getString(effect.messageResId))
-            is SettingsEffect.ShowTextMessage -> showSnackbar(effect.message)
+            is SettingsEffect.OpenUrl -> openDashboard(effect.url)
+            is SettingsEffect.ShowMessage -> showAnchoredSnackbar(effect.messageResId)
+            is SettingsEffect.ShowTextMessage -> showAnchoredSnackbar(effect.message)
         }
     }
 
@@ -148,8 +162,10 @@ class SettingsFragment : Fragment() {
         )
     }
 
-    private fun showSnackbar(message: String): Unit {
-        val viewBinding: FragmentSettingsBinding = binding ?: return
-        Snackbar.make(viewBinding.root, message, Snackbar.LENGTH_LONG).show()
+    private fun openDashboard(url: String): Unit {
+        val intent: Intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+        runCatching { startActivity(intent) }.onFailure {
+            showAnchoredSnackbar(R.string.sync_open_dashboard_failed)
+        }
     }
 }

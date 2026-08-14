@@ -16,10 +16,10 @@ import com.ftracker.mobile.R
 import com.ftracker.mobile.core.ui.HapticFeedbacks
 import com.ftracker.mobile.core.ui.MoneyFormats
 import com.ftracker.mobile.core.ui.PermissionPrompts
+import com.ftracker.mobile.core.ui.showAnchoredSnackbar
 import com.ftracker.mobile.databinding.FragmentHomeBinding
 import com.ftracker.mobile.feature.home.domain.PeriodSpendComparison
 import com.ftracker.mobile.feature.transactions.presentation.EditTransactionDialog
-import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.launch
 import java.text.DateFormat
 import java.util.Date
@@ -253,14 +253,7 @@ class HomeFragment : Fragment() {
     private fun handleEffect(effect: HomeEffect): Unit {
         when (effect) {
             is HomeEffect.OpenIntent -> startActivity(effect.intent)
-            is HomeEffect.ShowMessage -> {
-                val viewBinding: FragmentHomeBinding = binding ?: return
-                Snackbar.make(
-                    viewBinding.root,
-                    effect.messageResId,
-                    Snackbar.LENGTH_LONG
-                ).show()
-            }
+            is HomeEffect.ShowMessage -> showAnchoredSnackbar(effect.messageResId)
             HomeEffect.OpenInbox -> {
                 (activity as? MainActivity)?.bottomNavigation?.selectedItemId =
                     R.id.notificationsFragment

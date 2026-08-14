@@ -51,6 +51,13 @@ class InboxReviewCardLayoutTest {
         assertNotNull(view.findViewById(R.id.categoryCreateHint))
     }
 
+    @Test
+    fun exportDialog_exposesMessageAndUnmatchedCheckbox(): Unit {
+        val view: View = inflate(R.layout.dialog_export_csv)
+        assertNotNull(view.findViewById(R.id.exportMessage))
+        assertNotNull(view.findViewById(R.id.includeUnmatchedCheck))
+    }
+
     private fun inflate(layoutRes: Int): View {
         val themed: ContextThemeWrapper = ContextThemeWrapper(
             ApplicationProvider.getApplicationContext(),

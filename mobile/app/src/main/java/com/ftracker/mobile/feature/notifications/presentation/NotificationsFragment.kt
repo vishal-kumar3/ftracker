@@ -23,8 +23,10 @@ import com.ftracker.mobile.R
 import com.ftracker.mobile.core.ui.HapticFeedbacks
 import com.ftracker.mobile.core.ui.MoneyFormats
 import com.ftracker.mobile.core.ui.PermissionPrompts
+import com.ftracker.mobile.core.ui.showAnchoredSnackbar
 import com.ftracker.mobile.databinding.DialogCategoryLabelBinding
 import com.ftracker.mobile.databinding.DialogCategoryPickBinding
+import com.ftracker.mobile.databinding.DialogExportCsvBinding
 import com.ftracker.mobile.databinding.DialogInboxFiltersBinding
 import com.ftracker.mobile.databinding.FragmentNotificationsBinding
 import com.ftracker.mobile.feature.notifications.domain.CategoryLabelMatch
@@ -37,12 +39,11 @@ import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.chip.Chip
 import com.google.android.material.datepicker.MaterialDatePicker
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.launch
 import java.text.DateFormat
 import java.text.NumberFormat
 import java.time.LocalDate
-import java.time.ZoneOffset
+import java.time.ZoneId
 import java.util.Date
 import java.util.concurrent.TimeUnit
 
@@ -716,37 +717,41 @@ class NotificationsFragment : Fragment() {
     }
 
     private fun showExportConfirmation(): Unit {
+        val dialogBinding: DialogExportCsvBinding = DialogExportCsvBinding.inflate(layoutInflater)
+        dialogBinding.includeUnmatchedCheck.setOnCheckedChangeListener { _, isChecked ->
+            dialogBinding.exportMessage.setText(
+                if (isChecked) {
+                    R.string.export_csv_confirm_with_unmatched
+                } else {
+                    R.string.export_csv_confirm_reviewed_only
+                }
+            )
+        }
         MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.export_csv_confirm_title)
-            .setMessage(R.string.export_csv_confirm_reviewed_only)
+            .setView(dialogBinding.root)
             .setNegativeButton(R.string.export_csv_cancel, null)
-            .setNeutralButton(R.string.export_csv_include_raw) { _, _ ->
-                pendingExportIncludesUnmatchedAlerts = true
-                createCsvDocument.launch(createExportFileName())
-            }
-            .setPositiveButton(R.string.export_csv_reviewed_only) { _, _ ->
-                pendingExportIncludesUnmatchedAlerts = false
+            .setPositiveButton(R.string.export_csv_action) { _, _ ->
+                pendingExportIncludesUnmatchedAlerts = dialogBinding.includeUnmatchedCheck.isChecked
                 createCsvDocument.launch(createExportFileName())
             }
             .show()
     }
 
     private fun showSnackbar(message: String): Unit {
-        val viewBinding: FragmentNotificationsBinding = binding ?: return
-        Snackbar.make(viewBinding.root, message, Snackbar.LENGTH_LONG).show()
+        showAnchoredSnackbar(message)
     }
 
     private fun showUndoSnackbar(effect: NotificationsEffect.OfferUndo): Unit {
-        val viewBinding: FragmentNotificationsBinding = binding ?: return
-        Snackbar.make(viewBinding.root, effect.messageResId, Snackbar.LENGTH_LONG)
-            .setAction(R.string.action_undo) {
-                viewModel.onEvent(NotificationsEvent.Undo(effect.undo))
-            }
-            .show()
+        showAnchoredSnackbar(
+            messageResId = effect.messageResId,
+            actionLabelRes = R.string.action_undo,
+            onAction = { viewModel.onEvent(NotificationsEvent.Undo(effect.undo)) }
+        )
     }
 
     private fun createExportFileName(): String {
-        val today: LocalDate = LocalDate.now(ZoneOffset.UTC)
+        val today: LocalDate = LocalDate.now(ZoneId.of("Asia/Kolkata"))
         return "ftracker-ledger-$today.csv"
     }
 
