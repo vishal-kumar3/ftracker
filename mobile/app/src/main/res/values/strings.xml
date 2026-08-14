@@ -161,6 +161,8 @@
     <string name="action_undo">Undo</string>
     <string name="notification_pending_review">Needs review</string>
     <string name="notification_possible_duplicate">Possible duplicate</string>
+    <string name="notification_possible_duplicate_hint">Already in your ledger. Approve if this is a new spend. Discard if it is the same one.</string>
+    <string name="inbox_account_digits_label">Account: %1$s</string>
     <string name="notification_low_confidence">Low confidence</string>
     <string name="notification_action_failed">Could not update this item. Raw alert context is still in Inbox.</string>
     <string name="action_approve">Approve</string>

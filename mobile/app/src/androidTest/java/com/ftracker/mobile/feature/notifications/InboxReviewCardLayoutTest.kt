@@ -27,7 +27,9 @@ class InboxReviewCardLayoutTest {
         assertNotNull(view.findViewById(R.id.rawBodyText))
         assertNotNull(view.findViewById(R.id.categoryChipGroup))
         assertNotNull(view.findViewById(R.id.discardButton))
+        assertNotNull(view.findViewById(R.id.editButton))
         assertNotNull(view.findViewById(R.id.approveButton))
+        assertNotNull(view.findViewById(R.id.duplicateHintText))
         assertNull(view.findViewById(R.id.lastDigitsInput))
         assertNull(view.findViewById(R.id.metaText))
     }

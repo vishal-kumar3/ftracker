@@ -12,15 +12,16 @@ Default is **card review**. Toolbar title is **Inbox** (same as the nav tab). Th
 
 The review card fills the space above bottom navigation. Swipe the hero and empty card body; chips and Approve/Discard stay tappable.
 
-Hero, left: signed amount (debit red / credit green), account display name, card last digits, date/time, payee (merchant or title), confidence percent. Duplicate rows still show a status chip. Hero, right: remaining parsed count (`N left`).
+Hero, left: signed amount (debit red / credit green), account display name, last digits labeled **Card** or **Account** from the parsed instrument type, date/time, payee (merchant or title), confidence percent. Duplicate rows show a status chip plus a short next-step hint (approve if new, discard if the same spend). Hero, right: remaining parsed count (`N left`).
 
-The raw notification (package, title, body) is collapsed behind **Show alert**. **Discard** and **Approve** sit on a full-width bar at the bottom of the card.
+The raw notification (package, title, body) is collapsed behind **Show alert**. **Discard**, **Edit**, and **Approve** sit on a full-width bar at the bottom of the card.
 
 - Swipe **right**, or tap **Approve**, moves the row to the ledger (`isReviewed = true`).
 - Swipe **left**, or tap **Discard**, rejects the candidate (Room tombstone, not a hard DELETE). Snackbar **Undo** restores it.
+- **Edit** opens the same amount/merchant/type dialog as compact, then saves and approves.
 - Every catalog category is a scrollable chip. One category per transaction. The selected chip is stored on approve. If none is selected, a matching merchant rule may still apply; otherwise the row stays uncategorized.
 - **Add** opens a search: type to filter existing labels; tap a match to select it; if nothing matches, Create adds a catalog row and selects it.
-- Unsupported alerts stay in compact view (hint under the toolbar when any exist).
+- Unsupported alerts stay in compact view (hint under the toolbar only when unmatched rows exist).
 
 Long-press a category chip to rename or delete it.
 
@@ -30,6 +31,8 @@ List of parsed candidates and unmatched (“Unsupported”) alerts.
 
 - **Right swipe** or **Approve** reviews a parsed row.
 - **Left swipe** rejects a parsed row, or dismisses an unmatched alert. Snackbar **Undo** restores it.
+- Parsed rows show **Approve / Edit / Discard**. Unmatched rows show **Remove** only (dismiss the alert). Possible-duplicate rows keep the chip; TalkBack reads the same next-step hint as the card.
+- The compact “unsupported stay as raw text” hint shows only when unmatched alerts exist.
 - Long-press enters selection; **Approve selected** bulk-approves parsed rows (unmatched in the selection are skipped). Undo unapproves all successes.
 - Filter icon reveals **quick chips**: Supported, Today, This month, More, and Clear when a filter is active. **More** opens a sheet with All / Supported / Unsupported, Any time / Today / 7 days / This month / custom range, and accounts in the current inbox. Date windows use the device timezone (`ZoneId.systemDefault()`), not IST. Filters apply to both views.
 - Overflow still has **Clear inbox** (dismiss all, no undo) and **Export CSV**.

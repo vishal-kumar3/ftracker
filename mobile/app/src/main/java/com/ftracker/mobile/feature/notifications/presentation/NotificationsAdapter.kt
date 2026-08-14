@@ -133,7 +133,12 @@ class NotificationsAdapter(
             binding.approveButton.isVisible = canReview
             binding.editButton.isVisible = canReview
             binding.rejectButton.isVisible = canReview
-            binding.dismissButton.isVisible = true
+            binding.dismissButton.isVisible = !canReview
+            binding.statusChip.contentDescription = if (item.isPossibleDuplicate) {
+                binding.root.context.getString(R.string.notification_possible_duplicate_hint)
+            } else {
+                binding.statusChip.text
+            }
             val transactionId: String? = item.transactionId
             binding.approveButton.setOnClickListener { button ->
                 onActionHaptic(button)

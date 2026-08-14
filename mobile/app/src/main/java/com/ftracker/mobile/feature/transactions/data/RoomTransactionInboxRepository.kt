@@ -772,6 +772,7 @@ class RoomTransactionInboxRepository(
             channel = transaction?.channel?.let { value ->
                 runCatching { TransactionChannel.valueOf(value) }.getOrNull()
             },
+            instrumentType = transaction?.instrumentType,
             instrumentLastDigits = transaction?.instrumentLastDigits,
             merchantName = transaction?.merchantName,
             reference = transaction?.reference,

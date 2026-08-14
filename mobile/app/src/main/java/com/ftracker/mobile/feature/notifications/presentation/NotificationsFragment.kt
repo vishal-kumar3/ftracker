@@ -251,7 +251,7 @@ class NotificationsFragment : Fragment() {
         val showList: Boolean = state.isCompactView && hasVisibleItems
         viewBinding.reviewContainer.isVisible = showCard
         viewBinding.notificationsList.isVisible = showList
-        viewBinding.parserMissHintText.isVisible = state.isCompactView && hasInboxItems
+        viewBinding.parserMissHintText.isVisible = state.isCompactView && state.unmatchedCount > 0
         viewBinding.filterScroll.isVisible = state.isFilterRowVisible || state.filter.isActive
         viewBinding.approveSelectedButton.isVisible = state.isSelecting
         renderToolbar(state)
@@ -349,13 +349,20 @@ class NotificationsFragment : Fragment() {
         val cardNumber: String = item.instrumentLastDigits?.let { digits ->
             getString(R.string.accounts_digits_masked, digits)
         } ?: getString(R.string.accounts_digits_unknown)
-        card.cardNumberText.text = getString(R.string.inbox_card_number_label, cardNumber)
+        val isCardInstrument: Boolean = item.instrumentType in CARD_INSTRUMENT_TYPES
+        card.cardNumberText.text = if (isCardInstrument) {
+            getString(R.string.inbox_card_number_label, cardNumber)
+        } else {
+            getString(R.string.inbox_account_digits_label, cardNumber)
+        }
         card.dateTimeText.text = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT)
             .format(Date(item.postedAtEpochMs))
         card.confidenceText.text = formatConfidence(item)
         card.statusChip.isVisible = item.isPossibleDuplicate
+        card.duplicateHintText.isVisible = item.isPossibleDuplicate
         if (item.isPossibleDuplicate) {
             card.statusChip.setText(R.string.notification_possible_duplicate)
+            card.statusChip.contentDescription = getString(R.string.notification_possible_duplicate_hint)
         }
         card.remainingCountText.text = resources.getQuantityString(
             R.plurals.inbox_remaining,
@@ -391,6 +398,10 @@ class NotificationsFragment : Fragment() {
             if (transactionId != null) {
                 viewModel.onEvent(NotificationsEvent.Reject(transactionId))
             }
+        }
+        card.editButton.setOnClickListener { button ->
+            HapticFeedbacks.performClick(button)
+            showEditDialog(item)
         }
     }
 
@@ -749,5 +760,9 @@ class NotificationsFragment : Fragment() {
                 viewModel.onEvent(NotificationsEvent.EditAndApprove(update))
             }
         )
+    }
+
+    private companion object {
+        private val CARD_INSTRUMENT_TYPES: Set<String> = setOf("CREDIT_CARD", "DEBIT_CARD", "CARD")
     }
 }
