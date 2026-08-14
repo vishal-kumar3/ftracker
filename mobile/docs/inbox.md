@@ -6,7 +6,7 @@ Code: `feature/notifications/` (MVI: `NotificationsFragment` + `NotificationsVie
 
 ## Two views
 
-Default is **card review**. Toolbar list icon switches to **compact view** (the previous list). The choice is stored in `ftracker_prefs` (`inbox_compact_view`).
+Default is **card review**. Toolbar title is **Inbox** (same as the nav tab). The list icon switches to **compact view**. The choice is stored in `ftracker_prefs` (`inbox_compact_view`).
 
 ### Card review (parsed only)
 

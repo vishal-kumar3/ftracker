@@ -137,7 +137,7 @@
     <string name="statement_due_channel_name">Statement due dates</string>
     <string name="statement_due_notification_title">Card payment due</string>
     <string name="statement_due_notification_body">Total due %1$s</string>
-    <string name="notifications_title">Transaction inbox</string>
+    <string name="notifications_title">Inbox</string>
     <string name="listener_enabled">Notification access is on. Finance alerts appear below.</string>
     <string name="listener_disabled">Notification access is off. Enable Ftracker in system settings.</string>
     <string name="enable_notification_access">Enable notification access</string>

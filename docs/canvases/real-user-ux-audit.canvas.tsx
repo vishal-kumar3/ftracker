@@ -27,7 +27,7 @@ function SeverityStrip() {
   return (
     <Grid columns={4} gap={16}>
       <Stat value="0" label="Blocker" tone="success" />
-      <Stat value="12" label="High" tone="warning" />
+      <Stat value="11" label="High" tone="warning" />
       <Stat value="11" label="Medium" tone="info" />
       <Stat value="7" label="Low" />
     </Grid>
@@ -96,9 +96,9 @@ export default function RealUserUxAudit() {
 
       <Callout tone="warning" title="Phone-only daily use still has sharp edges">
         Home This month lists reviewed spends with merchant/category search and
-        tap-to-recategorize (ADB 14 Aug: KIRANA filter, Groceries save). Inbox
-        chrome (truncated title, swipe mismatch) and unapproved-card setup still
-        get in the way. Prior months stay on the dashboard.
+        tap-to-recategorize. Inbox title now reads Inbox. Swipe still means
+        Approve on the card and Remove in compact, and unapproved-card setup still
+        gets in the way. Prior months stay on the dashboard.
       </Callout>
 
       <H2>Session facts</H2>
@@ -128,9 +128,10 @@ export default function RealUserUxAudit() {
       <H2>Severity</H2>
       <SeverityStrip />
       <Text size="small" tone="secondary">
-        0 blocker · 12 high · 11 medium · 7 low. Taste called out separately
+        0 blocker · 11 high · 11 medium · 7 low. Taste called out separately
         from bugs. Counts are unique issues, not screenshot repeats. Period
-        spend math, Add a spend, and Home this-month ledger shipped 14 Aug 2026.
+        spend math, Add a spend, Home this-month ledger, and Inbox toolbar title
+        shipped 14 Aug 2026.
       </Text>
 
       <H2>Journey scorecard</H2>
@@ -165,7 +166,7 @@ export default function RealUserUxAudit() {
             "Approve / categorize",
             "5/10",
             "Card queue: Groceries + Approve on BigBasket; later compact Reject",
-            "Works, with Undo. No Edit on the default card. Swipe either way approves. Refund/Cashback/Repayment chips sit next to Dining. Title is “Transaction in…”",
+            "Works, with Undo. No Edit on the default card. Swipe either way approves. Refund/Cashback/Repayment chips sit next to Dining.",
           ],
           [
             "What’s my spend this period?",
@@ -194,11 +195,11 @@ export default function RealUserUxAudit() {
       <H2>Worst three</H2>
       <Grid columns={1} gap={12}>
         <WorstIssue
-          title="Inbox title truncated to “Transaction in…”"
-          screen="Inbox toolbar on 1080px"
-          expected="The screen name stays readable with the list, filter, and overflow icons."
-          got="Three icons eat the title empty and full. Every review session starts with a clipped heading."
-          why="The queue is the daily capture loop. A truncated title plus swipe/compact mismatch makes Inbox feel unfinished even when Approve works."
+          title="Swipe meaning flips between Inbox views"
+          screen="Inbox card vs compact"
+          expected="One swipe direction for Approve, the other for Discard, in both views."
+          got="Card: left or right = Approve. Compact: right = Approve, left = Remove. Muscle memory will discard the wrong way — or approve trash."
+          why="The queue is the daily capture loop. Opposite swipe maps make Inbox feel unfinished even when Approve works."
         />
         <WorstIssue
           title="August spend used to count the Inbox queue"
@@ -226,7 +227,7 @@ export default function RealUserUxAudit() {
           "neutral",
           "neutral",
           "neutral",
-          "warning",
+          "neutral",
           "warning",
           "warning",
           "warning",
@@ -279,11 +280,11 @@ export default function RealUserUxAudit() {
             "Add a spend → createManual reviewed row (sourcePackage manual.entry). ADB 14 Aug: ₹75 kirana on Home hero + Recent. POST /api/v1/transactions exists; dashboard has no add-row UI.",
           ],
           [
-            "High",
-            "Bug",
+            "Low",
+            "Shipped",
             "Inbox toolbar",
-            "Title truncated to “Transaction in…”",
-            "Three icons eat the title on 1080px. Happens empty and full.",
+            "Title is Inbox and fully readable",
+            "Was “Transaction in…” under HeadlineMedium + three icons. notifications_title=Inbox, TitleLarge toolbar. ADB 14 Aug 1080px: title bounds fit, screencap shows Inbox.",
           ],
           [
             "High",
@@ -665,13 +666,12 @@ export default function RealUserUxAudit() {
       </CollapsibleSection>
 
       <Callout tone="info" title="Bug vs taste">
-        Truncation, swipe mismatch, Remove wrapping, enum strings, snackbar
-        overlap, compact hint, export button order, and listener race are bugs.
-        Period spend counting pending/duplicates, Home Add a spend, and Home
-        this-month search/recategorize shipped 14 Aug. “Confidence 95%”, bps,
-        Room/HTTP copy, and chip taxonomy are taste that still blocks a
-        non-developer. Missing phone budgets / rules / import is a product gap,
-        not a visual nit.
+        Swipe mismatch, Remove wrapping, enum strings, snackbar overlap, compact
+        hint, export button order, and listener race are bugs. Period spend math,
+        Add a spend, Home this-month ledger, and Inbox title shipped 14 Aug.
+        “Confidence 95%”, bps, Room/HTTP copy, and chip taxonomy are taste that
+        still blocks a non-developer. Missing phone budgets / rules / import is
+        a product gap, not a visual nit.
       </Callout>
     </Stack>
   );
