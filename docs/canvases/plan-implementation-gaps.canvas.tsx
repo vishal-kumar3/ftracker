@@ -814,9 +814,9 @@ export default function PlanImplementationGaps() {
 
       <Callout tone="warning" title="Biggest remaining hole in the daily loop">
         Home can search and recategorize this month’s spends. High remaining holes
-        are budgets/rules only on the dashboard, two-bank statement PDFs, and Inbox
-        swipe mismatch. Phases 0–5, UI renovation, M1, and M2 are otherwise largely
-        shipped.
+        are budgets/rules only on the dashboard, two-bank statement PDFs, and compact
+        Inbox row actions (Reject vs Remove). Phases 0–5, UI renovation, M1, and M2
+        are otherwise largely shipped.
       </Callout>
 
       <CoverageChart />

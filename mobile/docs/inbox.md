@@ -16,10 +16,10 @@ Hero, left: signed amount (debit red / credit green), account display name, card
 
 The raw notification (package, title, body) is collapsed behind **Show alert**. **Discard** and **Approve** sit on a full-width bar at the bottom of the card.
 
-- Swipe **left or right**, or tap **Approve**, moves the row to the ledger (`isReviewed = true`).
+- Swipe **right**, or tap **Approve**, moves the row to the ledger (`isReviewed = true`).
+- Swipe **left**, or tap **Discard**, rejects the candidate (Room tombstone, not a hard DELETE). Snackbar **Undo** restores it.
 - Every catalog category is a scrollable chip. One category per transaction. The selected chip is stored on approve. If none is selected, a matching merchant rule may still apply; otherwise the row stays uncategorized.
 - **Add** opens a search: type to filter existing labels; tap a match to select it; if nothing matches, Create adds a catalog row and selects it.
-- **Discard** rejects the candidate (Room tombstone, not a hard DELETE). Snackbar **Undo** restores it.
 - Unsupported alerts stay in compact view (hint under the toolbar when any exist).
 
 Long-press a category chip to rename or delete it.

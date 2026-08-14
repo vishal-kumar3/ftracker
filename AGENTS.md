@@ -26,7 +26,7 @@ Do not invent a cloud API, SMS inbox reader, Jetpack Compose UI, extra Gradle mo
 - Sync Mode is an **attended** LAN session: explicit start/stop, in-memory 4-digit PIN, plain HTTP, CORS only for Vite `localhost:5173` / `127.0.0.1:5173`. PIN is never persisted (phone or browser).
 - Sync mutations are last-write-wins on `updatedAtEpochMs` (strictly newer). Stale writes return `409`.
 - Soft-delete with `deletedAtEpochMs`. Sync GET includes tombstones.
-- “Pending review” on the **dashboard** means reviewed ledger rows with `categoryId == null`. The phone **Inbox** is unreviewed notification candidates (`isReviewed = false`). Inbox defaults to a swipe-to-approve card queue for parsed items; compact view is the list with filters, selection, and swipe.
+- “Pending review” on the **dashboard** means reviewed ledger rows with `categoryId == null`. The phone **Inbox** is unreviewed notification candidates (`isReviewed = false`). Inbox defaults to a swipe-to-approve card queue for parsed items (right approve, left discard); compact view is the list with filters, selection, and the same swipe map.
 - Home **Add a spend** (and Sync `POST /api/v1/transactions`) inserts a reviewed ledger row. It is not an Inbox candidate. Cash without an account still counts in period spend and the Home this-month list.
 - Mark-paid updates local statement `paidMinor`/`status`. It does not pay a bank.
 - Charts need a text takeaway plus a table/list alternative. Color is never the only signal for income/expense/usage.

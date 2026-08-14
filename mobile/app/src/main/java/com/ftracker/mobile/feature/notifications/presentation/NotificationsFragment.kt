@@ -135,6 +135,11 @@ class NotificationsFragment : Fragment() {
                 viewModel.onEvent(
                     NotificationsEvent.Approve(transactionId, viewModel.uiState.value.categoryIdFor(item))
                 )
+            },
+            onDiscard = {
+                val item: TransactionInboxItem = viewModel.uiState.value.currentReviewItem ?: return@InboxReviewCardGestures
+                val transactionId: String = item.transactionId ?: return@InboxReviewCardGestures
+                viewModel.onEvent(NotificationsEvent.Reject(transactionId))
             }
         )
         reviewGestures?.attach()

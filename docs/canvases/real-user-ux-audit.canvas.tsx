@@ -27,7 +27,7 @@ function SeverityStrip() {
   return (
     <Grid columns={4} gap={16}>
       <Stat value="0" label="Blocker" tone="success" />
-      <Stat value="11" label="High" tone="warning" />
+      <Stat value="10" label="High" tone="warning" />
       <Stat value="11" label="Medium" tone="info" />
       <Stat value="7" label="Low" />
     </Grid>
@@ -95,10 +95,10 @@ export default function RealUserUxAudit() {
       </Stack>
 
       <Callout tone="warning" title="Phone-only daily use still has sharp edges">
-        Home This month lists reviewed spends with merchant/category search and
-        tap-to-recategorize. Inbox title now reads Inbox. Swipe still means
-        Approve on the card and Remove in compact, and unapproved-card setup still
-        gets in the way. Prior months stay on the dashboard.
+        Home This month lists reviewed spends with search and tap-to-recategorize.
+        Inbox swipe is now the same in both views (right approve, left discard).
+        Unapproved-card setup and compact Reject/Remove wrapping still get in the
+        way. Prior months stay on the dashboard.
       </Callout>
 
       <H2>Session facts</H2>
@@ -128,10 +128,10 @@ export default function RealUserUxAudit() {
       <H2>Severity</H2>
       <SeverityStrip />
       <Text size="small" tone="secondary">
-        0 blocker · 11 high · 11 medium · 7 low. Taste called out separately
+        0 blocker · 10 high · 11 medium · 7 low. Taste called out separately
         from bugs. Counts are unique issues, not screenshot repeats. Period
-        spend math, Add a spend, Home this-month ledger, and Inbox toolbar title
-        shipped 14 Aug 2026.
+        spend math, Add a spend, Home this-month ledger, Inbox title, and card
+        swipe map shipped 14 Aug 2026.
       </Text>
 
       <H2>Journey scorecard</H2>
@@ -166,7 +166,7 @@ export default function RealUserUxAudit() {
             "Approve / categorize",
             "5/10",
             "Card queue: Groceries + Approve on BigBasket; later compact Reject",
-            "Works, with Undo. No Edit on the default card. Swipe either way approves. Refund/Cashback/Repayment chips sit next to Dining.",
+            "Works, with Undo. No Edit on the default card. Right swipe approves, left discards (same as compact). Refund/Cashback/Repayment chips sit next to Dining.",
           ],
           [
             "What’s my spend this period?",
@@ -195,11 +195,11 @@ export default function RealUserUxAudit() {
       <H2>Worst three</H2>
       <Grid columns={1} gap={12}>
         <WorstIssue
-          title="Swipe meaning flips between Inbox views"
-          screen="Inbox card vs compact"
-          expected="One swipe direction for Approve, the other for Discard, in both views."
-          got="Card: left or right = Approve. Compact: right = Approve, left = Remove. Muscle memory will discard the wrong way — or approve trash."
-          why="The queue is the daily capture loop. Opposite swipe maps make Inbox feel unfinished even when Approve works."
+          title="New cards arrive as a wall of Needs approval"
+          screen="Accounts after one evening of alerts"
+          expected="HDFC, SBI, Axis, Kotak show due, available, and a tap-through. Maybe one confirm."
+          got="AXIS BANK “BANK · —”, HDFC CREDIT_CARD ••••4608, KOTAK CREDIT_CARD, SBI BANK “BANK · —”, SBI ••••4321 — all Needs approval. Row tap does nothing. Approve opens Display name + Credit limit + “Reward rate in bps (100 = 1%)”. Unapproved Kotak due is omitted from Due timeline."
+          why="Approving a payment auto-approves that one account. Every other last-4 from the same day is still a blocker, dressed in enum strings."
         />
         <WorstIssue
           title="August spend used to count the Inbox queue"
@@ -209,11 +209,11 @@ export default function RealUserUxAudit() {
           why="The first thing you look at after a UPI ping is this hero. Counting queue items made the product feel wrong on day one — that arithmetic is fixed; still no category breakdown on the phone."
         />
         <WorstIssue
-          title="New cards arrive as a wall of Needs approval"
-          screen="Accounts after one evening of alerts"
-          expected="HDFC, SBI, Axis, Kotak show due, available, and a tap-through. Maybe one confirm."
-          got="AXIS BANK “BANK · —”, HDFC CREDIT_CARD ••••4608, KOTAK CREDIT_CARD, SBI BANK “BANK · —”, SBI ••••4321 — all Needs approval. Row tap does nothing. Approve opens Display name + Credit limit + “Reward rate in bps (100 = 1%)”. Unapproved Kotak due is omitted from Due timeline."
-          why="Approving a payment auto-approves that one account. Every other last-4 from the same day is still a blocker, dressed in enum strings."
+          title="Reject and Remove both shown; Remove wraps"
+          screen="Inbox compact row actions"
+          expected="One destructive action with a label that fits, and copy that says what it does."
+          got="Parsed Zomato row: Approve / Edit / Reject / Remov e. Reject tombstones; Remove dismisses. No copy explains either."
+          why="Compact is the audit path. Two overlapping verbs plus a wrapped button make discard feel unsafe."
         />
       </Grid>
 
@@ -228,7 +228,7 @@ export default function RealUserUxAudit() {
           "neutral",
           "neutral",
           "neutral",
-          "warning",
+          "neutral",
           "warning",
           "warning",
           "warning",
@@ -287,18 +287,18 @@ export default function RealUserUxAudit() {
             "Was “Transaction in…” under HeadlineMedium + three icons. notifications_title=Inbox, TitleLarge toolbar. ADB 14 Aug 1080px: title bounds fit, screencap shows Inbox.",
           ],
           [
+            "Low",
+            "Shipped",
+            "Inbox card vs compact",
+            "Swipe map matches in both views",
+            "Right = Approve, left = Discard/Reject. InboxSwipe.commit. ADB 14 Aug: left → Removed from inbox, Undo, right → Moved to ledger.",
+          ],
+          [
             "High",
             "Gap",
             "Inbox card",
             "No Edit on the default queue",
             "Only Show alert, chips, Discard, Approve. Compact is the only place to fix amount/merchant/type.",
-          ],
-          [
-            "High",
-            "Bug",
-            "Inbox card vs compact",
-            "Swipe meaning flips between views",
-            "Card: left or right = Approve. Compact: right = Approve, left = Remove. Muscle memory will discard the wrong way — or approve trash.",
           ],
           [
             "High",
@@ -666,9 +666,10 @@ export default function RealUserUxAudit() {
       </CollapsibleSection>
 
       <Callout tone="info" title="Bug vs taste">
-        Swipe mismatch, Remove wrapping, enum strings, snackbar overlap, compact
-        hint, export button order, and listener race are bugs. Period spend math,
-        Add a spend, Home this-month ledger, and Inbox title shipped 14 Aug.
+        Remove wrapping, enum strings, snackbar overlap, compact hint, export
+        button order, and listener race are bugs. Period spend math, Add a spend,
+        Home this-month ledger, Inbox title, and matching card/compact swipe
+        shipped 14 Aug.
         “Confidence 95%”, bps, Room/HTTP copy, and chip taxonomy are taste that
         still blocks a non-developer. Missing phone budgets / rules / import is
         a product gap, not a visual nit.

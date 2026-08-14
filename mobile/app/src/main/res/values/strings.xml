@@ -248,6 +248,7 @@
     <string name="inbox_filter_unknown_account">Unknown account</string>
     <string name="inbox_swipe_approve">Approve</string>
     <string name="inbox_swipe_remove">Remove</string>
+    <string name="inbox_swipe_directions">Swipe right to approve, left to discard</string>
     <string name="inbox_discard">Discard</string>
     <string name="inbox_add_category">Add</string>
     <string name="inbox_category_name_hint">Category name</string>
