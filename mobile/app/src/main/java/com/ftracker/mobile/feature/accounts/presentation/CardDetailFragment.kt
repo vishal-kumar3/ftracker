@@ -18,11 +18,11 @@ import androidx.navigation.fragment.findNavController
 import com.ftracker.mobile.R
 import com.ftracker.mobile.core.ui.HapticFeedbacks
 import com.ftracker.mobile.core.ui.MoneyFormats
+import com.ftracker.mobile.core.ui.showAnchoredSnackbar
 import com.ftracker.mobile.databinding.DialogEditAccountBinding
 import com.ftracker.mobile.databinding.FragmentCardDetailBinding
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.launch
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -68,21 +68,17 @@ class CardDetailFragment : Fragment() {
                 launch {
                     viewModel.effects.collect { effect ->
                         when (effect) {
-                            is AccountsEffect.ShowMessage -> {
-                                val root = binding?.root ?: return@collect
-                                Snackbar.make(root, effect.messageResId, Snackbar.LENGTH_LONG).show()
-                            }
+                            is AccountsEffect.ShowMessage -> showAnchoredSnackbar(effect.messageResId)
                             is AccountsEffect.StatementMarkedPaid -> {
-                                val root = binding?.root ?: return@collect
-                                Snackbar.make(
-                                    root,
-                                    R.string.card_detail_marked_paid,
-                                    Snackbar.LENGTH_LONG
-                                ).setAction(R.string.action_undo_paid) {
-                                    viewModel.onEvent(
-                                        AccountsEvent.ReopenStatement(effect.statementId)
-                                    )
-                                }.show()
+                                showAnchoredSnackbar(
+                                    messageResId = R.string.card_detail_marked_paid,
+                                    actionLabelRes = R.string.action_undo_paid,
+                                    onAction = {
+                                        viewModel.onEvent(
+                                            AccountsEvent.ReopenStatement(effect.statementId)
+                                        )
+                                    }
+                                )
                             }
                         }
                     }

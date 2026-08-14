@@ -107,9 +107,9 @@ Amounts are written as both major units (`amount`, two decimals) and minor units
 1. Install the debug app and open the transaction inbox (card or compact view).
 2. Capture and **Approve** at least one parsed transaction.
 3. Open the overflow menu and tap **Export CSV**.
-4. Leave **Include unsupported raw alerts** unchecked for a ledger-only dump, or include them when you need parser fixtures.
-5. Read the confirmation dialog. Cancel if you do not want a plaintext file.
-6. Choose a private destination in the system file picker. Suggested name: `ftracker-ledger-YYYY-MM-DD.csv`.
+4. Leave **Include unsupported raw alerts** unchecked for a ledger-only dump, or check it when you need parser fixtures. The body switches to the stronger warning when checked.
+5. Tap **Export** or **Cancel**. The dialog no longer stacks two export actions around Cancel.
+6. Choose a private destination in the system file picker. Suggested name uses the Asia/Kolkata calendar date: `ftracker-ledger-YYYY-MM-DD.csv`.
 7. Confirm the snackbar row count, then open the file in a local spreadsheet or text editor.
 
 ## Validation

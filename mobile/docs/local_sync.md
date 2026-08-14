@@ -27,12 +27,12 @@ Not in this phase:
 ## Dashboard
 
 1. Open **Settings** and tap **Start Sync Mode**.
-2. Copy the displayed IP URL and PIN.
+2. On this phone, tap **Open dashboard** (packaged SPA at the session URL). Or tap **Copy PIN** / **Copy URL** for a laptop.
 3. Open the dashboard in one of two ways:
-   - **Same-origin:** browse to the displayed URL (LAN/hotspot IP, or `http://127.0.0.1:8080/` on this phone). Requires a prior `npm run build` in `web/` so assets are copied into the APK.
+   - **Same-origin:** **Open dashboard**, or browse to the displayed URL (LAN/hotspot IP, or `http://127.0.0.1:8080/` on this phone). Requires a prior `npm run build` in `web/` so assets are copied into the APK.
    - **Vite dev:** `cd web && npm run dev`, open `http://localhost:5173`, enter the phone URL + PIN (CORS allows this origin).
 4. Browsers generally cannot resolve mDNS. Always use the displayed IP URL, not a `.local` hostname.
-5. Tap **Stop Sync** when finished.
+5. Tap **Stop Sync** when finished (the button is hidden while Sync is off).
 
 “Pending review” in the dashboard means reviewed rows with `categoryId == null`, not the phone notification inbox.
 

@@ -48,7 +48,19 @@ class SettingsViewModel(
             SettingsEvent.CopyAddress -> {
                 val baseUrl: String = mutableUiState.value.baseUrl ?: return
                 viewModelScope.launch {
-                    mutableEffects.emit(SettingsEffect.CopyText(baseUrl))
+                    mutableEffects.emit(SettingsEffect.CopyText(baseUrl, R.string.sync_address_copied))
+                }
+            }
+            SettingsEvent.CopyPin -> {
+                val pin: String = mutableUiState.value.pin ?: return
+                viewModelScope.launch {
+                    mutableEffects.emit(SettingsEffect.CopyText(pin, R.string.sync_pin_copied))
+                }
+            }
+            SettingsEvent.OpenDashboard -> {
+                val url: String = mutableUiState.value.baseUrl ?: "http://127.0.0.1:8080/"
+                viewModelScope.launch {
+                    mutableEffects.emit(SettingsEffect.OpenUrl(url))
                 }
             }
             is SettingsEvent.SetDueRemindersEnabled -> {

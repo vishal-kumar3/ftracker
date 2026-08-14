@@ -475,13 +475,13 @@ const JOURNEY: Array<{
     step: "7. Sync dashboard",
     status: "implemented",
     detail:
-      "Settings Start Sync Mode → Ktor :8080 + PIN. Overview/Review/Ledger/Import/Cards/Budgets/Rules hash routes. LWW on updatedAtEpochMs, 409 stale. SPA served if web/dist was copied into the APK.",
+      "Settings Start Sync Mode → Open dashboard / Copy PIN / Copy URL. Ktor :8080 + PIN. Overview/Review/Ledger/Import/Cards/Budgets/Rules hash routes. LWW on updatedAtEpochMs, 409 stale. SPA served if web/dist was copied into the APK.",
   },
   {
     step: "8. CSV export",
     status: "partial",
     detail:
-      "Inbox overflow → confirm → SAF. Reviewed non-deleted rows; optional unmatched alerts. Formula-injection hardened. No restore. Encrypted backup is M4.",
+      "Inbox overflow → Export/Cancel confirm with unmatched checkbox → SAF. Reviewed non-deleted rows; optional unmatched alerts. Suggested filename uses Asia/Kolkata. Formula-injection hardened. No restore. Encrypted backup is M4.",
   },
 ];
 

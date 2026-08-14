@@ -148,6 +148,24 @@
                     android:text="@string/sync_copy_address"
                     android:visibility="gone" />
 
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/copyPinButton"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:minHeight="@dimen/min_touch_target"
+                    android:text="@string/sync_copy_pin"
+                    android:visibility="gone" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/openDashboardButton"
+                    style="@style/Widget.Ftracker.Button.Secondary"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:minHeight="@dimen/min_touch_target"
+                    android:text="@string/sync_open_dashboard"
+                    android:visibility="gone" />
+
                 <TextView
                     android:id="@+id/serviceNameLabel"
                     android:layout_width="match_parent"

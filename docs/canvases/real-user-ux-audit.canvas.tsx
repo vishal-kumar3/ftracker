@@ -27,7 +27,7 @@ function SeverityStrip() {
   return (
     <Grid columns={4} gap={16}>
       <Stat value="0" label="Blocker" tone="success" />
-      <Stat value="4" label="High" tone="warning" />
+      <Stat value="1" label="High" tone="warning" />
       <Stat value="11" label="Medium" tone="info" />
       <Stat value="7" label="Low" />
     </Grid>
@@ -95,11 +95,11 @@ export default function RealUserUxAudit() {
       </Stack>
 
       <Callout tone="warning" title="Phone-only daily use still has sharp edges">
-        Home This month lists reviewed spends with search and tap-to-recategorize.
-        Inbox card has Edit; compact parsed rows are Approve / Edit / Discard.
-        Accounts use human kind/status labels and show dues before approval.
-        Sync/export chrome and snackbars on the nav still get in the way. Prior
-        months stay on the dashboard.
+        Inbox card has Edit; compact is Approve / Edit / Discard. Accounts use
+        human labels and show dues before approval. Snackbars sit above the nav.
+        Sync has Open dashboard and Copy PIN. Export is Export / Cancel plus a
+        checkbox. Budgets, merchant rules, statement import, and prior months
+        still live on the dashboard.
       </Callout>
 
       <H2>Session facts</H2>
@@ -129,12 +129,11 @@ export default function RealUserUxAudit() {
       <H2>Severity</H2>
       <SeverityStrip />
       <Text size="small" tone="secondary">
-        0 blocker · 4 high · 11 medium · 7 low. Taste called out separately
+        0 blocker · 1 high · 11 medium · 7 low. Taste called out separately
         from bugs. Counts are unique issues, not screenshot repeats. Period
-        spend math, Add a spend, Home this-month ledger, Inbox title, matching
-        card/compact swipe, card Edit, compact Discard-only, unmatched hint,
-        UPI vs Card labels, human account copy, and unapproved dues shipped
-        14 Aug 2026.
+        spend, Add a spend, Home this-month ledger, Inbox chrome, account copy,
+        unapproved dues, anchored snackbars, Open dashboard / Copy PIN, and
+        export checkbox shipped 14 Aug 2026.
       </Text>
 
       <H2>Journey scorecard</H2>
@@ -145,19 +144,20 @@ export default function RealUserUxAudit() {
       <UsageBar
         total={50}
         topLeftLabel="Friction remaining across five jobs"
-        topRightLabel="20 / 50  (sum of 10 − score)"
+        topRightLabel="16 / 50  (sum of 10 − score)"
         segments={[
           { id: "capture", value: 4, color: "yellow" },
           { id: "review", value: 3, color: "yellow" },
           { id: "spend", value: 3, color: "yellow" },
           { id: "cards", value: 3, color: "yellow" },
+          { id: "export", value: 3, color: "yellow" },
           { id: "export", value: 7, color: "red" },
         ]}
       />
       <Table
         headers={["Job", "Score", "What I did", "What I got"]}
         columnAlign={["left", "right", "left", "left"]}
-        rowTone={["warning", "info", "info", "info", "danger"]}
+        rowTone={["warning", "info", "info", "info", "info"]}
         rows={[
           [
             "A spend just happened — did it land?",
@@ -185,9 +185,9 @@ export default function RealUserUxAudit() {
           ],
           [
             "Export / dashboard on laptop",
-            "3/10",
-            "Inbox ⋮ Export CSV; Settings Start Sync Mode; curl health on device",
-            "Export is three stacked buttons with Cancel in the middle. Sync copy says HTTP server / Room / 127.0.0.1. No Open dashboard, no Copy PIN. Dashboard HTML is packaged but you must leave the app.",
+            "7/10",
+            "Inbox ⋮ Export CSV; Settings Start Sync Mode",
+            "Export is Export / Cancel plus an unmatched-alerts checkbox. Open dashboard and Copy PIN sit on the connection card. Prior-month ledger and PDF import still need the SPA.",
           ],
         ]}
       />
@@ -198,11 +198,11 @@ export default function RealUserUxAudit() {
       <H2>Worst three</H2>
       <Grid columns={1} gap={12}>
         <WorstIssue
-          title="Snackbars sit on the bottom nav"
-          screen="Global"
-          expected="Undo and confirmations sit above Home / Inbox / Accounts / Settings."
-          got="“Moved to ledger”, “Removed from inbox”, “Statement marked paid” all at y≈2200 overlapping the tabs."
-          why="The first confirmation after Approve is easy to miss or tap through into another tab."
+          title="Budgets, rules, and statement import still need the dashboard"
+          screen="Phone vs dashboard"
+          expected="Set a Groceries cap and “Swiggy → dining” on the phone. Import a PDF without a laptop."
+          got="Home can show “of ₹X budgeted” but Settings has no budget UI. PDF import is #/import on the SPA."
+          why="The phone is the source of truth. Caps and merchant rules that only exist in a browser session never fire on Inbox approve."
         />
         <WorstIssue
           title="August spend used to count the Inbox queue"
@@ -212,11 +212,11 @@ export default function RealUserUxAudit() {
           why="The first thing you look at after a UPI ping is this hero. Counting queue items made the product feel wrong on day one — that arithmetic is fixed; still no category breakdown on the phone."
         />
         <WorstIssue
-          title="Laptop dashboard is a treasure hunt"
-          screen="Settings / Sync Mode"
-          expected="Open dashboard, copy PIN, copy URL. Copy that a person can follow."
-          got="No Open dashboard. No Copy PIN (only Copy URL). Copy: “local HTTP server”, “Room data”, “OEMs”, “127.0.0.1:8080”."
-          why="The SPA is already packaged in the APK. Finding it still requires leaving the app and knowing what a bind address is."
+          title="Two Turn on capture CTAs on first Home"
+          screen="Home first run"
+          expected="One capture CTA, then spend and dues when they exist."
+          got="Capture-off Home: two identical buttons plus “Inbox is clear” and “No open statement dues” with no action."
+          why="First run still looks like a settings dump instead of a 5-second check."
         />
       </Grid>
 
@@ -238,9 +238,9 @@ export default function RealUserUxAudit() {
           "neutral",
           "neutral",
           "neutral",
-          "warning",
-          "warning",
-          "warning",
+          "neutral",
+          "neutral",
+          "neutral",
           "warning",
           "info",
           "info",
@@ -339,25 +339,25 @@ export default function RealUserUxAudit() {
             "DueTimeline includes unapproved. AccountMetrics still computes outstanding. Approve hides rewardBpsLayout. Mark paid stays approved-only.",
           ],
           [
-            "High",
-            "Bug",
+            "Low",
+            "Shipped",
             "Global",
-            "Snackbars sit on the bottom nav",
-            "“Moved to ledger”, “Removed from inbox”, “Statement marked paid” all at y≈2200 overlapping Home/Inbox/Accounts/Settings.",
+            "Snackbars sit above the bottom nav",
+            "showAnchoredSnackbar anchors to R.id.bottomNavigation on Home, Inbox, Accounts, card detail, and Settings.",
           ],
           [
-            "High",
-            "Gap",
+            "Low",
+            "Shipped",
             "Settings / Sync",
-            "Laptop dashboard is a treasure hunt; copy is developer-speak",
-            "No Open dashboard. No Copy PIN (only Copy URL). Copy: “local HTTP server”, “Room data”, “OEMs”, “127.0.0.1:8080”. PIN also in the Sync notification string.",
+            "Open dashboard, Copy PIN, and plain Sync copy",
+            "Connection card: Open dashboard, Copy PIN, Copy URL. Privacy copy drops HTTP server / Room. Stop Sync hides while off.",
           ],
           [
-            "High",
-            "Bug",
+            "Low",
+            "Shipped",
             "Inbox overflow",
-            "Export CSV dialog: Cancel between two export actions",
-            "Buttons: Reviewed only / Cancel / Include raw alerts. Body always the reviewed-only warning. Checkbox from the docs is gone.",
+            "Export CSV is Export / Cancel plus an unmatched checkbox",
+            "dialog_export_csv.xml. Suggested filename uses Asia/Kolkata. csv_export.md matches.",
           ],
           [
             "High",
@@ -669,13 +669,10 @@ export default function RealUserUxAudit() {
       </CollapsibleSection>
 
       <Callout tone="info" title="Bug vs taste">
-        Snackbar overlap and export button order are bugs. Period spend math,
-        Add a spend, Home this-month ledger, Inbox title, matching card/compact
-        swipe, card Edit, compact Discard-only, unmatched hint, UPI vs Card
-        labels, human account copy, and unapproved dues shipped 14 Aug.
-        “Confidence 95%”, optional reward rate, Room/HTTP copy, and chip taxonomy
-        are taste that still blocks a non-developer. Missing phone budgets /
-        rules / import is a product gap, not a visual nit.
+        First-run capture CTAs and listener race are still bugs. Period spend,
+        Inbox chrome, account copy, unapproved dues, anchored snackbars, Open
+        dashboard / Copy PIN, and export checkbox shipped 14 Aug.
+        Missing phone budgets / rules / import is the remaining high product gap.
       </Callout>
     </Stack>
   );
