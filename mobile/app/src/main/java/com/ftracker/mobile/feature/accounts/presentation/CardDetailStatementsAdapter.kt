@@ -35,7 +35,7 @@ class CardDetailStatementsAdapter :
             binding.statementMetaText.text = binding.root.context.getString(
                 R.string.accounts_next_due_format,
                 dueLabel,
-                row.status.lowercase()
+                AccountCopy.statementStatusLabel(binding.root.context, row.status)
             )
         }
     }

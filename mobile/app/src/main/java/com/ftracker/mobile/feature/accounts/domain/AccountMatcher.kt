@@ -31,9 +31,8 @@ object AccountMatcher {
     }
 
     fun defaultDisplayName(bankCode: String?, kind: String, lastDigits: String?): String {
-        val bank: String = bankCode ?: "Unknown"
-        val digits: String = lastDigits?.let { value -> "••••$value" } ?: kind
-        return "$bank $digits"
+        val bank: String = bankCode ?: "Account"
+        return lastDigits?.let { digits -> "$bank ••••$digits" } ?: bank
     }
 
     fun resolveOrCreate(

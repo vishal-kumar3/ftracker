@@ -463,7 +463,7 @@ const JOURNEY: Array<{
     step: "5. Cards, due, utilization",
     status: "implemented",
     detail:
-      "Unapproved auto-accounts are a needs-setup chip. Due groups Overdue / Due soon / Later / Paid on Accounts and web Cards. Mark-paid is local. Utilization needs a typed credit limit. Estimated rewards MTD if rewardBaseBps is set.",
+      "Unapproved auto-accounts are a needs-setup chip; tap opens Approve (name + optional limit). Dues show before approval. Kind/status copy is Credit card / Open, not CREDIT_CARD / open. Mark-paid is local. Utilization needs a typed credit limit. Estimated rewards MTD if rewardBaseBps is set.",
   },
   {
     step: "6. Statement import",

@@ -62,7 +62,7 @@ Canonical MVI example: `feature/notifications/presentation/NotificationsViewMode
 - Approve/edit sets `isReviewed = true`. Reject tombstones. Unmatched finance-like alerts stay in Inbox until dismissed. Approve, reject, and dismiss offer snackbar undo (unapprove / restore tombstone+alert / undismiss).
 - Inbox card review: swipe right approves; swipe left rejects (same map as compact). Discard / compact left-swipe rejects (or dismisses unmatched) with undo. Compact right-swipe approves. Compact parsed rows show Approve / Edit / Discard; unmatched show Remove. The card fills to the bottom nav: hero (amount, account, last digits labeled Card or Account, time, payee, confidence, remaining count, duplicate next-step hint), collapsed raw alert, scrollable category chips, pinned Discard/Edit/Approve. Compact unsupported hint shows only when unmatched alerts exist.
 - Category chips list the full `CategoryStore` catalog (`ledger_categories`, seeded from `LedgerCategories.IDS`). Add searches labels and creates only when none match. One `categoryId` per transaction. Approve still applies a matching merchant rule when `categoryId` is null.
-- Account match: bank + last digits + instrument kind (`AccountMatcher`). Unapproved accounts are hidden from spend/utilization.
+- Account match: bank + last digits + instrument kind (`AccountMatcher`). Unapproved accounts stay out of period spend / available. Dues still show; tapping the row opens Approve (name + optional limit, no bps). UI copy uses Credit card / Bank account / Open / Paid, not raw enums.
 
 ## Parser
 

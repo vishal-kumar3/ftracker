@@ -158,4 +158,18 @@ class AccountMatcherTest {
         assertEquals(vague.id, debit.account.id)
         assertEquals("DEBIT_CARD", debit.account.kind)
     }
+
+    @Test
+    fun defaultDisplayNameOmitsKindWhenDigitsMissing(): Unit {
+        val actual: String = AccountMatcher.defaultDisplayName(
+            bankCode = "AXIS",
+            kind = "BANK",
+            lastDigits = null
+        )
+        assertEquals("AXIS", actual)
+        assertEquals(
+            "HDFC ••••1234",
+            AccountMatcher.defaultDisplayName("HDFC", "CREDIT_CARD", "1234")
+        )
+    }
 }

@@ -65,7 +65,7 @@ class DueTimelineTest {
     }
 
     @Test
-    fun buildSkipsStatementsForUnapprovedAccounts(): Unit {
+    fun buildIncludesStatementsForUnapprovedAccounts(): Unit {
         val unapproved: AccountEntity = sampleAccount().copy(isApproved = false)
         val groups: List<DueTimelineGroup> = DueTimeline.build(
             statements = listOf(
@@ -75,7 +75,8 @@ class DueTimelineTest {
             accounts = listOf(unapproved),
             nowEpochMs = nowEpochMs
         )
-        assertEquals(emptyList(), groups)
+        assertEquals(listOf(DueGroupId.OVERDUE, DueGroupId.PAID), groups.map { group -> group.id })
+        assertEquals("over", groups[0].items[0].statement.id)
     }
 
     private fun sampleAccount(): AccountEntity {
