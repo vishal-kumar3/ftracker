@@ -53,5 +53,6 @@ alwaysApply: false
 - Every phase plan lists the research and design files needed for that phase; open only those files.
 - Do not read all research, plan, or design files unless the task explicitly asks for cross-phase strategy.
 - Treat `research/` as product evidence, `design/` as UI behavior/specification, and `plans/` as implementation sequencing.
+- Living audits (tracked): `docs/canvases/plan-implementation-gaps.canvas.tsx` for planned-vs-shipped; `docs/canvases/real-user-ux-audit.canvas.tsx` for phone daily-use issues. Open one, not both, unless the task spans completeness and UX. After e2e is green and every bug found in testing is fixed, update slice docs and these canvases (ship-task) rather than leaving stale copy or severity.
 - When changing scope, update the relevant phase plan and any linked design/research file in the same task.
 - Competitor patterns from CRED/Axio are inspiration only; do not copy branding, rewards pressure, or cloud-first product surfaces.

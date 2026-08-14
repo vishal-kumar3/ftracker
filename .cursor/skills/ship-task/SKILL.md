@@ -1,11 +1,12 @@
 ---
 name: ship-task
 description: >-
-  Ftracker-only implement-test-fix-commit loop. Completes coding work in this
-  repo, runs mobile Gradle and/or web Vitest end-to-end, plans and fixes bugs,
-  then commits. Auto-apply when implementing, fixing, finishing, or shipping
-  Ftracker mobile or web changes. Do not apply for questions, plan-only
-  requests, reviews, or when the user says not to commit.
+  Ftracker-only implement-test-fix-docs-commit loop. Completes coding work in
+  this repo, runs mobile Gradle and/or web Vitest end-to-end, plans and fixes
+  bugs, then updates human docs and docs/canvases living audits, then commits.
+  Auto-apply when implementing, fixing, finishing, or shipping Ftracker mobile
+  or web changes. Do not apply for questions, plan-only requests, reviews, or
+  when the user says not to commit.
 ---
 
 # Ship task (Ftracker)
@@ -26,17 +27,21 @@ Ship:
 - [ ] 2. End-to-end test
 - [ ] 3. Bug plan (only if tests fail)
 - [ ] 4. Fix and re-test until green
-- [ ] 5. Commit (skip if user forbade it)
+- [ ] 5. Update docs and living audits
+- [ ] 6. Commit (skip if user forbade it)
 ```
 
-Do not skip 2–4. Do not commit on red tests.
+Do not skip 2–5. Do not commit on red tests. Do not write or rewrite docs in step 1–4: wait until e2e is green **and every bug found in testing is fixed**.
 
 ## 1. Understand and implement
 
 1. Read root `AGENTS.md`, then `mobile/AGENTS.md` and/or `web/AGENTS.md`.
-2. Trace the real flow. Reuse helpers. Smallest working diff.
-3. Complete the task. Sync JSON changes update Kotlin DTOs and `web/src/lib/api/` together.
-4. Non-trivial logic gets one runnable check in the existing test tree.
+2. For product, parser, inbox, Home, Accounts, Sync, or dashboard work, open the matching living audit in `docs/canvases/` (do not dump both into context):
+   - completeness / “is this built?” → `plan-implementation-gaps.canvas.tsx`
+   - phone daily-use / copy / layout → `real-user-ux-audit.canvas.tsx`
+3. Trace the real flow. Reuse helpers. Smallest working diff. Prefer closing a listed gap over adding a parallel feature.
+4. Complete the task. Sync JSON changes update Kotlin DTOs and `web/src/lib/api/` together.
+5. Non-trivial logic gets one runnable check in the existing test tree.
 
 ## 2. End-to-end test
 
@@ -82,9 +87,43 @@ Grep callers. Fix the shared function once.
 
 Re-run the **same full suites from step 2**. Repeat 3–4 until green or blocked. If blocked, do not commit; report the bug plan and what passed.
 
-## 5. Commit
+## 5. Update docs and living audits
 
-When tests are green, commit **all** task files (code, tests, docs, `AGENTS.md` if conventions changed).
+**Gate:** only after step 2 is green **and** step 3–4 have fixed every bug found in that testing. If still blocked, skip this step and do not commit. Do not update docs from a half-fixed or still-red implementation.
+
+Then bring docs in line with the **shipped** behavior (not the first draft of the change):
+
+**Human docs for the slice** (open only what the change touched):
+
+| Slice | Files |
+| --- | --- |
+| Parser / regex | `mobile/docs/transaction_parser.md`, `supported_transaction_patterns.md` |
+| Inbox / review UX | `mobile/docs/inbox.md` |
+| Sync / import API | `mobile/docs/local_sync.md` |
+| CSV | `mobile/docs/csv_export.md` |
+| Setup / ADB | `mobile/docs/setup.md` |
+| Dashboard | `web/README.md` |
+| Conventions | root `AGENTS.md`, `mobile/AGENTS.md`, `web/AGENTS.md` |
+
+**Living audits** when the change closed, opened, or changed severity of a listed gap or phone UX issue:
+
+| File | Update when |
+| --- | --- |
+| `docs/canvases/plan-implementation-gaps.canvas.tsx` | Coverage status, gap list, journey break, or spec drift changed |
+| `docs/canvases/real-user-ux-audit.canvas.tsx` | A phone UX issue’s severity, evidence, or “what I got” changed; counts/scorecard if the set of unique issues changed |
+
+How (canvases):
+
+1. Read the existing canvas. Reuse issue ids (`b1`, `h1`, …). Do not duplicate a listed item.
+2. Mark shipped work as implemented / drop or downgrade closed UX rows. Add a gap only if the change or tests created one.
+3. Keep inline data honest: dates, counts, and evidence paths must match code after this task.
+4. Mirror the same two files to `~/.cursor/projects/home-vishal-Desktop-project-ftracker/canvases/` so the live canvas beside chat stays in sync with git.
+
+Skip this whole step only for comment-only / typo-only diffs that cannot affect docs or audits. When in doubt, update. Include doc and canvas updates in the same commit as the task.
+
+## 6. Commit
+
+When tests are green, commit **all** task files (code, tests, docs, canvases, `AGENTS.md` if conventions changed).
 
 1. Parallel: `git status`, `git diff`, `git log -8 --oneline`
 2. Stage only task files. Never `.env`, credentials, or unredacted statements.
@@ -109,4 +148,6 @@ EOF
 - Push or skip hooks
 - Add dependencies, modules, Compose, or a cloud API to get tests green
 - Rewrite unrelated files to silence a failure
+- Update docs or canvases before e2e is green or while test bugs are still open
+- Ship without updating slice docs / living audits when behavior, conventions, a listed gap, or a phone UX issue changed
 - Apply this workflow outside this Ftracker checkout

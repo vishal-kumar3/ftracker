@@ -2,7 +2,7 @@
 
 Local-first India/INR expense and credit-card tracker. The **Android phone is the source of truth**. The Svelte dashboard is a temporary LAN client of the phone’s Sync Mode HTTP server. There is no cloud backend.
 
-Cursor: read this file first. Then open the nested `AGENTS.md` in the tree you are editing (`mobile/` or `web/`). Open human docs only for the slice you are changing. Do not dump `research/`, `design/`, or every phase plan into context.
+Cursor: read this file first. Then open the nested `AGENTS.md` in the tree you are editing (`mobile/` or `web/`). Open human docs only for the slice you are changing. Do not dump `research/`, `design/`, or every phase plan into context. For product completeness or phone UX work, open one living audit in `docs/canvases/` (see table below) — not both unless the task spans gaps and daily-use UX.
 
 ## Instruction stack
 
@@ -10,8 +10,9 @@ Cursor: read this file first. Then open the nested `AGENTS.md` in the tree you a
 | --- | --- |
 | This file | Repo map, product constraints, where to look, commands |
 | `mobile/AGENTS.md`, `web/AGENTS.md` | Package conventions; **win on conflict** with this file |
-| `.cursor/skills/ship-task` | Auto-applied for implementation work: test, bug-plan, fix, commit. Skip for Q&A, plan-only, or reviews. |
+| `.cursor/skills/ship-task` | Auto-applied for implementation work: test, bug-plan, fix, then update slice docs + living audits, then commit. Skip for Q&A, plan-only, or reviews. |
 | `.cursor/rules/*.mdc` | Glob-scoped style (Kotlin XML, Svelte, finance UI) |
+| `docs/canvases/` | Living audits (git): plan vs code, real-user phone UX. Read before product/UX work. Update after e2e is green and every bug found in testing is fixed (same gate as slice docs). |
 | `plan.md` → one `plans/phase_*.plan.md` | Product sequencing; gitignored locally |
 
 Do not invent a cloud API, SMS inbox reader, Jetpack Compose UI, extra Gradle modules, or a new design system.
@@ -38,6 +39,7 @@ ftracker/
   web/                    # Svelte 5 + Vite SPA (packaged into the APK)
   statement_examples/     # Redacted PDF/text fixtures for statement parsers
   plan.md, plans/, design/, research/   # Product docs (gitignored)
+  docs/canvases/          # Living plan-gap + phone UX audits (tracked)
   AGENTS.md               # This file
 ```
 
@@ -55,6 +57,8 @@ There is no root Gradle or npm workspace. `mobile/` and `web/` are sibling proje
 | CSV export contract | `mobile/docs/csv_export.md` |
 | Dashboard implementation | `web/README.md` |
 | Dashboard visual spec | `design/web_dashboard.design.md` |
+| Plan vs implementation gaps | `docs/canvases/plan-implementation-gaps.canvas.tsx` |
+| Real-user phone UX audit | `docs/canvases/real-user-ux-audit.canvas.tsx` |
 
 ## Runtime architecture
 
@@ -110,6 +114,8 @@ Manual composition root: `FtrackerApplication`. ViewModels read repositories fro
 | Hash routes / shell | `web/src/lib/router.ts`, `web/src/App.svelte` |
 | CSV export | `CsvLedgerExporter.kt` |
 | Room migration | `FtrackerDatabase.kt` + `FtrackerDatabaseMigrationTest.kt` |
+| Is this feature shipped / still a gap? | `docs/canvases/plan-implementation-gaps.canvas.tsx` |
+| Phone daily-use UX / copy / layout issues | `docs/canvases/real-user-ux-audit.canvas.tsx` |
 
 ## Commands
 
@@ -157,3 +163,5 @@ adb shell am start -n com.ftracker.mobile.debug/com.ftracker.mobile.MainActivity
 - No new dependency or module without a demonstrated need.
 - If you change Sync JSON, update both `SyncApi.kt` / `SyncApiModels.kt` and `web/src/lib/api/types.ts` + `syncClient.ts`.
 - If you change a convention, update this file or the nested `AGENTS.md` in the same change.
+- After e2e is green and every bug found in testing is fixed: update the slice’s human docs (`mobile/docs/*`, `web/README.md`, nested `AGENTS.md` as needed) to match shipped behavior. Do not write those docs from a still-red or half-fixed change.
+- If the change closes, opens, or retargets a listed gap or phone UX issue, update `docs/canvases/` at that same point (and mirror to the Cursor `canvases/` folder). Do not treat a still-open canvas blocker as done.
