@@ -305,6 +305,23 @@
                     android:text="@string/settings_reliability_body"
                     android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
                     android:textColor="?attr/colorOnSurfaceVariant" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/openNotificationAccessButton"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/content_spacing"
+                    android:minHeight="@dimen/min_touch_target"
+                    android:text="@string/settings_open_notification_access" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/openBatterySettingsButton"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="@dimen/min_touch_target"
+                    android:text="@string/settings_open_battery_settings" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 

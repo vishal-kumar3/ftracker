@@ -146,7 +146,7 @@ object IndianBankTransactionPatterns {
             id = "axis-upi-debit",
             bankCode = "AXIS",
             bodyPattern = Regex(
-                """$inr\s*$amount\s+(?:spent|debited|paid).*?(?:upi\s+to|to|at)\s*$merchant(?:\s+on|\.|,|;|$)""",
+                """$inr\s*$amount\s+(?:spent|debited|paid).*?(?:upi\s+to|\bto\b|at)\s*$merchant(?:\s+on|\.|,|;|$)""",
                 options
             ),
             type = TransactionType.DEBIT,
@@ -183,7 +183,7 @@ object IndianBankTransactionPatterns {
             id = "icici-debit",
             bankCode = "ICICI",
             bodyPattern = Regex(
-                """$inr\s*$amount\s+(?:debited|spent|paid).*?(?:from|on).*?(?:(?:a/c|acct|account|card)\s*$instrument)?.*?(?:at|to|for)\s*$merchant(?:\.|,|;|$)""",
+                """$inr\s*$amount\s+(?:debited|spent|paid).*?icici.*?(?:from|on).*?(?:(?:a/c|acct|account|card)\s*$instrument)?.*?(?:towards|at|\bto\b|for)\s*$merchant(?:\.|,|;|$)""",
                 options
             ),
             type = TransactionType.DEBIT,
@@ -218,6 +218,20 @@ object IndianBankTransactionPatterns {
             merchantGroup = "merchant",
             instrumentGroup = "instrument",
             confidenceBonus = 0.16
+        ),
+        BankTransactionPattern(
+            id = "kotak-upi-debit",
+            bankCode = "KOTAK",
+            bodyPattern = Regex(
+                """$inr\s*$amount\s+(?:has\s+been\s+)?(?:debited|spent|paid).*?(?:kotak\s+bank).*?(?:ac|a/c|acct|account|card)\s*$instrument?.*?(?:towards|via\s+upi\s+to|upi\s+to|to|at)\s*$merchant(?:\.|,|;|$|\s+on\b|\s+upi|\s+ref)""",
+                options
+            ),
+            type = TransactionType.DEBIT,
+            channel = TransactionChannel.UPI,
+            instrumentType = PaymentInstrumentType.ACCOUNT,
+            merchantGroup = "merchant",
+            instrumentGroup = "instrument",
+            confidenceBonus = 0.18
         ),
         BankTransactionPattern(
             id = "slice-credit-card-repayment",
@@ -355,6 +369,21 @@ object IndianBankTransactionPatterns {
             type = TransactionType.DEBIT,
             merchantGroup = "merchant",
             confidenceBonus = 0.08
+        ),
+        // ponytail: a/c|card mask required so “debited for mystery rail” stays unmatched.
+        // Negative lookahead keeps Avl Bal bodies on generic-debit (first-win).
+        BankTransactionPattern(
+            id = "generic-debit-no-balance",
+            bankCode = null,
+            bodyPattern = Regex(
+                """$inr\s*$amount\s+(?:has\s+been\s+)?(?:debited|deducted|spent|paid|withdrawn|transferred).*?(?:(?:a/c|acct|account|card)\s*$instrument).*?(?:(?:towards|\bto\b|at|for)\s*$merchant)?(?:\.|,|;|$|\s+on\b|\s+upi|\s+ref)(?!.*(?:avl|available|\bbal\b))""",
+                options
+            ),
+            type = TransactionType.DEBIT,
+            instrumentType = PaymentInstrumentType.UNKNOWN,
+            merchantGroup = "merchant",
+            instrumentGroup = "instrument",
+            confidenceBonus = 0.05
         ),
         BankTransactionPattern(
             id = "generic-debit",

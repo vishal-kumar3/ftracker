@@ -14,6 +14,7 @@ data class HomeNextDue(
 
 data class HomeUiState(
     val isListenerEnabled: Boolean = false,
+    val isCaptureLikelyAlive: Boolean = true,
     val pendingCount: Int = 0,
     val dueAttentionCount: Int = 0,
     val nextDue: HomeNextDue? = null,

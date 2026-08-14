@@ -116,21 +116,22 @@ class HomeFragment : Fragment() {
                 dueAttentionCount = state.dueAttentionCount
             )
         )
+        val isCapturePaused: Boolean = state.isListenerEnabled && !state.isCaptureLikelyAlive
         viewBinding.captureStatusText.setText(
-            if (state.isListenerEnabled) {
-                R.string.home_capture_on
-            } else {
-                R.string.home_capture_off
+            when {
+                !state.isListenerEnabled -> R.string.home_capture_off
+                isCapturePaused -> R.string.home_capture_paused
+                else -> R.string.home_capture_on
             }
         )
         viewBinding.captureDetailText.setText(
-            if (state.isListenerEnabled) {
-                R.string.home_capture_on_detail
-            } else {
-                R.string.home_capture_off_detail
+            when {
+                !state.isListenerEnabled -> R.string.home_capture_off_detail
+                isCapturePaused -> R.string.home_capture_paused_detail
+                else -> R.string.home_capture_on_detail
             }
         )
-        viewBinding.captureDetailText.isVisible = !state.isListenerEnabled
+        viewBinding.captureDetailText.isVisible = !state.isListenerEnabled || isCapturePaused
         viewBinding.enableCaptureButton.isVisible = !state.isListenerEnabled
         renderPeriodSpend(state)
         renderAttentionCards(state)

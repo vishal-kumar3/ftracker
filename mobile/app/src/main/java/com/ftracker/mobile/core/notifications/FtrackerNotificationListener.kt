@@ -14,6 +14,14 @@ import kotlinx.coroutines.launch
 class FtrackerNotificationListener : NotificationListenerService() {
     private val transactionParser: RegexTransactionParser = RegexTransactionParser()
 
+    override fun onListenerConnected(): Unit {
+        CaptureHeartbeat.markConnected(this)
+    }
+
+    override fun onListenerDisconnected(): Unit {
+        CaptureHeartbeat.markDisconnected(this)
+    }
+
     override fun onNotificationPosted(statusBarNotification: StatusBarNotification): Unit {
         if (statusBarNotification.packageName == packageName) {
             return

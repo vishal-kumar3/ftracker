@@ -73,7 +73,7 @@ Flow is documented in `docs/transaction_parser.md`. Do not skip the fixture-firs
 2. One `BankTransactionPattern` in `IndianBankTransactionPatterns.kt` **above** generic fallbacks.
 3. `./gradlew :app:testDebugUnitTest`.
 
-First regex wins. NFKC normalization runs before the finance gate. `parseStatement` (credit-card bill due) runs before transaction patterns. Order comments in `IndianBankTransactionPatterns` are load-bearing (e.g. `spent … at` must not fall through to Axis UPI).
+First regex wins. NFKC normalization runs before the finance gate. `parseStatement` (credit-card bill due) runs before transaction patterns. Order comments in `IndianBankTransactionPatterns` are load-bearing (e.g. `spent … at` must not fall through to Axis UPI; `generic-debit-no-balance` sits above `generic-debit` but yields when `avl|available|bal` remains). `onListenerConnected` / `onListenerDisconnected` write `CaptureHeartbeat` prefs; Home uses that instead of treating notification-access-on as “Capture is on”.
 
 Refunds / cashback / repayment / bill-payment: `MoneyInSignals.classify` → tag + category; auto-approve unless a possible duplicate. `PeriodSpend` nets `refund`/`cashback` credits and skips repayment/bill-payment debits. Home hero sums **reviewed** rows only and skips flagged possible-duplicates. Home **This month** lists reviewed spends (`HomeLedgerItems.forCurrentMonth`) with merchant/category search and tap-to-edit (`editAndApprove`). Home **Add a spend** calls `createManual` (synthetic `manual.entry` alert, `isReviewed = true`). Cash without an approved account still appears in the month list.
 

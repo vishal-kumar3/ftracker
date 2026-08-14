@@ -72,7 +72,7 @@ const COVERAGE: CoverageRow[] = [
     area: "Listener + trust",
     planned: "Permission explainer before Settings; listener health on Home",
     status: "implemented",
-    evidence: "PermissionPrompts.kt; HomeFragment capture CTA; FtrackerNotificationListener.kt",
+    evidence: "PermissionPrompts.kt; HomeFragment capture CTA; CaptureHeartbeat onListenerConnected/Disconnected",
   },
   {
     id: "p2-parser",
@@ -81,7 +81,7 @@ const COVERAGE: CoverageRow[] = [
     planned: "Axio-style auto-capture; failed/duplicate/low-confidence visible",
     status: "partial",
     evidence:
-      "30 patterns in IndianBankTransactionPatterns.kt (incl. generic-paid-to); unmatched stay in Inbox; ₹ is a valid amount signal; offer/sale/discount no longer drop completed payments",
+      "31 patterns in IndianBankTransactionPatterns.kt (kotak-upi-debit, generic-debit-no-balance). Unmatched stay in Inbox; ₹ is a valid amount signal; remaining issuers need fixtures",
   },
   {
     id: "p2-inbox",
@@ -213,14 +213,14 @@ const GAPS: Gap[] = [
   },
   {
     id: "h4",
-    severity: "high",
+    severity: "medium",
     track: "incomplete",
-    title: "Bank regex corpus misses common Indian debit paths",
+    title: "Remaining issuers need user-supplied notification fixtures",
     dailyUse:
-      "Named patterns exist for HDFC/SBI/Axis/ICICI/Slice/Yes/IDFC/BOB/PNB UPI or CC slices. Kotak has credit (receive) only. generic-paid-to covers GPay/PhonePe “Paid ₹X to …”. No dedicated Paytm, Amex, OneCard, Canara, Federal, IndusInd. generic-debit requires an available-balance clause, so many CC/UPI bodies never match and sit as Unsupported.",
+      "Kotak UPI debit and generic debit without Avl Bal now parse. Paytm, Amex, OneCard, Canara, Federal, and IndusInd still sit as Unsupported until someone pastes a redacted alert.",
     evidence:
-      "IndianBankTransactionPatterns.kt ids (29). knownBankCodes in RegexTransactionParser.kt: HDFC AXIS SBI ICICI KOTAK SLICE IDFC YES BOB PNB. generic-debit regex requires (?:avl|available|bal).",
-    plan: "M1 expanded a credit corpus, not full issuer coverage. Phase 2: unmatched Inbox helps when the gate passes (₹ now does).",
+      "IndianBankTransactionPatterns.kt 31 ids including kotak-upi-debit and generic-debit-no-balance. RegexTransactionParserTest has those two fixtures; no Amex/OneCard/Canara bodies.",
+    plan: "Fixture-first loop in transaction_parser.md. Do not invent named issuers.",
   },
   {
     id: "h5",
@@ -245,14 +245,14 @@ const GAPS: Gap[] = [
   },
   {
     id: "h7",
-    severity: "high",
+    severity: "low",
     track: "ux",
-    title: "OEM battery savers can stop capture with little in-app recovery",
+    title: "OEM battery savers can still freeze capture after disconnect is detected",
     dailyUse:
-      "If the listener is killed, Home still shows “capture on” whenever notification access is granted — it does not prove the service is alive. New spends silently stop until the user notices pending count freeze.",
+      "Home shows “Capture may be paused” when notification access is on but the listener disconnected. Settings opens notification access and battery optimization. An OEM can still kill the process; we cannot force keep-alive.",
     evidence:
-      "HomeViewModel.refreshListenerStatus uses NotificationManagerCompat.getEnabledListenerPackages. Settings copy: settings_reliability_body. mobile/docs/setup.md Capture reliability section.",
-    plan: "Phase 5: “OEM battery notes, parser miss surfacing.” Notes shipped; liveness of the listener is still a hole.",
+      "CaptureHeartbeat prefs on ftracker_prefs; onListenerConnected/Disconnected; HomeViewModel.isCaptureLikelyAlive; Settings ACTION_NOTIFICATION_LISTENER_SETTINGS and ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS.",
+    plan: "Phase 5 notes + liveness shipped; remaining ceiling is OEM freeze.",
   },
   {
     id: "m-alarm",
@@ -428,13 +428,13 @@ const JOURNEY: Array<{
     step: "1. Bank / UPI notification",
     status: "partial",
     detail:
-      "Listener captures every package except Ftracker itself (FtrackerNotificationListener.kt), preferring EXTRA_BIG_TEXT / lines / MessagingStyle. SMS inbox is not read. If the bank never posts a notification, the chain never starts.",
+      "Listener captures every package except Ftracker itself, preferring EXTRA_BIG_TEXT / lines / MessagingStyle. onListenerConnected/Disconnected writes CaptureHeartbeat. Home shows paused copy when access is on but the listener dropped. SMS inbox is not read. If the bank never posts a notification, the chain never starts.",
   },
   {
     step: "2. Finance gate + first regex win",
     status: "partial",
     detail:
-      "NFKC + ₹/Rs/INR amount + strong verb. Hard promo (pre-approved / apply now) and failed payments drop; offer/sale/discount keep a completed debit. Statement due patterns run first and create card_statements, then dismiss the alert. Matched regex → candidate; unmatched finance-like → compact Unsupported.",
+      "NFKC + ₹/Rs/INR amount + strong verb. Hard promo (pre-approved / apply now) and failed payments drop; offer/sale/discount keep a completed debit. Statement due patterns run first. kotak-upi-debit and generic-debit-no-balance cover Kotak spend and debit-without-Avl-Bal. Remaining issuers without fixtures stay compact Unsupported.",
   },
   {
     step: "3. Inbox review",
@@ -568,7 +568,7 @@ function CoverageChart() {
         valueSuffix=""
       />
       <Text size="small" tone="tertiary" style={{ color: theme.text.tertiary }}>
-        Phase 2 parser corpus, Phase 3 reminders, two-bank statement PDFs, and CSV restore keep this
+        Phase 2 remaining issuer fixtures, Phase 3 reminders, two-bank statement PDFs, and CSV restore keep this
         from reading as “all shipped.”
       </Text>
     </Stack>
@@ -802,9 +802,10 @@ export default function PlanImplementationGaps() {
       </Grid>
 
       <Callout tone="warning" title="Biggest remaining hole in the daily loop">
-        Settings can set category caps and merchant rules on the phone. High remaining
-        holes are two-bank statement PDFs, no encrypted backup, and parser/listener
-        coverage. Phases 0–5, UI renovation, M1, and M2 are otherwise largely shipped.
+        Home detects a dropped listener and Settings opens battery / notification-access
+        screens. High remaining holes are two-bank statement PDFs and no encrypted
+        backup. Remaining parser issuers need fixtures. Phases 0–5, UI renovation, M1,
+        and M2 are otherwise largely shipped.
       </Callout>
 
       <CoverageChart />

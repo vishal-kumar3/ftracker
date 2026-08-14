@@ -396,6 +396,37 @@ class RegexTransactionParserTest {
     }
 
     @Test
+    fun parseKotakUpiDebitWithoutBalance(): Unit {
+        val input: TransactionAlertInput = createInput(
+            title = "KOTAKB",
+            text = "Rs.350.00 has been debited from your Kotak Bank AC X2025 to SWIGGY on 14-08-26. UPI Ref:262465360490."
+        )
+        val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
+        assertEquals(TransactionType.DEBIT, actualTransaction.type)
+        assertEquals(35000L, actualTransaction.amountMinor)
+        assertEquals("KOTAK", actualTransaction.sourceBankCode)
+        assertEquals("2025", actualTransaction.instrument.lastDigits)
+        assertEquals("SWIGGY", actualTransaction.merchantName)
+        assertEquals(TransactionChannel.UPI, actualTransaction.channel)
+        assertNull(actualTransaction.availableBalanceMinor)
+    }
+
+    @Test
+    fun parseGenericDebitWithoutBalance(): Unit {
+        val input: TransactionAlertInput = createInput(
+            title = "BANK",
+            text = "INR 500 debited from A/c XX1234 towards MERCHANT."
+        )
+        val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
+        assertEquals(TransactionType.DEBIT, actualTransaction.type)
+        assertEquals(50000L, actualTransaction.amountMinor)
+        assertEquals("1234", actualTransaction.instrument.lastDigits)
+        assertEquals("MERCHANT", actualTransaction.merchantName)
+        assertNull(actualTransaction.sourceBankCode)
+        assertNull(actualTransaction.availableBalanceMinor)
+    }
+
+    @Test
     fun parseAxisCreditCardSpent(): Unit {
         val input: TransactionAlertInput = createInput(
             title = "AXISBK",

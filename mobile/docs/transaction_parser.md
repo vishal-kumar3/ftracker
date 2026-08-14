@@ -109,9 +109,11 @@ This prevents common false positives such as credit card offers that mention spe
 2. SBI Credit Card spent (`ending with` last digits).
 3. Axis UPI debit.
 4. SBI UPI debit.
-5. ICICI debit.
-6. Generic debit with balance.
-7. Generic credit with balance.
+5. ICICI debit (body must mention `icici`).
+6. Kotak UPI debit (no available-balance required).
+7. Generic debit without balance (`a/c|card` mask; skipped when `avl|available|bal` remains).
+8. Generic debit with balance.
+9. Generic credit with balance.
 
 Specific bank patterns should stay above generic fallbacks. Generic fallbacks should remain last. SBI Credit Card spent must stay above Axis UPI debit: after NFKC, `spent … at MERCHANT` would otherwise match Axis and mis-label the bank.
 
