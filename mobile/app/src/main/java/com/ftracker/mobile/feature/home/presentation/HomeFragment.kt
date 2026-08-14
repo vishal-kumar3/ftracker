@@ -5,6 +5,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.core.view.isVisible
+import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
@@ -77,6 +78,9 @@ class HomeFragment : Fragment() {
                 onSave = { create -> viewModel.onEvent(HomeEvent.AddSpend(create)) }
             )
         }
+        viewBinding.ledgerSearchInput.doAfterTextChanged { text ->
+            viewModel.onEvent(HomeEvent.LedgerQueryChanged(text?.toString().orEmpty()))
+        }
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch {
@@ -130,21 +134,34 @@ class HomeFragment : Fragment() {
         viewBinding.enableCaptureButton.isVisible = !state.isListenerEnabled
         renderPeriodSpend(state)
         renderAttentionCards(state)
-        val isEmpty: Boolean = state.recentItems.isEmpty()
+        val searchText: String = viewBinding.ledgerSearchInput.text?.toString().orEmpty()
+        if (searchText != state.ledgerQuery) {
+            viewBinding.ledgerSearchInput.setText(state.ledgerQuery)
+        }
+        val isEmpty: Boolean = state.ledgerItems.isEmpty()
         viewBinding.recentEmptyState.root.isVisible = isEmpty
         viewBinding.recentList.isVisible = !isEmpty
         if (isEmpty) {
-            if (state.isListenerEnabled) {
+            if (state.ledgerQuery.isNotBlank()) {
+                viewBinding.recentEmptyState.emptyStateTitle.setText(R.string.home_recent_empty_title)
+                viewBinding.recentEmptyState.emptyStateBody.setText(R.string.home_ledger_empty_no_match)
+                viewBinding.recentEmptyState.emptyStateAction.isVisible = false
+            } else if (state.isListenerEnabled) {
+                viewBinding.recentEmptyState.emptyStateTitle.setText(R.string.home_recent_empty_title)
                 viewBinding.recentEmptyState.emptyStateBody.setText(R.string.home_recent_empty)
                 viewBinding.recentEmptyState.emptyStateAction.isVisible = false
             } else {
+                viewBinding.recentEmptyState.emptyStateTitle.setText(R.string.home_recent_empty_title)
                 viewBinding.recentEmptyState.emptyStateBody.setText(
                     R.string.home_recent_empty_capture_off
                 )
                 viewBinding.recentEmptyState.emptyStateAction.isVisible = true
             }
         }
-        adapter.submitList(state.recentItems)
+        adapter.submit(
+            items = state.ledgerItems,
+            labels = state.categories.associate { category -> category.id to category.label }
+        )
         (activity as? MainActivity)?.updateInboxBadge(state.pendingCount)
     }
 

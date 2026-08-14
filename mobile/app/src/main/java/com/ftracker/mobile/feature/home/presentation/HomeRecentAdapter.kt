@@ -9,6 +9,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.ftracker.mobile.R
 import com.ftracker.mobile.core.ui.MoneyFormats
 import com.ftracker.mobile.databinding.ItemHomeRecentBinding
+import com.ftracker.mobile.feature.transactions.domain.LedgerCategories
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
 import java.text.DateFormat
 import java.util.Date
@@ -18,13 +19,30 @@ class HomeRecentAdapter(
 ) : ListAdapter<TransactionInboxItem, HomeRecentAdapter.RecentViewHolder>(
     DiffCallback
 ) {
+    private var categoryLabels: Map<String, String> = emptyMap()
+
+    fun submit(
+        items: List<TransactionInboxItem>,
+        labels: Map<String, String>
+    ): Unit {
+        val labelsChanged: Boolean = categoryLabels != labels
+        categoryLabels = labels
+        submitList(items) {
+            if (labelsChanged) {
+                notifyDataSetChanged()
+            }
+        }
+    }
+
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecentViewHolder {
         val binding: ItemHomeRecentBinding = ItemHomeRecentBinding.inflate(
             LayoutInflater.from(parent.context),
             parent,
             false
         )
-        return RecentViewHolder(binding, onItemClick)
+        return RecentViewHolder(binding, onItemClick) { id ->
+            categoryLabels[id] ?: LedgerCategories.label(id)
+        }
     }
 
     override fun onBindViewHolder(holder: RecentViewHolder, position: Int): Unit {
@@ -33,7 +51,8 @@ class HomeRecentAdapter(
 
     class RecentViewHolder(
         private val binding: ItemHomeRecentBinding,
-        private val onItemClick: (TransactionInboxItem) -> Unit
+        private val onItemClick: (TransactionInboxItem) -> Unit,
+        private val categoryLabel: (String) -> String
     ) : RecyclerView.ViewHolder(binding.root) {
         fun bind(item: TransactionInboxItem): Unit {
             val merchant: String = item.merchantName?.takeIf { value -> value.isNotBlank() }
@@ -62,20 +81,11 @@ class HomeRecentAdapter(
                     )
                 )
             }
-            val time: String = DateFormat.getDateTimeInstance(
-                DateFormat.SHORT,
-                DateFormat.SHORT
-            ).format(Date(item.postedAtEpochMs))
-            val status: String = when {
-                !item.hasParsedTransaction ->
-                    binding.root.context.getString(R.string.notification_unparsed)
-                item.isReviewed ->
-                    binding.root.context.getString(R.string.notification_approved)
-                else ->
-                    binding.root.context.getString(R.string.notification_pending_review)
-            }
-            binding.metaText.text = "$time · $status"
-            binding.root.contentDescription = "$merchant, $amountLabel"
+            val time: String = DateFormat.getDateInstance(DateFormat.MEDIUM)
+                .format(Date(item.postedAtEpochMs))
+            val category: String? = item.categoryId?.let { id -> categoryLabel(id) }
+            binding.metaText.text = listOfNotNull(category, time).joinToString(" · ")
+            binding.root.contentDescription = listOfNotNull(merchant, amountLabel, category).joinToString(", ")
             binding.root.setOnClickListener { onItemClick(item) }
         }
     }
@@ -85,7 +95,7 @@ class HomeRecentAdapter(
             oldItem: TransactionInboxItem,
             newItem: TransactionInboxItem
         ): Boolean {
-            return oldItem.alertId == newItem.alertId
+            return oldItem.transactionId == newItem.transactionId
         }
 
         override fun areContentsTheSame(

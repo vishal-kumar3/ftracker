@@ -17,7 +17,8 @@ data class HomeUiState(
     val pendingCount: Int = 0,
     val dueAttentionCount: Int = 0,
     val nextDue: HomeNextDue? = null,
-    val recentItems: List<TransactionInboxItem> = emptyList(),
+    val ledgerQuery: String = "",
+    val ledgerItems: List<TransactionInboxItem> = emptyList(),
     val accounts: List<AccountEntity> = emptyList(),
     val categories: List<LedgerCategory> = emptyList(),
     val periodSpend: PeriodSpendSummary? = null

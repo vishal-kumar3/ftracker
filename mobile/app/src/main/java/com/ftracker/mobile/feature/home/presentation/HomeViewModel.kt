@@ -8,12 +8,16 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.ftracker.mobile.FtrackerApplication
 import com.ftracker.mobile.R
+import com.ftracker.mobile.core.transactions.TransactionChannel
+import com.ftracker.mobile.core.transactions.TransactionType
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 import com.ftracker.mobile.feature.accounts.domain.DueTimeline
 import com.ftracker.mobile.feature.accounts.domain.DueTimelineGroup
 import com.ftracker.mobile.feature.accounts.domain.DueTimelineItem
 import com.ftracker.mobile.feature.budgets.domain.CategoryBudgetStore
+import com.ftracker.mobile.feature.home.domain.HomeLedgerItems
 import com.ftracker.mobile.feature.home.domain.PeriodSpend
+import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxRepository
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -40,6 +44,7 @@ class HomeViewModel(
     val uiState: StateFlow<HomeUiState> = mutableUiState.asStateFlow()
     private val mutableEffects: MutableSharedFlow<HomeEffect> = MutableSharedFlow()
     val effects: SharedFlow<HomeEffect> = mutableEffects.asSharedFlow()
+    private var ledgerSource: List<TransactionEntity> = emptyList()
 
     init {
         refreshListenerStatus()
@@ -54,22 +59,6 @@ class HomeViewModel(
                 val pendingCount: Int = items.count { item ->
                     item.hasParsedTransaction && !item.isReviewed
                 }
-                val approvedAccountIds: Set<String> = accounts
-                    .asSequence()
-                    .filter { account -> account.isApproved }
-                    .map { account -> account.id }
-                    .toSet()
-                val recentItems: List<TransactionInboxItem> = items
-                    .filter { item ->
-                        item.hasParsedTransaction && (
-                            item.isReviewed ||
-                                (
-                                    item.accountId != null &&
-                                        item.accountId in approvedAccountIds
-                                    )
-                            )
-                    }
-                    .take(RECENT_LIMIT)
                 val dueGroups: List<DueTimelineGroup> = DueTimeline.build(
                     statements = statements,
                     accounts = accounts,
@@ -96,21 +85,23 @@ class HomeViewModel(
                 )
                 HomeCombineResult(
                     pendingCount = pendingCount,
-                    recentItems = recentItems,
+                    transactions = transactions,
                     dueAttentionCount = dueAttentionCount,
                     nextDue = nextDue,
                     accounts = editableAccounts,
                     periodSpend = periodSpend
                 )
             }.collect { result ->
+                ledgerSource = result.transactions
                 mutableUiState.update { currentState ->
-                    currentState.copy(
-                        pendingCount = result.pendingCount,
-                        recentItems = result.recentItems,
-                        dueAttentionCount = result.dueAttentionCount,
-                        nextDue = result.nextDue,
-                        accounts = result.accounts,
-                        periodSpend = result.periodSpend
+                    applyLedger(
+                        currentState.copy(
+                            pendingCount = result.pendingCount,
+                            dueAttentionCount = result.dueAttentionCount,
+                            nextDue = result.nextDue,
+                            accounts = result.accounts,
+                            periodSpend = result.periodSpend
+                        )
                     )
                 }
             }
@@ -118,7 +109,7 @@ class HomeViewModel(
         viewModelScope.launch {
             categoryStore.observeCategories().collect { categories ->
                 mutableUiState.update { currentState ->
-                    currentState.copy(categories = categories)
+                    applyLedger(currentState.copy(categories = categories))
                 }
             }
         }
@@ -152,7 +143,58 @@ class HomeViewModel(
                     mutableEffects.emit(HomeEffect.ShowMessage(R.string.notification_action_failed))
                 }
             }
+            is HomeEvent.LedgerQueryChanged -> mutableUiState.update { currentState ->
+                applyLedger(currentState.copy(ledgerQuery = event.query))
+            }
         }
+    }
+
+    private fun applyLedger(state: HomeUiState): HomeUiState {
+        val labels: Map<String, String> = state.categories.associate { category ->
+            category.id to category.label
+        }
+        val rows: List<TransactionInboxItem> = HomeLedgerItems.forCurrentMonth(
+            transactions = ledgerSource,
+            query = state.ledgerQuery,
+            nowEpochMs = System.currentTimeMillis(),
+            categoryLabels = labels
+        ).map { row -> toLedgerItem(row, state.accounts) }
+        return state.copy(ledgerItems = rows)
+    }
+
+    private fun toLedgerItem(
+        row: TransactionEntity,
+        accounts: List<AccountEntity>
+    ): TransactionInboxItem {
+        val type: TransactionType? = runCatching { TransactionType.valueOf(row.type) }.getOrNull()
+        val channel: TransactionChannel? =
+            runCatching { TransactionChannel.valueOf(row.channel) }.getOrNull()
+        return TransactionInboxItem(
+            alertId = row.sourceAlertId,
+            transactionId = row.id,
+            sourcePackage = "",
+            title = row.merchantName.orEmpty(),
+            text = "",
+            postedAtEpochMs = row.occurredAtEpochMs,
+            sourceBankCode = row.sourceBankCode,
+            type = type,
+            amountMinor = row.amountMinor,
+            currencyCode = row.currencyCode,
+            channel = channel,
+            instrumentLastDigits = row.instrumentLastDigits,
+            merchantName = row.merchantName,
+            reference = row.reference,
+            confidence = row.confidence,
+            isReviewed = row.isReviewed,
+            isPossibleDuplicate = row.possibleDuplicateOfId != null,
+            hasParsedTransaction = true,
+            categoryId = row.categoryId,
+            accountId = row.accountId,
+            accountDisplayName = row.accountId?.let { id ->
+                accounts.firstOrNull { account -> account.id == id }?.displayName
+            },
+            transferCounterpartyAccountId = row.transferCounterpartyAccountId
+        )
     }
 
     private fun refreshListenerStatus(): Unit {
@@ -166,14 +208,10 @@ class HomeViewModel(
 
     private data class HomeCombineResult(
         val pendingCount: Int,
-        val recentItems: List<TransactionInboxItem>,
+        val transactions: List<TransactionEntity>,
         val dueAttentionCount: Int,
         val nextDue: HomeNextDue?,
         val accounts: List<AccountEntity>,
         val periodSpend: com.ftracker.mobile.feature.home.domain.PeriodSpendSummary
     )
-
-    private companion object {
-        private const val RECENT_LIMIT: Int = 5
-    }
 }

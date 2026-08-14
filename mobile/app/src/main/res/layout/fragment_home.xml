@@ -233,6 +233,26 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@id/recentTitle" />
 
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/ledgerSearchLayout"
+            style="@style/Widget.Ftracker.TextInputLayout"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/content_spacing"
+            android:hint="@string/home_ledger_search_hint"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/addSpendButton">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/ledgerSearchInput"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:imeOptions="actionDone"
+                android:inputType="text"
+                android:minHeight="@dimen/min_touch_target" />
+        </com.google.android.material.textfield.TextInputLayout>
+
         <include
             android:id="@+id/recentEmptyState"
             layout="@layout/view_empty_state"
@@ -242,7 +262,7 @@
             android:visibility="gone"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/addSpendButton" />
+            app:layout_constraintTop_toBottomOf="@id/ledgerSearchLayout" />
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/recentList"
@@ -254,7 +274,7 @@
             app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/addSpendButton" />
+            app:layout_constraintTop_toBottomOf="@id/ledgerSearchLayout" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 </androidx.core.widget.NestedScrollView>
