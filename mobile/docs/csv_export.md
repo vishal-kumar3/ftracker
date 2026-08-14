@@ -13,7 +13,7 @@ Use this when:
 ## Runtime Flow
 
 ```text
-Transaction inbox overflow → Export CSV
+Inbox overflow → Export CSV
         |
         v
 Plaintext confirmation dialog
