@@ -69,6 +69,7 @@
     <string name="accounts_cards_section">Cards</string>
     <string name="accounts_outstanding_format">Outstanding %1$s</string>
     <string name="accounts_next_due_format">Next due %1$s · %2$s</string>
+    <string name="card_detail_statement_meta">%1$s · total %2$s · min %3$s · paid %4$s</string>
     <string name="accounts_utilization_format">Utilization %1$d%%</string>
     <string name="due_timeline_title">Due timeline</string>
     <string name="due_timeline_hint">Mark paid when you clear a bill outside the app. Ftracker does not pay banks.</string>
@@ -136,11 +137,12 @@
     <string name="edit_account_title">Edit account</string>
     <string name="edit_account_name_hint">Display name</string>
     <string name="edit_credit_limit_hint">Credit limit (optional)</string>
-    <string name="edit_reward_bps_hint">Reward rate, optional (100 = 1%)</string>
+    <string name="edit_credit_limit_required">Credit cards need a limit for available / utilization.</string>
+    <string name="edit_reward_bps_hint">Reward rate, optional (%)</string>
     <string name="edit_account_archived">Archived</string>
     <string name="edit_save_account">Save</string>
     <string name="edit_account_name_error">Enter a name</string>
-    <string name="edit_reward_bps_error">Enter a whole number of basis points</string>
+    <string name="edit_reward_bps_error">Enter a reward rate like 1 or 1.5</string>
     <string name="edit_account_hint">Account</string>
     <string name="edit_transfer_counterparty_hint">Transfer to (for TRANSFER)</string>
     <string name="statement_due_channel_name">Statement due dates</string>

@@ -28,7 +28,7 @@ function SeverityStrip() {
     <Grid columns={4} gap={16}>
       <Stat value="0" label="Blocker" tone="success" />
       <Stat value="0" label="High" tone="success" />
-      <Stat value="4" label="Medium" tone="info" />
+      <Stat value="1" label="Medium" tone="info" />
       <Stat value="2" label="Low" />
     </Grid>
   );
@@ -95,9 +95,9 @@ export default function RealUserUxAudit() {
       </Stack>
 
       <Callout tone="info" title="Phone-only daily use still has sharp edges">
-        Inbox uses the bank’s on-DATE when present, hides high confidence and
-        money-in chips on a grocery, and puts filter Close in the sheet header.
-        Statement import and prior months still live on the dashboard.
+        Accounts Mark paid has snackbar Undo, Add sits in the Cards header, and
+        card detail has a back chevron plus statement min/paid. Statement import
+        and prior months still live on the dashboard.
       </Callout>
 
       <H2>Session facts</H2>
@@ -127,11 +127,11 @@ export default function RealUserUxAudit() {
       <H2>Severity</H2>
       <SeverityStrip />
       <Text size="small" tone="secondary">
-        0 blocker · 0 high · 4 medium · 2 low. Taste called out separately
+        0 blocker · 0 high · 1 medium · 2 low. Taste called out separately
         from bugs. Counts are unique remaining issues, not screenshot repeats.
-        Bank on-DATE, Inbox chips/confidence, filter Close, and edit-form
-        chrome shipped 14 Aug 2026. Remaining mediums are Accounts / card
-        detail plus dashboard-only statements.
+        Mark-paid undo, header Add, card-detail chrome, and credit-card limit
+        required shipped 14 Aug 2026. The remaining medium is dashboard-only
+        statement import / prior-month ledger.
       </Text>
 
       <H2>Journey scorecard</H2>
@@ -142,12 +142,12 @@ export default function RealUserUxAudit() {
       <UsageBar
         total={50}
         topLeftLabel="Friction remaining across five jobs"
-        topRightLabel="15 / 50  (sum of 10 − score)"
+        topRightLabel="14 / 50  (sum of 10 − score)"
         segments={[
           { id: "capture", value: 4, color: "yellow" },
           { id: "review", value: 2, color: "yellow" },
           { id: "spend", value: 3, color: "yellow" },
-          { id: "cards", value: 3, color: "yellow" },
+          { id: "cards", value: 2, color: "yellow" },
           { id: "export", value: 3, color: "yellow" },
         ]}
       />
@@ -176,9 +176,9 @@ export default function RealUserUxAudit() {
           ],
           [
             "When is the card due / how much available?",
-            "7/10",
-            "Accounts + HDFC ••••1234 detail + Mark paid",
-            "Kind/status copy is Credit card / Open. Unapproved dues show; tap opens Approve (name + optional limit, no bps). Available/utilization still need a typed limit. FAB can cover the approved row.",
+            "8/10",
+            "Accounts + HDFC ••••0384 detail + Mark paid",
+            "ADB 14 Aug: list Mark paid → Statement marked paid + Undo paid. Header Add visible, no FAB. Card detail Cancel chevron; cashback row is Cashback; statements show min/paid. Credit cards require a typed limit.",
           ],
           [
             "Export / dashboard on laptop",
@@ -209,13 +209,12 @@ export default function RealUserUxAudit() {
           why="The first thing you look at after a UPI ping is this hero. Counting queue items made the product feel wrong on day one — that arithmetic is fixed; still no category breakdown on the phone."
         />
         <WorstIssue
-          title="Accounts mark-paid and card detail still fight the list"
-          screen="Accounts / card detail"
-          expected="Mark paid on the due list can undo; Add does not cover rows; cashback shows a merchant; statements list min/paid; back chevron."
-          got="Timeline Mark paid has no snackbar. FAB covers the approved row. Activity cashback is an em dash. No toolbar back."
-          why="Same mark-paid action is safe on card detail and not on the list. Cycle 3."
+          title="“N left” still counts the card you are looking at"
+          screen="Inbox card"
+          expected="Remaining count is the cards after this one, and filter chips have a one-line hint."
+          got="6 left with this card on screen. Supported / Today / This month / More with no helper."
+          why="Low taste, not a data bug. Date windows still use the device timezone."
         />
-      </Grid>
 
       <H2>Issue table</H2>
       <Table
@@ -400,11 +399,11 @@ export default function RealUserUxAudit() {
             "HDFC UPI on 15-APR posted 14 Aug: Inbox dateTime 15/04/26 12:00am. Date filters still use notification postTime. RegexTransactionParserTest.",
           ],
           [
-            "Medium",
-            "Bug",
+            "Low",
+            "Shipped",
             "Card detail",
-            "Cashback merchant is an em dash; statements repeat the hero",
-            "Activity: “—” · CARD · +₹50.00. Statements block reprints ₹45,000 / due / open with no extra fields. No back chevron.",
+            "Cashback falls back to category; statements list date/total/min/paid; back chevron",
+            "ADB 14 Aug HDFC ••••0384: merchant Cashback not —. statementMeta total ₹8,900 min ₹890 paid ₹8,900. Toolbar Cancel chevron pops Accounts.",
           ],
           [
             "Low",
@@ -414,18 +413,18 @@ export default function RealUserUxAudit() {
             "dialog_edit_transaction: AutoCompleteTextView for type/channel. sourcePackage dropped from the alert block. Save still approves (editAndApprove).",
           ],
           [
-            "Medium",
-            "Gap",
+            "Low",
+            "Shipped",
             "Add / edit account",
-            "Credit limit optional; rewards in basis points; FAB overlaps list",
-            "Add account dialog. FAB [+] covers HDFC ••••1234 Edit / outstanding on the scrolled list.",
+            "Credit cards require a limit; rewards are percent; Add is a header button",
+            "ADB 14 Aug: addAccountHeaderButton Add [800,1040]–[1020,1160]; no FAB. edit_credit_limit_required on CREDIT_CARD. 1 → 100 bps. BANK/DEBIT limit still optional.",
           ],
           [
-            "Medium",
-            "Bug",
+            "Low",
+            "Shipped",
             "Accounts list Mark paid",
-            "Undo exists on card detail, not on the due-timeline button",
-            "Timeline Mark paid has no snackbar. Card detail: “Statement marked paid” + Undo paid. Same action, different safety.",
+            "Mark paid on the due list has snackbar Undo",
+            "ADB 14 Aug HDFC ••••0384: Statement marked paid + Undo paid. Paid-group Undo paid button kept.",
           ],
           [
             "Low",
@@ -522,8 +521,8 @@ export default function RealUserUxAudit() {
           ],
           [
             "Accounts empty",
-            "Add a card, or wait for finance alerts that include card or account digits. Button + FAB.",
-            "Correct. Duplicate add affordances. After capture, the list is a needs-approval queue, not a wallet.",
+            "Add a card, or wait for finance alerts that include card or account digits. Empty-state button; header Add when the list is non-empty.",
+            "Correct. No FAB over the list.",
           ],
         ]}
       />
@@ -676,10 +675,9 @@ export default function RealUserUxAudit() {
       </CollapsibleSection>
 
       <Callout tone="info" title="Bug vs taste">
-        Bank on-DATE, Inbox chips/confidence, filter Close, and edit-form
-        chrome shipped 14 Aug. Remaining mediums: mark-paid undo, FAB overlap,
-        card-detail merchant/statements/back, credit-limit required. Statement
-        import and prior-month ledger still need the dashboard.
+        Mark-paid undo, header Add, card-detail chrome, and credit-card limit
+        required shipped 14 Aug. Remaining medium: statement import and
+        prior-month ledger still need the dashboard.
       </Callout>
     </Stack>
   );

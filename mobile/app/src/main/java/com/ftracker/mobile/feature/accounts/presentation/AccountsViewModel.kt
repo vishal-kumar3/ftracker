@@ -109,6 +109,7 @@ class AccountsViewModel(
             }
             is AccountsEvent.MarkStatementPaid -> viewModelScope.launch {
                 accountRepository.markStatementPaid(event.statementId)
+                mutableEffects.emit(AccountsEffect.StatementMarkedPaid(event.statementId))
             }
             is AccountsEvent.ReopenStatement -> viewModelScope.launch {
                 accountRepository.reopenStatement(event.statementId)

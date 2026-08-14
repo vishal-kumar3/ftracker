@@ -30,12 +30,18 @@ class CardDetailStatementsAdapter :
         fun bind(row: CardStatementEntity): Unit {
             val outstanding: Long = (row.totalDueMinor - row.paidMinor).coerceAtLeast(0L)
             binding.statementAmountText.text = MoneyFormats.formatAbsolute(outstanding, "INR")
-            val dueLabel: String = DateFormat.getDateInstance(DateFormat.MEDIUM)
-                .format(Date(row.dueDateEpochMs))
+            val dateEpochMs: Long = row.statementDateEpochMs ?: row.dueDateEpochMs
+            val dateLabel: String = DateFormat.getDateInstance(DateFormat.MEDIUM)
+                .format(Date(dateEpochMs))
+            val minLabel: String = row.minimumDueMinor?.let { minDue ->
+                MoneyFormats.formatAbsolute(minDue, "INR")
+            } ?: binding.root.context.getString(R.string.accounts_digits_unknown)
             binding.statementMetaText.text = binding.root.context.getString(
-                R.string.accounts_next_due_format,
-                dueLabel,
-                AccountCopy.statementStatusLabel(binding.root.context, row.status)
+                R.string.card_detail_statement_meta,
+                dateLabel,
+                MoneyFormats.formatAbsolute(row.totalDueMinor, "INR"),
+                minLabel,
+                MoneyFormats.formatAbsolute(row.paidMinor, "INR")
             )
         }
     }

@@ -93,7 +93,7 @@ class AccountsFragment : Fragment() {
             HapticFeedbacks.performClick(button)
             showAddDialog()
         }
-        viewBinding.addAccountButton.setOnClickListener { button ->
+        viewBinding.addAccountHeaderButton.setOnClickListener { button ->
             HapticFeedbacks.performClick(button)
             showAddDialog()
         }
@@ -106,6 +106,7 @@ class AccountsFragment : Fragment() {
                         val isEmpty: Boolean = state.accounts.isEmpty()
                         binding?.emptyState?.root?.isVisible = isEmpty
                         binding?.accountsList?.isVisible = !isEmpty
+                        binding?.addAccountHeaderButton?.isVisible = !isEmpty
                         maybePromptReminderPermissions(state.dueGroups)
                     }
                 }
@@ -113,7 +114,17 @@ class AccountsFragment : Fragment() {
                     viewModel.effects.collect { effect ->
                         when (effect) {
                             is AccountsEffect.ShowMessage -> showAnchoredSnackbar(effect.messageResId)
-                            is AccountsEffect.StatementMarkedPaid -> Unit
+                            is AccountsEffect.StatementMarkedPaid -> {
+                                showAnchoredSnackbar(
+                                    messageResId = R.string.card_detail_marked_paid,
+                                    actionLabelRes = R.string.action_undo_paid,
+                                    onAction = {
+                                        viewModel.onEvent(
+                                            AccountsEvent.ReopenStatement(effect.statementId)
+                                        )
+                                    }
+                                )
+                            }
                         }
                     }
                 }
@@ -317,20 +328,24 @@ class AccountsFragment : Fragment() {
                     dialogBinding.lastDigitsInput.error = getString(R.string.add_account_digits_error)
                     return@setOnClickListener
                 }
+                val kind: String = kinds[dialogBinding.kindSpinner.selectedItemPosition].code
                 val creditLimitMinor: Long? = parseOptionalAmountMinor(
                     dialogBinding.creditLimitInput.text?.toString().orEmpty()
                 )
+                if (kind == "CREDIT_CARD" && creditLimitMinor == null) {
+                    dialogBinding.creditLimitInput.error = getString(R.string.edit_credit_limit_required)
+                    return@setOnClickListener
+                }
                 val rewardBpsText: String = dialogBinding.rewardBpsInput.text?.toString()?.trim().orEmpty()
                 val rewardBaseBps: Int? = if (rewardBpsText.isBlank()) {
                     null
                 } else {
-                    rewardBpsText.toIntOrNull()
+                    parseRewardPercentToBps(rewardBpsText)
                 }
                 if (rewardBpsText.isNotBlank() && rewardBaseBps == null) {
                     dialogBinding.rewardBpsInput.error = getString(R.string.edit_reward_bps_error)
                     return@setOnClickListener
                 }
-                val kind: String = kinds[dialogBinding.kindSpinner.selectedItemPosition].code
                 viewModel.onEvent(
                     AccountsEvent.CreateAccount(
                         displayName = displayName,
@@ -391,11 +406,15 @@ class AccountsFragment : Fragment() {
                 val creditLimitMinor: Long? = parseOptionalAmountMinor(
                     dialogBinding.creditLimitInput.text?.toString().orEmpty()
                 )
+                if (account.kind == "CREDIT_CARD" && creditLimitMinor == null) {
+                    dialogBinding.creditLimitInput.error = getString(R.string.edit_credit_limit_required)
+                    return@setOnClickListener
+                }
                 val rewardBpsText: String = dialogBinding.rewardBpsInput.text?.toString()?.trim().orEmpty()
                 val rewardBaseBps: Int? = if (rewardBpsText.isBlank()) {
                     null
                 } else {
-                    rewardBpsText.toIntOrNull()
+                    parseRewardPercentToBps(rewardBpsText)
                 }
                 if (rewardBpsText.isNotBlank() && rewardBaseBps == null) {
                     dialogBinding.rewardBpsInput.error = getString(R.string.edit_reward_bps_error)
@@ -454,7 +473,11 @@ class AccountsFragment : Fragment() {
                 BigDecimal(value).divide(MINOR_UNIT_MULTIPLIER).toPlainString()
             }.orEmpty()
         )
-        dialogBinding.rewardBpsInput.setText(account.rewardBaseBps?.toString().orEmpty())
+        dialogBinding.rewardBpsInput.setText(
+            account.rewardBaseBps?.let { bps ->
+                BigDecimal(bps).divide(BigDecimal("100")).toPlainString()
+            }.orEmpty()
+        )
         dialogBinding.archivedSwitch.isChecked = account.isArchived
         val dialog: AlertDialog = MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.edit_account_title)
@@ -487,17 +510,21 @@ class AccountsFragment : Fragment() {
                 val creditLimitMinor: Long? = parseOptionalAmountMinor(
                     dialogBinding.creditLimitInput.text?.toString().orEmpty()
                 )
+                val kind: String = kinds[dialogBinding.kindSpinner.selectedItemPosition].code
+                if (kind == "CREDIT_CARD" && creditLimitMinor == null) {
+                    dialogBinding.creditLimitInput.error = getString(R.string.edit_credit_limit_required)
+                    return@setOnClickListener
+                }
                 val rewardBpsText: String = dialogBinding.rewardBpsInput.text?.toString()?.trim().orEmpty()
                 val rewardBaseBps: Int? = if (rewardBpsText.isBlank()) {
                     null
                 } else {
-                    rewardBpsText.toIntOrNull()
+                    parseRewardPercentToBps(rewardBpsText)
                 }
                 if (rewardBpsText.isNotBlank() && rewardBaseBps == null) {
                     dialogBinding.rewardBpsInput.error = getString(R.string.edit_reward_bps_error)
                     return@setOnClickListener
                 }
-                val kind: String = kinds[dialogBinding.kindSpinner.selectedItemPosition].code
                 viewModel.onEvent(
                     AccountsEvent.SaveAccount(
                         accountId = account.id,
@@ -544,6 +571,22 @@ class AccountsFragment : Fragment() {
         return parsed.multiply(MINOR_UNIT_MULTIPLIER)
             .setScale(0, RoundingMode.UNNECESSARY)
             .longValueExact()
+    }
+
+    private fun parseRewardPercentToBps(text: String): Int? {
+        val trimmed: String = text.trim()
+        if (trimmed.isBlank()) {
+            return null
+        }
+        val parsed: BigDecimal = trimmed.toBigDecimalOrNull() ?: return null
+        if (parsed < BigDecimal.ZERO) {
+            return null
+        }
+        return try {
+            parsed.multiply(BigDecimal("100")).setScale(0, RoundingMode.HALF_UP).intValueExact()
+        } catch (_: ArithmeticException) {
+            null
+        }
     }
 
     private data class KindOption(val code: String, val label: String)
