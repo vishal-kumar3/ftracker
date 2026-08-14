@@ -47,6 +47,9 @@ class CardDetailFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?): Unit {
         super.onViewCreated(view, savedInstanceState)
         val viewBinding: FragmentCardDetailBinding = binding!!
+        viewBinding.cardDetailToolbar.setNavigationOnClickListener {
+            findNavController().popBackStack()
+        }
         viewBinding.activityList.adapter = activityAdapter
         viewBinding.statementsList.adapter = statementsAdapter
         viewBinding.editAccountButton.setOnClickListener { button ->
@@ -103,6 +106,7 @@ class CardDetailFragment : Fragment() {
             return
         }
         viewBinding.cardNameText.text = account.displayName
+        viewBinding.cardDetailToolbar.title = account.displayName
         ViewCompat.setAccessibilityHeading(viewBinding.cardNameText, true)
         val metaParts: MutableList<String> = mutableListOf(
             AccountCopy.kindAndDigits(requireContext(), account.kind, account.lastDigits)
@@ -187,7 +191,11 @@ class CardDetailFragment : Fragment() {
                 BigDecimal(value).divide(MINOR_UNIT_MULTIPLIER).toPlainString()
             }.orEmpty()
         )
-        dialogBinding.rewardBpsInput.setText(account.rewardBaseBps?.toString().orEmpty())
+        dialogBinding.rewardBpsInput.setText(
+            account.rewardBaseBps?.let { bps ->
+                BigDecimal(bps).divide(BigDecimal("100")).toPlainString()
+            }.orEmpty()
+        )
         dialogBinding.archivedSwitch.isChecked = account.isArchived
         val dialog: AlertDialog = MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.edit_account_title)
@@ -218,18 +226,22 @@ class CardDetailFragment : Fragment() {
                 val creditLimitMinor: Long? = parseOptionalAmountMinor(
                     dialogBinding.creditLimitInput.text?.toString().orEmpty()
                 )
+                val kind: String = kinds[dialogBinding.kindSpinner.selectedItemPosition].code
+                if (kind == "CREDIT_CARD" && creditLimitMinor == null) {
+                    dialogBinding.creditLimitInput.error = getString(R.string.edit_credit_limit_required)
+                    return@setOnClickListener
+                }
                 val rewardBpsText: String =
                     dialogBinding.rewardBpsInput.text?.toString()?.trim().orEmpty()
                 val rewardBaseBps: Int? = if (rewardBpsText.isBlank()) {
                     null
                 } else {
-                    rewardBpsText.toIntOrNull()
+                    parseRewardPercentToBps(rewardBpsText)
                 }
                 if (rewardBpsText.isNotBlank() && rewardBaseBps == null) {
                     dialogBinding.rewardBpsInput.error = getString(R.string.edit_reward_bps_error)
                     return@setOnClickListener
                 }
-                val kind: String = kinds[dialogBinding.kindSpinner.selectedItemPosition].code
                 viewModel.onEvent(
                     AccountsEvent.SaveAccount(
                         accountId = account.id,
@@ -262,6 +274,22 @@ class CardDetailFragment : Fragment() {
         return parsed.multiply(MINOR_UNIT_MULTIPLIER)
             .setScale(0, RoundingMode.UNNECESSARY)
             .longValueExact()
+    }
+
+    private fun parseRewardPercentToBps(text: String): Int? {
+        val trimmed: String = text.trim()
+        if (trimmed.isBlank()) {
+            return null
+        }
+        val parsed: BigDecimal = trimmed.toBigDecimalOrNull() ?: return null
+        if (parsed < BigDecimal.ZERO) {
+            return null
+        }
+        return try {
+            parsed.multiply(BigDecimal("100")).setScale(0, RoundingMode.HALF_UP).intValueExact()
+        } catch (_: ArithmeticException) {
+            null
+        }
     }
 
     private data class KindOption(val code: String, val label: String)

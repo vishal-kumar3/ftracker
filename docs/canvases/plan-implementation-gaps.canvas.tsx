@@ -139,7 +139,7 @@ const COVERAGE: CoverageRow[] = [
     area: "Mobile + web chrome",
     planned: "Tokens, haptics, FAB outside scroll, Work/Manage shell",
     status: "implemented",
-    evidence: "phase_ui_renovation.plan.md done; fragment_accounts.xml FAB outside NestedScrollView",
+    evidence: "phase_ui_renovation.plan.md done; Accounts Add is addAccountHeaderButton (FAB removed so it cannot cover the list)",
   },
   {
     id: "m1",
@@ -272,7 +272,8 @@ const GAPS: Gap[] = [
     title: "Utilization is blank until the user types a credit limit",
     dailyUse:
       "Auto-detected cards have last digits but creditLimitMinor is null. Overview/Accounts cannot show usage % until setup. Outstanding/due still work from statements.",
-    evidence: "AccountMetrics.kt requires creditLimitMinor > 0. AccountMatcher creates isApproved=false, creditLimitMinor=null. CardStackTile shows limit only when set.",
+    evidence:
+      "AccountMetrics.kt requires creditLimitMinor > 0. AccountMatcher still creates isApproved=false, creditLimitMinor=null. Add/edit/approve CREDIT_CARD now errors if limit is blank (edit_credit_limit_required). BANK/DEBIT stay optional. Reward rate is percent in the form, Int bps in Room.",
     plan: "design/card_stack.design.md: utilization on the row; needs-setup must be impossible to miss. Needs-setup chip exists; limit is still a manual field.",
   },
   {
@@ -452,7 +453,7 @@ const JOURNEY: Array<{
     step: "5. Cards, due, utilization",
     status: "implemented",
     detail:
-      "Unapproved auto-accounts are a needs-setup chip; tap opens Approve (name + optional limit). Dues show before approval. Kind/status copy is Credit card / Open, not CREDIT_CARD / open. Mark-paid is local. Utilization needs a typed credit limit. Estimated rewards MTD if rewardBaseBps is set.",
+      "Unapproved auto-accounts are a needs-setup chip; tap opens Approve (name + last digits + credit-card limit). Dues show before approval. Kind/status copy is Credit card / Open. Mark-paid on the list has snackbar Undo. CREDIT_CARD add/edit requires a limit. Reward rate is percent in the form (bps in Room). Header Add, no FAB.",
   },
   {
     step: "6. Statement import",

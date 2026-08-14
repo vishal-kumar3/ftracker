@@ -10,6 +10,7 @@ import com.ftracker.mobile.core.transactions.TransactionType
 import com.ftracker.mobile.core.ui.MoneyFormats
 import com.ftracker.mobile.databinding.ItemHomeRecentBinding
 import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
+import com.ftracker.mobile.feature.transactions.domain.LedgerCategories
 import java.text.DateFormat
 import java.util.Date
 
@@ -36,6 +37,7 @@ class CardDetailActivityAdapter :
     ) : RecyclerView.ViewHolder(binding.root) {
         fun bind(row: TransactionEntity): Unit {
             binding.merchantText.text = row.merchantName
+                ?: row.categoryId?.let { id -> LedgerCategories.label(id) }
                 ?: binding.root.context.getString(com.ftracker.mobile.R.string.accounts_digits_unknown)
             val type: TransactionType? = runCatching { TransactionType.valueOf(row.type) }.getOrNull()
             binding.amountText.text = MoneyFormats.formatSignedAmount(
