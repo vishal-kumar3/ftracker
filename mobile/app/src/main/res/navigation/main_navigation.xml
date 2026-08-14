@@ -39,5 +39,22 @@
     <fragment
         android:id="@+id/settingsFragment"
         android:name="com.ftracker.mobile.feature.settings.presentation.SettingsFragment"
-        android:label="@string/nav_settings" />
+        android:label="@string/nav_settings">
+        <action
+            android:id="@+id/action_settings_to_budgets"
+            app:destination="@id/budgetsFragment" />
+        <action
+            android:id="@+id/action_settings_to_rules"
+            app:destination="@id/rulesFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/budgetsFragment"
+        android:name="com.ftracker.mobile.feature.budgets.presentation.BudgetsFragment"
+        android:label="@string/budgets_title" />
+
+    <fragment
+        android:id="@+id/rulesFragment"
+        android:name="com.ftracker.mobile.feature.rules.presentation.RulesFragment"
+        android:label="@string/rules_title" />
 </navigation>

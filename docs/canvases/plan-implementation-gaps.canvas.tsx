@@ -121,9 +121,9 @@ const COVERAGE: CoverageRow[] = [
     phase: "4 Dashboard",
     area: "Budgets / Rules",
     planned: "First-class budgets and merchant rules",
-    status: "partial",
+    status: "implemented",
     evidence:
-      "Web BudgetsView/RulesView + GET/PUT /budgets /rules; no phone Fragments (feature/budgets and feature/rules are data/domain only)",
+      "Settings → Budgets / Merchant rules Fragments; replaceBudgets / replaceRules; GET/PUT /budgets /rules; web BudgetsView/RulesView cache phone Room",
   },
   {
     id: "p5",
@@ -200,17 +200,6 @@ const COVERAGE: CoverageRow[] = [
 ];
 
 const GAPS: Gap[] = [
-  {
-    id: "h2",
-    severity: "high",
-    track: "incomplete",
-    title: "Budgets and merchant rules cannot be edited on the phone",
-    dailyUse:
-      "Home can compare month spend to the sum of Room budgets, but there is no Budgets or Rules screen on Android. Rules only apply on Inbox approve. A laptop + Sync session is required to set caps or “Swiggy → dining”.",
-    evidence:
-      "feature/budgets/ and feature/rules/ have data+domain only (no presentation/). HomeViewModel sums budgetStore.observeBudgets(). Web BudgetsView.svelte / RulesView.svelte persist via GET/PUT /api/v1/budgets and /rules.",
-    plan: "Phase 4: “Budgets and rules remain first-class” on the dashboard. Phone SoT is AGENTS.md. Incomplete for a phone-is-source-of-truth daily loop.",
-  },
   {
     id: "h3",
     severity: "high",
@@ -457,7 +446,7 @@ const JOURNEY: Array<{
     step: "4. Ledger + categories",
     status: "partial",
     detail:
-      "Approve writes isReviewed and may apply a merchant rule. Home This month lists reviewed rows (search merchant/category, tap to recategorize). Add a spend / POST /api/v1/transactions inserts a reviewed cash/miss row. Catalog is Room ledger_categories (13 seeds). Prior months, dense filters, notes/tags, and uncategorized Review stay on the dashboard.",
+      "Approve writes isReviewed and may apply a merchant rule. Settings → Budgets / Merchant rules edit Room without Sync. Home This month lists reviewed rows (search merchant/category, tap to recategorize). Add a spend / POST /api/v1/transactions inserts a reviewed cash/miss row. Catalog is Room ledger_categories (13 seeds). Prior months, dense filters, notes/tags, and uncategorized Review stay on the dashboard.",
   },
   {
     step: "5. Cards, due, utilization",
@@ -579,7 +568,7 @@ function CoverageChart() {
         valueSuffix=""
       />
       <Text size="small" tone="tertiary" style={{ color: theme.text.tertiary }}>
-        Phase 2 parser corpus, Phase 3 reminders, Phase 4 phone budgets/rules, and CSV restore keep this
+        Phase 2 parser corpus, Phase 3 reminders, two-bank statement PDFs, and CSV restore keep this
         from reading as “all shipped.”
       </Text>
     </Stack>
@@ -813,10 +802,9 @@ export default function PlanImplementationGaps() {
       </Grid>
 
       <Callout tone="warning" title="Biggest remaining hole in the daily loop">
-        Home can search and recategorize this month’s spends. High remaining holes
-        are budgets/rules only on the dashboard, two-bank statement PDFs, and compact
-        Inbox row actions (Reject vs Remove). Phases 0–5, UI renovation, M1, and M2
-        are otherwise largely shipped.
+        Settings can set category caps and merchant rules on the phone. High remaining
+        holes are two-bank statement PDFs, no encrypted backup, and parser/listener
+        coverage. Phases 0–5, UI renovation, M1, and M2 are otherwise largely shipped.
       </Callout>
 
       <CoverageChart />

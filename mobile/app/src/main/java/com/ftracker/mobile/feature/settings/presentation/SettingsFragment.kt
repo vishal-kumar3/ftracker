@@ -18,6 +18,7 @@ import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.navigation.fragment.findNavController
 import com.ftracker.mobile.R
 import com.ftracker.mobile.core.ui.HapticFeedbacks
 import com.ftracker.mobile.core.ui.PermissionPrompts
@@ -64,6 +65,14 @@ class SettingsFragment : Fragment() {
         viewBinding.openDashboardButton.setOnClickListener { button ->
             HapticFeedbacks.performClick(button)
             viewModel.onEvent(SettingsEvent.OpenDashboard)
+        }
+        viewBinding.openBudgetsButton.setOnClickListener { button ->
+            HapticFeedbacks.performClick(button)
+            findNavController().navigate(R.id.action_settings_to_budgets)
+        }
+        viewBinding.openRulesButton.setOnClickListener { button ->
+            HapticFeedbacks.performClick(button)
+            findNavController().navigate(R.id.action_settings_to_rules)
         }
         viewBinding.dueRemindersSwitch.setOnCheckedChangeListener { switchView, isChecked ->
             if (switchView.isPressed) {

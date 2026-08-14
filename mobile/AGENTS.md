@@ -23,14 +23,14 @@ app/src/main/java/com/ftracker/mobile/
     notifications/            # Inbox UI (card review + compact list)
     accounts/                 # cards, statements, due reminders
     transactions/             # inbox repo, CSV, statement import
-    budgets/                  # category caps
-    rules/                    # merchant → category
-    settings/                 # Sync Mode start/stop, capture help
+    budgets/                  # category caps (Settings → Budgets)
+    rules/                    # merchant → category (Settings → Merchant rules)
+    settings/                 # Sync Mode, capture help, Spending → Budgets/Rules
 app/src/main/res/             # layouts, values, values-night, navigation
 schemas/                      # Room export (keep in lockstep with version)
 ```
 
-Bottom nav: Home, Inbox, Accounts, Settings (`res/menu/main_bottom_navigation.xml`, `res/navigation/main_navigation.xml`). Card detail is a nested destination from Accounts.
+Bottom nav: Home, Inbox, Accounts, Settings (`res/menu/main_bottom_navigation.xml`, `res/navigation/main_navigation.xml`). Card detail is nested from Accounts. Budgets and Merchant rules are nested from Settings (no fifth tab).
 
 ## Layers
 
@@ -60,6 +60,7 @@ Canonical MVI example: `feature/notifications/presentation/NotificationsViewMode
 - Fingerprint dedupe on `captured_alerts`. Exact duplicates refresh `lastSeenAtEpochMs`. Possible duplicates are flagged (`possibleDuplicateOfId`), never auto-merged.
 - `reparseUnmatchedAlerts()` runs on process start. Newly matching formats become candidates; gate failures are dismissed.
 - Approve/edit sets `isReviewed = true`. Reject tombstones. Unmatched finance-like alerts stay in Inbox until dismissed. Approve, reject, and dismiss offer snackbar undo (unapprove / restore tombstone+alert / undismiss).
+- Settings → Budgets and Merchant rules persist to Room (`replaceBudgets` / `replaceRules`). Caps exclude income/transfer/refund/cashback/repayment. Rules apply on Inbox approve when `categoryId` is null.
 - Inbox card review: swipe right approves; swipe left rejects (same map as compact). Discard / compact left-swipe rejects (or dismisses unmatched) with undo. Compact right-swipe approves. Compact parsed rows show Approve / Edit / Discard; unmatched show Remove. The card fills to the bottom nav: hero (amount, account, last digits labeled Card or Account, time, payee, confidence, remaining count, duplicate next-step hint), collapsed raw alert, scrollable category chips, pinned Discard/Edit/Approve. Compact unsupported hint shows only when unmatched alerts exist.
 - Category chips list the full `CategoryStore` catalog (`ledger_categories`, seeded from `LedgerCategories.IDS`). Add searches labels and creates only when none match. One `categoryId` per transaction. Approve still applies a matching merchant rule when `categoryId` is null.
 - Account match: bank + last digits + instrument kind (`AccountMatcher`). Unapproved accounts stay out of period spend / available. Dues still show; tapping the row opens Approve (name + optional limit, no bps). UI copy uses Credit card / Bank account / Open / Paid, not raw enums.
@@ -93,7 +94,7 @@ When you change a route or DTO, update `web/src/lib/api/` in the same change.
 | Kind | Command | What belongs there |
 | --- | --- | --- |
 | Unit | `./gradlew :app:testDebugUnitTest` | Parser, PIN, LWW API, money, metrics, tags, matcher |
-| Instrumented | `./gradlew :app:connectedDebugAndroidTest` | Room DAO, migrations, inbox/account layout inflate |
+| Instrumented | `./gradlew :app:connectedDebugAndroidTest` | Room DAO, migrations, inbox/account/budgets/rules layout inflate |
 | Device UI | `docs/inbox_review_e2e.sh` | Inbox card hero/raw/chips/filters + approve-card last digits |
 
 Arrange-Act-Assert. Names: `inputX`, `actualX`, `expectedX`. Parser tests are the regression corpus — do not “clean up” fixtures.

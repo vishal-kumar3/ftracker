@@ -4,19 +4,18 @@ import com.ftracker.mobile.feature.rules.data.local.MerchantRuleDao
 import com.ftracker.mobile.feature.rules.data.local.MerchantRuleEntity
 import com.ftracker.mobile.feature.rules.domain.MerchantRuleRow
 import com.ftracker.mobile.feature.rules.domain.MerchantRuleStore
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 class RoomMerchantRuleStore(
     private val dao: MerchantRuleDao
 ) : MerchantRuleStore {
     override suspend fun listRules(): List<MerchantRuleRow> {
-        return dao.listAll().map { entity ->
-            MerchantRuleRow(
-                id = entity.id,
-                merchantContains = entity.merchantContains,
-                categoryId = entity.categoryId,
-                updatedAtEpochMs = entity.updatedAtEpochMs
-            )
-        }
+        return dao.listAll().map { entity -> mapRow(entity) }
+    }
+
+    override fun observeRules(): Flow<List<MerchantRuleRow>> {
+        return dao.observeAll().map { entities -> entities.map { entity -> mapRow(entity) } }
     }
 
     override suspend fun replaceRules(rules: List<MerchantRuleRow>): Unit {
@@ -35,6 +34,15 @@ class RoomMerchantRuleStore(
                     updatedAtEpochMs = row.updatedAtEpochMs
                 )
             }
+        )
+    }
+
+    private fun mapRow(entity: MerchantRuleEntity): MerchantRuleRow {
+        return MerchantRuleRow(
+            id = entity.id,
+            merchantContains = entity.merchantContains,
+            categoryId = entity.categoryId,
+            updatedAtEpochMs = entity.updatedAtEpochMs
         )
     }
 }
