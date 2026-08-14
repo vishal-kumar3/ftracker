@@ -76,7 +76,7 @@ Settings → Start Sync Mode → SyncForegroundService → Ktor :8080
 
 **Statement import:** PDF bytes stay in the browser (`web/src/lib/statements/*`). Only parsed rows POST to `POST /api/v1/imports/statements`. Phone reconciles against notification captures (`StatementLineMatcher`); misses insert as reviewed rows tagged `statement_only`.
 
-**Spend math:** period spend = DEBIT (except `repayment` / `bill_payment` tags) − CREDIT tagged `refund` or `cashback`. Untagged credits (salary, UPI receive) do not reduce spend. Refund / cashback / repayment / bill-payment captures auto-categorize and auto-approve (skip Inbox) unless flagged as a possible duplicate. See `PeriodSpend` and `MoneyInSignals`.
+**Spend math:** period spend = reviewed DEBIT (except `repayment` / `bill_payment` tags) − reviewed CREDIT tagged `refund` or `cashback`. Unreviewed Inbox rows and flagged possible-duplicates (`possibleDuplicateOfId`) are excluded. Untagged credits (salary, UPI receive) do not reduce spend. Refund / cashback / repayment / bill-payment captures auto-categorize and auto-approve (skip Inbox) unless flagged as a possible duplicate. See `PeriodSpend` and `MoneyInSignals`.
 
 ## Data (Room v12)
 

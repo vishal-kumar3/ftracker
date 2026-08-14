@@ -27,9 +27,9 @@ adb shell "cmd notification post -t \"Amazon Wow\" sale \"Get Rs.500 off on shoe
 
 Before any bank regex runs, the NFKC-normalized `title + body` must:
 
-1. Contain an INR amount (`Rs.` / `Rs` / `INR` + number) that is not zero (`Rs 0` / `INR 0.0`).
+1. Contain an INR amount (`₹` / `Rs.` / `Rs` / `INR` + number) that is not zero (`₹0` / `Rs 0` / `INR 0.0`).
 2. Contain a strong verb: `debited`, `credited`, `deducted`, `spent`, `paid`, `withdrawn`, `transferred`, `received`, `deposited`, `has been used`, `refunded`, `reversed`, `refund`, `reversal`, `repayment`, `payment of`, `payment received`, `credited by`, `credited with`.
-3. Not contain a promo signal: `offer`, `cashback offer`, `apply now`, `pre-approved`, `pre approved`, `sale`, `discount`.
+3. Not contain a hard promo signal: `cashback offer`, `apply now`, `pre-approved`, `pre approved`. Soft promo words (`offer`, `sale`, `discount`) drop the alert only when there is no completed-payment verb (`debited`, `paid`, `spent`, …).
 4. Not contain failed-payment wording: `has failed`.
 
 Bare “statement” (Gmail brokerage, “statement is ready”, marketing “statement-making”) is not a finance signal. Credit-card bill SMS with total due + pay-by date still match via `parseStatement` before this gate.
@@ -57,21 +57,22 @@ First match wins. Bank-specific rules sit above generics:
 11. `sbi-upi-debit`
 12. `icici-credit-card-used`
 13. `icici-debit`
-14. `kotak-upi-credit`
-15. `slice-credit-card-repayment`
-16. `credit-card-payment-received`
-17. `generic-refund-of`
-18. `generic-refund`
-19. `generic-cashback`
-20. `generic-received-in-account`
-21. `sbi-imps-credit`
-22. `generic-account-credited-by`
-23. `generic-account-credited-with`
-24. `generic-debit-towards`
-25. `generic-debit`
-26. `generic-credit`
-27. `sbi-neft-credit`
-28. `generic-money-in`
+14. `generic-paid-to`
+15. `kotak-upi-credit`
+16. `slice-credit-card-repayment`
+17. `credit-card-payment-received`
+18. `generic-refund-of`
+19. `generic-refund`
+20. `generic-cashback`
+21. `generic-received-in-account`
+22. `sbi-imps-credit`
+23. `generic-account-credited-by`
+24. `generic-account-credited-with`
+25. `generic-debit-towards`
+26. `generic-debit`
+27. `generic-credit`
+28. `sbi-neft-credit`
+29. `generic-money-in`
 
 `sbi-credit-card-spent`, `slice-credit-card-spent`, and `axis-credit-card-spent` must stay above `axis-upi-debit`. After NFKC, `spent … at MERCHANT` matches the Axis UPI rule and would mis-label those credit-card alerts.
 
@@ -330,6 +331,24 @@ adb shell "cmd notification post -t \"ICICIBK\" icici_debit \"Rs.999.00 debited 
 **Device result on that text:** parsed as debit with merchant `AMAZON`, but **matched `axis-upi-debit` first** (`at AMAZON` + channel forced to `UPI`). Confidence showed `0.95`.
 
 Use a fixture without bare `to`/`at` tokens if you need to exercise the ICICI rule itself; otherwise expect Axis to win.
+
+---
+
+## 14. `generic-paid-to`
+
+**Bank:** none (GPay / PhonePe / verb-first UPI) · **Type:** `DEBIT` · **Channel:** `UPI`
+
+**Matches:** `paid` + `₹`/`Rs`/`INR` + amount + `to` + merchant, then `using`/`via`/`from`/`successfully` or end of text. Amount-first bank rules (`Rs.X debited…`) stay above this.
+
+**ADB example:**
+
+```shell
+adb shell "cmd notification post -t \"GPay\" gpay_paid \"Paid ₹120 to OLA CABS using HDFC Bank\""
+```
+
+**Expected parse:** `DEBIT ₹120.00 • UPI • OLA CABS`
+
+Device (moto g96 5G, 2026-08-14): Inbox card `−₹187.00` · `E2ERUPEE…` · 73% after a unique `Paid ₹… to … using HDFC Bank` post.
 
 ---
 

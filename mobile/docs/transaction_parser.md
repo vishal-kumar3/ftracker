@@ -92,9 +92,9 @@ NFKC maps compatibility lookalikes (for example Mathematical Sans-Serif letters 
 
 Before running the bank patterns, the parser requires:
 
-- an INR amount signal like `Rs.450.00` or `INR 2,000.50` that is not zero (`Rs 0` / `INR 0.0`);
+- an INR amount signal like `₹120`, `Rs.450.00`, or `INR 2,000.50` that is not zero (`₹0` / `Rs 0` / `INR 0.0`);
 - a strong transaction verb like `debited`, `credited`, `spent`, `paid`, `withdrawn`, `transferred`, `received`, or `deposited`;
-- no obvious promotional signal like `offer`, `pre-approved`, `sale`, or `discount`;
+- no hard promotional signal like `pre-approved` or `apply now`. Words like `offer`, `sale`, or `discount` still pass when the body has a completed-payment verb (`debited`, `paid`, `spent`, …);
 - no failed-payment wording like `has failed`.
 
 Bare “statement” in Gmail/marketing copy is not enough. Credit-card bill SMS still match first via `parseStatement` when they include total due and a pay-by date.
@@ -275,7 +275,7 @@ Capture treats inbound money as `CREDIT`. `MoneyInSignals.classify` assigns a ki
 
 1. **Parse** — `generic-refund` / `generic-refund-of`, `generic-cashback`, `slice-credit-card-repayment`, `credit-card-payment-received`. Strong verbs include `refunded`, `cashback`, `repayment`.
 2. **Tag + category** — `refund` / `cashback` / `repayment` / `bill_payment` tags; categories `refund`, `cashback`, `repayment`, or existing `bills`.
-3. **Net spend** — `PeriodSpend` (and dashboard `monthlyBurn`) sums DEBIT except `repayment`/`bill_payment` tags, then subtracts CREDIT tagged `refund` or `cashback`. Untagged credits (salary, UPI receive) do not reduce spend.
+3. **Net spend** — `PeriodSpend` (and dashboard `monthlyBurn`) sums **reviewed** DEBIT except `repayment`/`bill_payment` tags, then subtracts reviewed CREDIT tagged `refund` or `cashback`. Unreviewed Inbox rows and rows with `possibleDuplicateOfId` are excluded. Untagged credits (salary, UPI receive) do not reduce spend.
 4. **Usage** — card CREDIT already nets in `AccountMetrics`. Repayment / bill-payment CREDIT on a credit card also bumps open statement `paidMinor`. Merchant refunds do **not**.
 5. **Statements** — `parseStatement` inserts `card_statements` and dismisses the source alert (not an Inbox card).
 

@@ -143,13 +143,46 @@ class PeriodSpendTest {
         assertEquals(PeriodSpendComparison.AVAILABLE, summary.comparison)
     }
 
+    @Test
+    fun ignoresUnreviewedAndFlaggedDuplicates(): Unit {
+        val nowEpochMs: Long = 1_784_000_000_000L
+        val approved: TransactionEntity = txn(
+            id = "ok",
+            amountMinor = 450_00L,
+            occurredAtEpochMs = nowEpochMs
+        )
+        val pending: TransactionEntity = txn(
+            id = "pend",
+            amountMinor = 2_541_00L,
+            occurredAtEpochMs = nowEpochMs,
+            isReviewed = false
+        )
+        val flaggedDup: TransactionEntity = txn(
+            id = "dup",
+            amountMinor = 450_00L,
+            occurredAtEpochMs = nowEpochMs,
+            possibleDuplicateOfId = "ok"
+        )
+        val summary: PeriodSpendSummary = PeriodSpend.forCurrentMonth(
+            transactions = listOf(approved, pending, flaggedDup),
+            accounts = emptyList(),
+            statements = emptyList(),
+            budgetTotalMinor = 0L,
+            nowEpochMs = nowEpochMs,
+            zoneId = ZoneOffset.UTC
+        )
+        assertEquals(450_00L, summary.spendMinor)
+    }
+
     private fun txn(
         id: String,
         amountMinor: Long,
         type: String = "DEBIT",
         occurredAtEpochMs: Long,
         availableBalanceMinor: Long? = null,
-        tagsJson: String? = null
+        tagsJson: String? = null,
+        isReviewed: Boolean = true,
+        possibleDuplicateOfId: String? = null
     ): TransactionEntity {
         return TransactionEntity(
             id = id,
@@ -169,8 +202,8 @@ class PeriodSpendTest {
             createdAtEpochMs = occurredAtEpochMs,
             updatedAtEpochMs = occurredAtEpochMs,
             deletedAtEpochMs = null,
-            isReviewed = true,
-            possibleDuplicateOfId = null,
+            isReviewed = isReviewed,
+            possibleDuplicateOfId = possibleDuplicateOfId,
             categoryId = null,
             accountId = "acc-1",
             transferCounterpartyAccountId = null,

@@ -47,6 +47,8 @@ object PeriodSpend {
         for (row: TransactionEntity in transactions) {
             if (
                 row.deletedAtEpochMs != null ||
+                !row.isReviewed ||
+                row.possibleDuplicateOfId != null ||
                 row.occurredAtEpochMs < startMs ||
                 row.occurredAtEpochMs >= endMs
             ) {
