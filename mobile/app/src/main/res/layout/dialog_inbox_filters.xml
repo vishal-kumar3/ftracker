@@ -10,12 +10,29 @@
         android:orientation="vertical"
         android:padding="@dimen/screen_padding">
 
-        <TextView
-            android:id="@+id/filterSheetTitle"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/inbox_filter_sheet_title"
-            android:textAppearance="@style/TextAppearance.Ftracker.ScreenTitle" />
+            android:gravity="center_vertical"
+            android:minHeight="@dimen/min_touch_target"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/filterSheetTitle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/inbox_filter_sheet_title"
+                android:textAppearance="@style/TextAppearance.Ftracker.ScreenTitle" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/filterCloseButton"
+                style="@style/Widget.Ftracker.Button.Secondary"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minHeight="@dimen/min_touch_target"
+                android:text="@string/inbox_filter_close" />
+        </LinearLayout>
 
         <TextView
             android:id="@+id/filterParseLabel"
@@ -58,13 +75,5 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/content_spacing" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/filterCloseButton"
-            style="@style/Widget.Ftracker.Button.Secondary"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/section_spacing"
-            android:text="@string/inbox_filter_close" />
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

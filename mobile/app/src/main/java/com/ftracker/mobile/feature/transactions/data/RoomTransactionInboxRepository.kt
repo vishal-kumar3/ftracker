@@ -120,7 +120,7 @@ class RoomTransactionInboxRepository(
                     persistParsedResult(
                         alert = existing,
                         result = result,
-                        occurredAtEpochMs = input.postedAtEpochMs,
+                        occurredAtEpochMs = result.transaction?.occurredAtEpochMs ?: input.postedAtEpochMs,
                         nowEpochMs = nowEpochMs
                     )
                     dao.markAlertParsed(existing.id)
@@ -132,7 +132,7 @@ class RoomTransactionInboxRepository(
             persistParsedResult(
                 alert = alert,
                 result = result,
-                occurredAtEpochMs = input.postedAtEpochMs,
+                occurredAtEpochMs = result.transaction?.occurredAtEpochMs ?: input.postedAtEpochMs,
                 nowEpochMs = nowEpochMs
             )
         }
@@ -158,7 +158,7 @@ class RoomTransactionInboxRepository(
                     persistParsedResult(
                         alert = alert,
                         result = result,
-                        occurredAtEpochMs = alert.postedAtEpochMs,
+                        occurredAtEpochMs = result.transaction?.occurredAtEpochMs ?: alert.postedAtEpochMs,
                         nowEpochMs = clock.millis()
                     )
                     dao.markAlertParsed(alert.id)
@@ -763,6 +763,7 @@ class RoomTransactionInboxRepository(
             title = row.alert.title,
             text = row.alert.text,
             postedAtEpochMs = row.alert.postedAtEpochMs,
+            occurredAtEpochMs = transaction?.occurredAtEpochMs ?: row.alert.postedAtEpochMs,
             sourceBankCode = transaction?.sourceBankCode,
             type = transaction?.type?.let { value ->
                 runCatching { TransactionType.valueOf(value) }.getOrNull()

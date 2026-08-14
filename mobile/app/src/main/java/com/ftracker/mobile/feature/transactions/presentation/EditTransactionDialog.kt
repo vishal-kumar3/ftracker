@@ -89,6 +89,20 @@ object EditTransactionDialog {
         val dialogBinding: DialogEditTransactionBinding = DialogEditTransactionBinding.inflate(
             fragment.layoutInflater
         )
+        val typeLabels: List<String> = listOf(
+            context.getString(R.string.type_debit),
+            context.getString(R.string.type_credit),
+            context.getString(R.string.type_transfer)
+        )
+        val channelLabels: List<String> = TransactionChannel.entries.map { channel -> channel.name }
+        dialogBinding.typeInput.setAdapter(
+            ArrayAdapter(context, android.R.layout.simple_dropdown_item_1line, typeLabels)
+        )
+        dialogBinding.channelInput.setAdapter(
+            ArrayAdapter(context, android.R.layout.simple_dropdown_item_1line, channelLabels)
+        )
+        dialogBinding.typeInput.threshold = 1
+        dialogBinding.channelInput.threshold = 1
         if (isCreate) {
             dialogBinding.notificationContentTitle.visibility = android.view.View.GONE
             dialogBinding.notificationContentText.visibility = android.view.View.GONE
@@ -108,7 +122,7 @@ object EditTransactionDialog {
                 val body: String = existing.text.ifBlank {
                     context.getString(R.string.accounts_digits_unknown)
                 }
-                dialogBinding.notificationContentText.text = "${existing.sourcePackage}\n$title\n$body"
+                dialogBinding.notificationContentText.text = "$title\n$body"
             }
             dialogBinding.amountInput.setText(
                 existing.amountMinor?.let { value ->

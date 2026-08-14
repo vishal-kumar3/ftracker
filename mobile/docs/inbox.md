@@ -20,12 +20,12 @@ The raw notification (package, title, body) is collapsed behind **Show alert**. 
 
 - Swipe **right**, or tap **Approve**, moves the row to the ledger (`isReviewed = true`).
 - Swipe **left**, or tap **Discard**, rejects the candidate (Room tombstone, not a hard DELETE). Snackbar **Undo** restores it.
-- **Edit** opens the same amount/merchant/type dialog as compact, then saves and approves.
-- Every catalog category is a scrollable chip. One category per transaction. The selected chip is stored on approve. If none is selected, a matching merchant rule may still apply; otherwise the row stays uncategorized.
+- **Edit** opens amount/merchant/category first, with type and channel dropdowns. The raw alert (title + body, no package) sits below the fold. Save still approves.
+- Every **budgetable** catalog category is a scrollable chip (income / refund / cashback / repayment stay off a grocery unless already selected). Confidence percent shows only when below 70%. One category per transaction. The selected chip is stored on approve. If none is selected, a matching merchant rule may still apply; otherwise the row stays uncategorized.
 - **Add** opens a search: type to filter existing labels; tap a match to select it; if nothing matches, Create adds a catalog row and selects it.
 - Unsupported alerts stay in compact view (hint under the toolbar only when unmatched rows exist).
 
-Long-press a category chip to rename or delete it.
+Long-press a category chip to rename or delete it. The card shows a short hint under the chips.
 
 ### Compact view (all unreviewed)
 
@@ -36,7 +36,7 @@ List of parsed candidates and unmatched (“Unsupported”) alerts.
 - Parsed rows show **Approve / Edit / Discard**. Unmatched rows show **Remove** only (dismiss the alert). Possible-duplicate rows keep the chip; TalkBack reads the same next-step hint as the card.
 - The compact “unsupported stay as raw text” hint shows only when unmatched alerts exist.
 - Long-press enters selection; **Approve selected** bulk-approves parsed rows (unmatched in the selection are skipped). Undo unapproves all successes.
-- Filter icon reveals **quick chips**: Supported, Today, This month, More, and Clear when a filter is active. **More** opens a sheet with All / Supported / Unsupported, Any time / Today / 7 days / This month / custom range, and accounts in the current inbox. Date windows use the device timezone (`ZoneId.systemDefault()`), not IST. Filters apply to both views.
+- Filter icon reveals **quick chips**: Supported, Today, This month, More, and Clear when a filter is active. **More** opens a sheet with All / Supported / Unsupported, Any time / Today / 7 days / This month / custom range, and accounts in the current inbox. Close sits in the sheet header (not under the bottom nav). Date windows use the device timezone (`ZoneId.systemDefault()`), not IST. Filters apply to both views. Compact meta uses the parsed spend date when the body had `on <date>`; it omits channel `UNKNOWN` and does not prefix “Account guess:”.
 - Overflow still has **Clear inbox** (dismiss all, no undo) and **Export CSV**.
 
 TalkBack: card review has Approve and Discard buttons; compact keeps row action buttons so swipe is not the only path.

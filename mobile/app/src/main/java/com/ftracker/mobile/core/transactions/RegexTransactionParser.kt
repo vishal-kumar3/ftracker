@@ -130,8 +130,54 @@ class RegexTransactionParser(
             reference = reference,
             availableBalanceMinor = balanceMinor,
             confidence = calculateConfidence(pattern, merchantName, instrument.lastDigits, reference, balanceMinor),
-            rawText = rawText
+            rawText = rawText,
+            occurredAtEpochMs = parseOccurredAtEpochMs(rawText, input.postedAtEpochMs)
         )
+    }
+
+    // ponytail: naive `on DATE` scrape; named dateGroup per pattern if issuers collide.
+    private fun parseOccurredAtEpochMs(rawText: String, postedAtEpochMs: Long): Long? {
+        val match: MatchResult = OCCURRED_ON_DATE.find(rawText) ?: return null
+        val token: String = match.groupValues[1].trim()
+        val ist: java.time.ZoneId = java.time.ZoneId.of("Asia/Kolkata")
+        val postedDate: java.time.LocalDate =
+            java.time.Instant.ofEpochMilli(postedAtEpochMs).atZone(ist).toLocalDate()
+        val localDate: java.time.LocalDate = parseOccurredLocalDate(token, postedDate) ?: return null
+        return localDate.atStartOfDay(ist).toInstant().toEpochMilli()
+    }
+
+    private fun parseOccurredLocalDate(
+        token: String,
+        postedDate: java.time.LocalDate
+    ): java.time.LocalDate? {
+        val trimmed: String = token.trim()
+        for (formatter in occurredDateFormatters) {
+            val parsed: java.time.LocalDate? = runCatching {
+                java.time.LocalDate.parse(trimmed, formatter)
+            }.getOrNull()
+            if (parsed != null) {
+                return parsed
+            }
+        }
+        for (pattern in occurredYearlessPatterns) {
+            val formatter: java.time.format.DateTimeFormatter =
+                java.time.format.DateTimeFormatterBuilder()
+                    .parseCaseInsensitive()
+                    .appendPattern(pattern)
+                    .parseDefaulting(java.time.temporal.ChronoField.YEAR, postedDate.year.toLong())
+                    .toFormatter(Locale.ENGLISH)
+            val parsed: java.time.LocalDate? = runCatching {
+                java.time.LocalDate.parse(trimmed, formatter)
+            }.getOrNull()
+            if (parsed != null) {
+                return if (parsed.isAfter(postedDate)) {
+                    parsed.minusYears(1)
+                } else {
+                    parsed
+                }
+            }
+        }
+        return null
     }
 
     private fun normalizeText(title: String, text: String): String {
@@ -381,6 +427,34 @@ class RegexTransactionParser(
             ChannelRule("card", TransactionChannel.CARD),
             ChannelRule("wallet", TransactionChannel.WALLET),
             ChannelRule("online", TransactionChannel.ONLINE)
+        )
+        private val OCCURRED_ON_DATE: Regex = Regex(
+            """\bon\s+(\d{1,2}[-/ ][A-Za-z]{3}(?:,?\s*\d{2,4})?|\d{1,2}[-/]\d{1,2}[-/]\d{2,4})""",
+            RegexOption.IGNORE_CASE
+        )
+        private val occurredDateFormatters: List<java.time.format.DateTimeFormatter> = listOf(
+            java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH),
+            java.time.format.DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.ENGLISH),
+            java.time.format.DateTimeFormatter.ofPattern("d MMM, yyyy", Locale.ENGLISH),
+            java.time.format.DateTimeFormatter.ofPattern("dd MMM, yyyy", Locale.ENGLISH),
+            java.time.format.DateTimeFormatter.ofPattern("d MMM yy", Locale.ENGLISH),
+            java.time.format.DateTimeFormatter.ofPattern("dd MMM yy", Locale.ENGLISH),
+            java.time.format.DateTimeFormatter.ofPattern("d-MMM-yyyy", Locale.ENGLISH),
+            java.time.format.DateTimeFormatter.ofPattern("d-MMM-yy", Locale.ENGLISH),
+            java.time.format.DateTimeFormatter.ofPattern("dd-MMM-yyyy", Locale.ENGLISH),
+            java.time.format.DateTimeFormatter.ofPattern("dd-MMM-yy", Locale.ENGLISH),
+            java.time.format.DateTimeFormatter.ofPattern("d/MM/yyyy", Locale.ENGLISH),
+            java.time.format.DateTimeFormatter.ofPattern("d/MM/yy", Locale.ENGLISH),
+            java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale.ENGLISH),
+            java.time.format.DateTimeFormatter.ofPattern("dd/MM/yy", Locale.ENGLISH),
+            java.time.format.DateTimeFormatter.ofPattern("d-MM-yyyy", Locale.ENGLISH),
+            java.time.format.DateTimeFormatter.ofPattern("d-MM-yy", Locale.ENGLISH)
+        )
+        private val occurredYearlessPatterns: List<String> = listOf(
+            "d-MMM",
+            "dd-MMM",
+            "d MMM",
+            "dd MMM"
         )
     }
 }

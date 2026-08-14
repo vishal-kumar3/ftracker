@@ -692,13 +692,73 @@ class RegexTransactionParserTest {
         assertEquals("JioHotstar", actualTransaction.merchantName)
     }
 
-    private fun createInput(title: String, text: String): TransactionAlertInput {
+    @Test
+    fun parseHdfcUpiDebitUsesBodyDateNotPostedAt(): Unit {
+        val postedAtEpochMs: Long = istWallClock(2026, 8, 14, 10, 30)
+        val input: TransactionAlertInput = createInput(
+            title = "HDFCBK",
+            text = "Rs.450.00 debited from A/c XX1234 on 15-APR for UPI/412839-BIGBASKET. Avl Bal: Rs. 23,450.00",
+            postedAtEpochMs = postedAtEpochMs
+        )
+        val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
+        assertEquals(istStartOfDay(2026, 4, 15), actualTransaction.occurredAtEpochMs)
+    }
+
+    @Test
+    fun parseAxisUpiDebitUsesYearlessJulyDate(): Unit {
+        val postedAtEpochMs: Long = istWallClock(2026, 8, 14, 10, 30)
+        val input: TransactionAlertInput = createInput(
+            title = "AXISBK",
+            text = "INR 120 spent on UPI to OLA-CABS on 12-Jul. Ref 339400.",
+            postedAtEpochMs = postedAtEpochMs
+        )
+        val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
+        assertEquals(istStartOfDay(2026, 7, 12), actualTransaction.occurredAtEpochMs)
+    }
+
+    @Test
+    fun parseSbiCreditCardSpentUsesNumericBodyDate(): Unit {
+        val postedAtEpochMs: Long = istWallClock(2026, 8, 14, 10, 30)
+        val input: TransactionAlertInput = createInput(
+            title = "SBICARD",
+            text = "Rs.70.00 spent on your SBI Credit Card ending with 4028 at MANISHKUMARSOSUNILKU on 12-07-26 via UPI (Ref No. 619347360282).",
+            postedAtEpochMs = postedAtEpochMs
+        )
+        val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
+        assertEquals(istStartOfDay(2026, 7, 12), actualTransaction.occurredAtEpochMs)
+    }
+
+    private fun createInput(
+        title: String,
+        text: String,
+        postedAtEpochMs: Long = 0L
+    ): TransactionAlertInput {
         return TransactionAlertInput(
             sourceId = "test-key",
             sourcePackage = "com.android.messaging",
             title = title,
             text = text,
-            postedAtEpochMs = 0L
+            postedAtEpochMs = postedAtEpochMs
         )
+    }
+
+    private fun istWallClock(year: Int, month: Int, day: Int, hour: Int, minute: Int): Long {
+        return java.time.ZonedDateTime.of(
+            year,
+            month,
+            day,
+            hour,
+            minute,
+            0,
+            0,
+            java.time.ZoneId.of("Asia/Kolkata")
+        ).toInstant().toEpochMilli()
+    }
+
+    private fun istStartOfDay(year: Int, month: Int, day: Int): Long {
+        return java.time.LocalDate.of(year, month, day)
+            .atStartOfDay(java.time.ZoneId.of("Asia/Kolkata"))
+            .toInstant()
+            .toEpochMilli()
     }
 }
