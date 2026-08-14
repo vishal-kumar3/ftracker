@@ -7,6 +7,7 @@ object CaptureHeartbeat {
     private const val PREFS_NAME: String = "ftracker_prefs"
     private const val KEY_CONNECTED_AT: String = "listener_connected_at"
     private const val KEY_DISCONNECTED_AT: String = "listener_disconnected_at"
+    private const val KEY_TRUST_SEEN: String = "listener_trust_seen"
 
     fun isLikelyAlive(
         enabledInSettings: Boolean,
@@ -30,6 +31,14 @@ object CaptureHeartbeat {
 
     fun disconnectedAtEpochMs(context: Context): Long {
         return prefs(context).getLong(KEY_DISCONNECTED_AT, 0L)
+    }
+
+    fun hasSeenListenerTrust(context: Context): Boolean {
+        return prefs(context).getBoolean(KEY_TRUST_SEEN, false)
+    }
+
+    fun markListenerTrustSeen(context: Context): Unit {
+        prefs(context).edit().putBoolean(KEY_TRUST_SEEN, true).apply()
     }
 
     private fun prefs(context: Context): SharedPreferences {

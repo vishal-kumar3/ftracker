@@ -20,6 +20,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
 import com.ftracker.mobile.R
+import com.ftracker.mobile.core.notifications.CaptureHeartbeat
 import com.ftracker.mobile.core.ui.HapticFeedbacks
 import com.ftracker.mobile.core.ui.PermissionPrompts
 import com.ftracker.mobile.core.ui.showAnchoredSnackbar
@@ -32,6 +33,12 @@ class SettingsFragment : Fragment() {
     private val notificationPermissionLauncher: ActivityResultLauncher<String> =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
             viewModel.onEvent(SettingsEvent.NotificationPermissionResult(isGranted = isGranted))
+        }
+    private val reminderNotificationPermissionLauncher: ActivityResultLauncher<String> =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
+            if (isGranted) {
+                maybePromptExactAlarmForReminders()
+            }
         }
 
     override fun onCreateView(
@@ -76,7 +83,17 @@ class SettingsFragment : Fragment() {
         }
         viewBinding.openNotificationAccessButton.setOnClickListener { button ->
             HapticFeedbacks.performClick(button)
-            openSystemSettings(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+            PermissionPrompts.showRationale(
+                fragment = this,
+                titleResId = R.string.listener_trust_title,
+                bodyResId = R.string.listener_trust_body,
+                continueResId = R.string.listener_trust_continue,
+                cancelResId = R.string.listener_trust_cancel,
+                onContinue = {
+                    CaptureHeartbeat.markListenerTrustSeen(requireContext())
+                    openSystemSettings(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+                }
+            )
         }
         viewBinding.openBatterySettingsButton.setOnClickListener { button ->
             HapticFeedbacks.performClick(button)
@@ -140,6 +157,7 @@ class SettingsFragment : Fragment() {
     private fun handleEffect(effect: SettingsEffect): Unit {
         when (effect) {
             SettingsEffect.RequestNotificationPermission -> promptPostNotificationsForSync()
+            SettingsEffect.RequestReminderPermissions -> promptReminderPermissions()
             is SettingsEffect.CopyText -> {
                 val clipboard: ClipboardManager =
                     requireContext().getSystemService(ClipboardManager::class.java)
@@ -175,6 +193,44 @@ class SettingsFragment : Fragment() {
                         showDeniedMessage = false
                     )
                 )
+            }
+        )
+    }
+
+    private fun promptReminderPermissions(): Unit {
+        if (PermissionPrompts.needsPostNotifications(requireContext())) {
+            PermissionPrompts.showRationale(
+                fragment = this,
+                titleResId = R.string.reminder_notification_permission_title,
+                bodyResId = R.string.reminder_notification_permission_body,
+                continueResId = R.string.reminder_notification_permission_continue,
+                cancelResId = R.string.reminder_notification_permission_cancel,
+                onContinue = {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        reminderNotificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    } else {
+                        maybePromptExactAlarmForReminders()
+                    }
+                },
+                onCancel = { maybePromptExactAlarmForReminders() }
+            )
+            return
+        }
+        maybePromptExactAlarmForReminders()
+    }
+
+    private fun maybePromptExactAlarmForReminders(): Unit {
+        if (!isAdded || !PermissionPrompts.needsExactAlarms(requireContext())) {
+            return
+        }
+        PermissionPrompts.showRationale(
+            fragment = this,
+            titleResId = R.string.exact_alarm_permission_title,
+            bodyResId = R.string.exact_alarm_permission_body,
+            continueResId = R.string.exact_alarm_permission_continue,
+            cancelResId = R.string.exact_alarm_permission_cancel,
+            onContinue = {
+                startActivity(PermissionPrompts.createExactAlarmSettingsIntent(requireContext()))
             }
         )
     }

@@ -68,6 +68,11 @@ class SettingsViewModel(
                 mutableUiState.update { current ->
                     current.copy(areDueRemindersEnabled = event.isEnabled)
                 }
+                if (event.isEnabled) {
+                    viewModelScope.launch {
+                        mutableEffects.emit(SettingsEffect.RequestReminderPermissions)
+                    }
+                }
             }
             is SettingsEvent.NotificationPermissionResult -> {
                 if (!pendingStartAfterPermission) {

@@ -9,6 +9,7 @@ import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
 
 data class NotificationsUiState(
     val isListenerEnabled: Boolean = false,
+    val isCaptureLikelyAlive: Boolean = true,
     val items: List<TransactionInboxItem> = emptyList(),
     val visibleItems: List<TransactionInboxItem> = emptyList(),
     val reviewQueue: List<TransactionInboxItem> = emptyList(),
