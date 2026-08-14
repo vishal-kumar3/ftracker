@@ -1,0 +1,41 @@
+package com.ftracker.mobile.feature.budgets
+
+import android.view.LayoutInflater
+import android.view.View
+import androidx.appcompat.view.ContextThemeWrapper
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.ftracker.mobile.R
+import org.junit.Assert.assertNotNull
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class BudgetsRulesLayoutTest {
+    @Test
+    fun budgetsScreen_exposesRowsAndSave(): Unit {
+        val view: View = inflate(R.layout.fragment_budgets)
+        assertNotNull(view.findViewById(R.id.budgetsToolbar))
+        assertNotNull(view.findViewById(R.id.budgetRows))
+        assertNotNull(view.findViewById(R.id.saveBudgetsButton))
+    }
+
+    @Test
+    fun rulesScreen_exposesAddListAndSave(): Unit {
+        val view: View = inflate(R.layout.fragment_rules)
+        assertNotNull(view.findViewById(R.id.rulesToolbar))
+        assertNotNull(view.findViewById(R.id.ruleMerchantInput))
+        assertNotNull(view.findViewById(R.id.ruleCategorySpinner))
+        assertNotNull(view.findViewById(R.id.addRuleButton))
+        assertNotNull(view.findViewById(R.id.ruleRows))
+        assertNotNull(view.findViewById(R.id.saveRulesButton))
+    }
+
+    private fun inflate(layoutRes: Int): View {
+        val themed: ContextThemeWrapper = ContextThemeWrapper(
+            ApplicationProvider.getApplicationContext(),
+            R.style.Theme_Ftracker
+        )
+        return LayoutInflater.from(themed).inflate(layoutRes, null)
+    }
+}

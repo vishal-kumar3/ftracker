@@ -35,10 +35,10 @@ class MainActivity : AppCompatActivity() {
             NavigationUI.onNavDestinationSelected(menuItem, navController)
         }
         navController.addOnDestinationChangedListener { _, destination, _ ->
-            val checkedId: Int = if (destination.id == R.id.cardDetailFragment) {
-                R.id.accountsFragment
-            } else {
-                destination.id
+            val checkedId: Int = when (destination.id) {
+                R.id.cardDetailFragment -> R.id.accountsFragment
+                R.id.budgetsFragment, R.id.rulesFragment -> R.id.settingsFragment
+                else -> destination.id
             }
             val menu = binding.bottomNavigation.menu
             for (index in 0 until menu.size()) {

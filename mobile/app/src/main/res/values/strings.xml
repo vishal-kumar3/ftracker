@@ -206,6 +206,21 @@
         <item quantity="other">CSV export complete: %d rows.</item>
     </plurals>
     <string name="settings_title">Settings</string>
+    <string name="settings_spending_section">Spending</string>
+    <string name="settings_spending_body">Set category caps and merchant rules on this phone. They apply when you approve Inbox items.</string>
+    <string name="budgets_title">Budgets</string>
+    <string name="budgets_body">Leave a cap blank to skip that category. Amounts are rupees for this month on Home.</string>
+    <string name="budgets_amount_hint">₹ / month</string>
+    <string name="budgets_save">Save budgets</string>
+    <string name="budgets_saved">Budgets saved</string>
+    <string name="budgets_amount_error">Enter a rupee amount with up to 2 decimals, or leave blank.</string>
+    <string name="rules_title">Merchant rules</string>
+    <string name="rules_body">If a merchant name contains this text, Inbox approve can pick that category.</string>
+    <string name="rules_merchant_hint">Merchant contains</string>
+    <string name="rules_add">Add rule</string>
+    <string name="rules_save">Save rules</string>
+    <string name="rules_saved">Rules saved</string>
+    <string name="rules_merchant_error">Enter the merchant text to match.</string>
     <string name="settings_reminders_section">Due reminders</string>
     <string name="settings_due_reminders_title">Notify before payment due dates</string>
     <string name="settings_due_reminders_body">When on, Ftracker schedules calm local alerts 7 days before, 3 days before, and on the due day. No data leaves this phone. Turn off anytime.</string>

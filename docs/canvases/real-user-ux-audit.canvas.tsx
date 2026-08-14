@@ -27,8 +27,8 @@ function SeverityStrip() {
   return (
     <Grid columns={4} gap={16}>
       <Stat value="0" label="Blocker" tone="success" />
-      <Stat value="1" label="High" tone="warning" />
-      <Stat value="11" label="Medium" tone="info" />
+      <Stat value="0" label="High" tone="success" />
+      <Stat value="12" label="Medium" tone="info" />
       <Stat value="7" label="Low" />
     </Grid>
   );
@@ -94,12 +94,12 @@ export default function RealUserUxAudit() {
         </Text>
       </Stack>
 
-      <Callout tone="warning" title="Phone-only daily use still has sharp edges">
+      <Callout tone="info" title="Phone-only daily use still has sharp edges">
         Inbox card has Edit; compact is Approve / Edit / Discard. Accounts use
         human labels and show dues before approval. Snackbars sit above the nav.
         Sync has Open dashboard and Copy PIN. Export is Export / Cancel plus a
-        checkbox. Budgets, merchant rules, statement import, and prior months
-        still live on the dashboard.
+        checkbox. Settings has Budgets and Merchant rules. Statement import and
+        prior months still live on the dashboard.
       </Callout>
 
       <H2>Session facts</H2>
@@ -112,7 +112,7 @@ export default function RealUserUxAudit() {
           ["Also on device", "Daily Ftracker (com.ftracker.mobile) — both listeners ended enabled"],
           [
             "Screens",
-            "Home empty + with data; Inbox card/compact/filters/overflow/export/clear/edit; Accounts + due timeline + add/edit; Card detail + mark paid; Settings; Sync start/stop",
+            "Home empty + with data; Inbox card/compact/filters/overflow/export/clear/edit; Accounts + due timeline + add/edit; Card detail + mark paid; Settings; Sync start/stop; Settings → Budgets / Merchant rules",
           ],
           [
             "Data injected",
@@ -129,11 +129,11 @@ export default function RealUserUxAudit() {
       <H2>Severity</H2>
       <SeverityStrip />
       <Text size="small" tone="secondary">
-        0 blocker · 1 high · 11 medium · 7 low. Taste called out separately
+        0 blocker · 0 high · 12 medium · 7 low. Taste called out separately
         from bugs. Counts are unique issues, not screenshot repeats. Period
         spend, Add a spend, Home this-month ledger, Inbox chrome, account copy,
-        unapproved dues, anchored snackbars, Open dashboard / Copy PIN, and
-        export checkbox shipped 14 Aug 2026.
+        unapproved dues, anchored snackbars, Open dashboard / Copy PIN, export
+        checkbox, and phone Budgets / Merchant rules shipped 14 Aug 2026.
       </Text>
 
       <H2>Journey scorecard</H2>
@@ -175,7 +175,7 @@ export default function RealUserUxAudit() {
             "What’s my spend this period?",
             "7/10",
             "Opened Home; searched KIRANA; tapped the kirana row and saved Groceries",
-            "Hero ₹75. This month lists the reviewed kirana debit. Search miss shows an empty state. Recategorize stuck Groceries on the row. Prior months still need the dashboard.",
+            "Hero ₹75. This month lists the reviewed kirana debit. Search miss shows an empty state. Recategorize stuck Groceries on the row. Settings → Budgets / Merchant rules edit Room. Prior months still need the dashboard.",
           ],
           [
             "When is the card due / how much available?",
@@ -198,11 +198,11 @@ export default function RealUserUxAudit() {
       <H2>Worst three</H2>
       <Grid columns={1} gap={12}>
         <WorstIssue
-          title="Budgets, rules, and statement import still need the dashboard"
+          title="Statement import and prior-month ledger still need the dashboard"
           screen="Phone vs dashboard"
-          expected="Set a Groceries cap and “Swiggy → dining” on the phone. Import a PDF without a laptop."
-          got="Home can show “of ₹X budgeted” but Settings has no budget UI. PDF import is #/import on the SPA."
-          why="The phone is the source of truth. Caps and merchant rules that only exist in a browser session never fire on Inbox approve."
+          expected="Import a PDF and browse older months without a laptop."
+          got="Settings can set Groceries caps and merchant rules. PDF import is still #/import on the SPA. Home This month is current calendar month only."
+          why="PDF bytes stay in the browser by design. A phone-only user still needs Sync Mode for statements and history."
         />
         <WorstIssue
           title="August spend used to count the Inbox queue"
@@ -241,7 +241,8 @@ export default function RealUserUxAudit() {
           "neutral",
           "neutral",
           "neutral",
-          "warning",
+          "neutral",
+          "info",
           "info",
           "info",
           "info",
@@ -360,11 +361,18 @@ export default function RealUserUxAudit() {
             "dialog_export_csv.xml. Suggested filename uses Asia/Kolkata. csv_export.md matches.",
           ],
           [
-            "High",
+            "Low",
+            "Shipped",
+            "Settings",
+            "Budgets and merchant rules can be set on the phone",
+            "Settings → Budgets / Merchant rules. replaceBudgets / replaceRules. isBudgetable excludes income/transfer/refund/cashback/repayment. Layout inflate: BudgetsRulesLayoutTest.",
+          ],
+          [
+            "Medium",
             "Gap",
             "Phone vs dashboard",
-            "Budgets, merchant rules, statement import, full ledger live only on the dashboard",
-            "Home can show “of ₹X budgeted” but Settings has no budget UI. BigBasket did not auto-pick Groceries. PDF import is #/import on the SPA.",
+            "Statement import and prior-month ledger still live only on the dashboard",
+            "PDF import is #/import on the SPA. Home This month is current calendar month only. Caps and merchant rules are Settings screens.",
           ],
           [
             "Medium",
@@ -658,7 +666,8 @@ export default function RealUserUxAudit() {
       <CollapsibleSection title="Settings and Sync Mode">
         <Stack gap={8}>
           <Text>
-            Due reminders already on. Reliability paragraph, no CTA. Start Sync
+            Due reminders already on. Spending card: Budgets and Merchant rules.
+            Reliability paragraph, no CTA. Start Sync
             → in-app notification rationale → system “Allow Ftracker Dev to
             send you notifications?” → Connection card with Temporary PIN
             (large), Fallback URL on LAN, Copy URL, Discovery name Ftracker.
@@ -671,8 +680,9 @@ export default function RealUserUxAudit() {
       <Callout tone="info" title="Bug vs taste">
         First-run capture CTAs and listener race are still bugs. Period spend,
         Inbox chrome, account copy, unapproved dues, anchored snackbars, Open
-        dashboard / Copy PIN, and export checkbox shipped 14 Aug.
-        Missing phone budgets / rules / import is the remaining high product gap.
+        dashboard / Copy PIN, export checkbox, and phone Budgets / Merchant
+        rules shipped 14 Aug. Statement import and prior-month ledger still
+        need the dashboard.
       </Callout>
     </Stack>
   );

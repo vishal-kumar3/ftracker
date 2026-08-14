@@ -2,7 +2,7 @@
 
 Svelte 5 + Vite + TypeScript SPA. It talks only to the phone Sync Mode API. The phone remains the source of truth. This app is a dense local workspace, not a second database.
 
-Human docs: `README.md` (implementation), `../design/web_dashboard.design.md` (intent). Completeness vs plan: `../docs/canvases/plan-implementation-gaps.canvas.tsx` (dashboard-only budgets/rules, import coverage, Sync SPA). Phone UX that still forces the laptop: `../docs/canvases/real-user-ux-audit.canvas.tsx`. Open the matching audit before feature work. After e2e is green and every bug found in testing is fixed, update `README.md` / this file plus those canvases.
+Human docs: `README.md` (implementation), `../design/web_dashboard.design.md` (intent). Completeness vs plan: `../docs/canvases/plan-implementation-gaps.canvas.tsx` (import coverage, Sync SPA). Phone UX that still forces the laptop: `../docs/canvases/real-user-ux-audit.canvas.tsx`. Open the matching audit before feature work. After e2e is green and every bug found in testing is fixed, update `README.md` / this file plus those canvases.
 
 ## Layout
 
@@ -54,7 +54,7 @@ Canonical store: `src/lib/store/ledger.svelte.ts`. Canonical API types: `src/lib
 - Ledger, accounts, statements: pulled from the phone. Mutations use LWW timestamps from `Date.now()` and must handle `409`.
 - New spends from the phone: Home **Add a spend**. Clients may `POST /api/v1/transactions` (`createTransaction` in `syncClient.ts`). There is no dashboard add-row UI.
 - Deletes: delayed (~5s) with undo in the store — keep that behavior.
-- Budgets and merchant rules: `localStorage` is a cache. When a Sync session exists, **phone Room wins**; empty phone + existing local keys migrate once (`BudgetsView` / `RulesView`). Do not add a second competing schema.
+- Budgets and merchant rules: the phone can edit them in Settings without Sync. `localStorage` is a cache. When a Sync session exists, **phone Room wins**; empty phone + existing local keys migrate once (`BudgetsView` / `RulesView`). Do not add a second competing schema.
 - Category pickers, filters, rules, and budget dropdowns use the phone catalog from `GET /api/v1/categories` (fallback: hardcoded `CATEGORIES` if the route is missing).
 - Review’s “pending” = approved-account rows with `categoryId == null`, not the phone Inbox.
 - Available / utilization: prefer latest txn `availableBalanceMinor` when present; otherwise the formula in `lib/analytics/cardMetrics.ts`. Do not invent live bank balances.
