@@ -12,6 +12,7 @@
         android:padding="@dimen/screen_padding">
 
         <TextView
+            android:id="@+id/notificationContentTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/edit_notification_content_title"
@@ -162,6 +163,7 @@
             android:minHeight="@dimen/min_touch_target" />
 
         <TextView
+            android:id="@+id/transferCounterpartyTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/section_spacing"

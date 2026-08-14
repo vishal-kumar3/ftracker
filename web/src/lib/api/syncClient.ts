@@ -17,6 +17,7 @@ import type {
   SyncStatement,
   SyncStatementsPage,
   SyncTransaction,
+  CreateTransactionRequest,
 } from "./types";
 
 export type Session = {
@@ -94,6 +95,16 @@ export async function pullAllTransactions(session: Session): Promise<SyncTransac
     cursor = page.nextCursor;
   }
   return [...byId.values()];
+}
+
+export function createTransaction(
+  session: Session,
+  body: CreateTransactionRequest
+): Promise<SyncTransaction> {
+  return request(session, "/api/v1/transactions", {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
 }
 
 export function fetchAccountsPage(

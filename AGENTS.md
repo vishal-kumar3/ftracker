@@ -27,6 +27,7 @@ Do not invent a cloud API, SMS inbox reader, Jetpack Compose UI, extra Gradle mo
 - Sync mutations are last-write-wins on `updatedAtEpochMs` (strictly newer). Stale writes return `409`.
 - Soft-delete with `deletedAtEpochMs`. Sync GET includes tombstones.
 - “Pending review” on the **dashboard** means reviewed ledger rows with `categoryId == null`. The phone **Inbox** is unreviewed notification candidates (`isReviewed = false`). Inbox defaults to a swipe-to-approve card queue for parsed items; compact view is the list with filters, selection, and swipe.
+- Home **Add a spend** (and Sync `POST /api/v1/transactions`) inserts a reviewed ledger row. It is not an Inbox candidate. Cash without an account still counts in period spend and Recent.
 - Mark-paid updates local statement `paidMinor`/`status`. It does not pay a bank.
 - Charts need a text takeaway plus a table/list alternative. Color is never the only signal for income/expense/usage.
 - Prefer undo for reversible delete/recategorize. Confirm irreversible bulk delete, export, or permission-sensitive actions.
@@ -110,6 +111,7 @@ Manual composition root: `FtrackerApplication`. ViewModels read repositories fro
 | Card utilization / available | `AccountMetrics.kt` (phone), `web/src/lib/analytics/cardMetrics.ts` |
 | Due timeline | `feature/accounts/domain/DueTimeline.kt`, `web/src/lib/analytics/dueTimeline.ts` |
 | Home period hero | `feature/home/domain/PeriodSpend.kt` |
+| Manual spend create | `TransactionInboxRepository.createManual`, Home **Add a spend**, `POST /api/v1/transactions` |
 | Dashboard filters / spend | `web/src/lib/analytics/dashboardFilters.ts`, `aggregates.ts` |
 | Hash routes / shell | `web/src/lib/router.ts`, `web/src/App.svelte` |
 | CSV export | `CsvLedgerExporter.kt` |

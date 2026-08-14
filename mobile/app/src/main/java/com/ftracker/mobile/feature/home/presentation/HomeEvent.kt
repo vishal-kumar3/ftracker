@@ -1,5 +1,6 @@
 package com.ftracker.mobile.feature.home.presentation
 
+import com.ftracker.mobile.feature.transactions.domain.ManualTransactionCreate
 import com.ftracker.mobile.feature.transactions.domain.TransactionCandidateUpdate
 
 sealed interface HomeEvent {
@@ -7,5 +8,6 @@ sealed interface HomeEvent {
     data object OpenListenerSettings : HomeEvent
     data object OpenInbox : HomeEvent
     data object OpenAccounts : HomeEvent
+    data class AddSpend(val create: ManualTransactionCreate) : HomeEvent
     data class EditAndApprove(val update: TransactionCandidateUpdate) : HomeEvent
 }

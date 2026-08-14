@@ -17,6 +17,19 @@ data class TransactionCandidateUpdate(
     val categoryId: String? = null
 )
 
+data class ManualTransactionCreate(
+    val amountMinor: Long,
+    val merchantName: String?,
+    val type: TransactionType,
+    val channel: TransactionChannel,
+    val instrumentLastDigits: String?,
+    val accountId: String?,
+    val categoryId: String?,
+    val note: String?,
+    val tags: List<String> = emptyList(),
+    val occurredAtEpochMs: Long? = null
+)
+
 data class TransactionInboxItem(
     val alertId: String,
     val transactionId: String?,

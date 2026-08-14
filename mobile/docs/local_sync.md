@@ -77,6 +77,37 @@ curl --fail --show-error \
   'http://PHONE_WIFI_IP:8080/api/v1/transactions?afterUpdatedAtEpochMs=0&afterId=&limit=100'
 ```
 
+### `POST /api/v1/transactions`
+
+Requires `Authorization: Bearer <PIN>`. Creates a reviewed ledger row (same path as Home **Add a spend**). Not last-write-wins — always a new id. `201` + the mapped transaction. Optional `accountId` must already exist.
+
+Body:
+
+```json
+{
+  "amountMinor": 7500,
+  "merchantName": "Kirana",
+  "type": "DEBIT",
+  "channel": "UNKNOWN",
+  "instrumentLastDigits": null,
+  "accountId": null,
+  "categoryId": "groceries",
+  "note": null,
+  "tags": [],
+  "occurredAtEpochMs": null
+}
+```
+
+`amountMinor` must be > 0 (paise). `type` is `DEBIT`, `CREDIT`, or `TRANSFER`. `channel` defaults to `UNKNOWN`. `occurredAtEpochMs` defaults to now. Synthetic alert uses `sourcePackage` `manual.entry`.
+
+```shell
+curl --fail --show-error \
+  -H 'Authorization: Bearer 0427' \
+  -H 'Content-Type: application/json' \
+  -d '{"amountMinor":7500,"merchantName":"Kirana","type":"DEBIT"}' \
+  http://PHONE_WIFI_IP:8080/api/v1/transactions
+```
+
 ### `PUT /api/v1/transactions/{id}/category`
 
 Body:

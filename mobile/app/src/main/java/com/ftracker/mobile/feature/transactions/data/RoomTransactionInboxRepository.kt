@@ -29,6 +29,7 @@ import com.ftracker.mobile.feature.transactions.data.local.UnmatchedAlertExportR
 import com.ftracker.mobile.feature.transactions.domain.AnnotationsSyncUpdate
 import com.ftracker.mobile.feature.transactions.domain.CategorySyncUpdate
 import com.ftracker.mobile.feature.transactions.domain.DeleteSyncUpdate
+import com.ftracker.mobile.feature.transactions.domain.ManualTransactionCreate
 import com.ftracker.mobile.feature.transactions.domain.StatementImportMiss
 import com.ftracker.mobile.feature.transactions.domain.StatementImportRequest
 import com.ftracker.mobile.feature.transactions.domain.StatementImportResult
@@ -301,6 +302,93 @@ class RoomTransactionInboxRepository(
             linkPaymentIfTransfer(update.transactionId)
         }
         return wasUpdated
+    }
+
+    override suspend fun createManual(create: ManualTransactionCreate): TransactionSyncItem {
+        require(create.amountMinor > 0L) { "amountMinor must be > 0" }
+        val nowEpochMs: Long = clock.millis()
+        val occurredAtEpochMs: Long = create.occurredAtEpochMs ?: nowEpochMs
+        val account: AccountEntity? = create.accountId?.let { accountId ->
+            accountDao.findAccountById(accountId)?.takeIf { row -> row.deletedAtEpochMs == null }
+                ?: throw IllegalArgumentException("accountId not found")
+        }
+        val alertId: String = UUID.randomUUID().toString()
+        val transactionId: String = UUID.randomUUID().toString()
+        val fingerprint: String = "$MANUAL_FINGERPRINT_PREFIX$transactionId"
+        val merchant: String? = create.merchantName?.trim()?.ifBlank { null }
+        val description: String = merchant ?: "Manual"
+        database.withTransaction {
+            dao.insertAlert(
+                CapturedAlertEntity(
+                    id = alertId,
+                    fingerprint = fingerprint,
+                    notificationKey = fingerprint,
+                    sourcePackage = MANUAL_SOURCE_PACKAGE,
+                    title = "Manual spend",
+                    text = description,
+                    normalizedText = description,
+                    postedAtEpochMs = occurredAtEpochMs,
+                    firstSeenAtEpochMs = nowEpochMs,
+                    lastSeenAtEpochMs = nowEpochMs,
+                    parserVersion = MANUAL_PARSER_VERSION,
+                    hasParsedTransaction = true
+                )
+            )
+            dao.insertTransaction(
+                TransactionEntity(
+                    id = transactionId,
+                    sourceAlertId = alertId,
+                    sourceBankCode = account?.bankCode,
+                    type = create.type.name,
+                    amountMinor = create.amountMinor,
+                    currencyCode = "INR",
+                    channel = create.channel.name,
+                    instrumentType = account?.kind ?: PaymentInstrumentType.UNKNOWN.name,
+                    instrumentLastDigits = create.instrumentLastDigits
+                        ?: account?.lastDigits,
+                    merchantName = merchant,
+                    reference = null,
+                    availableBalanceMinor = null,
+                    confidence = 1.0,
+                    occurredAtEpochMs = occurredAtEpochMs,
+                    createdAtEpochMs = nowEpochMs,
+                    updatedAtEpochMs = nowEpochMs,
+                    deletedAtEpochMs = null,
+                    isReviewed = true,
+                    possibleDuplicateOfId = null,
+                    categoryId = create.categoryId,
+                    accountId = account?.id,
+                    transferCounterpartyAccountId = null,
+                    note = create.note?.trim()?.ifBlank { null },
+                    tagsJson = TransactionTags.encode(create.tags)
+                )
+            )
+        }
+        val row: TransactionEntity = dao.findTransactionById(transactionId)
+            ?: throw IllegalStateException("manual transaction missing after insert")
+        return TransactionSyncItem(
+            id = row.id,
+            sourceBankCode = row.sourceBankCode,
+            type = row.type,
+            amountMinor = row.amountMinor,
+            currencyCode = row.currencyCode,
+            channel = row.channel,
+            instrumentType = row.instrumentType,
+            instrumentLastDigits = row.instrumentLastDigits,
+            merchantName = row.merchantName,
+            reference = row.reference,
+            availableBalanceMinor = row.availableBalanceMinor,
+            occurredAtEpochMs = row.occurredAtEpochMs,
+            createdAtEpochMs = row.createdAtEpochMs,
+            updatedAtEpochMs = row.updatedAtEpochMs,
+            deletedAtEpochMs = row.deletedAtEpochMs,
+            categoryId = row.categoryId,
+            accountId = row.accountId,
+            transferCounterpartyAccountId = row.transferCounterpartyAccountId,
+            descriptionRaw = description,
+            note = row.note,
+            tags = TransactionTags.decode(row.tagsJson)
+        )
     }
 
     private suspend fun categoryForApprove(
@@ -819,6 +907,9 @@ class RoomTransactionInboxRepository(
         const val PARSER_VERSION: Int = 1
         private const val STATEMENT_IMPORT_PARSER_VERSION: Int = 100
         private const val STATEMENT_IMPORT_PACKAGE_PREFIX: String = "statement.import."
+        private const val MANUAL_SOURCE_PACKAGE: String = "manual.entry"
+        private const val MANUAL_FINGERPRINT_PREFIX: String = "manual:"
+        private const val MANUAL_PARSER_VERSION: Int = 200
         private const val CONFLICT_IGNORED: Long = -1L
         private const val DUPLICATE_WINDOW_MS: Long = 120_000L
         private const val MAX_MISSED_DESCRIPTIONS: Int = 50

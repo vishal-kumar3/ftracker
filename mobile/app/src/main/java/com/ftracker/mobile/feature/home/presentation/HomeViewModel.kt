@@ -61,9 +61,13 @@ class HomeViewModel(
                     .toSet()
                 val recentItems: List<TransactionInboxItem> = items
                     .filter { item ->
-                        item.hasParsedTransaction &&
-                            item.accountId != null &&
-                            item.accountId in approvedAccountIds
+                        item.hasParsedTransaction && (
+                            item.isReviewed ||
+                                (
+                                    item.accountId != null &&
+                                        item.accountId in approvedAccountIds
+                                    )
+                            )
                     }
                     .take(RECENT_LIMIT)
                 val dueGroups: List<DueTimelineGroup> = DueTimeline.build(
@@ -133,6 +137,15 @@ class HomeViewModel(
             }
             HomeEvent.OpenAccounts -> viewModelScope.launch {
                 mutableEffects.emit(HomeEffect.OpenAccounts)
+            }
+            is HomeEvent.AddSpend -> viewModelScope.launch {
+                runCatching { repository.createManual(event.create) }
+                    .onSuccess {
+                        mutableEffects.emit(HomeEffect.ShowMessage(R.string.home_spend_added))
+                    }
+                    .onFailure {
+                        mutableEffects.emit(HomeEffect.ShowMessage(R.string.notification_action_failed))
+                    }
             }
             is HomeEvent.EditAndApprove -> viewModelScope.launch {
                 if (!repository.editAndApprove(event.update)) {

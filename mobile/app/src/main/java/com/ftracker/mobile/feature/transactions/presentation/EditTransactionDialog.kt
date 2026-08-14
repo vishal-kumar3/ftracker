@@ -12,6 +12,7 @@ import com.ftracker.mobile.databinding.DialogEditTransactionBinding
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 import com.ftracker.mobile.feature.transactions.domain.LedgerCategories
 import com.ftracker.mobile.feature.transactions.domain.LedgerCategory
+import com.ftracker.mobile.feature.transactions.domain.ManualTransactionCreate
 import com.ftracker.mobile.feature.transactions.domain.TransactionCandidateUpdate
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
 import com.ftracker.mobile.feature.transactions.domain.TransactionTags
@@ -28,23 +29,92 @@ object EditTransactionDialog {
         onSave: (TransactionCandidateUpdate) -> Unit
     ): Unit {
         val transactionId: String = item.transactionId ?: return
+        showEditor(
+            fragment = fragment,
+            titleResId = R.string.edit_transaction_title,
+            positiveResId = R.string.edit_save,
+            isCreate = false,
+            item = item,
+            accounts = accounts,
+            categories = categories,
+            onValidated = { update ->
+                onSave(update.copy(transactionId = transactionId))
+            }
+        )
+    }
+
+    fun showCreate(
+        fragment: Fragment,
+        accounts: List<AccountEntity>,
+        categories: List<LedgerCategory> = emptyList(),
+        onSave: (ManualTransactionCreate) -> Unit
+    ): Unit {
+        showEditor(
+            fragment = fragment,
+            titleResId = R.string.add_spend_title,
+            positiveResId = R.string.add_spend_save,
+            isCreate = true,
+            item = null,
+            accounts = accounts,
+            categories = categories,
+            onValidated = { update ->
+                onSave(
+                    ManualTransactionCreate(
+                        amountMinor = update.amountMinor,
+                        merchantName = update.merchantName,
+                        type = update.type,
+                        channel = update.channel,
+                        instrumentLastDigits = update.instrumentLastDigits,
+                        accountId = update.accountId,
+                        categoryId = update.categoryId,
+                        note = update.note,
+                        tags = update.tags
+                    )
+                )
+            }
+        )
+    }
+
+    private fun showEditor(
+        fragment: Fragment,
+        titleResId: Int,
+        positiveResId: Int,
+        isCreate: Boolean,
+        item: TransactionInboxItem?,
+        accounts: List<AccountEntity>,
+        categories: List<LedgerCategory>,
+        onValidated: (TransactionCandidateUpdate) -> Unit
+    ): Unit {
         val context: Context = fragment.requireContext()
         val dialogBinding: DialogEditTransactionBinding = DialogEditTransactionBinding.inflate(
             fragment.layoutInflater
         )
-        val title: String = item.title.ifBlank {
-            context.getString(R.string.accounts_digits_unknown)
+        if (isCreate) {
+            dialogBinding.notificationContentTitle.visibility = android.view.View.GONE
+            dialogBinding.notificationContentText.visibility = android.view.View.GONE
+            dialogBinding.transferCounterpartyTitle.visibility = android.view.View.GONE
+            dialogBinding.transferCounterpartySpinner.visibility = android.view.View.GONE
+            dialogBinding.typeInput.setText(context.getString(R.string.type_debit))
+            dialogBinding.channelInput.setText(TransactionChannel.UNKNOWN.name)
+        } else {
+            val existing: TransactionInboxItem = item ?: return
+            val title: String = existing.title.ifBlank {
+                context.getString(R.string.accounts_digits_unknown)
+            }
+            val body: String = existing.text.ifBlank {
+                context.getString(R.string.accounts_digits_unknown)
+            }
+            dialogBinding.notificationContentText.text = "${existing.sourcePackage}\n$title\n$body"
+            dialogBinding.amountInput.setText(
+                existing.amountMinor?.let { value ->
+                    BigDecimal(value).divide(MINOR_UNIT_MULTIPLIER).toPlainString()
+                }.orEmpty()
+            )
+            dialogBinding.merchantInput.setText(existing.merchantName.orEmpty())
+            dialogBinding.typeInput.setText(formatTypeLabel(context, existing.type))
+            dialogBinding.channelInput.setText(existing.channel?.name.orEmpty())
+            dialogBinding.instrumentInput.setText(existing.instrumentLastDigits.orEmpty())
         }
-        val body: String = item.text.ifBlank {
-            context.getString(R.string.accounts_digits_unknown)
-        }
-        dialogBinding.notificationContentText.text = "${item.sourcePackage}\n$title\n$body"
-        dialogBinding.amountInput.setText(
-            item.amountMinor?.let { value ->
-                BigDecimal(value).divide(MINOR_UNIT_MULTIPLIER).toPlainString()
-            }.orEmpty()
-        )
-        dialogBinding.merchantInput.setText(item.merchantName.orEmpty())
         val catalogIds: List<String> = if (categories.isEmpty()) {
             LedgerCategories.IDS
         } else {
@@ -53,7 +123,7 @@ object EditTransactionDialog {
         val labelsById: Map<String, String> = categories.associate { category ->
             category.id to category.label
         }
-        val categoryIds: List<String> = LedgerCategories.spinnerIds(item.categoryId, catalogIds)
+        val categoryIds: List<String> = LedgerCategories.spinnerIds(item?.categoryId, catalogIds)
         val categoryLabels: List<String> = listOf(
             context.getString(R.string.edit_category_uncategorized)
         ) + categoryIds.map { id -> labelsById[id] ?: LedgerCategories.label(id) }
@@ -62,13 +132,10 @@ object EditTransactionDialog {
             android.R.layout.simple_spinner_dropdown_item,
             categoryLabels
         )
-        val selectedCategoryIndex: Int = item.categoryId?.let { id ->
+        val selectedCategoryIndex: Int = item?.categoryId?.let { id ->
             categoryIds.indexOf(id).let { index -> if (index >= 0) index + 1 else 0 }
         } ?: 0
         dialogBinding.categorySpinner.setSelection(selectedCategoryIndex)
-        dialogBinding.typeInput.setText(formatTypeLabel(context, item.type))
-        dialogBinding.channelInput.setText(item.channel?.name.orEmpty())
-        dialogBinding.instrumentInput.setText(item.instrumentLastDigits.orEmpty())
         val accountLabels: List<String> = listOf("(none)") + accounts.map { account ->
             account.displayName
         }
@@ -79,19 +146,19 @@ object EditTransactionDialog {
         )
         dialogBinding.accountSpinner.adapter = accountAdapter
         val selectedAccountIndex: Int = accounts.indexOfFirst { account ->
-            account.id == item.accountId
+            account.id == item?.accountId
         }.let { index -> if (index >= 0) index + 1 else 0 }
         dialogBinding.accountSpinner.setSelection(selectedAccountIndex)
         dialogBinding.transferCounterpartySpinner.adapter = accountAdapter
         val selectedCounterpartyIndex: Int = accounts.indexOfFirst { account ->
-            account.id == item.transferCounterpartyAccountId
+            account.id == item?.transferCounterpartyAccountId
         }.let { index -> if (index >= 0) index + 1 else 0 }
         dialogBinding.transferCounterpartySpinner.setSelection(selectedCounterpartyIndex)
         val dialog: AlertDialog = MaterialAlertDialogBuilder(context)
-            .setTitle(R.string.edit_transaction_title)
+            .setTitle(titleResId)
             .setView(dialogBinding.root)
             .setNegativeButton(R.string.edit_cancel, null)
-            .setPositiveButton(R.string.edit_save, null)
+            .setPositiveButton(positiveResId, null)
             .create()
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
@@ -109,14 +176,14 @@ object EditTransactionDialog {
                 }
                 val counterpartyPosition: Int =
                     dialogBinding.transferCounterpartySpinner.selectedItemPosition
-                val transferCounterpartyAccountId: String? = if (counterpartyPosition <= 0) {
+                val transferCounterpartyAccountId: String? = if (isCreate || counterpartyPosition <= 0) {
                     null
                 } else {
                     accounts.getOrNull(counterpartyPosition - 1)?.id
                 }
                 val update: TransactionCandidateUpdate? = validateEdit(
                     context = context,
-                    transactionId = transactionId,
+                    transactionId = item?.transactionId.orEmpty(),
                     amountText = dialogBinding.amountInput.text?.toString().orEmpty(),
                     merchantText = dialogBinding.merchantInput.text?.toString().orEmpty(),
                     typeText = dialogBinding.typeInput.text?.toString().orEmpty(),
@@ -131,7 +198,7 @@ object EditTransactionDialog {
                 )
                 if (update != null) {
                     HapticFeedbacks.performConfirm(dialog.getButton(AlertDialog.BUTTON_POSITIVE))
-                    onSave(update)
+                    onValidated(update)
                     dialog.dismiss()
                 }
             }
