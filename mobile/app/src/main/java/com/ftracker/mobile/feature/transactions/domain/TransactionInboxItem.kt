@@ -42,6 +42,7 @@ data class TransactionInboxItem(
     val amountMinor: Long?,
     val currencyCode: String?,
     val channel: TransactionChannel?,
+    val instrumentType: String? = null,
     val instrumentLastDigits: String?,
     val merchantName: String?,
     val reference: String?,

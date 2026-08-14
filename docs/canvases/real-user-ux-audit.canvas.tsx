@@ -27,7 +27,7 @@ function SeverityStrip() {
   return (
     <Grid columns={4} gap={16}>
       <Stat value="0" label="Blocker" tone="success" />
-      <Stat value="10" label="High" tone="warning" />
+      <Stat value="6" label="High" tone="warning" />
       <Stat value="11" label="Medium" tone="info" />
       <Stat value="7" label="Low" />
     </Grid>
@@ -96,8 +96,8 @@ export default function RealUserUxAudit() {
 
       <Callout tone="warning" title="Phone-only daily use still has sharp edges">
         Home This month lists reviewed spends with search and tap-to-recategorize.
-        Inbox swipe is now the same in both views (right approve, left discard).
-        Unapproved-card setup and compact Reject/Remove wrapping still get in the
+        Inbox card now has Edit; compact parsed rows are Approve / Edit / Discard.
+        Unapproved-card setup, enum strings, and Sync/export chrome still get in the
         way. Prior months stay on the dashboard.
       </Callout>
 
@@ -128,10 +128,11 @@ export default function RealUserUxAudit() {
       <H2>Severity</H2>
       <SeverityStrip />
       <Text size="small" tone="secondary">
-        0 blocker · 10 high · 11 medium · 7 low. Taste called out separately
+        0 blocker · 6 high · 11 medium · 7 low. Taste called out separately
         from bugs. Counts are unique issues, not screenshot repeats. Period
-        spend math, Add a spend, Home this-month ledger, Inbox title, and card
-        swipe map shipped 14 Aug 2026.
+        spend math, Add a spend, Home this-month ledger, Inbox title, matching
+        card/compact swipe, card Edit, compact Discard-only, unmatched hint,
+        and UPI vs Card labels shipped 14 Aug 2026.
       </Text>
 
       <H2>Journey scorecard</H2>
@@ -142,10 +143,10 @@ export default function RealUserUxAudit() {
       <UsageBar
         total={50}
         topLeftLabel="Friction remaining across five jobs"
-        topRightLabel="24 / 50  (sum of 10 − score)"
+        topRightLabel="22 / 50  (sum of 10 − score)"
         segments={[
           { id: "capture", value: 4, color: "yellow" },
-          { id: "review", value: 5, color: "orange" },
+          { id: "review", value: 3, color: "yellow" },
           { id: "spend", value: 3, color: "yellow" },
           { id: "cards", value: 5, color: "orange" },
           { id: "export", value: 7, color: "red" },
@@ -154,7 +155,7 @@ export default function RealUserUxAudit() {
       <Table
         headers={["Job", "Score", "What I did", "What I got"]}
         columnAlign={["left", "right", "left", "left"]}
-        rowTone={["warning", "warning", "info", "warning", "danger"]}
+        rowTone={["warning", "info", "info", "warning", "danger"]}
         rows={[
           [
             "A spend just happened — did it land?",
@@ -164,9 +165,9 @@ export default function RealUserUxAudit() {
           ],
           [
             "Approve / categorize",
-            "5/10",
-            "Card queue: Groceries + Approve on BigBasket; later compact Reject",
-            "Works, with Undo. No Edit on the default card. Right swipe approves, left discards (same as compact). Refund/Cashback/Repayment chips sit next to Dining.",
+            "7/10",
+            "Card queue: Groceries + Approve on BigBasket; later compact Discard",
+            "Edit is on the default card. Compact parsed rows are Approve / Edit / Discard; unmatched is Remove only. Duplicate chip explains approve vs discard. Right swipe approves, left discards.",
           ],
           [
             "What’s my spend this period?",
@@ -209,11 +210,11 @@ export default function RealUserUxAudit() {
           why="The first thing you look at after a UPI ping is this hero. Counting queue items made the product feel wrong on day one — that arithmetic is fixed; still no category breakdown on the phone."
         />
         <WorstIssue
-          title="Reject and Remove both shown; Remove wraps"
-          screen="Inbox compact row actions"
-          expected="One destructive action with a label that fits, and copy that says what it does."
-          got="Parsed Zomato row: Approve / Edit / Reject / Remov e. Reject tombstones; Remove dismisses. No copy explains either."
-          why="Compact is the audit path. Two overlapping verbs plus a wrapped button make discard feel unsafe."
+          title="Laptop dashboard is a treasure hunt"
+          screen="Settings / Sync Mode"
+          expected="Open dashboard, copy PIN, copy URL. Copy that a person can follow."
+          got="No Open dashboard. No Copy PIN (only Copy URL). Copy: “local HTTP server”, “Room data”, “OEMs”, “127.0.0.1:8080”."
+          why="The SPA is already packaged in the APK. Finding it still requires leaving the app and knowing what a bind address is."
         />
       </Grid>
 
@@ -229,10 +230,10 @@ export default function RealUserUxAudit() {
           "neutral",
           "neutral",
           "neutral",
-          "warning",
-          "warning",
-          "warning",
-          "warning",
+          "neutral",
+          "neutral",
+          "neutral",
+          "neutral",
           "warning",
           "warning",
           "warning",
@@ -294,25 +295,32 @@ export default function RealUserUxAudit() {
             "Right = Approve, left = Discard/Reject. InboxSwipe.commit. ADB 14 Aug: left → Removed from inbox, Undo, right → Moved to ledger.",
           ],
           [
-            "High",
-            "Gap",
+            "Low",
+            "Shipped",
             "Inbox card",
-            "No Edit on the default queue",
-            "Only Show alert, chips, Discard, Approve. Compact is the only place to fix amount/merchant/type.",
+            "Edit is on the default queue",
+            "Discard / Edit / Approve on the card. EditTransactionDialog same as compact. InboxReviewCardLayoutTest exposes editButton.",
           ],
           [
-            "High",
-            "Bug",
+            "Low",
+            "Shipped",
             "Inbox compact",
-            "Reject and Remove both shown; Remove wraps to “Remov e”",
-            "Parsed Zomato row: Approve / Edit / Reject / Remov e. Reject tombstones; Remove dismisses. No copy explains either.",
+            "Parsed rows are Approve / Edit / Discard; unmatched is Remove only",
+            "NotificationsAdapter: dismiss hidden when canReview. Reject button label is Discard. Weight layout so labels do not wrap.",
           ],
           [
-            "High",
-            "Bug",
+            "Low",
+            "Shipped",
             "Inbox compact",
-            "Unsupported hint shows even when every row parsed",
-            "“Unsupported alerts stay in Inbox as raw text” above Zomato/Ola/salary. Promo/sale never landed.",
+            "Unsupported hint shows only when unmatched alerts exist",
+            "parserMissHintText.isVisible = compact && unmatchedCount > 0.",
+          ],
+          [
+            "Low",
+            "Shipped",
+            "Inbox card",
+            "UPI last-digits labeled Account; duplicate chip has a next step",
+            "instrumentType CREDIT_CARD/DEBIT_CARD/CARD → Card, else Account. duplicateHintText: approve if new, discard if same. No auto-merge.",
           ],
           [
             "High",
@@ -327,13 +335,6 @@ export default function RealUserUxAudit() {
             "Accounts",
             "Unapproved cards hide dues and ignore taps; approve asks for bps",
             "Kotak bill captured but not in Due timeline until approved. Approve dialog: “Reward rate in bps (100 = 1%)”.",
-          ],
-          [
-            "High",
-            "Bug",
-            "Inbox card",
-            "UPI spend labeled Card; possible duplicate has no next step",
-            "HDFC UPI: Account HDFC ••••1234 and Card ••••1234. Chip “Possible duplicate” only. Both ₹450 stayed in card activity after one approve.",
           ],
           [
             "High",
@@ -510,7 +511,7 @@ export default function RealUserUxAudit() {
           [
             "Inbox card, only unmatched",
             "No parsed payments to review + Open compact view (from resources; not hit this session — promos never stored).",
-            "Gate is working. Compact hint then over-warns once real rows exist.",
+            "Gate is working. Compact hint now shows only when unmatched alerts exist.",
           ],
           [
             "Accounts empty",
@@ -666,10 +667,10 @@ export default function RealUserUxAudit() {
       </CollapsibleSection>
 
       <Callout tone="info" title="Bug vs taste">
-        Remove wrapping, enum strings, snackbar overlap, compact hint, export
-        button order, and listener race are bugs. Period spend math, Add a spend,
-        Home this-month ledger, Inbox title, and matching card/compact swipe
-        shipped 14 Aug.
+        Enum strings, snackbar overlap, export button order, and listener race
+        are bugs. Period spend math, Add a spend, Home this-month ledger, Inbox
+        title, matching card/compact swipe, card Edit, compact Discard-only,
+        unmatched hint, and UPI vs Card labels shipped 14 Aug.
         “Confidence 95%”, bps, Room/HTTP copy, and chip taxonomy are taste that
         still blocks a non-developer. Missing phone budgets / rules / import is
         a product gap, not a visual nit.

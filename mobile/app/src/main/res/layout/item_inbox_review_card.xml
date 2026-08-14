@@ -90,6 +90,16 @@
                         android:clickable="false"
                         android:focusable="false"
                         android:visibility="gone" />
+
+                    <TextView
+                        android:id="@+id/duplicateHintText"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/list_item_inner_spacing"
+                        android:text="@string/notification_possible_duplicate_hint"
+                        android:textAppearance="@style/TextAppearance.Material3.BodySmall"
+                        android:textColor="?attr/colorOnSurfaceVariant"
+                        android:visibility="gone" />
                 </LinearLayout>
 
                 <TextView
@@ -167,6 +177,16 @@
                 android:layout_weight="1"
                 android:minHeight="@dimen/min_touch_target"
                 android:text="@string/inbox_discard" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/editButton"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/content_spacing"
+                android:layout_weight="1"
+                android:minHeight="@dimen/min_touch_target"
+                android:text="@string/action_edit" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/approveButton"

@@ -181,6 +181,7 @@ class HomeViewModel(
             amountMinor = row.amountMinor,
             currencyCode = row.currencyCode,
             channel = channel,
+            instrumentType = row.instrumentType,
             instrumentLastDigits = row.instrumentLastDigits,
             merchantName = row.merchantName,
             reference = row.reference,
