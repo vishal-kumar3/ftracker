@@ -74,7 +74,7 @@ Flow is documented in `docs/transaction_parser.md`. Do not skip the fixture-firs
 
 First regex wins. NFKC normalization runs before the finance gate. `parseStatement` (credit-card bill due) runs before transaction patterns. Order comments in `IndianBankTransactionPatterns` are load-bearing (e.g. `spent … at` must not fall through to Axis UPI).
 
-Refunds / cashback / repayment / bill-payment: `MoneyInSignals.classify` → tag + category; auto-approve unless a possible duplicate. `PeriodSpend` nets `refund`/`cashback` credits and skips repayment/bill-payment debits. Home hero sums **reviewed** rows only and skips flagged possible-duplicates.
+Refunds / cashback / repayment / bill-payment: `MoneyInSignals.classify` → tag + category; auto-approve unless a possible duplicate. `PeriodSpend` nets `refund`/`cashback` credits and skips repayment/bill-payment debits. Home hero sums **reviewed** rows only and skips flagged possible-duplicates. Home **Add a spend** calls `createManual` (synthetic `manual.entry` alert, `isReviewed = true`). Cash without an approved account still appears in Recent.
 
 ADB fixtures: `docs/supported_transaction_patterns.md`, `docs/post_test_notifications.sh`, and inbox UI `docs/inbox_review_e2e.sh`.
 
@@ -82,6 +82,7 @@ ADB fixtures: `docs/supported_transaction_patterns.md`, `docs/post_test_notifica
 
 - Foreground service, bind `0.0.0.0:8080`, PIN in memory, DNS-SD name `Ftracker` / `_http._tcp.`.
 - Routes live in `core/network/SyncApi.kt`. JSON models in `SyncApiModels.kt`. Tests in `SyncApiTest.kt`.
+- `POST /api/v1/transactions` creates a reviewed spend (`createManual`). Dashboard has no add-row UI yet.
 - If `web/dist/index.html` exists, `copyDashboardAssets` packs it as classpath `dashboard/` and Ktor serves the SPA at `/`.
 - Dashboard “pending review” ≠ Inbox. Inbox is unreviewed captures.
 

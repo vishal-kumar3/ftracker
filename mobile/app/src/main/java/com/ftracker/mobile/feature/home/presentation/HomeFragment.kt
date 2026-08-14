@@ -68,6 +68,15 @@ class HomeFragment : Fragment() {
             HapticFeedbacks.performConfirm(button)
             viewModel.onEvent(HomeEvent.OpenAccounts)
         }
+        viewBinding.addSpendButton.setOnClickListener { button ->
+            HapticFeedbacks.performConfirm(button)
+            EditTransactionDialog.showCreate(
+                fragment = this,
+                accounts = viewModel.uiState.value.accounts,
+                categories = viewModel.uiState.value.categories,
+                onSave = { create -> viewModel.onEvent(HomeEvent.AddSpend(create)) }
+            )
+        }
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch {

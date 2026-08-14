@@ -95,11 +95,11 @@ export default function RealUserUxAudit() {
       </Stack>
 
       <Callout tone="danger" title="Phone-only daily use is not closed">
-        After Approve the snackbar says “Moved to ledger,” but there is no
-        ledger, search, or month list on the phone. Home Recent is five inbox
-        rows and clips under the nav. Period spend now counts reviewed
-        non-duplicate rows only (pending no longer inflates the hero). A normal
-        user still cannot answer “on what?” without Sync Mode plus a laptop.
+        Cash and parser misses can be typed on Home (Add a spend → reviewed
+        ledger row). After Approve the snackbar still says “Moved to ledger”
+        with no search or month list on the phone. Home Recent is five rows
+        and clips under the nav. A normal user still cannot answer “on what?”
+        without Sync Mode plus a laptop.
       </Callout>
 
       <H2>Session facts</H2>
@@ -131,7 +131,8 @@ export default function RealUserUxAudit() {
       <Text size="small" tone="secondary">
         1 blocker · 12 high · 11 medium · 7 low. Taste called out separately
         from bugs. Counts are unique issues, not screenshot repeats. Period
-        spend pending/duplicate inflation shipped 14 Aug 2026 (downgraded).
+        spend pending/duplicate inflation and Home Add a spend shipped 14 Aug
+        2026. Phone ledger search is still the remaining daily-use blocker.
       </Text>
 
       <H2>Journey scorecard</H2>
@@ -172,7 +173,7 @@ export default function RealUserUxAudit() {
             "What’s my spend this period?",
             "5/10",
             "Opened Home after one approve; rechecked 14 Aug after pending-only fixtures",
-            "Hero used to include pending + duplicates (₹3,512). Now pending-only Home hides the spend figure. Still no breakdown, category, or full list. Recent clipped.",
+            "Hero used to include pending + duplicates (₹3,512). Now pending-only Home hides the spend figure. Add a spend types cash (ADB 14 Aug: ₹75 kirana). Still no breakdown, category, or full list. Recent clipped.",
           ],
           [
             "When is the card due / how much available?",
@@ -226,6 +227,7 @@ export default function RealUserUxAudit() {
         rowTone={[
           "danger",
           "neutral",
+          "neutral",
           "warning",
           "warning",
           "warning",
@@ -262,7 +264,7 @@ export default function RealUserUxAudit() {
             "Gap",
             "Home / Inbox",
             "No phone ledger after approve",
-            "“Moved to ledger” with no Ledger tab. Recent cap 5, from inbox stream, clipped under nav.",
+            "Add a spend types cash. Still no Ledger tab: Recent cap 5, clipped under nav.",
           ],
           [
             "Low",
@@ -270,6 +272,13 @@ export default function RealUserUxAudit() {
             "Home",
             "Period spend no longer includes pending + possible duplicates",
             "Was hero ₹3,512 with 5 waiting. PeriodSpend skips !isReviewed and possibleDuplicateOfId (2026-08-14 ADB: pending-only Home hides spend).",
+          ],
+          [
+            "Low",
+            "Shipped",
+            "Home",
+            "Cash / parser-miss spends can be typed",
+            "Add a spend → createManual reviewed row (sourcePackage manual.entry). ADB 14 Aug: ₹75 kirana on Home hero + Recent. POST /api/v1/transactions exists; dashboard has no add-row UI.",
           ],
           [
             "High",
@@ -660,10 +669,10 @@ export default function RealUserUxAudit() {
       <Callout tone="info" title="Bug vs taste">
         Truncation, swipe mismatch, Remove wrapping, enum strings, snackbar
         overlap, compact hint, export button order, and listener race are bugs.
-        Period spend counting pending/duplicates shipped 14 Aug. “Confidence
-        95%”, bps, Room/HTTP copy, and chip taxonomy are taste that still
-        blocks a non-developer. Missing phone ledger / budgets / rules / import
-        is a product gap, not a visual nit.
+        Period spend counting pending/duplicates and Home Add a spend shipped
+        14 Aug. “Confidence 95%”, bps, Room/HTTP copy, and chip taxonomy are
+        taste that still blocks a non-developer. Missing phone ledger / budgets
+        / rules / import is a product gap, not a visual nit.
       </Callout>
     </Stack>
   );

@@ -221,6 +221,18 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@id/captureStatusCard" />
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/addSpendButton"
+            style="@style/Widget.Ftracker.Button.Secondary"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/content_spacing"
+            android:contentDescription="@string/home_add_spend_content_description"
+            android:text="@string/home_add_spend"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/recentTitle" />
+
         <include
             android:id="@+id/recentEmptyState"
             layout="@layout/view_empty_state"
@@ -230,7 +242,7 @@
             android:visibility="gone"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/recentTitle" />
+            app:layout_constraintTop_toBottomOf="@id/addSpendButton" />
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/recentList"
@@ -242,7 +254,7 @@
             app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/recentTitle" />
+            app:layout_constraintTop_toBottomOf="@id/addSpendButton" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 </androidx.core.widget.NestedScrollView>

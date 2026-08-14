@@ -6,6 +6,7 @@ import com.ftracker.mobile.feature.transactions.domain.DeleteSyncUpdate
 import com.ftracker.mobile.feature.transactions.domain.StatementImportRequest
 import com.ftracker.mobile.feature.transactions.domain.StatementImportResult
 import com.ftracker.mobile.feature.transactions.domain.SyncMutationResult
+import com.ftracker.mobile.feature.transactions.domain.ManualTransactionCreate
 import com.ftracker.mobile.feature.transactions.domain.TransactionCandidateUpdate
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxRepository
@@ -14,6 +15,8 @@ import com.ftracker.mobile.feature.transactions.domain.TransactionSyncItem
 import com.ftracker.mobile.feature.transactions.domain.TransactionSyncPage
 import com.ftracker.mobile.core.transactions.TransactionAlertInput
 import com.ftracker.mobile.core.transactions.TransactionParseResult
+import com.ftracker.mobile.core.transactions.TransactionType
+import com.ftracker.mobile.core.transactions.TransactionChannel
 import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.header
@@ -83,6 +86,37 @@ class SyncApiTest {
         val response = client.get("/api/v1/health")
         assertEquals(HttpStatusCode.OK, response.status)
         assertTrue(response.bodyAsText().contains("ok"))
+    }
+
+    @Test
+    fun postTransactionsCreatesManualSpend(): Unit = testApplication {
+        val pin: SyncPin = SyncPin(clock = fixedClock)
+        val pinValue: String = pin.rotate()
+        val repository: FakeRepository = FakeRepository()
+        application {
+            configureSyncApi(
+                repository = repository,
+                accountRepository = FakeAccountRepository(),
+                syncPin = pin,
+                clock = fixedClock
+            )
+        }
+        val response = client.post("/api/v1/transactions") {
+            header(HttpHeaders.Authorization, "Bearer $pinValue")
+            contentType(ContentType.Application.Json)
+            setBody(
+                """
+                {"amountMinor":12000,"merchantName":"Kirana","type":"DEBIT","channel":"UNKNOWN"}
+                """.trimIndent()
+            )
+        }
+        assertEquals(HttpStatusCode.Created, response.status)
+        assertTrue(response.bodyAsText().contains("\"amountMinor\":12000"))
+        assertTrue(response.bodyAsText().contains("Kirana"))
+        val created: ManualTransactionCreate? = repository.created
+        assertEquals(12000L, created?.amountMinor)
+        assertEquals(TransactionType.DEBIT, created?.type)
+        assertEquals("Kirana", created?.merchantName)
     }
 
     @Test
@@ -557,11 +591,38 @@ class SyncApiTest {
     ) : TransactionInboxRepository {
         var importCalls: Int = 0
         var annotationsCalls: Int = 0
+        var created: ManualTransactionCreate? = null
         override fun observeInbox(): Flow<List<TransactionInboxItem>> = flowOf(emptyList())
         override suspend fun capture(input: TransactionAlertInput, result: TransactionParseResult): Unit = Unit
         override suspend fun reparseUnmatchedAlerts(): Int = 0
         override suspend fun approve(transactionId: String, categoryId: String?): Boolean = true
         override suspend fun editAndApprove(update: TransactionCandidateUpdate): Boolean = true
+        override suspend fun createManual(create: ManualTransactionCreate): TransactionSyncItem {
+            created = create
+            return TransactionSyncItem(
+                id = "33333333-3333-3333-3333-333333333333",
+                sourceBankCode = null,
+                type = create.type.name,
+                amountMinor = create.amountMinor,
+                currencyCode = "INR",
+                channel = create.channel.name,
+                instrumentType = "UNKNOWN",
+                instrumentLastDigits = create.instrumentLastDigits,
+                merchantName = create.merchantName,
+                reference = null,
+                availableBalanceMinor = null,
+                occurredAtEpochMs = create.occurredAtEpochMs ?: 1L,
+                createdAtEpochMs = 1L,
+                updatedAtEpochMs = 1L,
+                deletedAtEpochMs = null,
+                categoryId = create.categoryId,
+                accountId = create.accountId,
+                transferCounterpartyAccountId = null,
+                descriptionRaw = create.merchantName,
+                note = create.note,
+                tags = create.tags
+            )
+        }
         override suspend fun unapprove(transactionId: String): Boolean = true
         override suspend fun reject(transactionId: String): Boolean = true
         override suspend fun unreject(transactionId: String): Boolean = true

@@ -52,6 +52,7 @@ Canonical store: `src/lib/store/ledger.svelte.ts`. Canonical API types: `src/lib
 ## Source of truth
 
 - Ledger, accounts, statements: pulled from the phone. Mutations use LWW timestamps from `Date.now()` and must handle `409`.
+- New spends from the phone: Home **Add a spend**. Clients may `POST /api/v1/transactions` (`createTransaction` in `syncClient.ts`). There is no dashboard add-row UI.
 - Deletes: delayed (~5s) with undo in the store — keep that behavior.
 - Budgets and merchant rules: `localStorage` is a cache. When a Sync session exists, **phone Room wins**; empty phone + existing local keys migrate once (`BudgetsView` / `RulesView`). Do not add a second competing schema.
 - Category pickers, filters, rules, and budget dropdowns use the phone catalog from `GET /api/v1/categories` (fallback: hardcoded `CATEGORIES` if the route is missing).

@@ -633,6 +633,32 @@ class TransactionInboxDaoTest {
     }
 
     @Test
+    fun createManualInsertsReviewedSpend(): Unit = runTest {
+        val created = repository.createManual(
+            com.ftracker.mobile.feature.transactions.domain.ManualTransactionCreate(
+                amountMinor = 12_000L,
+                merchantName = "Kirana",
+                type = TransactionType.DEBIT,
+                channel = TransactionChannel.UNKNOWN,
+                instrumentLastDigits = null,
+                accountId = null,
+                categoryId = "groceries",
+                note = null
+            )
+        )
+        assertEquals(12_000L, created.amountMinor)
+        assertEquals("Kirana", created.merchantName)
+        assertEquals("groceries", created.categoryId)
+        val row = database.transactionInboxDao().findTransactionById(created.id)
+        assertNotNull(row)
+        assertTrue(row!!.isReviewed)
+        assertEquals(1, database.transactionInboxDao().countActiveTransactions())
+        val inbox: List<TransactionInboxItem> = repository.observeInbox().first()
+        assertEquals(1, inbox.size)
+        assertTrue(inbox[0].isReviewed)
+    }
+
+    @Test
     fun captureStatementDismissesSourceAlert(): Unit = runTest {
         val input: TransactionAlertInput = createInput(
             sourceId = "stmt-dismiss",

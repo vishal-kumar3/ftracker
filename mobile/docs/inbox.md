@@ -38,6 +38,10 @@ TalkBack: card review has Approve and Discard buttons; compact keeps row action 
 
 Device UI check: [`inbox_review_e2e.sh`](./inbox_review_e2e.sh) (ADB uiautomator; needs notification access and a debug install).
 
+## Cash and parser-miss spends
+
+Those are not Inbox work. Home **Add a spend** types a reviewed ledger row (`TransactionInboxRepository.createManual`, synthetic `manual.entry` alert). It never appears in the card queue. Sync clients can `POST /api/v1/transactions` (see [`local_sync.md`](./local_sync.md)).
+
 ## Categories
 
 Catalog table: `ledger_categories` (Room v12). Seeded with the built-in ids (`dining`, `groceries`, `transport`, `shopping`, `bills`, `health`, `entertainment`, `transfer`, `income`, `other`, `refund`, `cashback`, `repayment`). `onOpen` `INSERT OR IGNORE`s that list so existing databases pick up new ids. Users can add, rename, and delete. Deleting a catalog row does not rewrite transactions; orphan `categoryId` values still display.

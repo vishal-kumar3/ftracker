@@ -23,6 +23,11 @@
     <string name="home_pending_none">Inbox is clear.</string>
     <string name="home_open_inbox">Review inbox</string>
     <string name="home_recent_title">Recent</string>
+    <string name="home_add_spend">Add a spend</string>
+    <string name="home_add_spend_content_description">Add a cash or missed spend</string>
+    <string name="add_spend_title">Add spend</string>
+    <string name="add_spend_save">Add</string>
+    <string name="home_spend_added">Added to ledger</string>
     <string name="home_recent_empty_title">No recent activity</string>
     <string name="home_recent_empty">When banks notify you, alerts show up here for a quick glance.</string>
     <string name="home_period_spend_label">%1$s spend</string>

@@ -147,6 +147,20 @@ data class DeleteTransactionRequest(
 )
 
 @Serializable
+data class CreateTransactionRequest(
+    val amountMinor: Long,
+    val merchantName: String? = null,
+    val type: String,
+    val channel: String = "UNKNOWN",
+    val instrumentLastDigits: String? = null,
+    val accountId: String? = null,
+    val categoryId: String? = null,
+    val note: String? = null,
+    val tags: List<String> = emptyList(),
+    val occurredAtEpochMs: Long? = null
+)
+
+@Serializable
 data class SyncMutationResponse(
     val id: String,
     val updatedAtEpochMs: Long

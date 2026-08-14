@@ -25,6 +25,19 @@ export type SyncTransaction = {
   tags?: string[];
 };
 
+export type CreateTransactionRequest = {
+  amountMinor: number;
+  merchantName?: string | null;
+  type: string;
+  channel?: string;
+  instrumentLastDigits?: string | null;
+  accountId?: string | null;
+  categoryId?: string | null;
+  note?: string | null;
+  tags?: string[];
+  occurredAtEpochMs?: number | null;
+};
+
 export type SyncAccount = {
   id: string;
   displayName: string;

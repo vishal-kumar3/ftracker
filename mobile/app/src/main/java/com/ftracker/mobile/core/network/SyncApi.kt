@@ -17,6 +17,9 @@ import com.ftracker.mobile.feature.transactions.domain.CategoryStore
 import com.ftracker.mobile.feature.transactions.domain.InMemoryCategoryStore
 import com.ftracker.mobile.feature.transactions.domain.LedgerCategory
 import com.ftracker.mobile.feature.transactions.domain.CategorySyncUpdate
+import com.ftracker.mobile.core.transactions.TransactionChannel
+import com.ftracker.mobile.core.transactions.TransactionType
+import com.ftracker.mobile.feature.transactions.domain.ManualTransactionCreate
 import com.ftracker.mobile.feature.transactions.domain.DeleteSyncUpdate
 import com.ftracker.mobile.feature.transactions.domain.StatementImportRequest
 import com.ftracker.mobile.feature.transactions.domain.StatementImportResult
@@ -122,6 +125,51 @@ fun Application.configureSyncApi(
                             }
                         )
                     )
+                }
+                post {
+                    val request: CreateTransactionRequest = call.receive()
+                    require(request.amountMinor > 0L) { "amountMinor must be > 0" }
+                    val type: TransactionType = runCatching {
+                        TransactionType.valueOf(request.type.trim().uppercase())
+                    }.getOrNull() ?: throw IllegalArgumentException("type must be DEBIT, CREDIT, or TRANSFER")
+                    val channel: TransactionChannel = runCatching {
+                        TransactionChannel.valueOf(request.channel.trim().uppercase())
+                    }.getOrNull() ?: throw IllegalArgumentException("channel is invalid")
+                    val digits: String? = request.instrumentLastDigits?.trim()?.ifBlank { null }
+                    require(digits == null || digits.matches(Regex("^[0-9]{3,6}$"))) {
+                        "instrumentLastDigits must be 3 to 6 digits"
+                    }
+                    request.accountId?.let { accountId -> requireValidUuid(accountId) }
+                    val categoryId: String? = request.categoryId?.trim()?.ifBlank { null }
+                    require(categoryId == null || categoryId.length <= MAX_CATEGORY_LENGTH) {
+                        "categoryId must be at most $MAX_CATEGORY_LENGTH characters"
+                    }
+                    val note: String? = request.note?.trim()?.ifBlank { null }
+                    require(note == null || note.length <= TransactionTags.MAX_NOTE_LENGTH) {
+                        "note must be at most ${TransactionTags.MAX_NOTE_LENGTH} characters"
+                    }
+                    require(request.tags.size <= TransactionTags.MAX_TAGS) {
+                        "tags must be at most ${TransactionTags.MAX_TAGS}"
+                    }
+                    request.occurredAtEpochMs?.let { occurredAt ->
+                        require(occurredAt > 0L) { "occurredAtEpochMs must be > 0" }
+                        validateIncomingTimestamp(occurredAt, clock)
+                    }
+                    val created: TransactionSyncItem = repository.createManual(
+                        ManualTransactionCreate(
+                            amountMinor = request.amountMinor,
+                            merchantName = request.merchantName?.trim()?.ifBlank { null },
+                            type = type,
+                            channel = channel,
+                            instrumentLastDigits = digits,
+                            accountId = request.accountId,
+                            categoryId = categoryId,
+                            note = note,
+                            tags = TransactionTags.normalize(request.tags),
+                            occurredAtEpochMs = request.occurredAtEpochMs
+                        )
+                    )
+                    call.respond(HttpStatusCode.Created, mapTransaction(created))
                 }
                 put("/{id}/category") {
                     val transactionId: String = call.parameters["id"]

@@ -201,23 +201,12 @@ const COVERAGE: CoverageRow[] = [
 
 const GAPS: Gap[] = [
   {
-    id: "b2",
-    severity: "blocker",
-    track: "incomplete",
-    title: "No way to record a spend the parser never saw",
-    dailyUse:
-      "Cash kirana, ATM, SMS-only banks, and silent ₹ misses cannot be typed in. Sync has no POST /transactions create. Statement import recovers misses only for HDFC CC and SBI savings PDFs, and only from the dashboard.",
-    evidence:
-      "SyncApi.kt transactions routes: GET, PUT category, PUT annotations, DELETE — no POST. EditTransactionDialog edits existing candidates only. csv_export.md: CSV import not implemented.",
-    plan: "Product thesis is capture-first (plan.md). Axio research lists correction, not cash entry. Still blocks a real mixed cash+UPI Indian month. Not in any phase Out Of Scope list as a promised feature — listed because daily expense tracking breaks without a fallback.",
-  },
-  {
     id: "h1",
     severity: "high",
     track: "ux",
     title: "Phone has no ledger — search/recategorize after approve needs the dashboard",
     dailyUse:
-      "Inbox categorizes at capture. After approve, Home shows 5 recent rows from the non-dismissed alert stream (pending mixed with reviewed). Card detail activity is 50 read-only rows. Month search, notes, and recategorize live on web Review/Ledger behind Sync Mode.",
+      "Inbox categorizes at capture. Home Add a spend types cash/missed rows as already reviewed. After approve, Home Recent is still five rows (reviewed, or pending on an approved account). Card detail activity is 50 read-only rows. Month search, notes, and recategorize live on web Review/Ledger behind Sync Mode.",
     evidence:
       "main_navigation.xml: Home, Inbox, Accounts, Settings only. HomeViewModel RECENT_LIMIT=5 from observeInbox(). CardDetailViewModel ACTIVITY_LIMIT=50, adapter isClickable=false. Web LedgerView.svelte is the dense workspace.",
     plan: "plan.md: web is the rich dashboard for review/analytics/categorization. Phone 5-second loop is Home (design/mobile_home.design.md). Gap vs Axio-like phone-only tracking, not vs Phase 4’s intended split — still a daily hole if the user never starts Sync.",
@@ -325,8 +314,8 @@ const GAPS: Gap[] = [
     track: "ux",
     title: "Home “recent” is not the reviewed ledger",
     dailyUse:
-      "It is the five newest parsed alerts that still have a live captured_alerts row and an approved account — including unreviewed pending. Statement-dismissed alerts never appear.",
-    evidence: "HomeViewModel recentItems filter: hasParsedTransaction + approved accountId, take 5. InboxVisibleItems filters !isReviewed only in Inbox.",
+      "It is the five newest parsed alerts that still have a live captured_alerts row: reviewed (including cash with no account) or pending on an approved account. Statement-dismissed alerts never appear.",
+    evidence: "HomeViewModel recentItems: hasParsedTransaction && (isReviewed || accountId in approvedAccountIds), take 5. InboxVisibleItems filters !isReviewed only in Inbox.",
     plan: "design/mobile_home.design.md: “Recent transactions list (merchant + signed amount).”",
   },
   {
@@ -478,7 +467,7 @@ const JOURNEY: Array<{
     step: "4. Ledger + categories",
     status: "partial",
     detail:
-      "Approve writes isReviewed and may apply a merchant rule. Catalog is Room ledger_categories (13 seeds). Later recategorize, notes/tags, search, and uncategorized Review are dashboard routes behind Sync. Phone Home is not a ledger.",
+      "Approve writes isReviewed and may apply a merchant rule. Home Add a spend / POST /api/v1/transactions inserts a reviewed cash/miss row (synthetic manual.entry alert). Catalog is Room ledger_categories (13 seeds). Later recategorize, notes/tags, search, and uncategorized Review are dashboard routes behind Sync. Phone Home is still not a ledger.",
   },
   {
     step: "5. Cards, due, utilization",
@@ -833,11 +822,10 @@ export default function PlanImplementationGaps() {
         />
       </Grid>
 
-      <Callout tone="danger" title="Biggest break in the daily loop">
-        Capture now accepts ₹ amounts (GPay “Paid ₹120 to …” reaches Inbox). The remaining
-        blockers are no manual create for cash/SMS-only misses, and no phone ledger after
-        approve — those still need Sync Mode or a two-bank statement import. Phases 0–5, UI
-        renovation, M1, and M2 are otherwise largely shipped.
+      <Callout tone="warning" title="Biggest remaining hole in the daily loop">
+        Capture accepts ₹ amounts and Home can type a cash/missed spend. After Approve there is
+        still no phone ledger (search, month list, recategorize) — that stays on the dashboard
+        behind Sync Mode. Phases 0–5, UI renovation, M1, and M2 are otherwise largely shipped.
       </Callout>
 
       <CoverageChart />
