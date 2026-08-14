@@ -55,6 +55,7 @@
     <string name="notifications_empty_capture_off_title">Capture is off</string>
     <string name="notifications_empty_capture_off_body">Enable notification access so finance alerts can land in Inbox. Everything stays on this phone.</string>
     <string name="accounts_open_card_content_description">Open %1$s card details</string>
+    <string name="accounts_approve_card_content_description">Approve %1$s</string>
     <string name="accounts_title">Accounts</string>
     <string name="accounts_empty_title">No accounts yet</string>
     <string name="accounts_empty">Add a card, or wait for finance alerts that include card or account digits.</string>
@@ -108,6 +109,11 @@
     <string name="account_kind_credit_card">Credit card</string>
     <string name="account_kind_debit_card">Debit card</string>
     <string name="account_kind_bank">Bank account</string>
+    <string name="account_kind_wallet">Wallet</string>
+    <string name="statement_status_open">Open</string>
+    <string name="statement_status_paid">Paid</string>
+    <string name="statement_status_partial">Partial</string>
+    <string name="statement_status_overdue">Overdue</string>
     <string name="export_menu">Export CSV</string>
     <string name="export_csv_reviewed_only">Reviewed only</string>
     <string name="export_csv_include_raw">Include raw alerts</string>
@@ -127,7 +133,7 @@
     <string name="edit_account_title">Edit account</string>
     <string name="edit_account_name_hint">Display name</string>
     <string name="edit_credit_limit_hint">Credit limit (optional)</string>
-    <string name="edit_reward_bps_hint">Reward rate in bps (100 = 1%)</string>
+    <string name="edit_reward_bps_hint">Reward rate, optional (100 = 1%)</string>
     <string name="edit_account_archived">Archived</string>
     <string name="edit_save_account">Save</string>
     <string name="edit_account_name_error">Enter a name</string>

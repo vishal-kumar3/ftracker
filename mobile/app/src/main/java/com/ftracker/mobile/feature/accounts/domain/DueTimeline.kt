@@ -61,7 +61,7 @@ object DueTimeline {
                 continue
             }
             val account: AccountEntity? = accountById[statement.accountId]
-            if (account == null || !account.isApproved) {
+            if (account == null) {
                 continue
             }
             val group: DueGroupId = classify(

@@ -23,16 +23,6 @@ object AccountMetrics {
         statements: List<CardStatementEntity>,
         transactions: List<TransactionEntity> = emptyList()
     ): AccountGlanceMetrics {
-        if (!account.isApproved) {
-            return AccountGlanceMetrics(
-                outstandingMinor = null,
-                availableMinor = null,
-                nextDueEpochMs = null,
-                nextDueStatus = null,
-                utilizationPct = null,
-                openStatementId = null
-            )
-        }
         val open: CardStatementEntity? = statements
             .filter { statement ->
                 statement.deletedAtEpochMs == null &&

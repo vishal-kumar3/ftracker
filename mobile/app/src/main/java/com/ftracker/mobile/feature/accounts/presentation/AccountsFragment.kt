@@ -217,7 +217,7 @@ class AccountsFragment : Fragment() {
         )
         val parts: MutableList<String> = mutableListOf(
             getString(R.string.due_date_format, dueDate),
-            item.statement.status.lowercase()
+            AccountCopy.statementStatusLabel(requireContext(), item.statement.status)
         )
         item.statement.minimumDueMinor?.let { minimum ->
             parts.add(
@@ -237,7 +237,21 @@ class AccountsFragment : Fragment() {
             )
         }
         itemBinding.dueMetaText.text = parts.joinToString(" · ")
+        val isApproved: Boolean = item.account?.isApproved == true
         val isPaid: Boolean = item.group == DueGroupId.PAID
+        if (!isApproved && !isPaid) {
+            itemBinding.dueActionButton.setText(R.string.approve_account_save)
+            itemBinding.dueActionButton.contentDescription = getString(
+                R.string.accounts_approve_card_content_description,
+                cardName
+            )
+            itemBinding.dueActionButton.setOnClickListener { button ->
+                HapticFeedbacks.performConfirm(button)
+                val account = item.account ?: return@setOnClickListener
+                showApproveDialog(account)
+            }
+            return
+        }
         itemBinding.dueActionButton.setText(
             if (isPaid) R.string.action_undo_paid else R.string.action_mark_paid
         )
@@ -341,7 +355,7 @@ class AccountsFragment : Fragment() {
                 BigDecimal(value).divide(MINOR_UNIT_MULTIPLIER).toPlainString()
             }.orEmpty()
         )
-        dialogBinding.rewardBpsInput.setText(account.rewardBaseBps?.toString().orEmpty())
+        dialogBinding.rewardBpsLayout.isVisible = false
         dialogBinding.archivedSwitch.isVisible = false
         dialogBinding.bankCodeLayout.isVisible = false
         dialogBinding.kindLabel.isVisible = false
@@ -350,12 +364,10 @@ class AccountsFragment : Fragment() {
         val dialog: AlertDialog = MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.approve_account_title)
             .setMessage(
-                getString(
-                    R.string.accounts_meta_format,
-                    account.bankCode ?: account.kind,
-                    account.lastDigits?.let { digits ->
-                        getString(R.string.accounts_digits_masked, digits)
-                    } ?: getString(R.string.accounts_digits_unknown)
+                AccountCopy.kindAndDigits(
+                    requireContext(),
+                    account.kind,
+                    account.lastDigits
                 )
             )
             .setView(dialogBinding.root)

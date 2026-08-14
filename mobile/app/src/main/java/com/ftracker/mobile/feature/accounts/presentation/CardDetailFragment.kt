@@ -108,11 +108,13 @@ class CardDetailFragment : Fragment() {
         }
         viewBinding.cardNameText.text = account.displayName
         ViewCompat.setAccessibilityHeading(viewBinding.cardNameText, true)
-        val digits: String = account.lastDigits?.let { value ->
-            getString(R.string.accounts_digits_masked, value)
-        } ?: getString(R.string.accounts_digits_unknown)
-        val meta: String = listOfNotNull(digits, account.bankCode).joinToString(" · ")
-        viewBinding.cardMetaText.text = getString(R.string.accounts_meta_format, account.kind, meta)
+        val metaParts: MutableList<String> = mutableListOf(
+            AccountCopy.kindAndDigits(requireContext(), account.kind, account.lastDigits)
+        )
+        account.bankCode?.takeIf { value -> value.isNotBlank() }?.let { bank ->
+            metaParts.add(bank)
+        }
+        viewBinding.cardMetaText.text = metaParts.joinToString(" · ")
         val metrics = state.metrics
         val outstanding: Long? = metrics?.outstandingMinor
         viewBinding.summaryOutstandingText.text = if (outstanding != null) {
@@ -128,7 +130,7 @@ class CardDetailFragment : Fragment() {
                 getString(
                     R.string.accounts_next_due_format,
                     dueLabel,
-                    metrics.nextDueStatus?.lowercase().orEmpty()
+                    AccountCopy.statementStatusLabel(requireContext(), metrics.nextDueStatus.orEmpty())
                 )
             )
         }

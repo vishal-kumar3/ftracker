@@ -42,13 +42,10 @@ class AccountsAdapter(
             val account = item.account
             val metrics = item.metrics
             binding.accountNameText.text = account.displayName
-            val digits: String = account.lastDigits?.let { value ->
-                binding.root.context.getString(R.string.accounts_digits_masked, value)
-            } ?: binding.root.context.getString(R.string.accounts_digits_unknown)
-            binding.accountMetaText.text = binding.root.context.getString(
-                R.string.accounts_meta_format,
+            binding.accountMetaText.text = AccountCopy.kindAndDigits(
+                binding.root.context,
                 account.kind,
-                digits
+                account.lastDigits
             )
             val outstandingMinor: Long? = metrics.outstandingMinor
             binding.accountOutstandingText.isVisible = outstandingMinor != null
@@ -62,7 +59,10 @@ class AccountsAdapter(
             metrics.nextDueEpochMs?.let { dueAt ->
                 val dueLabel: String = DateFormat.getDateInstance(DateFormat.MEDIUM)
                     .format(Date(dueAt))
-                val status: String = metrics.nextDueStatus?.lowercase().orEmpty()
+                val status: String = AccountCopy.statementStatusLabel(
+                    binding.root.context,
+                    metrics.nextDueStatus.orEmpty()
+                )
                 metricsParts.add(
                     binding.root.context.getString(
                         R.string.accounts_next_due_format,
@@ -93,14 +93,18 @@ class AccountsAdapter(
                     account.displayName
                 )
             } else {
-                account.displayName
+                binding.root.context.getString(
+                    R.string.accounts_approve_card_content_description,
+                    account.displayName
+                )
             }
             binding.root.setOnClickListener { view ->
-                if (!account.isApproved) {
-                    return@setOnClickListener
-                }
                 performClick(view)
-                onOpen(item)
+                if (account.isApproved) {
+                    onOpen(item)
+                } else {
+                    onApprove(item)
+                }
             }
             binding.approveAccountButton.setOnClickListener { button ->
                 performConfirm(button)

@@ -27,7 +27,7 @@ function SeverityStrip() {
   return (
     <Grid columns={4} gap={16}>
       <Stat value="0" label="Blocker" tone="success" />
-      <Stat value="6" label="High" tone="warning" />
+      <Stat value="4" label="High" tone="warning" />
       <Stat value="11" label="Medium" tone="info" />
       <Stat value="7" label="Low" />
     </Grid>
@@ -96,9 +96,10 @@ export default function RealUserUxAudit() {
 
       <Callout tone="warning" title="Phone-only daily use still has sharp edges">
         Home This month lists reviewed spends with search and tap-to-recategorize.
-        Inbox card now has Edit; compact parsed rows are Approve / Edit / Discard.
-        Unapproved-card setup, enum strings, and Sync/export chrome still get in the
-        way. Prior months stay on the dashboard.
+        Inbox card has Edit; compact parsed rows are Approve / Edit / Discard.
+        Accounts use human kind/status labels and show dues before approval.
+        Sync/export chrome and snackbars on the nav still get in the way. Prior
+        months stay on the dashboard.
       </Callout>
 
       <H2>Session facts</H2>
@@ -128,11 +129,12 @@ export default function RealUserUxAudit() {
       <H2>Severity</H2>
       <SeverityStrip />
       <Text size="small" tone="secondary">
-        0 blocker · 6 high · 11 medium · 7 low. Taste called out separately
+        0 blocker · 4 high · 11 medium · 7 low. Taste called out separately
         from bugs. Counts are unique issues, not screenshot repeats. Period
         spend math, Add a spend, Home this-month ledger, Inbox title, matching
         card/compact swipe, card Edit, compact Discard-only, unmatched hint,
-        and UPI vs Card labels shipped 14 Aug 2026.
+        UPI vs Card labels, human account copy, and unapproved dues shipped
+        14 Aug 2026.
       </Text>
 
       <H2>Journey scorecard</H2>
@@ -143,19 +145,19 @@ export default function RealUserUxAudit() {
       <UsageBar
         total={50}
         topLeftLabel="Friction remaining across five jobs"
-        topRightLabel="22 / 50  (sum of 10 − score)"
+        topRightLabel="20 / 50  (sum of 10 − score)"
         segments={[
           { id: "capture", value: 4, color: "yellow" },
           { id: "review", value: 3, color: "yellow" },
           { id: "spend", value: 3, color: "yellow" },
-          { id: "cards", value: 5, color: "orange" },
+          { id: "cards", value: 3, color: "yellow" },
           { id: "export", value: 7, color: "red" },
         ]}
       />
       <Table
         headers={["Job", "Score", "What I did", "What I got"]}
         columnAlign={["left", "right", "left", "left"]}
-        rowTone={["warning", "info", "info", "warning", "danger"]}
+        rowTone={["warning", "info", "info", "info", "danger"]}
         rows={[
           [
             "A spend just happened — did it land?",
@@ -177,9 +179,9 @@ export default function RealUserUxAudit() {
           ],
           [
             "When is the card due / how much available?",
-            "5/10",
+            "7/10",
             "Accounts + HDFC ••••1234 detail + Mark paid",
-            "Due hint is excellent. Meta shows CREDIT_CARD and “open”. Available/utilization missing until you type a limit. Kotak due hidden until that card is approved. FAB covers the approved row.",
+            "Kind/status copy is Credit card / Open. Unapproved dues show; tap opens Approve (name + optional limit, no bps). Available/utilization still need a typed limit. FAB can cover the approved row.",
           ],
           [
             "Export / dashboard on laptop",
@@ -196,11 +198,11 @@ export default function RealUserUxAudit() {
       <H2>Worst three</H2>
       <Grid columns={1} gap={12}>
         <WorstIssue
-          title="New cards arrive as a wall of Needs approval"
-          screen="Accounts after one evening of alerts"
-          expected="HDFC, SBI, Axis, Kotak show due, available, and a tap-through. Maybe one confirm."
-          got="AXIS BANK “BANK · —”, HDFC CREDIT_CARD ••••4608, KOTAK CREDIT_CARD, SBI BANK “BANK · —”, SBI ••••4321 — all Needs approval. Row tap does nothing. Approve opens Display name + Credit limit + “Reward rate in bps (100 = 1%)”. Unapproved Kotak due is omitted from Due timeline."
-          why="Approving a payment auto-approves that one account. Every other last-4 from the same day is still a blocker, dressed in enum strings."
+          title="Snackbars sit on the bottom nav"
+          screen="Global"
+          expected="Undo and confirmations sit above Home / Inbox / Accounts / Settings."
+          got="“Moved to ledger”, “Removed from inbox”, “Statement marked paid” all at y≈2200 overlapping the tabs."
+          why="The first confirmation after Approve is easy to miss or tap through into another tab."
         />
         <WorstIssue
           title="August spend used to count the Inbox queue"
@@ -234,8 +236,8 @@ export default function RealUserUxAudit() {
           "neutral",
           "neutral",
           "neutral",
-          "warning",
-          "warning",
+          "neutral",
+          "neutral",
           "warning",
           "warning",
           "warning",
@@ -323,18 +325,18 @@ export default function RealUserUxAudit() {
             "instrumentType CREDIT_CARD/DEBIT_CARD/CARD → Card, else Account. duplicateHintText: approve if new, discard if same. No auto-merge.",
           ],
           [
-            "High",
-            "Bug",
+            "Low",
+            "Shipped",
             "Accounts / card detail",
-            "Raw enums in the UI: CREDIT_CARD, BANK · —, status “open” / “paid”",
-            "HDFC ••••4608 “CREDIT_CARD · ••••4608”. Due meta “Due 28 Mar 2026 · open”. Axis UPI created “AXIS BANK / BANK · —”.",
+            "Kind and statement status use human labels",
+            "AccountCopy: Credit card / Bank account / Open / Paid. Digit-less Axis is “AXIS” + “Bank account”, not BANK · —.",
           ],
           [
-            "High",
-            "Gap",
+            "Low",
+            "Shipped",
             "Accounts",
-            "Unapproved cards hide dues and ignore taps; approve asks for bps",
-            "Kotak bill captured but not in Due timeline until approved. Approve dialog: “Reward rate in bps (100 = 1%)”.",
+            "Unapproved cards show dues; tap opens Approve without bps",
+            "DueTimeline includes unapproved. AccountMetrics still computes outstanding. Approve hides rewardBpsLayout. Mark paid stays approved-only.",
           ],
           [
             "High",
@@ -667,13 +669,13 @@ export default function RealUserUxAudit() {
       </CollapsibleSection>
 
       <Callout tone="info" title="Bug vs taste">
-        Enum strings, snackbar overlap, export button order, and listener race
-        are bugs. Period spend math, Add a spend, Home this-month ledger, Inbox
-        title, matching card/compact swipe, card Edit, compact Discard-only,
-        unmatched hint, and UPI vs Card labels shipped 14 Aug.
-        “Confidence 95%”, bps, Room/HTTP copy, and chip taxonomy are taste that
-        still blocks a non-developer. Missing phone budgets / rules / import is
-        a product gap, not a visual nit.
+        Snackbar overlap and export button order are bugs. Period spend math,
+        Add a spend, Home this-month ledger, Inbox title, matching card/compact
+        swipe, card Edit, compact Discard-only, unmatched hint, UPI vs Card
+        labels, human account copy, and unapproved dues shipped 14 Aug.
+        “Confidence 95%”, optional reward rate, Room/HTTP copy, and chip taxonomy
+        are taste that still blocks a non-developer. Missing phone budgets /
+        rules / import is a product gap, not a visual nit.
       </Callout>
     </Stack>
   );

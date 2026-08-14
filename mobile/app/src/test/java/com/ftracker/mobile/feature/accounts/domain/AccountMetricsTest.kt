@@ -182,7 +182,7 @@ class AccountMetricsTest {
     }
 
     @Test
-    fun forUnapprovedAccountHidesDueMetrics(): Unit {
+    fun forUnapprovedAccountStillShowsDueMetrics(): Unit {
         val account: AccountEntity = creditCard(creditLimitMinor = 100_000_00L).copy(isApproved = false)
         val open: CardStatementEntity = openStatement(
             totalDueMinor = 25_000_00L,
@@ -190,12 +190,9 @@ class AccountMetricsTest {
             status = "OVERDUE"
         )
         val metrics: AccountGlanceMetrics = AccountMetrics.forAccount(account, listOf(open))
-        assertNull(metrics.outstandingMinor)
-        assertNull(metrics.availableMinor)
-        assertNull(metrics.nextDueEpochMs)
-        assertNull(metrics.nextDueStatus)
-        assertNull(metrics.openStatementId)
-        assertNull(metrics.utilizationPct)
+        assertEquals(25_000_00L, metrics.outstandingMinor)
+        assertEquals("OVERDUE", metrics.nextDueStatus)
+        assertEquals(open.id, metrics.openStatementId)
     }
 
     private fun creditCard(creditLimitMinor: Long): AccountEntity {
