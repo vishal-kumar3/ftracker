@@ -77,10 +77,12 @@ require_text() {
 }
 
 tap_id() {
-  dump_ui
   local bounds
-  bounds="$(node_attr "$1" "bounds")" || die "cannot tap missing id $1"
-  python3 - "$bounds" <<'PY'
+  local attempt
+  for attempt in 1 2 3; do
+    dump_ui
+    if bounds="$(node_attr "$1" "bounds" 2>/dev/null)"; then
+      python3 - "$bounds" <<'PY'
 import sys, re, subprocess
 m = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", sys.argv[1].strip())
 if not m:
@@ -89,6 +91,11 @@ l, t, r, b = map(int, m.groups())
 x, y = (l + r) // 2, (t + b) // 2
 subprocess.check_call(["adb", "shell", "input", "tap", str(x), str(y)])
 PY
+      return 0
+    fi
+    sleep 0.4
+  done
+  return 1
 }
 
 swipe_review_lower() {
@@ -165,11 +172,29 @@ command -v python3 >/dev/null || die "python3 is required to parse uiautomator d
 adb shell am force-stop "$PKG" >/dev/null
 adb shell am start --user 0 -n "${PKG}/${ACTIVITY}" >/dev/null
 sleep 2
+dump_ui
+if has_text "Allow notification access?"; then
+  tap_text "Continue" || tap_text "Not now" || true
+  sleep 1
+fi
 tap_id notificationsFragment || tap_text "Inbox" || die "could not open Inbox tab"
 sleep 1
+dump_ui
+if has_text "Clear inbox" && has_text "Export CSV"; then
+  adb shell input keyevent KEYCODE_BACK >/dev/null || true
+  sleep 0.3
+fi
 
 printf 'posting unique SBI + HDFC credit-card fixtures\n'
 UNIQ="$(date +%s)"
+SBI_RS="$((UNIQ % 50 + 21))"
+HDFC_RS="$((UNIQ % 3000 + 1100))"
+REFUND_RS="$((UNIQ % 200 + 300))"
+REPAY_RS="$((UNIQ % 2000 + 1600))"
+CASHBACK_RS="$((UNIQ % 40 + 11))"
+PENDING_RS="$((UNIQ % 30 + 81))"
+HDFC_COMMA="$(printf '%s' "$HDFC_RS" | sed 's/\([0-9]\)\([0-9]\{3\}\)$/\1,\2/')"
+REPAY_COMMA="$(printf '%s' "$REPAY_RS" | sed 's/\([0-9]\)\([0-9]\{3\}\)$/\1,\2/')"
 post_alert() {
   local title="$1" tag="$2" body="$3"
   local escaped_body
@@ -179,30 +204,30 @@ post_alert() {
   sleep 1
 }
 post_alert "SBICARD" "e2e_sbi_${UNIQ}" \
-  "Rs.70.00 spent on your SBI Credit Card ending with 4028 at MANISHKUMARSOSUNILKU on 12-07-26 via UPI (Ref No. ${UNIQ}1)."
+  "Rs.${SBI_RS}.00 spent on your SBI Credit Card ending with 4028 at MANISHKUMARSOSUNILKU on 12-07-26 via UPI (Ref No. ${UNIQ}1)."
 HDFC_SEC="$(printf '%02d' "$((UNIQ % 50 + 10))")"
 post_alert "HDFCBK" "e2e_hdfc_${UNIQ}" \
-  "Rs.2541.00 is debited from your HDFC Bank Credit Card ending 4608 towards Swiggy on 13 Mar, 2026 at 10:07:${HDFC_SEC}."
+  "Rs.${HDFC_RS}.00 is debited from your HDFC Bank Credit Card ending 4608 towards Swiggy on 13 Mar, 2026 at 10:07:${HDFC_SEC}."
 post_alert "HDFCBK" "e2e_refund_${UNIQ}" \
-  "Rs.499.00 has been refunded to your credit card XX1234 from AMAZON on 18-Jul-26. Ref ${UNIQ}r."
+  "Rs.${REFUND_RS}.00 has been refunded to your credit card XX1234 from AMAZON on 18-Jul-26. Ref ${UNIQ}r."
 post_alert "AD-SLCBNK-T" "e2e_repay_${UNIQ}" \
-  "Repayment of Rs.1,567 received for the slice credit card. The amount has been credited to your card account - slice ${UNIQ}"
+  "Repayment of Rs.${REPAY_COMMA} received for the slice credit card. The amount has been credited to your card account - slice ${UNIQ}"
 post_alert "HDFCBK" "e2e_cashback_${UNIQ}" \
-  "Rs.50.00 cashback has been credited to your credit card XX${UNIQ: -4} on 13-Aug-26."
+  "Rs.${CASHBACK_RS}.00 cashback has been credited to your credit card XX${UNIQ: -4} on 13-Aug-26."
 sleep 2
 dump_ui
 has_id amountText || die "review card amountText missing (enable notification access and prefer an empty inbox)"
 AMOUNT="$(node_attr amountText text || true)"
 printf 'inbox amount: %s\n' "$AMOUNT"
-if printf '%s' "$AMOUNT" | grep -Eq '499|1,567|1.567'; then
-  die "auto-kind refund/repayment should skip Inbox, got amount '$AMOUNT'"
+if printf '%s' "$AMOUNT" | grep -Eq "\\+₹(${REFUND_RS}|${REPAY_COMMA}|${REPAY_RS}|${CASHBACK_RS})"; then
+  die "auto-kind refund/repayment/cashback should skip Inbox, got amount '$AMOUNT'"
 fi
-if ! printf '%s' "$AMOUNT" | grep -Eq '70|2,541|2541'; then
+if ! printf '%s' "$AMOUNT" | grep -Eq "−₹(${SBI_RS}|${HDFC_COMMA}|${HDFC_RS})"; then
   die "expected merchant spend on review card, got amount '$AMOUNT'"
 fi
 printf 'auto-kind skip inbox ok\n'
 
-for id in amountText accountText cardNumberText dateTimeText merchantText confidenceText remainingCountText rawToggle categoryChipGroup discardButton approveButton; do
+for id in amountText accountText cardNumberText dateTimeText merchantText remainingCountText rawToggle categoryChipGroup discardButton approveButton; do
   has_id "$id" || die "missing review card id $id"
 done
 printf 'hero + actions ids ok\n'
@@ -210,12 +235,12 @@ printf 'hero + actions ids ok\n'
 if is_visible rawBodyText; then
   die "rawBodyText should be collapsed by default"
 fi
-tap_id rawToggle
+tap_id rawToggle || tap_text "Show alert" || die "could not expand Show alert"
 sleep 0.5
 dump_ui
 is_visible rawBodyText || die "rawBodyText should show after Show alert"
 has_text "SBICARD" || has_text "HDFCBK" || die "raw alert body missing package/title"
-tap_id rawToggle
+tap_id rawToggle || tap_text "Hide alert" || die "could not collapse Hide alert"
 sleep 0.5
 dump_ui
 if is_visible rawBodyText; then
@@ -223,12 +248,15 @@ if is_visible rawBodyText; then
 fi
 printf 'raw alert toggle ok\n'
 
-for label in Dining Groceries Transport Shopping Bills Refund Cashback Repayment Add; do
-  has_text "$label" || die "category chip '$label' not in dump (chips should list the catalog)"
+for label in Dining Groceries Transport Shopping Bills Add; do
+  has_text "$label" || die "category chip '$label' not in dump (chips should list budgetable catalog)"
 done
+if has_text "Refund" && has_text "Cashback" && has_text "Repayment"; then
+  die "money-in chips should stay off a grocery spend card"
+fi
 printf 'category chips ok\n'
 
-tap_id inbox_add_category_chip
+tap_id inbox_add_category_chip || die "could not tap Add category"
 sleep 0.8
 require_id categoryNameInput
 require_id categoryMatchList
@@ -241,7 +269,7 @@ dump_ui
 has_text "Dining" || die "Dining chip missing after select"
 printf 'select existing category ok\n'
 
-tap_id inbox_add_category_chip
+tap_id inbox_add_category_chip || die "could not tap Add category for create"
 sleep 0.8
 require_id categoryNameInput
 UNIQUE="E2ECat$(date +%s)"
@@ -268,7 +296,7 @@ fi
 if has_text "Last 7 days"; then
   die "quick row should not list Last 7 days"
 fi
-tap_id inbox_filter_more_chip
+tap_id inbox_filter_more_chip || die "could not open More filters"
 sleep 0.8
 require_id filterParseChipGroup
 require_id filterDateChipGroup
@@ -287,14 +315,14 @@ if [[ "$BEFORE_REMAINING" == "$AFTER_REMAINING" ]]; then
   die "remaining count unchanged after swipe ('$AFTER_REMAINING')"
 fi
 printf 'lower-body swipe ok (%s -> %s)\n' "$BEFORE_REMAINING" "$AFTER_REMAINING"
-tap_id approveButton
+tap_id approveButton || die "could not tap Approve"
 sleep 1
 printf 'swipe + approve ok\n'
 
 # Approve also markAccountApproveds the linked account, so reviewed spends
 # never leave a pending card. Post one more CC and leave it unreviewed.
 post_alert "SBICARD" "e2e_pending_${UNIQ}" \
-  "Rs.80.00 spent on your SBI Credit Card ending with 9999 at E2EPENDING on 12-07-26 via UPI (Ref No. ${UNIQ}9)."
+  "Rs.${PENDING_RS}.00 spent on your SBI Credit Card ending with 9999 at E2EPENDING on 12-07-26 via UPI (Ref No. ${UNIQ}9)."
 sleep 2
 
 adb shell input tap 540 200 >/dev/null

@@ -64,6 +64,7 @@ Room Flow -> NotificationsViewModel -> Inbox (card review + compact list; see in
 - `availableBalanceMinor`: balance in minor units when the alert includes it.
 - `confidence`: a transparent score capped at `0.95`.
 - `rawText`: NFKC-normalized source text used for parsing.
+- `occurredAtEpochMs`: optional. Prefers a body `on <date>` in `Asia/Kolkata`; otherwise capture uses notification `postTime`.
 
 Amounts are stored as `Long` minor units to avoid floating point rounding errors.
 
@@ -127,7 +128,7 @@ Each `BankTransactionPattern` declares named capture groups, for example:
 - `reference`
 - `balance`
 
-The parser reads only the groups declared by the pattern. If the pattern does not capture an account or card mask, `RegexTransactionParser` runs a shared fallback extractor against the raw text.
+The parser reads only the groups declared by the pattern. If the pattern does not capture an account or card mask, `RegexTransactionParser` runs a shared fallback extractor against the raw text. After a match, it also scrapes `on 15-APR` / `on 12-Jul` / `on 12-07-26` from the body into `occurredAtEpochMs` (IST start of day; year-less dates use the notification’s posted year). Alert `postedAtEpochMs` stays the notification clock.
 
 The shared instrument fallback matches:
 

@@ -129,7 +129,8 @@
     <string name="inbox_meta_format">%1$s · %2$s · %3$s</string>
     <string name="inbox_meta_no_account">%1$s · %2$s</string>
     <string name="inbox_account_guess_format">Account guess: %1$s</string>
-    <string name="inbox_account_unknown">Account guess: unknown</string>
+    <string name="inbox_account_unknown">Unknown account</string>
+    <string name="inbox_category_rename_hint">Long-press a category to rename.</string>
     <string name="inbox_confidence_format">Confidence: %1$s</string>
     <string name="inbox_confidence_unknown">Confidence: unknown</string>
     <string name="edit_account_title">Edit account</string>

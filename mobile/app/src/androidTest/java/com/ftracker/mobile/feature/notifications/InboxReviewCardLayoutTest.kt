@@ -26,6 +26,7 @@ class InboxReviewCardLayoutTest {
         assertNotNull(view.findViewById(R.id.rawToggle))
         assertNotNull(view.findViewById(R.id.rawBodyText))
         assertNotNull(view.findViewById(R.id.categoryChipGroup))
+        assertNotNull(view.findViewById(R.id.categoryRenameHint))
         assertNotNull(view.findViewById(R.id.discardButton))
         assertNotNull(view.findViewById(R.id.editButton))
         assertNotNull(view.findViewById(R.id.approveButton))

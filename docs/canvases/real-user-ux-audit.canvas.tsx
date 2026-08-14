@@ -28,8 +28,8 @@ function SeverityStrip() {
     <Grid columns={4} gap={16}>
       <Stat value="0" label="Blocker" tone="success" />
       <Stat value="0" label="High" tone="success" />
-      <Stat value="8" label="Medium" tone="info" />
-      <Stat value="3" label="Low" />
+      <Stat value="4" label="Medium" tone="info" />
+      <Stat value="2" label="Low" />
     </Grid>
   );
 }
@@ -95,8 +95,8 @@ export default function RealUserUxAudit() {
       </Stack>
 
       <Callout tone="info" title="Phone-only daily use still has sharp edges">
-        Home shows one capture CTA and hides empty Needs review / dues. Inbox
-        listener copy uses the capture heartbeat. Due reminders default off.
+        Inbox uses the bank’s on-DATE when present, hides high confidence and
+        money-in chips on a grocery, and puts filter Close in the sheet header.
         Statement import and prior months still live on the dashboard.
       </Callout>
 
@@ -127,11 +127,11 @@ export default function RealUserUxAudit() {
       <H2>Severity</H2>
       <SeverityStrip />
       <Text size="small" tone="secondary">
-        0 blocker · 0 high · 8 medium · 3 low. Taste called out separately
+        0 blocker · 0 high · 4 medium · 2 low. Taste called out separately
         from bugs. Counts are unique remaining issues, not screenshot repeats.
-        First-run Home CTAs, listener privacy rationale, due-reminders default
-        off, hidden healthy capture card, export IST filename, and Stop Sync
-        while off shipped 14 Aug 2026.
+        Bank on-DATE, Inbox chips/confidence, filter Close, and edit-form
+        chrome shipped 14 Aug 2026. Remaining mediums are Accounts / card
+        detail plus dashboard-only statements.
       </Text>
 
       <H2>Journey scorecard</H2>
@@ -142,14 +142,13 @@ export default function RealUserUxAudit() {
       <UsageBar
         total={50}
         topLeftLabel="Friction remaining across five jobs"
-        topRightLabel="16 / 50  (sum of 10 − score)"
+        topRightLabel="15 / 50  (sum of 10 − score)"
         segments={[
           { id: "capture", value: 4, color: "yellow" },
-          { id: "review", value: 3, color: "yellow" },
+          { id: "review", value: 2, color: "yellow" },
           { id: "spend", value: 3, color: "yellow" },
           { id: "cards", value: 3, color: "yellow" },
           { id: "export", value: 3, color: "yellow" },
-          { id: "export", value: 7, color: "red" },
         ]}
       />
       <Table
@@ -165,9 +164,9 @@ export default function RealUserUxAudit() {
           ],
           [
             "Approve / categorize",
-            "7/10",
+            "8/10",
             "Card queue: Groceries + Approve on BigBasket; later compact Discard",
-            "Edit is on the default card. Compact parsed rows are Approve / Edit / Discard; unmatched is Remove only. Duplicate chip explains approve vs discard. Right swipe approves, left discards.",
+            "ADB 14 Aug: Swiggy card date 15/04/26 from on 15-APR; no Confidence 95%; no Refund/Cashback/Repayment chips; filter Close in header above the nav. Edit still save-and-approve.",
           ],
           [
             "What’s my spend this period?",
@@ -210,11 +209,11 @@ export default function RealUserUxAudit() {
           why="The first thing you look at after a UPI ping is this hero. Counting queue items made the product feel wrong on day one — that arithmetic is fixed; still no category breakdown on the phone."
         />
         <WorstIssue
-          title="Timestamp is notification posted time, not the bank’s 15-APR"
-          screen="Home / Inbox"
-          expected="Hero and Inbox show 15 Apr when the body says on 15-APR."
-          got="Hero 14/08/26 10:30 am for a body that says 15-APR. Fixtures share the same clock so Recent cannot be ordered by spend time."
-          why="occurredAt is still copied from notification postTime until Cycle 2 parses on-DATE."
+          title="Accounts mark-paid and card detail still fight the list"
+          screen="Accounts / card detail"
+          expected="Mark paid on the due list can undo; Add does not cover rows; cashback shows a merchant; statements list min/paid; back chevron."
+          got="Timeline Mark paid has no snackbar. FAB covers the approved row. Activity cashback is an em dash. No toolbar back."
+          why="Same mark-paid action is safe on card detail and not on the list. Cycle 3."
         />
       </Grid>
 
@@ -387,18 +386,18 @@ export default function RealUserUxAudit() {
             "CaptureHeartbeat.listener_trust_seen. Granted-already Home shows rationale once (Continue marks seen). Inbox paused copy matches Home. Settings Notification access shows the same rationale first.",
           ],
           [
-            "Medium",
-            "Taste",
+            "Low",
+            "Shipped",
             "Inbox card",
-            "Confidence % and Refund/Cashback/Repayment chips on a grocery",
-            "“Confidence: 95%” under BigBasket. Chip grid includes Income/Refund/Repayment. Long-press to rename is undiscoverable.",
+            "Confidence only when low; money-in chips stay off a grocery",
+            "ADB 14 Aug Swiggy card: Dining…Add only, no Refund/Cashback/Repayment, no Confidence 95%. Hint: Long-press a category to rename.",
           ],
           [
-            "Medium",
-            "Bug",
+            "Low",
+            "Shipped",
             "Home / Inbox",
-            "Timestamp is notification posted time, not the bank’s 15-APR",
-            "Hero 14/08/26 10:30 am for a body that says 15-APR. All fixtures share the same clock so Recent cannot be ordered by spend time.",
+            "Inbox date prefers body on-DATE (IST start of day)",
+            "HDFC UPI on 15-APR posted 14 Aug: Inbox dateTime 15/04/26 12:00am. Date filters still use notification postTime. RegexTransactionParserTest.",
           ],
           [
             "Medium",
@@ -408,11 +407,11 @@ export default function RealUserUxAudit() {
             "Activity: “—” · CARD · +₹50.00. Statements block reprints ₹45,000 / due / open with no extra fields. No back chevron.",
           ],
           [
-            "Medium",
-            "Gap",
+            "Low",
+            "Shipped",
             "Edit transaction",
-            "Power-user form: raw package, free-text Channel, fields below the fold",
-            "Shows com.android.shell (would be a bank package in real life). Type “Expense” is typed, Channel must be UPI/CARD/UNKNOWN/…. Tags, Account, Transfer to need a scroll. Save always approves.",
+            "Amount first; type/channel dropdowns; alert title+body below the fold",
+            "dialog_edit_transaction: AutoCompleteTextView for type/channel. sourcePackage dropped from the alert block. Save still approves (editAndApprove).",
           ],
           [
             "Medium",
@@ -443,11 +442,11 @@ export default function RealUserUxAudit() {
             "CaptureHeartbeat onListenerConnected/Disconnected. Paused copy when access is on but disconnected. Notification access + battery optimization buttons. No “tap Refresh on the dashboard”.",
           ],
           [
-            "Medium",
-            "Bug",
+            "Low",
+            "Shipped",
             "Filters More sheet",
-            "Close sits on the system nav / bottom bar",
-            "Close bounds [60,2160]–[1020,2280] vs bottom nav starting 2140. Easy to hit Accounts instead of Close.",
+            "Close sits in the sheet header above the bottom nav",
+            "ADB 14 Aug: filterCloseButton bounds [800,1190]–[1020,1310]; nav starts 2140. inbox_filter_close label Close.",
           ],
           [
             "Low",
@@ -472,10 +471,10 @@ export default function RealUserUxAudit() {
           ],
           [
             "Low",
-            "Taste",
+            "Shipped",
             "Compact rows",
-            "“Account guess:” and channel UNKNOWN",
-            "Salary: “14/08/26 10:30am · ••••4321 · UNKNOWN”, Account guess: SBI ••••4321, Confidence 72%.",
+            "Compact meta omits UNKNOWN channel and Account guess prefix",
+            "formatMeta skips TransactionChannel.UNKNOWN. Account line is name/mask only. Date uses occurredAt when the body had on-DATE.",
           ],
           [
             "Low",
@@ -677,11 +676,10 @@ export default function RealUserUxAudit() {
       </CollapsibleSection>
 
       <Callout tone="info" title="Bug vs taste">
-        First-run capture CTAs, listener rationale, due-reminders default off,
-        and the healthy capture card shipped 14 Aug. Remaining mediums: bank
-        date vs postTime, Inbox chips/confidence, filter Close, edit form,
-        mark-paid undo, FAB overlap, card-detail merchant. Statement import
-        and prior-month ledger still need the dashboard.
+        Bank on-DATE, Inbox chips/confidence, filter Close, and edit-form
+        chrome shipped 14 Aug. Remaining mediums: mark-paid undo, FAB overlap,
+        card-detail merchant/statements/back, credit-limit required. Statement
+        import and prior-month ledger still need the dashboard.
       </Callout>
     </Stack>
   );

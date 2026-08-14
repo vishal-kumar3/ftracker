@@ -105,7 +105,11 @@ class NotificationsAdapter(
             }
             binding.metaText.text = formatMeta(item)
             binding.accountGuessText.text = formatAccountGuess(item)
-            binding.confidenceText.text = formatConfidence(item)
+            val isLowConfidence: Boolean = (item.confidence ?: 1.0) < LOW_CONFIDENCE_THRESHOLD
+            binding.confidenceText.isVisible = isLowConfidence
+            if (isLowConfidence) {
+                binding.confidenceText.text = formatConfidence(item)
+            }
             binding.statusChip.text = formatStatus(item)
             binding.rawBodyText.text = InboxRawAlert.format(
                 item = item,
@@ -175,19 +179,18 @@ class NotificationsAdapter(
             val time: String = DateFormat.getDateTimeInstance(
                 DateFormat.SHORT,
                 DateFormat.SHORT
-            ).format(Date(item.postedAtEpochMs))
-            val channel: String = item.channel?.name ?: TransactionChannel.UNKNOWN.name
+            ).format(Date(item.occurredAtEpochMs))
+            val channel: String? = item.channel
+                ?.takeIf { value -> value != TransactionChannel.UNKNOWN }
+                ?.name
             val digits: String? = item.instrumentLastDigits
-            return if (digits.isNullOrBlank()) {
-                binding.root.context.getString(R.string.inbox_meta_no_account, time, channel)
-            } else {
-                binding.root.context.getString(
-                    R.string.inbox_meta_format,
-                    time,
-                    binding.root.context.getString(R.string.accounts_digits_masked, digits),
-                    channel
-                )
-            }
+            return listOfNotNull(
+                time,
+                digits?.let { value ->
+                    binding.root.context.getString(R.string.accounts_digits_masked, value)
+                },
+                channel
+            ).joinToString(" · ")
         }
 
         private fun formatAccountGuess(item: TransactionInboxItem): String {
@@ -198,7 +201,7 @@ class NotificationsAdapter(
             return if (accountLabel.isNullOrBlank()) {
                 binding.root.context.getString(R.string.inbox_account_unknown)
             } else {
-                binding.root.context.getString(R.string.inbox_account_guess_format, accountLabel)
+                accountLabel
             }
         }
 

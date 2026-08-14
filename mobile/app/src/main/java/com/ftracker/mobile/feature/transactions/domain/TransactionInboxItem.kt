@@ -37,6 +37,7 @@ data class TransactionInboxItem(
     val title: String,
     val text: String,
     val postedAtEpochMs: Long,
+    val occurredAtEpochMs: Long = postedAtEpochMs,
     val sourceBankCode: String?,
     val type: TransactionType?,
     val amountMinor: Long?,

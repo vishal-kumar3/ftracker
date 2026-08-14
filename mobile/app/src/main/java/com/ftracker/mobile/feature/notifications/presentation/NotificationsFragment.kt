@@ -30,6 +30,7 @@ import com.ftracker.mobile.databinding.DialogCategoryPickBinding
 import com.ftracker.mobile.databinding.DialogExportCsvBinding
 import com.ftracker.mobile.databinding.DialogInboxFiltersBinding
 import com.ftracker.mobile.databinding.FragmentNotificationsBinding
+import com.ftracker.mobile.feature.budgets.domain.BudgetableCategories
 import com.ftracker.mobile.feature.notifications.domain.CategoryLabelMatch
 import com.ftracker.mobile.feature.notifications.domain.InboxDateFilter
 import com.ftracker.mobile.feature.notifications.domain.InboxParseStatus
@@ -355,8 +356,12 @@ class NotificationsFragment : Fragment() {
             getString(R.string.inbox_account_digits_label, cardNumber)
         }
         card.dateTimeText.text = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT)
-            .format(Date(item.postedAtEpochMs))
-        card.confidenceText.text = formatConfidence(item)
+            .format(Date(item.occurredAtEpochMs))
+        val isLowConfidence: Boolean = (item.confidence ?: 1.0) < LOW_CONFIDENCE_THRESHOLD
+        card.confidenceText.isVisible = isLowConfidence
+        if (isLowConfidence) {
+            card.confidenceText.text = formatConfidence(item)
+        }
         card.statusChip.isVisible = item.isPossibleDuplicate
         card.duplicateHintText.isVisible = item.isPossibleDuplicate
         if (item.isPossibleDuplicate) {
@@ -419,6 +424,9 @@ class NotificationsFragment : Fragment() {
         val transactionId: String = item.transactionId ?: return
         group.removeAllViews()
         for (category in categories) {
+            if (!BudgetableCategories.isBudgetable(category.id) && category.id != selectedId) {
+                continue
+            }
             val chip: Chip = Chip(requireContext())
             chip.text = category.label
             chip.isCheckable = true
@@ -770,5 +778,6 @@ class NotificationsFragment : Fragment() {
 
     private companion object {
         private val CARD_INSTRUMENT_TYPES: Set<String> = setOf("CREDIT_CARD", "DEBIT_CARD", "CARD")
+        private const val LOW_CONFIDENCE_THRESHOLD: Double = 0.70
     }
 }
