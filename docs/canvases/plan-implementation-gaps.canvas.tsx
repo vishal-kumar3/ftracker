@@ -81,7 +81,7 @@ const COVERAGE: CoverageRow[] = [
     planned: "Axio-style auto-capture; failed/duplicate/low-confidence visible",
     status: "partial",
     evidence:
-      "29 patterns in IndianBankTransactionPatterns.kt; unmatched stay in Inbox; ₹/promo gate drops silently (RegexTransactionParser.kt)",
+      "30 patterns in IndianBankTransactionPatterns.kt (incl. generic-paid-to); unmatched stay in Inbox; ₹ is a valid amount signal; offer/sale/discount no longer drop completed payments",
   },
   {
     id: "p2-inbox",
@@ -201,17 +201,6 @@ const COVERAGE: CoverageRow[] = [
 
 const GAPS: Gap[] = [
   {
-    id: "b1",
-    severity: "blocker",
-    track: "incomplete",
-    title: "Amount gate requires Rs/INR — ₹ alerts never even reach Inbox",
-    dailyUse:
-      "GPay, PhonePe, and many bank apps post “Paid ₹120 to …”. The pre-match gate looks only for Rs/INR, so those notifications are dropped before Room. The user never sees an unmatched row to fix.",
-    evidence:
-      "RegexTransactionParser.kt amountSignal = \\b(?:rs\\.?|inr)\\s*[0-9,]+ ; hasTransactionSignal returns isFinancialCandidate=false; listener then returns without capture. Zero ₹ fixtures in RegexTransactionParserTest.kt.",
-    plan: "Phase 2 acceptance: pending items show merchant/amount; “do not hide parser failures.” Silent drop hides the failure. M1 kept failed/duplicate/low-confidence honest for finance-like alerts only.",
-  },
-  {
     id: "b2",
     severity: "blocker",
     track: "incomplete",
@@ -261,10 +250,10 @@ const GAPS: Gap[] = [
     track: "incomplete",
     title: "Bank regex corpus misses common Indian debit paths",
     dailyUse:
-      "Named patterns exist for HDFC/SBI/Axis/ICICI/Slice/Yes/IDFC/BOB/PNB UPI or CC slices. Kotak has credit (receive) only. No dedicated PhonePe/GPay/Paytm, Amex, OneCard, Canara, Federal, IndusInd. generic-debit requires an available-balance clause, so many CC/UPI bodies never match and sit as Unsupported — unless they already failed the ₹ gate.",
+      "Named patterns exist for HDFC/SBI/Axis/ICICI/Slice/Yes/IDFC/BOB/PNB UPI or CC slices. Kotak has credit (receive) only. generic-paid-to covers GPay/PhonePe “Paid ₹X to …”. No dedicated Paytm, Amex, OneCard, Canara, Federal, IndusInd. generic-debit requires an available-balance clause, so many CC/UPI bodies never match and sit as Unsupported.",
     evidence:
       "IndianBankTransactionPatterns.kt ids (29). knownBankCodes in RegexTransactionParser.kt: HDFC AXIS SBI ICICI KOTAK SLICE IDFC YES BOB PNB. generic-debit regex requires (?:avl|available|bal).",
-    plan: "M1 expanded a credit corpus, not full issuer coverage. Phase 2: “do not hide parser failures” — unmatched Inbox helps only when the gate passes.",
+    plan: "M1 expanded a credit corpus, not full issuer coverage. Phase 2: unmatched Inbox helps when the gate passes (₹ now does).",
   },
   {
     id: "h5",
@@ -297,17 +286,6 @@ const GAPS: Gap[] = [
     evidence:
       "HomeViewModel.refreshListenerStatus uses NotificationManagerCompat.getEnabledListenerPackages. Settings copy: settings_reliability_body. mobile/docs/setup.md Capture reliability section.",
     plan: "Phase 5: “OEM battery notes, parser miss surfacing.” Notes shipped; liveness of the listener is still a hole.",
-  },
-  {
-    id: "m-promo",
-    severity: "medium",
-    track: "incomplete",
-    title: "Promo substring gate drops real alerts containing offer/sale/discount",
-    dailyUse:
-      "Any finance body that also contains “offer”, “sale”, or “discount” fails the gate and is not stored. Merchant names or “10% discount applied” on a real debit disappear.",
-    evidence:
-      "RegexTransactionParser.kt promotionalSignals. ignorePromotionalCreditCardOffer test covers pre-approved offer, not a debit that mentions discount.",
-    plan: "Phase 2: honest failed parses. This path is not a visible failed parse.",
   },
   {
     id: "m-alarm",
@@ -488,7 +466,7 @@ const JOURNEY: Array<{
     step: "2. Finance gate + first regex win",
     status: "partial",
     detail:
-      "NFKC + Rs/INR amount + strong verb, minus promo/failed. Statement due patterns run first and create card_statements, then dismiss the alert. ₹ and promo hits never become Inbox rows. Matched regex → candidate; unmatched finance-like → compact Unsupported.",
+      "NFKC + ₹/Rs/INR amount + strong verb. Hard promo (pre-approved / apply now) and failed payments drop; offer/sale/discount keep a completed debit. Statement due patterns run first and create card_statements, then dismiss the alert. Matched regex → candidate; unmatched finance-like → compact Unsupported.",
   },
   {
     step: "3. Inbox review",
@@ -622,7 +600,7 @@ function CoverageChart() {
         valueSuffix=""
       />
       <Text size="small" tone="tertiary" style={{ color: theme.text.tertiary }}>
-        Phase 2 parser, Phase 3 reminders, Phase 4 phone budgets/rules, and CSV restore keep this
+        Phase 2 parser corpus, Phase 3 reminders, Phase 4 phone budgets/rules, and CSV restore keep this
         from reading as “all shipped.”
       </Text>
     </Stack>
@@ -839,7 +817,8 @@ export default function PlanImplementationGaps() {
         <Text tone="secondary">
           Honest gap analysis for a local-first India/INR expense and credit-card tracker. Plans on
           disk vs Room v12, Sync API, notification parser, Inbox, Home, Accounts, statement import,
-          and dashboard routes. Audited {AUDIT_DATE}. No app code was changed.
+          and dashboard routes. Audited {AUDIT_DATE}. ₹ amount gate and reviewed-only Home spend
+          shipped the same day.
         </Text>
       </Stack>
 
@@ -855,10 +834,10 @@ export default function PlanImplementationGaps() {
       </Grid>
 
       <Callout tone="danger" title="Biggest break in the daily loop">
-        Capture is the product. The parser gate requires an ASCII Rs/INR amount, so rupee-symbol
-        notifications never become Inbox rows. There is also no manual transaction create — cash and
-        silent misses have no fallback except a two-bank statement import that itself needs Sync
-        Mode. Phases 0–5, UI renovation, M1, and M2 are otherwise largely shipped.
+        Capture now accepts ₹ amounts (GPay “Paid ₹120 to …” reaches Inbox). The remaining
+        blockers are no manual create for cash/SMS-only misses, and no phone ledger after
+        approve — those still need Sync Mode or a two-bank statement import. Phases 0–5, UI
+        renovation, M1, and M2 are otherwise largely shipped.
       </Callout>
 
       <CoverageChart />

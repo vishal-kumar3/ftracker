@@ -188,6 +188,56 @@ class RegexTransactionParserTest {
     }
 
     @Test
+    fun parseHdfcUpiDebitWithRupeeSign(): Unit {
+        val input: TransactionAlertInput = createInput(
+            title = "HDFCBK",
+            text = "₹450.00 debited from A/c XX1234 on 15-APR for UPI/412839-BIGBASKET. Avl Bal: ₹ 23,450.00"
+        )
+        val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
+        assertEquals(TransactionType.DEBIT, actualTransaction.type)
+        assertEquals(45000L, actualTransaction.amountMinor)
+        assertEquals(TransactionChannel.UPI, actualTransaction.channel)
+        assertEquals("1234", actualTransaction.instrument.lastDigits)
+        assertEquals("HDFC", actualTransaction.sourceBankCode)
+        assertEquals("BIGBASKET", actualTransaction.merchantName)
+    }
+
+    @Test
+    fun parseGpayPaidRupeeToMerchant(): Unit {
+        val input: TransactionAlertInput = createInput(
+            title = "GPay",
+            text = "Paid ₹120 to OLA CABS using HDFC Bank"
+        )
+        val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
+        assertEquals(TransactionType.DEBIT, actualTransaction.type)
+        assertEquals(12000L, actualTransaction.amountMinor)
+        assertEquals(TransactionChannel.UPI, actualTransaction.channel)
+        assertEquals("OLA CABS", actualTransaction.merchantName)
+    }
+
+    @Test
+    fun keepRupeeUnmatchedAsFinancialCandidate(): Unit {
+        val input: TransactionAlertInput = createInput(
+            title = "PhonePe",
+            text = "Paid ₹250 for mystery rail XYZ-999."
+        )
+        val result: TransactionParseResult = parser.parseResult(input)
+        assertTrue(result.isFinancialCandidate)
+        assertNull(result.transaction)
+    }
+
+    @Test
+    fun keepDebitThatMentionsDiscount(): Unit {
+        val input: TransactionAlertInput = createInput(
+            title = "SWIGGY",
+            text = "Rs.250.00 debited at SWIGGY. 10% discount applied."
+        )
+        val result: TransactionParseResult = parser.parseResult(input)
+        assertTrue(result.isFinancialCandidate)
+        assertNotNull(result.transaction)
+    }
+
+    @Test
     fun ignoreNonPaymentNoiseFromDeviceInbox(): Unit {
         val fixtures: List<Pair<String, String>> = listOf(
             "Groww" to "Report: Statement of Accounts of Funds",

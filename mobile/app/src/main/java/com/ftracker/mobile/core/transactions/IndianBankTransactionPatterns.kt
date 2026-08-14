@@ -2,6 +2,7 @@ package com.ftracker.mobile.core.transactions
 
 object IndianBankTransactionPatterns {
     private val options: Set<RegexOption> = setOf(RegexOption.IGNORE_CASE)
+    private const val inr: String = """(?:₹|rs\.?|inr)"""
     private const val amount: String = "(?<amount>[0-9,]+(?:\\.[0-9]{1,2})?)"
     private const val balance: String = "(?<balance>[0-9,]+(?:\\.[0-9]{1,2})?)"
     private const val instrument: String = "(?<instrument>[xX*•·\\-\\s]*[0-9]{3,6})"
@@ -13,7 +14,7 @@ object IndianBankTransactionPatterns {
             id = "hdfc-upi-debit",
             bankCode = "HDFC",
             bodyPattern = Regex(
-                """(?:rs\.?|inr)\s*$amount\s+(?:has\s+been\s+)?(?:debited|spent|paid).*?(?:a/c|acct|account|card)\s*$instrument?.*?upi[/-]$reference-$merchant(?:\.|,|;|$)""",
+                """$inr\s*$amount\s+(?:has\s+been\s+)?(?:debited|spent|paid).*?(?:a/c|acct|account|card)\s*$instrument?.*?upi[/-]$reference-$merchant(?:\.|,|;|$)""",
                 options
             ),
             type = TransactionType.DEBIT,
@@ -28,7 +29,7 @@ object IndianBankTransactionPatterns {
             id = "hdfc-credit-card-debit",
             bankCode = "HDFC",
             bodyPattern = Regex(
-                """(?:rs\.?|inr)\s*$amount\s+(?:is|has\s+been)\s+debited\s+from\s+your\s+hdfc\s+bank(?:\s+rupay)?\s+credit\s+card\s*(?:ending\s+(?:with\s+)?)?$instrument.*?(?:towards|to|at)\s*$merchant(?:\s+on|\.|,|;|$)""",
+                """$inr\s*$amount\s+(?:is|has\s+been)\s+debited\s+from\s+your\s+hdfc\s+bank(?:\s+rupay)?\s+credit\s+card\s*(?:ending\s+(?:with\s+)?)?$instrument.*?(?:towards|to|at)\s*$merchant(?:\s+on|\.|,|;|$)""",
                 options
             ),
             type = TransactionType.DEBIT,
@@ -42,7 +43,7 @@ object IndianBankTransactionPatterns {
             id = "sbi-credit-card-spent",
             bankCode = "SBI",
             bodyPattern = Regex(
-                """(?:rs\.?|inr)\s*$amount\s+spent\s+on\s+your\s+(?:add-on\s+)?sbi\s+credit\s+card\s+(?:ending\s+(?:with\s+)?|xx)$instrument\s+at\s*$merchant(?:\s+on\b.*?ref\s*no\.?\s*$reference|(?=\s+on\b|\.|,|;|$))""",
+                """$inr\s*$amount\s+spent\s+on\s+your\s+(?:add-on\s+)?sbi\s+credit\s+card\s+(?:ending\s+(?:with\s+)?|xx)$instrument\s+at\s*$merchant(?:\s+on\b.*?ref\s*no\.?\s*$reference|(?=\s+on\b|\.|,|;|$))""",
                 options
             ),
             type = TransactionType.DEBIT,
@@ -58,7 +59,7 @@ object IndianBankTransactionPatterns {
             id = "slice-credit-card-spent",
             bankCode = "SLICE",
             bodyPattern = Regex(
-                """(?:rs\.?|inr)\s*$amount\s+spent\s+on\s+your\s+credit\s+card\s+(?:ending\s+(?:with\s+)?)?$instrument\s+at\s*$merchant(?:\s+on\b.*?(?:upi\s+)?ref:?\s*$reference|(?=\s+on\b|\.|,|;|$))""",
+                """$inr\s*$amount\s+spent\s+on\s+your\s+credit\s+card\s+(?:ending\s+(?:with\s+)?)?$instrument\s+at\s*$merchant(?:\s+on\b.*?(?:upi\s+)?ref:?\s*$reference|(?=\s+on\b|\.|,|;|$))""",
                 options
             ),
             type = TransactionType.DEBIT,
@@ -74,7 +75,7 @@ object IndianBankTransactionPatterns {
             id = "axis-credit-card-spent",
             bankCode = "AXIS",
             bodyPattern = Regex(
-                """(?:rs\.?|inr)\s*$amount\s+spent\s+on\s+your\s+axis\s+bank\s+credit\s+card\s+(?:ending\s+(?:with\s+)?)?$instrument\s+at\s*$merchant(?:\s+on\b.*?(?:upi\s+)?ref:?\s*$reference|(?=\s+on\b|\.|,|;|$))""",
+                """$inr\s*$amount\s+spent\s+on\s+your\s+axis\s+bank\s+credit\s+card\s+(?:ending\s+(?:with\s+)?)?$instrument\s+at\s*$merchant(?:\s+on\b.*?(?:upi\s+)?ref:?\s*$reference|(?=\s+on\b|\.|,|;|$))""",
                 options
             ),
             type = TransactionType.DEBIT,
@@ -89,7 +90,7 @@ object IndianBankTransactionPatterns {
             id = "yes-upi-debit",
             bankCode = "YES",
             bodyPattern = Regex(
-                """(?:rs\.?|inr)\s*$amount\s+(?:has\s+been\s+)?(?:debited|spent|paid).*?(?:yes\s+bank).*?(?:a/c|acct|account|card)\s*$instrument?.*?(?:towards|via\s+upi\s+to|upi\s+to|to|at)\s*$merchant(?:\.|,|;|$|\s+upi)""",
+                """$inr\s*$amount\s+(?:has\s+been\s+)?(?:debited|spent|paid).*?(?:yes\s+bank).*?(?:a/c|acct|account|card)\s*$instrument?.*?(?:towards|via\s+upi\s+to|upi\s+to|to|at)\s*$merchant(?:\.|,|;|$|\s+upi)""",
                 options
             ),
             type = TransactionType.DEBIT,
@@ -103,7 +104,7 @@ object IndianBankTransactionPatterns {
             id = "idfc-upi-debit",
             bankCode = "IDFC",
             bodyPattern = Regex(
-                """(?:rs\.?|inr)\s*$amount\s+(?:has\s+been\s+)?(?:debited|spent|paid).*?(?:idfc).*?(?:a/c|acct|account|card)\s*$instrument?.*?(?:via\s+upi\s+to|upi\s+to|to|at)\s*$merchant(?:\.|,|;|$|\s+upi)""",
+                """$inr\s*$amount\s+(?:has\s+been\s+)?(?:debited|spent|paid).*?(?:idfc).*?(?:a/c|acct|account|card)\s*$instrument?.*?(?:via\s+upi\s+to|upi\s+to|to|at)\s*$merchant(?:\.|,|;|$|\s+upi)""",
                 options
             ),
             type = TransactionType.DEBIT,
@@ -117,7 +118,7 @@ object IndianBankTransactionPatterns {
             id = "bob-upi-debit",
             bankCode = "BOB",
             bodyPattern = Regex(
-                """(?:rs\.?|inr)\s*$amount\s+(?:has\s+been\s+)?(?:debited|spent|paid).*?(?:bank\s+of\s+baroda|bob).*?(?:a/c|acct|account|card)\s*$instrument?.*?(?:for\s+upi[/-]|via\s+upi\s+to|upi\s+to|to|at)\s*$merchant(?:\.|,|;|$)""",
+                """$inr\s*$amount\s+(?:has\s+been\s+)?(?:debited|spent|paid).*?(?:bank\s+of\s+baroda|bob).*?(?:a/c|acct|account|card)\s*$instrument?.*?(?:for\s+upi[/-]|via\s+upi\s+to|upi\s+to|to|at)\s*$merchant(?:\.|,|;|$)""",
                 options
             ),
             type = TransactionType.DEBIT,
@@ -131,7 +132,7 @@ object IndianBankTransactionPatterns {
             id = "pnb-upi-debit",
             bankCode = "PNB",
             bodyPattern = Regex(
-                """(?:rs\.?|inr)\s*$amount\s+(?:has\s+been\s+)?(?:debited|spent|paid).*?(?:pnb).*?(?:a/c|acct|account|card)\s*$instrument?.*?(?:towards|via\s+upi\s+to|upi\s+to|to|at)\s*$merchant(?:\.|,|;|$)""",
+                """$inr\s*$amount\s+(?:has\s+been\s+)?(?:debited|spent|paid).*?(?:pnb).*?(?:a/c|acct|account|card)\s*$instrument?.*?(?:towards|via\s+upi\s+to|upi\s+to|to|at)\s*$merchant(?:\.|,|;|$)""",
                 options
             ),
             type = TransactionType.DEBIT,
@@ -145,7 +146,7 @@ object IndianBankTransactionPatterns {
             id = "axis-upi-debit",
             bankCode = "AXIS",
             bodyPattern = Regex(
-                """(?:rs\.?|inr)\s*$amount\s+(?:spent|debited|paid).*?(?:upi\s+to|to|at)\s*$merchant(?:\s+on|\.|,|;|$)""",
+                """$inr\s*$amount\s+(?:spent|debited|paid).*?(?:upi\s+to|to|at)\s*$merchant(?:\s+on|\.|,|;|$)""",
                 options
             ),
             type = TransactionType.DEBIT,
@@ -157,7 +158,7 @@ object IndianBankTransactionPatterns {
             id = "sbi-upi-debit",
             bankCode = "SBI",
             bodyPattern = Regex(
-                """(?:rs\.?|inr)\s*$amount\s+(?:transferred|debited|paid).*?(?:upi|ref).*?(?:to|at)\s*$merchant(?:\.|,|;|$)""",
+                """$inr\s*$amount\s+(?:transferred|debited|paid).*?(?:upi|ref).*?(?:to|at)\s*$merchant(?:\.|,|;|$)""",
                 options
             ),
             type = TransactionType.DEBIT,
@@ -169,7 +170,7 @@ object IndianBankTransactionPatterns {
             id = "icici-credit-card-used",
             bankCode = "ICICI",
             bodyPattern = Regex(
-                """(?:icici\s+bank\s+)?credit\s+card\s*$instrument\s+has\s+been\s+used\s+for\s+a\s+transaction\s+of\s+(?:rs\.?|inr)\s*$amount""",
+                """(?:icici\s+bank\s+)?credit\s+card\s*$instrument\s+has\s+been\s+used\s+for\s+a\s+transaction\s+of\s+$inr\s*$amount""",
                 options
             ),
             type = TransactionType.DEBIT,
@@ -182,7 +183,7 @@ object IndianBankTransactionPatterns {
             id = "icici-debit",
             bankCode = "ICICI",
             bodyPattern = Regex(
-                """(?:rs\.?|inr)\s*$amount\s+(?:debited|spent|paid).*?(?:from|on).*?(?:(?:a/c|acct|account|card)\s*$instrument)?.*?(?:at|to|for)\s*$merchant(?:\.|,|;|$)""",
+                """$inr\s*$amount\s+(?:debited|spent|paid).*?(?:from|on).*?(?:(?:a/c|acct|account|card)\s*$instrument)?.*?(?:at|to|for)\s*$merchant(?:\.|,|;|$)""",
                 options
             ),
             type = TransactionType.DEBIT,
@@ -191,11 +192,24 @@ object IndianBankTransactionPatterns {
             instrumentGroup = "instrument",
             confidenceBonus = 0.16
         ),
+        // GPay / PhonePe: "Paid ₹120 to MERCHANT" (verb-first; amount-first bank rules miss this).
+        BankTransactionPattern(
+            id = "generic-paid-to",
+            bankCode = null,
+            bodyPattern = Regex(
+                """paid\s+$inr\s*$amount\s+to\s+$merchant(?:\s+using|\s+via|\s+from|\s+successfully|\.|,|;|$)""",
+                options
+            ),
+            type = TransactionType.DEBIT,
+            channel = TransactionChannel.UPI,
+            merchantGroup = "merchant",
+            confidenceBonus = 0.1
+        ),
         BankTransactionPattern(
             id = "kotak-upi-credit",
             bankCode = "KOTAK",
             bodyPattern = Regex(
-                """received\s+(?:rs\.?|inr)\s*$amount\s+in\s+your\s+kotak\s+bank\s+(?:ac|a/c|acct|account)\s*$instrument.*?from\s*$merchant(?:\s+on|\.|,|;|$)""",
+                """received\s+$inr\s*$amount\s+in\s+your\s+kotak\s+bank\s+(?:ac|a/c|acct|account)\s*$instrument.*?from\s*$merchant(?:\s+on|\.|,|;|$)""",
                 options
             ),
             type = TransactionType.CREDIT,
@@ -209,7 +223,7 @@ object IndianBankTransactionPatterns {
             id = "slice-credit-card-repayment",
             bankCode = "SLICE",
             bodyPattern = Regex(
-                """repayment\s+of\s+(?:rs\.?|inr)\s*$amount\s+received\s+for\s+the\s+slice\s+credit\s+card""",
+                """repayment\s+of\s+$inr\s*$amount\s+received\s+for\s+the\s+slice\s+credit\s+card""",
                 options
             ),
             type = TransactionType.CREDIT,
@@ -221,7 +235,7 @@ object IndianBankTransactionPatterns {
             id = "credit-card-payment-received",
             bankCode = null,
             bodyPattern = Regex(
-                """payment\s+of\s+(?:rs\.?|inr)\s*$amount\s+received\s+towards\s+your\s+credit\s+card\s+(?:ending\s+(?:with\s+)?)?$instrument.*?available\s+limit\s+is\s+(?:rs\.?|inr)\s*$balance""",
+                """payment\s+of\s+$inr\s*$amount\s+received\s+towards\s+your\s+credit\s+card\s+(?:ending\s+(?:with\s+)?)?$instrument.*?available\s+limit\s+is\s+$inr\s*$balance""",
                 options
             ),
             type = TransactionType.CREDIT,
@@ -236,7 +250,7 @@ object IndianBankTransactionPatterns {
             id = "generic-refund-of",
             bankCode = null,
             bodyPattern = Regex(
-                """refund\s+of\s+(?:rs\.?|inr)\s*$amount\s+from\s*$merchant\s+has\s+been\s+successfully\s+processed.*?credit\s+card\s*$instrument""",
+                """refund\s+of\s+$inr\s*$amount\s+from\s*$merchant\s+has\s+been\s+successfully\s+processed.*?credit\s+card\s*$instrument""",
                 options
             ),
             type = TransactionType.CREDIT,
@@ -250,7 +264,7 @@ object IndianBankTransactionPatterns {
             id = "generic-refund",
             bankCode = null,
             bodyPattern = Regex(
-                """(?:rs\.?|inr)\s*$amount\s+(?:has\s+been\s+)?(?:refunded|reversed|credited\s+as\s+refund).*?(?:(?:a/c|acct|account|card)\s*$instrument)?.*?(?:(?:from|by|at|towards)\s*$merchant)?(?:\.|,|;|$|\s+upi|\s+ref|\s+on\b)""",
+                """$inr\s*$amount\s+(?:has\s+been\s+)?(?:refunded|reversed|credited\s+as\s+refund).*?(?:(?:a/c|acct|account|card)\s*$instrument)?.*?(?:(?:from|by|at|towards)\s*$merchant)?(?:\.|,|;|$|\s+upi|\s+ref|\s+on\b)""",
                 options
             ),
             type = TransactionType.CREDIT,
@@ -265,7 +279,7 @@ object IndianBankTransactionPatterns {
             id = "generic-cashback",
             bankCode = null,
             bodyPattern = Regex(
-                """(?:rs\.?|inr)\s*$amount\s+(?:cashback|as\s+cashback)""",
+                """$inr\s*$amount\s+(?:cashback|as\s+cashback)""",
                 options
             ),
             type = TransactionType.CREDIT,
@@ -278,7 +292,7 @@ object IndianBankTransactionPatterns {
             id = "generic-received-in-account",
             bankCode = null,
             bodyPattern = Regex(
-                """received\s+(?:rs\.?|inr)\s*$amount\s+in\s+your\s+.*?(?:a/c|acct|account|ac)\(?\s*$instrument\)?(?:\s+from(?:\s+$merchant)?)?(?:\s*\([^)]*\))?(?:\.|,|;|$|\s+for\s+further|\s+upi)""",
+                """received\s+$inr\s*$amount\s+in\s+your\s+.*?(?:a/c|acct|account|ac)\(?\s*$instrument\)?(?:\s+from(?:\s+$merchant)?)?(?:\s*\([^)]*\))?(?:\.|,|;|$|\s+for\s+further|\s+upi)""",
                 options
             ),
             type = TransactionType.CREDIT,
@@ -292,7 +306,7 @@ object IndianBankTransactionPatterns {
             id = "sbi-imps-credit",
             bankCode = "SBI",
             bodyPattern = Regex(
-                """(?:a/c|acct|account)(?:\s*no\.?)?\s*$instrument\s+is\s+credited\s+by\s+(?:rs\.?|inr)\s*$amount.*-\s*$merchant\s+\(imps\s+ref#?\s*$reference""",
+                """(?:a/c|acct|account)(?:\s*no\.?)?\s*$instrument\s+is\s+credited\s+by\s+$inr\s*$amount.*-\s*$merchant\s+\(imps\s+ref#?\s*$reference""",
                 options
             ),
             type = TransactionType.CREDIT,
@@ -308,7 +322,7 @@ object IndianBankTransactionPatterns {
             id = "generic-account-credited-by",
             bankCode = null,
             bodyPattern = Regex(
-                """(?:a/c|acct|account)\s*$instrument\s*[-,]?\s*credited\s+by\s+(?:rs\.?|inr)\s*$amount.*?(?:transfer\s+from|from)\s*$merchant\s+ref(?:\s*no\.?)?\s*$reference""",
+                """(?:a/c|acct|account)\s*$instrument\s*[-,]?\s*credited\s+by\s+$inr\s*$amount.*?(?:transfer\s+from|from)\s*$merchant\s+ref(?:\s*no\.?)?\s*$reference""",
                 options
             ),
             type = TransactionType.CREDIT,
@@ -323,7 +337,7 @@ object IndianBankTransactionPatterns {
             id = "generic-account-credited-with",
             bankCode = null,
             bodyPattern = Regex(
-                """(?:a/c|acct|account)\s*$instrument\s+(?:has\s+been\s+)?credited\s+with\s+(?:rs\.?|inr)\s*$amount""",
+                """(?:a/c|acct|account)\s*$instrument\s+(?:has\s+been\s+)?credited\s+with\s+$inr\s*$amount""",
                 options
             ),
             type = TransactionType.CREDIT,
@@ -335,7 +349,7 @@ object IndianBankTransactionPatterns {
             id = "generic-debit-towards",
             bankCode = null,
             bodyPattern = Regex(
-                """(?:rs\.?|inr)\s*$amount\s+(?:has\s+been\s+)?(?:debited|deducted|paid)\s+from\s+your\s+account\s+towards\s*$merchant(?:\.|,|;|$)""",
+                """$inr\s*$amount\s+(?:has\s+been\s+)?(?:debited|deducted|paid)\s+from\s+your\s+account\s+towards\s*$merchant(?:\.|,|;|$)""",
                 options
             ),
             type = TransactionType.DEBIT,
@@ -346,7 +360,7 @@ object IndianBankTransactionPatterns {
             id = "generic-debit",
             bankCode = null,
             bodyPattern = Regex(
-                """(?:rs\.?|inr)\s*$amount\s+(?:has\s+been\s+)?(?:debited|deducted|spent|paid|withdrawn|transferred).*?(?:(?:a/c|acct|account|card)\s*$instrument)?.*?(?:avl|available|bal).*?(?:rs\.?|inr)\s*$balance""",
+                """$inr\s*$amount\s+(?:has\s+been\s+)?(?:debited|deducted|spent|paid|withdrawn|transferred).*?(?:(?:a/c|acct|account|card)\s*$instrument)?.*?(?:avl|available|bal).*?$inr\s*$balance""",
                 options
             ),
             type = TransactionType.DEBIT,
@@ -359,7 +373,7 @@ object IndianBankTransactionPatterns {
             id = "generic-credit",
             bankCode = null,
             bodyPattern = Regex(
-                """(?:rs\.?|inr)\s*$amount\s+(?:has\s+been\s+)?(?:credited|received|deposited).*?(?:(?:a/c|acct|account|card)\s*$instrument)?.*?(?:avl|available|bal).*?(?:rs\.?|inr)\s*$balance""",
+                """$inr\s*$amount\s+(?:has\s+been\s+)?(?:credited|received|deposited).*?(?:(?:a/c|acct|account|card)\s*$instrument)?.*?(?:avl|available|bal).*?$inr\s*$balance""",
                 options
             ),
             type = TransactionType.CREDIT,
@@ -372,7 +386,7 @@ object IndianBankTransactionPatterns {
             id = "sbi-neft-credit",
             bankCode = "SBI",
             bodyPattern = Regex(
-                """(?:rs\.?|inr)\s*$amount\s+credited\s+to\s+your\s+(?:a/c|acct|account)\s*(?:no\.?)?\s*$instrument.*?neft.*?utr\s*$reference\s+by\s*$merchant(?:\.|,|;|$|\s+info)""",
+                """$inr\s*$amount\s+credited\s+to\s+your\s+(?:a/c|acct|account)\s*(?:no\.?)?\s*$instrument.*?neft.*?utr\s*$reference\s+by\s*$merchant(?:\.|,|;|$|\s+info)""",
                 options
             ),
             type = TransactionType.CREDIT,
@@ -388,7 +402,7 @@ object IndianBankTransactionPatterns {
             id = "generic-money-in",
             bankCode = null,
             bodyPattern = Regex(
-                """(?:rs\.?|inr)\s*$amount\s+(?:has\s+been\s+)?(?:credited|received|deposited).*?(?:(?:a/c|acct|account|card)(?:\s*no\.?)?\s*$instrument).*?(?:(?:from|by)\s*$merchant)?(?:\.|,|;|$|\s+upi|\s+ref|\s+on\b)""",
+                """$inr\s*$amount\s+(?:has\s+been\s+)?(?:credited|received|deposited).*?(?:(?:a/c|acct|account|card)(?:\s*no\.?)?\s*$instrument).*?(?:(?:from|by)\s*$merchant)?(?:\.|,|;|$|\s+upi|\s+ref|\s+on\b)""",
                 options
             ),
             type = TransactionType.CREDIT,

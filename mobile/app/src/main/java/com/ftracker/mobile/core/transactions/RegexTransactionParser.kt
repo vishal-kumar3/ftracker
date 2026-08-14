@@ -153,8 +153,15 @@ class RegexTransactionParser(
             return false
         }
         val hasStrongVerb: Boolean = strongTransactionVerbs.any { verb -> lowerText.contains(verb) }
-        val hasPromoSignal: Boolean = promotionalSignals.any { signal -> lowerText.contains(signal) }
-        return hasStrongVerb && !hasPromoSignal
+        if (!hasStrongVerb) {
+            return false
+        }
+        if (hardPromotionalSignals.any { signal -> lowerText.contains(signal) }) {
+            return false
+        }
+        val hasCompletedPayment: Boolean = completedPaymentVerbs.any { verb -> lowerText.contains(verb) }
+        val hasSoftPromo: Boolean = softPromotionalSignals.any { signal -> lowerText.contains(signal) }
+        return !hasSoftPromo || hasCompletedPayment
     }
 
     private fun parseAmountMinor(value: String): Long? {
@@ -254,11 +261,11 @@ class RegexTransactionParser(
         private const val MAX_CONFIDENCE: Double = 0.95
         private val MINOR_UNIT_MULTIPLIER: BigDecimal = BigDecimal("100")
         private val amountSignal: Regex = Regex(
-            "\\b(?:rs\\.?|inr)\\s*[0-9,]+(?:\\.[0-9]{1,2})?",
+            """(?:₹|\b(?:rs\.?|inr))\s*[0-9,]+(?:\.[0-9]{1,2})?""",
             RegexOption.IGNORE_CASE
         )
         private val zeroAmountSignal: Regex = Regex(
-            """\b(?:rs\.?|inr)\s*0+(?:\.0+)?\b""",
+            """(?:₹|\b(?:rs\.?|inr))\s*0+(?:\.0+)?\b""",
             RegexOption.IGNORE_CASE
         )
         private val ignoreSignals: List<String> = listOf(
@@ -278,25 +285,25 @@ class RegexTransactionParser(
         // First match wins. Prefer "total … due" / bill / payable — never bare "amount due" alone (collides with MAD).
         private val statementPatterns: List<Regex> = listOf(
             Regex(
-                """statement.*?card.*?([xX*•]*?(?<digits>[0-9]{3,6})).*?(?:for|of)\s*(?:rs\.?|inr)\s*$totalAmountToken.*?(?:due\s+date|payment\s+due(?:\s+date)?)\s*(?:is\s*)?$dueDateToken""",
+                """statement.*?card.*?([xX*•]*?(?<digits>[0-9]{3,6})).*?(?:for|of)\s*(?:₹|rs\.?|inr)\s*$totalAmountToken.*?(?:due\s+date|payment\s+due(?:\s+date)?)\s*(?:is\s*)?$dueDateToken""",
                 statementOptions
             ),
             Regex(
-                """(?:card|sbi\s+card).*?([xX*•]*?(?<digits>[0-9]{3,6})).*?total(?:\s+amount)?\s+due.{0,120}?(?:rs\.?|inr)\s*$totalAmountToken.{0,160}?(?:payment\s+due\s+date|due\s+date|pay\s+by)\s*(?:is|:)?\s*$dueDateToken""",
+                """(?:card|sbi\s+card).*?([xX*•]*?(?<digits>[0-9]{3,6})).*?total(?:\s+amount)?\s+due.{0,120}?(?:₹|rs\.?|inr)\s*$totalAmountToken.{0,160}?(?:payment\s+due\s+date|due\s+date|pay\s+by)\s*(?:is|:)?\s*$dueDateToken""",
                 statementOptions
             ),
             Regex(
-                """total(?:\s+amount)?\s+due.{0,120}?(?:rs\.?|inr)\s*$totalAmountToken.{0,160}?(?:payment\s+due\s+date|due\s+date|pay\s+by)\s*(?:is|:)?\s*$dueDateToken""",
+                """total(?:\s+amount)?\s+due.{0,120}?(?:₹|rs\.?|inr)\s*$totalAmountToken.{0,160}?(?:payment\s+due\s+date|due\s+date|pay\s+by)\s*(?:is|:)?\s*$dueDateToken""",
                 statementOptions
             ),
             // "bill of INR X" / "amount payable Rs.X" (ICICI/Kotak-style generation alerts)
             Regex(
-                """(?:credit\s+)?card.*?([xX*•]*?(?<digits>[0-9]{3,6})).*?(?:bill\s+of|amount\s+payable|outstanding(?:\s+(?:amount|balance))?)\s*(?:is|:)?\s*(?:rs\.?|inr)\s*$totalAmountToken.{0,160}?(?:payment\s+due\s+date|due\s+date|pay\s+by)\s*(?:is|:)?\s*$dueDateToken""",
+                """(?:credit\s+)?card.*?([xX*•]*?(?<digits>[0-9]{3,6})).*?(?:bill\s+of|amount\s+payable|outstanding(?:\s+(?:amount|balance))?)\s*(?:is|:)?\s*(?:₹|rs\.?|inr)\s*$totalAmountToken.{0,160}?(?:payment\s+due\s+date|due\s+date|pay\s+by)\s*(?:is|:)?\s*$dueDateToken""",
                 statementOptions
             )
         )
         private val minimumDuePattern: Regex = Regex(
-            """(?:min(?:imum)?(?:\s+amt|\s+amount)?\s+due|mad)\s*(?:is|:)?\s*(?:rs\.?|inr)?[.\s]*(?<min>[0-9,]+(?:\.[0-9]{1,2})?)""",
+            """(?:min(?:imum)?(?:\s+amt|\s+amount)?\s+due|mad)\s*(?:is|:)?\s*(?:₹|rs\.?|inr)?[.\s]*(?<min>[0-9,]+(?:\.[0-9]{1,2})?)""",
             RegexOption.IGNORE_CASE
         )
         private val strongTransactionVerbs: List<String> = listOf(
@@ -321,12 +328,27 @@ class RegexTransactionParser(
             "credited by",
             "credited with"
         )
-        private val promotionalSignals: List<String> = listOf(
-            "offer",
+        private val completedPaymentVerbs: List<String> = listOf(
+            "debited",
+            "credited",
+            "deducted",
+            "spent",
+            "paid",
+            "withdrawn",
+            "transferred",
+            "received",
+            "deposited",
+            "refunded",
+            "reversed"
+        )
+        private val hardPromotionalSignals: List<String> = listOf(
             "cashback offer",
             "apply now",
             "pre-approved",
-            "pre approved",
+            "pre approved"
+        )
+        private val softPromotionalSignals: List<String> = listOf(
+            "offer",
             "sale",
             "discount"
         )

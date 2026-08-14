@@ -54,6 +54,7 @@ Pattern ids:
   axis-upi-debit
   sbi-upi-debit
   icici-debit
+  generic-paid-to
   generic-refund
   generic-cashback
   generic-debit
@@ -142,6 +143,9 @@ post "sbi-upi-debit" "SBIBNK" "sbi_upi" \
 # Docs note: bare "at" often matches axis-upi-debit first
 post "icici-debit" "ICICIBK" "icici_debit" \
   "Rs.999.00 debited from A/c XX4321 at AMAZON."
+
+post "generic-paid-to" "GPay" "gpay_paid" \
+  "Paid ₹120 to OLA CABS using HDFC Bank"
 
 post "generic-refund" "HDFCBK" "generic_refund" \
   "Rs.499.00 has been refunded to your credit card XX1234 from AMAZON on 18-Jul-26."

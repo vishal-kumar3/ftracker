@@ -26,10 +26,10 @@ const SOURCE =
 function SeverityStrip() {
   return (
     <Grid columns={4} gap={16}>
-      <Stat value="2" label="Blocker" tone="danger" />
+      <Stat value="1" label="Blocker" tone="danger" />
       <Stat value="12" label="High" tone="warning" />
       <Stat value="11" label="Medium" tone="info" />
-      <Stat value="6" label="Low" />
+      <Stat value="7" label="Low" />
     </Grid>
   );
 }
@@ -97,10 +97,9 @@ export default function RealUserUxAudit() {
       <Callout tone="danger" title="Phone-only daily use is not closed">
         After Approve the snackbar says “Moved to ledger,” but there is no
         ledger, search, or month list on the phone. Home Recent is five inbox
-        rows and clips under the nav. The ₹3,512 August spend already counted
-        unreviewed items and a possible duplicate. A normal user cannot answer
-        “what did I actually spend, and on what?” without Sync Mode plus a
-        laptop.
+        rows and clips under the nav. Period spend now counts reviewed
+        non-duplicate rows only (pending no longer inflates the hero). A normal
+        user still cannot answer “on what?” without Sync Mode plus a laptop.
       </Callout>
 
       <H2>Session facts</H2>
@@ -130,8 +129,9 @@ export default function RealUserUxAudit() {
       <H2>Severity</H2>
       <SeverityStrip />
       <Text size="small" tone="secondary">
-        2 blocker · 12 high · 11 medium · 6 low. Taste called out separately
-        from bugs. Counts are unique issues, not screenshot repeats.
+        1 blocker · 12 high · 11 medium · 7 low. Taste called out separately
+        from bugs. Counts are unique issues, not screenshot repeats. Period
+        spend pending/duplicate inflation shipped 14 Aug 2026 (downgraded).
       </Text>
 
       <H2>Journey scorecard</H2>
@@ -142,11 +142,11 @@ export default function RealUserUxAudit() {
       <UsageBar
         total={50}
         topLeftLabel="Friction remaining across five jobs"
-        topRightLabel="28 / 50  (sum of 10 − score)"
+        topRightLabel="26 / 50  (sum of 10 − score)"
         segments={[
           { id: "capture", value: 4, color: "yellow" },
           { id: "review", value: 5, color: "orange" },
-          { id: "spend", value: 7, color: "red" },
+          { id: "spend", value: 5, color: "orange" },
           { id: "cards", value: 5, color: "orange" },
           { id: "export", value: 7, color: "red" },
         ]}
@@ -154,7 +154,7 @@ export default function RealUserUxAudit() {
       <Table
         headers={["Job", "Score", "What I did", "What I got"]}
         columnAlign={["left", "right", "left", "left"]}
-        rowTone={["warning", "warning", "danger", "warning", "danger"]}
+        rowTone={["warning", "warning", "warning", "warning", "danger"]}
         rows={[
           [
             "A spend just happened — did it land?",
@@ -170,9 +170,9 @@ export default function RealUserUxAudit() {
           ],
           [
             "What’s my spend this period?",
-            "3/10",
-            "Opened Home after one approve",
-            "“August spend ₹3,512.00” included still-pending Zomato/Ola/HDFC CC and a duplicate ₹450. No breakdown, no category, no full list. Recent clipped.",
+            "5/10",
+            "Opened Home after one approve; rechecked 14 Aug after pending-only fixtures",
+            "Hero used to include pending + duplicates (₹3,512). Now pending-only Home hides the spend figure. Still no breakdown, category, or full list. Recent clipped.",
           ],
           [
             "When is the card due / how much available?",
@@ -202,11 +202,11 @@ export default function RealUserUxAudit() {
           why="Daily check-in is “what did I spend on Zomato this month?” That job does not exist on the phone. Sync+laptop is the only real ledger."
         />
         <WorstIssue
-          title="August spend is not a number you can trust yet"
-          screen="Home hero after one Inbox approve"
+          title="August spend used to count the Inbox queue"
+          screen="Home hero — shipped 14 Aug 2026"
           expected="₹450 approved groceries, refunds already netted, pending items clearly separate."
-          got="₹3,512.00. Arithmetic: pending HDFC CC ₹2,541 + SBI ₹500 + Axis ₹120 + both BigBasket ₹450s − refund ₹499 − cashback ₹50. Duplicate still in the total. Unreviewed counts as spent."
-          why="The first thing you look at after a UPI ping is this hero. Inflating it with queue items and a “Possible duplicate” makes the product feel wrong on day one."
+          got="Was ₹3,512 with pending + duplicate. PeriodSpend now skips !isReviewed and possibleDuplicateOfId. Pending-only Home hides the spend figure (ADB recheck)."
+          why="The first thing you look at after a UPI ping is this hero. Counting queue items made the product feel wrong on day one — that arithmetic is fixed; still no category breakdown on the phone."
         />
         <WorstIssue
           title="New cards arrive as a wall of Needs approval"
@@ -225,7 +225,7 @@ export default function RealUserUxAudit() {
         columnAlign={["left", "left", "left", "left", "left"]}
         rowTone={[
           "danger",
-          "danger",
+          "neutral",
           "warning",
           "warning",
           "warning",
@@ -265,11 +265,11 @@ export default function RealUserUxAudit() {
             "“Moved to ledger” with no Ledger tab. Recent cap 5, from inbox stream, clipped under nav.",
           ],
           [
-            "Blocker",
-            "Bug",
+            "Low",
+            "Shipped",
             "Home",
-            "Period spend includes pending + possible duplicates",
-            "Hero ₹3,512 with 5 still waiting and two BigBasket ₹450 rows on the same card activity.",
+            "Period spend no longer includes pending + possible duplicates",
+            "Was hero ₹3,512 with 5 waiting. PeriodSpend skips !isReviewed and possibleDuplicateOfId (2026-08-14 ADB: pending-only Home hides spend).",
           ],
           [
             "High",
@@ -658,12 +658,12 @@ export default function RealUserUxAudit() {
       </CollapsibleSection>
 
       <Callout tone="info" title="Bug vs taste">
-        Truncation, spend including pending/duplicates, swipe mismatch, Remove
-        wrapping, enum strings, snackbar overlap, compact hint, export button
-        order, and listener race are bugs. “Confidence 95%”, bps, Room/HTTP
-        copy, and chip taxonomy are taste that still blocks a non-developer.
-        Missing phone ledger / budgets / rules / import is a product gap, not a
-        visual nit.
+        Truncation, swipe mismatch, Remove wrapping, enum strings, snackbar
+        overlap, compact hint, export button order, and listener race are bugs.
+        Period spend counting pending/duplicates shipped 14 Aug. “Confidence
+        95%”, bps, Room/HTTP copy, and chip taxonomy are taste that still
+        blocks a non-developer. Missing phone ledger / budgets / rules / import
+        is a product gap, not a visual nit.
       </Callout>
     </Stack>
   );
