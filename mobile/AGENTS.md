@@ -4,7 +4,7 @@ Native Android app. One `:app` module. XML + ViewBinding + Fragments. Material 3
 
 Package: `com.ftracker.mobile`. JDK 17, minSdk 26, compile/target 35. Kotlin 2.3.21, AGP 8.10.1, Room 2.8.4, Ktor 3.5.1.
 
-Human docs: `docs/setup.md`, `docs/inbox.md`, `docs/transaction_parser.md`, `docs/supported_transaction_patterns.md`, `docs/local_sync.md`, `docs/csv_export.md`.
+Human docs: `docs/setup.md`, `docs/inbox.md`, `docs/transaction_parser.md`, `docs/supported_transaction_patterns.md`, `docs/local_sync.md`, `docs/csv_export.md`. Living audits (repo root): `docs/canvases/plan-implementation-gaps.canvas.tsx` (is this built?), `docs/canvases/real-user-ux-audit.canvas.tsx` (phone daily-use). Open the matching one before Inbox/Home/Accounts/parser/Sync UI work. After e2e is green and every bug found in testing is fixed, update the matching `docs/*.md` plus those canvases.
 
 ## Layout
 

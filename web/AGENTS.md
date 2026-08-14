@@ -2,7 +2,7 @@
 
 Svelte 5 + Vite + TypeScript SPA. It talks only to the phone Sync Mode API. The phone remains the source of truth. This app is a dense local workspace, not a second database.
 
-Human docs: `README.md` (implementation), `../design/web_dashboard.design.md` (intent).
+Human docs: `README.md` (implementation), `../design/web_dashboard.design.md` (intent). Completeness vs plan: `../docs/canvases/plan-implementation-gaps.canvas.tsx` (dashboard-only budgets/rules, import coverage, Sync SPA). Phone UX that still forces the laptop: `../docs/canvases/real-user-ux-audit.canvas.tsx`. Open the matching audit before feature work. After e2e is green and every bug found in testing is fixed, update `README.md` / this file plus those canvases.
 
 ## Layout
 
