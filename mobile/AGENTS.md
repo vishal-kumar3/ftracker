@@ -60,7 +60,7 @@ Canonical MVI example: `feature/notifications/presentation/NotificationsViewMode
 - Fingerprint dedupe on `captured_alerts`. Exact duplicates refresh `lastSeenAtEpochMs`. Possible duplicates are flagged (`possibleDuplicateOfId`), never auto-merged.
 - `reparseUnmatchedAlerts()` runs on process start. Newly matching formats become candidates; gate failures are dismissed.
 - Approve/edit sets `isReviewed = true`. Reject tombstones. Unmatched finance-like alerts stay in Inbox until dismissed. Approve, reject, and dismiss offer snackbar undo (unapprove / restore tombstone+alert / undismiss).
-- Inbox card review: swipe left or right approves a parsed item. Discard / compact left-swipe rejects (or dismisses unmatched) with undo. Compact right-swipe approves. The card fills to the bottom nav: hero (amount, account, last digits, time, payee, confidence, remaining count), collapsed raw alert, scrollable category chips, pinned Discard/Approve.
+- Inbox card review: swipe right approves; swipe left rejects (same map as compact). Discard / compact left-swipe rejects (or dismisses unmatched) with undo. Compact right-swipe approves. The card fills to the bottom nav: hero (amount, account, last digits, time, payee, confidence, remaining count), collapsed raw alert, scrollable category chips, pinned Discard/Approve.
 - Category chips list the full `CategoryStore` catalog (`ledger_categories`, seeded from `LedgerCategories.IDS`). Add searches labels and creates only when none match. One `categoryId` per transaction. Approve still applies a matching merchant rule when `categoryId` is null.
 - Account match: bank + last digits + instrument kind (`AccountMatcher`). Unapproved accounts are hidden from spend/utilization.
 
