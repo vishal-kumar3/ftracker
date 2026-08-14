@@ -214,7 +214,7 @@ Each slice should include its smallest relevant test or build check.
 ## Capture reliability (Phase 5)
 
 - Unsupported bank formats remain in Inbox as raw text (compact view); data stays on-device (`parser_miss_hint` on compact Inbox).
-- Some OEMs pause background apps — exempt Ftracker from battery optimization if alerts stop (Settings → Capture reliability).
-- Sync Mode failures do not wipe Room; reconnect and Refresh the dashboard.
+- Some OEMs pause background apps. Settings → Capture reliability has **Notification access** and **Battery optimization** buttons. Home shows “Capture may be paused” if notification access is on but the listener disconnected (`CaptureHeartbeat`).
+- Sync Mode failures do not wipe Room. Reconnect on a trusted LAN; Open dashboard from Settings when Sync is on.
 - Web dashboard honors `prefers-reduced-motion` and visible keyboard focus.
 

@@ -28,7 +28,7 @@ function SeverityStrip() {
     <Grid columns={4} gap={16}>
       <Stat value="0" label="Blocker" tone="success" />
       <Stat value="0" label="High" tone="success" />
-      <Stat value="12" label="Medium" tone="info" />
+      <Stat value="11" label="Medium" tone="info" />
       <Stat value="7" label="Low" />
     </Grid>
   );
@@ -98,7 +98,8 @@ export default function RealUserUxAudit() {
         Inbox card has Edit; compact is Approve / Edit / Discard. Accounts use
         human labels and show dues before approval. Snackbars sit above the nav.
         Sync has Open dashboard and Copy PIN. Export is Export / Cancel plus a
-        checkbox. Settings has Budgets and Merchant rules. Statement import and
+        checkbox. Settings has Budgets, Merchant rules, and buttons for
+        notification access and battery optimization. Statement import and
         prior months still live on the dashboard.
       </Callout>
 
@@ -129,11 +130,12 @@ export default function RealUserUxAudit() {
       <H2>Severity</H2>
       <SeverityStrip />
       <Text size="small" tone="secondary">
-        0 blocker · 0 high · 12 medium · 7 low. Taste called out separately
+        0 blocker · 0 high · 11 medium · 7 low. Taste called out separately
         from bugs. Counts are unique issues, not screenshot repeats. Period
         spend, Add a spend, Home this-month ledger, Inbox chrome, account copy,
         unapproved dues, anchored snackbars, Open dashboard / Copy PIN, export
-        checkbox, and phone Budgets / Merchant rules shipped 14 Aug 2026.
+        checkbox, phone Budgets / Merchant rules, and capture heartbeat CTAs
+        shipped 14 Aug 2026.
       </Text>
 
       <H2>Journey scorecard</H2>
@@ -252,7 +254,7 @@ export default function RealUserUxAudit() {
           "info",
           "info",
           "info",
-          "info",
+          "neutral",
           "info",
           "neutral",
           "neutral",
@@ -438,11 +440,11 @@ export default function RealUserUxAudit() {
             "Switch was already on at first Settings visit. Opening Accounts with a due popped “Allow due-date reminders?”",
           ],
           [
-            "Medium",
-            "Gap",
+            "Low",
+            "Shipped",
             "Capture reliability",
-            "Wall of advice, no button to battery settings or notification access",
-            "Tells you to exempt Ftracker from OEM battery optimization and “tap Refresh on the dashboard” — neither is a control.",
+            "Home detects a dropped listener; Settings opens system screens",
+            "CaptureHeartbeat onListenerConnected/Disconnected. Paused copy when access is on but disconnected. Notification access + battery optimization buttons. No “tap Refresh on the dashboard”.",
           ],
           [
             "Medium",
@@ -667,7 +669,8 @@ export default function RealUserUxAudit() {
         <Stack gap={8}>
           <Text>
             Due reminders already on. Spending card: Budgets and Merchant rules.
-            Reliability paragraph, no CTA. Start Sync
+            Reliability card has Notification access and Battery optimization
+            buttons. Start Sync
             → in-app notification rationale → system “Allow Ftracker Dev to
             send you notifications?” → Connection card with Temporary PIN
             (large), Fallback URL on LAN, Copy URL, Discovery name Ftracker.
@@ -681,8 +684,9 @@ export default function RealUserUxAudit() {
         First-run capture CTAs and listener race are still bugs. Period spend,
         Inbox chrome, account copy, unapproved dues, anchored snackbars, Open
         dashboard / Copy PIN, export checkbox, and phone Budgets / Merchant
-        rules shipped 14 Aug. Statement import and prior-month ledger still
-        need the dashboard.
+        rules shipped 14 Aug. Capture heartbeat and Settings battery /
+        notification-access buttons shipped the same day. Statement import and
+        prior-month ledger still need the dashboard.
       </Callout>
     </Stack>
   );

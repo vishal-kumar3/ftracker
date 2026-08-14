@@ -74,6 +74,14 @@ class SettingsFragment : Fragment() {
             HapticFeedbacks.performClick(button)
             findNavController().navigate(R.id.action_settings_to_rules)
         }
+        viewBinding.openNotificationAccessButton.setOnClickListener { button ->
+            HapticFeedbacks.performClick(button)
+            openSystemSettings(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+        }
+        viewBinding.openBatterySettingsButton.setOnClickListener { button ->
+            HapticFeedbacks.performClick(button)
+            openSystemSettings(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+        }
         viewBinding.dueRemindersSwitch.setOnCheckedChangeListener { switchView, isChecked ->
             if (switchView.isPressed) {
                 HapticFeedbacks.performClick(switchView)
@@ -175,6 +183,13 @@ class SettingsFragment : Fragment() {
         val intent: Intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
         runCatching { startActivity(intent) }.onFailure {
             showAnchoredSnackbar(R.string.sync_open_dashboard_failed)
+        }
+    }
+
+    private fun openSystemSettings(action: String): Unit {
+        val intent: Intent = Intent(action)
+        runCatching { startActivity(intent) }.onFailure {
+            showAnchoredSnackbar(R.string.settings_open_system_settings_failed)
         }
     }
 }

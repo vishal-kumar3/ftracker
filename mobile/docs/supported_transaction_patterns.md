@@ -59,26 +59,28 @@ First match wins. Bank-specific rules sit above generics:
 13. `icici-debit`
 14. `generic-paid-to`
 15. `kotak-upi-credit`
-16. `slice-credit-card-repayment`
-17. `credit-card-payment-received`
-18. `generic-refund-of`
-19. `generic-refund`
-20. `generic-cashback`
-21. `generic-received-in-account`
-22. `sbi-imps-credit`
-23. `generic-account-credited-by`
-24. `generic-account-credited-with`
-25. `generic-debit-towards`
-26. `generic-debit`
-27. `generic-credit`
-28. `sbi-neft-credit`
-29. `generic-money-in`
+16. `kotak-upi-debit`
+17. `slice-credit-card-repayment`
+18. `credit-card-payment-received`
+19. `generic-refund-of`
+20. `generic-refund`
+21. `generic-cashback`
+22. `generic-received-in-account`
+23. `sbi-imps-credit`
+24. `generic-account-credited-by`
+25. `generic-account-credited-with`
+26. `generic-debit-towards`
+27. `generic-debit-no-balance`
+28. `generic-debit`
+29. `generic-credit`
+30. `sbi-neft-credit`
+31. `generic-money-in`
 
 `sbi-credit-card-spent`, `slice-credit-card-spent`, and `axis-credit-card-spent` must stay above `axis-upi-debit`. After NFKC, `spent … at MERCHANT` matches the Axis UPI rule and would mis-label those credit-card alerts.
 
 `generic-refund` / `generic-refund-of` / `generic-cashback` must stay above `generic-credit` / `generic-money-in` so those CREDITS are not treated as ordinary money-in.
 
-`kotak-upi-credit` stays above `generic-received-in-account` (same verb-first shape, Kotak-specific).
+`kotak-upi-credit` stays above `generic-received-in-account` (same verb-first shape, Kotak-specific). `kotak-upi-debit` stays above generic debits. `generic-debit-no-balance` stays above `generic-debit` and fails when `avl|available|bal` remains so those bodies keep the balance capture. `axis-upi-debit` / `icici-debit` use `\bto\b` so `towards MERCHANT` is not stolen as `to` + `wards`.
 
 CC repayment / bill-payment CREDITS reduce card usage via `AccountMetrics` (`ΣDEBIT − ΣCREDIT`). Capture auto-approves those kinds (and refund/cashback) and bumps open statement `paidMinor` for repayment/bill-payment CREDIT only — not for merchant refunds.
 
@@ -368,6 +370,22 @@ adb shell "cmd notification post -t \"KOTAKB\" kotak_upi_cr \"Received Rs.2000.0
 
 ---
 
+## 16. `kotak-upi-debit`
+
+**Bank:** `KOTAK` · **Type:** `DEBIT` · **Channel:** `UPI` · **Instrument:** `ACCOUNT`
+
+**Matches:** amount + `debited|spent|paid` + `Kotak Bank` + `AC|A/c` mask + merchant after `towards|to|at`. No available-balance clause.
+
+**ADB example:**
+
+```shell
+adb shell "cmd notification post -t \"KOTAKB\" kotak_upi_dr \"Rs.350.00 has been debited from your Kotak Bank AC X2025 to SWIGGY on 14-08-26. UPI Ref:262465360490.\""
+```
+
+**Expected parse:** `DEBIT ₹350.00 • UPI • SWIGGY • **2025`
+
+---
+
 ## 15. `slice-credit-card-repayment`
 
 **Bank:** `SLICE` · **Type:** `CREDIT` · **Instrument:** `CREDIT_CARD`
@@ -489,6 +507,22 @@ adb shell "cmd notification post -t \"AX-SBIUPI-S\" sbi_cr \"Dear UPI User, your
 **Bank:** detected · **Type:** `CREDIT` · **Instrument:** `ACCOUNT`
 
 **Matches:** `account|A/c mask … credited with INR|Rs amount` (SBM-style).
+
+---
+
+## `generic-debit-no-balance`
+
+**Bank:** detected from title/text when possible · **Type:** `DEBIT`
+
+**Matches:** amount + debit-like verb + `a/c|acct|account|card` mask + optional `towards|to|at|for` merchant. No `avl|available|bal` clause (those stay on `generic-debit`). Requires the mask so “debited for mystery rail” stays unmatched.
+
+**ADB example:**
+
+```shell
+adb shell "cmd notification post -t \"BANK\" generic_debit_nb \"INR 500 debited from A/c XX1234 towards MERCHANT.\""
+```
+
+**Expected parse:** `DEBIT ₹500.00 • **1234 • MERCHANT`
 
 ---
 

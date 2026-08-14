@@ -65,6 +65,8 @@ Pattern ids:
   sbi-credit-card-ending
   icici-credit-card-used
   kotak-upi-credit
+  kotak-upi-debit
+  generic-debit-no-balance
   slice-credit-card-repayment
   credit-card-payment-received
   generic-refund-of
@@ -177,6 +179,12 @@ post "icici-credit-card-used" "ICICIBK" "icici_cc" \
 
 post "kotak-upi-credit" "KOTAKB" "kotak_upi_cr" \
   "Received Rs.2000.00 in your Kotak Bank AC X2025 from yesbnk5@ybl on 03-03-26. UPI Ref:262465360489."
+
+post "kotak-upi-debit" "KOTAKB" "kotak_upi_dr" \
+  "Rs.350.00 has been debited from your Kotak Bank AC X2025 to SWIGGY on 14-08-26. UPI Ref:262465360490."
+
+post "generic-debit-no-balance" "BANK" "generic_debit_nb" \
+  "INR 500 debited from A/c XX1234 towards MERCHANT."
 
 post "slice-credit-card-repayment" "AD-SLCBNK-T" "slice_repay" \
   "Repayment of Rs.1,567 received for the slice credit card. The amount has been credited to your card account - slice"
