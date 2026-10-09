@@ -32,7 +32,7 @@ TransactionInboxRepository.capture
 Room Flow -> NotificationsViewModel -> Inbox (card review + compact list; see inbox.md)
 ```
 
-`FtrackerNotificationListener` extracts the notification title and text, creates a `TransactionAlertInput`, and asks `RegexTransactionParser.parseResult` to classify it. Only finance-like alerts (amount + transaction verb, no promo) are persisted. Matched alerts also create a reviewable transaction candidate. Exact callback duplicates are ignored by fingerprint; possible cross-source duplicates are flagged, never auto-merged.
+`FtrackerNotificationListener` extracts the notification title and text, creates a `TransactionAlertInput`, and asks `RegexTransactionParser.parseResult` to classify it. Only finance-like alerts (amount + transaction verb, no promo) are persisted. Matched alerts also create a reviewable transaction candidate. Exact callback duplicates are ignored by fingerprint; possible cross-source duplicates are flagged only when amount, identified account, close time, and similar merchant agree, and are never auto-merged.
 
 ## Important Files
 
@@ -64,7 +64,7 @@ Room Flow -> NotificationsViewModel -> Inbox (card review + compact list; see in
 - `availableBalanceMinor`: balance in minor units when the alert includes it.
 - `confidence`: a transparent score capped at `0.95`.
 - `rawText`: NFKC-normalized source text used for parsing.
-- `occurredAtEpochMs`: optional. Prefers a body `on <date>` in `Asia/Kolkata`; otherwise capture uses notification `postTime`.
+- `occurredAtEpochMs`: optional. Prefers a body `on <date>` in `Asia/Kolkata` and uses `at HH:mm[:ss]` when supplied; date-only rows carry `isTimeUnknown` and are shown without an invented midnight time. Otherwise capture uses notification `postTime`.
 
 Amounts are stored as `Long` minor units to avoid floating point rounding errors.
 
@@ -128,7 +128,7 @@ Each `BankTransactionPattern` declares named capture groups, for example:
 - `reference`
 - `balance`
 
-The parser reads only the groups declared by the pattern. If the pattern does not capture an account or card mask, `RegexTransactionParser` runs a shared fallback extractor against the raw text. After a match, it also scrapes `on 15-APR` / `on 12-Jul` / `on 12-07-26` from the body into `occurredAtEpochMs` (IST start of day; year-less dates use the notification’s posted year). Alert `postedAtEpochMs` stays the notification clock.
+The parser reads only the groups declared by the pattern. If the pattern does not capture an account or card mask, `RegexTransactionParser` runs a shared fallback extractor against the raw text. After a match, it also scrapes `on 15-APR` / `on 12-Jul` / `on 12-07-26` / `on Sep 18, 2023` from the body into `occurredAtEpochMs` (IST start of day when no time is present; year-less dates use the notification’s posted year). Alert `postedAtEpochMs` stays the notification clock. ICICI card-used alerts capture the merchant from `Info:`.
 
 The shared instrument fallback matches:
 
@@ -299,7 +299,7 @@ Device fixtures: `generic-refund`, `generic-cashback`, `generic-money-in` in [`s
 
 ## Accounts and statements
 
-- Each transaction is linked to an `accounts` row matched by bank + last digits + instrument kind.
+- Each transaction is linked to an `accounts` row matched by bank + last digits + instrument kind. Alerts without identifying digits stay in an unknown-account state; they do not create an unnamed account, and an account alert never becomes a credit card.
 - Credit-card statement notifications create `card_statements` with total due, min due, and due date.
 - `TRANSFER` transactions can pay down an open statement via `transferCounterpartyAccountId`.
 - Manual mark-paid (and undo) updates `paidMinor` + `status` locally and over sync via `PUT /api/v1/statements/{id}/payment`.

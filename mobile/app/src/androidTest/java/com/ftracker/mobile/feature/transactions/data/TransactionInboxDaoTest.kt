@@ -170,6 +170,41 @@ class TransactionInboxDaoTest {
         val items: List<TransactionInboxItem> = repository.observeInbox().first()
         assertEquals(2, items.size)
         assertTrue(items.any { item -> item.isPossibleDuplicate })
+        val firstTransactionId: String = items.first { item -> !item.isPossibleDuplicate }.transactionId!!
+        assertTrue(repository.approve(firstTransactionId))
+        assertTrue(repository.observeInbox().first().any { item -> item.isDuplicateOfReviewed })
+    }
+
+    @Test
+    fun captureFlagsFuzzyDuplicateForSameAccountAndMerchant(): Unit = runTest {
+        val first: TransactionAlertInput = createInput(
+            sourceId = "key-5c",
+            title = "HDFCBK",
+            text = "Rs.450.00 debited from A/c XX1234 on 15-APR for UPI/412839-BIGBASKET.",
+            postedAtEpochMs = 10_000L
+        )
+        val second: TransactionAlertInput = createInput(
+            sourceId = "key-5d",
+            title = "HDFCBK",
+            text = "Rs.450.00 debited from A/c XX1234 on 15-APR for UPI/999999-BIGBASKET.",
+            postedAtEpochMs = 20_000L
+        )
+        repository.capture(first, parser.parseResult(first))
+        repository.capture(second, parser.parseResult(second))
+        assertTrue(repository.observeInbox().first().any { item -> item.isPossibleDuplicate })
+    }
+
+    @Test
+    fun captureWithoutDigitsDoesNotCreateAccount(): Unit = runTest {
+        val input: TransactionAlertInput = createInput(
+            sourceId = "no-digits",
+            title = "GPay",
+            text = "Paid ₹120 to OLA CABS using HDFC Bank"
+        )
+        repository.capture(input, parser.parseResult(input))
+        val item: TransactionInboxItem = repository.observeInbox().first().single()
+        assertEquals(null, item.accountId)
+        assertTrue(database.accountDao().listActiveAccounts().isEmpty())
     }
 
     @Test
@@ -192,7 +227,7 @@ class TransactionInboxDaoTest {
         repository.capture(second, parser.parseResult(second))
         val items: List<TransactionInboxItem> = repository.observeInbox().first()
         assertEquals(2, items.size)
-        assertTrue(items.any { item -> item.isPossibleDuplicate })
+        assertFalse(items.any { item -> item.isPossibleDuplicate })
     }
 
     @Test
@@ -495,6 +530,20 @@ class TransactionInboxDaoTest {
         val after: AccountEntity? = database.accountDao().findAccountById(accountId)
         assertNotNull(after)
         assertTrue(after!!.isApproved)
+    }
+
+    @Test
+    fun approvingCreditCardWithoutLimitKeepsAccountPending(): Unit = runTest {
+        val input: TransactionAlertInput = createInput(
+            sourceId = "approve-credit-without-limit",
+            title = "HDFCBK",
+            text = "Rs.99.00 is debited from your HDFC Bank Credit Card ending 8888 towards TESTMERGE on 14 Jul, 2026 at 12:00:00."
+        )
+        repository.capture(input, parser.parseResult(input))
+        val item: TransactionInboxItem = repository.observeInbox().first().single()
+        val accountId: String = item.accountId!!
+        assertTrue(repository.approve(item.transactionId!!))
+        assertFalse(database.accountDao().findAccountById(accountId)!!.isApproved)
     }
 
     @Test

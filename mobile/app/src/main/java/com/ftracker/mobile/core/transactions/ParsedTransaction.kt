@@ -13,7 +13,8 @@ data class ParsedTransaction(
     val availableBalanceMinor: Long?,
     val confidence: Double,
     val rawText: String,
-    val occurredAtEpochMs: Long? = null
+    val occurredAtEpochMs: Long? = null,
+    val isTimeUnknown: Boolean = false
 )
 
 data class PaymentInstrument(

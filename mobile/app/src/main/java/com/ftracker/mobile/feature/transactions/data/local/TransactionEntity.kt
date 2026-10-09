@@ -4,6 +4,7 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import androidx.room.ColumnInfo
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 
 @Entity(
@@ -62,5 +63,6 @@ data class TransactionEntity(
     val accountId: String?,
     val transferCounterpartyAccountId: String?,
     val note: String? = null,
-    val tagsJson: String? = null
+    val tagsJson: String? = null,
+    @ColumnInfo(defaultValue = "0") val isTimeUnknown: Boolean = false
 )

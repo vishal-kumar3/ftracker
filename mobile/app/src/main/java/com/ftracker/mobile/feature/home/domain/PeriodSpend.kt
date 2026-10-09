@@ -21,7 +21,8 @@ data class PeriodSpendSummary(
     val spendMinor: Long,
     val comparisonMinor: Long?,
     val comparison: PeriodSpendComparison,
-    val monthLabel: String
+    val monthLabel: String,
+    val remainingMinor: Long? = null
 )
 
 object PeriodSpend {
@@ -69,7 +70,8 @@ object PeriodSpend {
                 spendMinor = spendMinor,
                 comparisonMinor = budgetTotalMinor,
                 comparison = PeriodSpendComparison.BUDGET,
-                monthLabel = monthLabel(nowDate)
+                monthLabel = monthLabel(nowDate),
+                remainingMinor = budgetTotalMinor - spendMinor
             )
         }
         var availableTotal: Long = 0L

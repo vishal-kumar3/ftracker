@@ -277,6 +277,27 @@ class FtrackerDatabaseMigrationTest {
     }
 
     @Test
+    fun migrate12To13AddsTimeUnknown(): Unit {
+        helper.createDatabase(TEST_DB_V12, 12).close()
+        helper.runMigrationsAndValidate(
+            TEST_DB_V12,
+            13,
+            true,
+            FtrackerDatabase.MIGRATION_12_13
+        ).use { db ->
+            db.query("PRAGMA table_info(transactions)").use { cursor ->
+                var found: Boolean = false
+                while (cursor.moveToNext()) {
+                    if (cursor.getString(cursor.getColumnIndexOrThrow("name")) == "isTimeUnknown") {
+                        found = true
+                    }
+                }
+                assert(found)
+            }
+        }
+    }
+
+    @Test
     fun emptyOpenSeedsBuiltInCategories(): Unit = runTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val database: FtrackerDatabase = Room.inMemoryDatabaseBuilder(context, FtrackerDatabase::class.java)
@@ -297,5 +318,6 @@ class FtrackerDatabaseMigrationTest {
         private const val TEST_DB_V9: String = "migration-test-v9"
         private const val TEST_DB_V10: String = "migration-test-v10"
         private const val TEST_DB_V11: String = "migration-test-v11"
+        private const val TEST_DB_V12: String = "migration-test-v12"
     }
 }

@@ -355,8 +355,12 @@ class NotificationsFragment : Fragment() {
         } else {
             getString(R.string.inbox_account_digits_label, cardNumber)
         }
-        card.dateTimeText.text = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT)
-            .format(Date(item.occurredAtEpochMs))
+        val dateFormat: DateFormat = if (item.isTimeUnknown) {
+            DateFormat.getDateInstance(DateFormat.SHORT)
+        } else {
+            DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT)
+        }
+        card.dateTimeText.text = dateFormat.format(Date(item.occurredAtEpochMs))
         val isLowConfidence: Boolean = (item.confidence ?: 1.0) < LOW_CONFIDENCE_THRESHOLD
         card.confidenceText.isVisible = isLowConfidence
         if (isLowConfidence) {
@@ -365,8 +369,14 @@ class NotificationsFragment : Fragment() {
         card.statusChip.isVisible = item.isPossibleDuplicate
         card.duplicateHintText.isVisible = item.isPossibleDuplicate
         if (item.isPossibleDuplicate) {
+            val duplicateHintResId: Int = if (item.isDuplicateOfReviewed) {
+                R.string.notification_possible_duplicate_hint
+            } else {
+                R.string.notification_possible_duplicate_pending_hint
+            }
             card.statusChip.setText(R.string.notification_possible_duplicate)
-            card.statusChip.contentDescription = getString(R.string.notification_possible_duplicate_hint)
+            card.statusChip.contentDescription = getString(duplicateHintResId)
+            card.duplicateHintText.setText(duplicateHintResId)
         }
         card.remainingCountText.text = resources.getQuantityString(
             R.plurals.inbox_remaining,

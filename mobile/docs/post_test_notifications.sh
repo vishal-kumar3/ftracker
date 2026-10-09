@@ -64,6 +64,7 @@ Pattern ids:
   hdfc-rupay-cc-upi
   sbi-credit-card-ending
   icici-credit-card-used
+  icici-credit-card-info
   kotak-upi-credit
   kotak-upi-debit
   generic-debit-no-balance
@@ -177,6 +178,9 @@ post "sbi-credit-card-ending" "SBICARD" "sbi_cc_short" \
 post "icici-credit-card-used" "ICICIBK" "icici_cc" \
   "Dear Customer, Your ICICI Bank Credit Card XX9264 has been used for a transaction of INR 1185.00 on Sep 18, 2023 at 01:46:33. Info: UPI-362xxxxx-2497-PAxxx-SH."
 
+post "icici-credit-card-info" "ICICIBK" "icici_cc_info" \
+  "Dear Customer, Your ICICI Bank Credit Card XX9264 has been used for a transaction of INR 1185.00 on Sep 18, 2023 at 01:46:33. Info: SWIGGY."
+
 post "kotak-upi-credit" "KOTAKB" "kotak_upi_cr" \
   "Received Rs.2000.00 in your Kotak Bank AC X1836 from yesbnk5@ybl on 03-03-26. UPI Ref:600000000104."
 
@@ -228,7 +232,7 @@ post "kotak-bill-statement" "KOTAKB" "kotak_bill_stmt" \
   "Your Kotak Credit Card XX7788 bill of INR 6,250.50 is generated. MAD Rs.625. Pay by 22 Aug, 2026."
 
 # === B) AccountMatcher manual scenarios (Accounts screen) ===
-# expect: one HDFC ••••8888 account; kind upgrades BANK → CREDIT_CARD after second post
+# expect: two HDFC ••••8888 accounts (Bank account + Credit card); a bank account never becomes a card
 post "matcher-merge-vague" "HDFCBK" "matcher_merge_vague" \
   "INR 10.00 debited from A/c XX8888. Avl Bal INR 1,000.00"
 post "matcher-merge-credit" "HDFCBK" "matcher_merge_cc" \

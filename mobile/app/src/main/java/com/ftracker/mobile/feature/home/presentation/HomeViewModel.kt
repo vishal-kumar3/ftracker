@@ -72,7 +72,8 @@ class HomeViewModel(
                         accountDisplayName = account.displayName,
                         outstandingMinor = nextOpen.outstandingMinor,
                         dueDateEpochMs = nextOpen.statement.dueDateEpochMs,
-                        currencyCode = account.currencyCode
+                        currencyCode = account.currencyCode,
+                        isOverdue = nextOpen.group == com.ftracker.mobile.feature.accounts.domain.DueGroupId.OVERDUE
                     )
                 }
                 val editableAccounts = accounts.filter { account -> !account.isArchived }

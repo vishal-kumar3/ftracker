@@ -29,7 +29,7 @@ import com.ftracker.mobile.feature.transactions.data.local.TransactionInboxDao
         MerchantRuleEntity::class,
         LedgerCategoryEntity::class
     ],
-    version = 12,
+    version = 13,
     exportSchema = true
 )
 abstract class FtrackerDatabase : RoomDatabase() {
@@ -261,6 +261,38 @@ abstract class FtrackerDatabase : RoomDatabase() {
                 seedBuiltInLedgerCategories(db)
             }
         }
+        val MIGRATION_12_13: Migration = object : Migration(12, 13) {
+            override fun migrate(db: SupportSQLiteDatabase): Unit {
+                db.execSQL("ALTER TABLE transactions ADD COLUMN isTimeUnknown INTEGER NOT NULL DEFAULT 0")
+                // ponytail: infer legacy date-only rows from IST midnight; a real midnight is rare.
+                db.execSQL(
+                    """
+                    UPDATE transactions SET isTimeUnknown = 1
+                    WHERE (occurredAtEpochMs + 19800000) % 86400000 = 0
+                      AND EXISTS (
+                        SELECT 1 FROM captured_alerts a
+                        WHERE a.id = transactions.sourceAlertId
+                          AND (a.sourcePackage LIKE 'statement.import.%'
+                               OR a.postedAtEpochMs != transactions.occurredAtEpochMs)
+                      )
+                    """.trimIndent()
+                )
+                val junkAccounts: String = """
+                    SELECT id FROM accounts
+                    WHERE lastDigits IS NULL AND isApproved = 0 AND deletedAtEpochMs IS NULL
+                      AND id NOT IN (SELECT accountId FROM card_statements)
+                """.trimIndent()
+                db.execSQL("UPDATE transactions SET accountId = NULL WHERE accountId IN ($junkAccounts)")
+                db.execSQL(
+                    """
+                    UPDATE accounts
+                    SET deletedAtEpochMs = CAST(strftime('%s','now') AS INTEGER) * 1000,
+                        updatedAtEpochMs = CAST(strftime('%s','now') AS INTEGER) * 1000
+                    WHERE id IN ($junkAccounts)
+                    """.trimIndent()
+                )
+            }
+        }
         val SEED_CATEGORIES_CALLBACK: RoomDatabase.Callback = object : RoomDatabase.Callback() {
             override fun onCreate(db: SupportSQLiteDatabase): Unit {
                 seedBuiltInLedgerCategories(db)
@@ -289,7 +321,8 @@ abstract class FtrackerDatabase : RoomDatabase() {
                     MIGRATION_8_9,
                     MIGRATION_9_10,
                     MIGRATION_10_11,
-                    MIGRATION_11_12
+                    MIGRATION_11_12,
+                    MIGRATION_12_13
                 )
                 .addCallback(SEED_CATEGORIES_CALLBACK)
                 .build()

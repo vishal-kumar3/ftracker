@@ -11,7 +11,6 @@ data class AccountResolveResult(
 )
 
 object AccountMatcher {
-    private val CARD_COMPATIBLE_KINDS: Set<String> = setOf("CREDIT_CARD", "DEBIT_CARD", "BANK")
 
     fun kindFromInstrument(type: PaymentInstrumentType): String {
         return when (type) {
@@ -42,11 +41,13 @@ object AccountMatcher {
         lastDigits: String?,
         nowEpochMs: Long
     ): AccountResolveResult {
+        require(!lastDigits.isNullOrBlank()) { "lastDigits required to create an account" }
         val kind: String = kindFromInstrument(instrumentType)
         val match: AccountEntity? = findMatch(
             existing = existing,
             bankCode = bankCode,
             kind = kind,
+            instrumentType = instrumentType,
             lastDigits = lastDigits
         )
         if (match != null) {
@@ -90,6 +91,7 @@ object AccountMatcher {
         existing: List<AccountEntity>,
         bankCode: String?,
         kind: String,
+        instrumentType: PaymentInstrumentType,
         lastDigits: String?
     ): AccountEntity? {
         if (lastDigits == null) {
@@ -104,19 +106,19 @@ object AccountMatcher {
             return null
         }
         active.firstOrNull { account -> account.kind == kind }?.let { match -> return match }
-        if (bankCode == null || kind !in CARD_COMPATIBLE_KINDS) {
+        if (bankCode == null) {
             return null
         }
-        return when (kind) {
-            "CREDIT_CARD", "DEBIT_CARD" -> active.firstOrNull { account -> account.kind == "BANK" }
-            "BANK" -> active.firstOrNull { account -> account.kind == "CREDIT_CARD" }
-                ?: active.firstOrNull { account -> account.kind == "DEBIT_CARD" }
+        return when (instrumentType) {
+            PaymentInstrumentType.CARD, PaymentInstrumentType.UNKNOWN ->
+                active.firstOrNull { account -> account.kind == "CREDIT_CARD" }
+                    ?: active.firstOrNull { account -> account.kind == "DEBIT_CARD" }
+            PaymentInstrumentType.DEBIT_CARD -> active.firstOrNull { account -> account.kind == "BANK" }
             else -> null
         }
     }
 
     private fun isMoreSpecificKind(existingKind: String, incomingKind: String): Boolean {
-        return existingKind == "BANK" &&
-            (incomingKind == "CREDIT_CARD" || incomingKind == "DEBIT_CARD")
+        return existingKind == "BANK" && incomingKind == "DEBIT_CARD"
     }
 }

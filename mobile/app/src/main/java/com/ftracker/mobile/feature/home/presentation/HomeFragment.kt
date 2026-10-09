@@ -187,10 +187,19 @@ class HomeFragment : Fragment() {
         when (summary.comparison) {
             PeriodSpendComparison.BUDGET -> if (comparisonMinor != null) {
                 viewBinding.periodSpendComparison.isVisible = true
-                viewBinding.periodSpendComparison.text = getString(
-                    R.string.home_period_spend_vs_budget,
-                    MoneyFormats.formatAbsolute(comparisonMinor, "INR")
-                )
+                val remainingMinor: Long = summary.remainingMinor ?: comparisonMinor
+                viewBinding.periodSpendComparison.text = if (remainingMinor < 0L) {
+                    getString(
+                        R.string.home_period_spend_over_budget,
+                        MoneyFormats.formatAbsolute(-remainingMinor, "INR"),
+                        MoneyFormats.formatAbsolute(comparisonMinor, "INR")
+                    )
+                } else {
+                    getString(
+                        R.string.home_period_spend_vs_budget,
+                        MoneyFormats.formatAbsolute(comparisonMinor, "INR")
+                    )
+                }
             } else {
                 viewBinding.periodSpendComparison.isVisible = false
             }
@@ -241,7 +250,7 @@ class HomeFragment : Fragment() {
         viewBinding.duesNextText.isVisible = nextDue != null
         if (nextDue != null) {
             viewBinding.duesNextText.text = getString(
-                R.string.home_dues_next_format,
+                if (nextDue.isOverdue) R.string.home_dues_next_overdue_format else R.string.home_dues_next_format,
                 nextDue.accountDisplayName,
                 MoneyFormats.formatAbsolute(nextDue.outstandingMinor, nextDue.currencyCode),
                 DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(nextDue.dueDateEpochMs))

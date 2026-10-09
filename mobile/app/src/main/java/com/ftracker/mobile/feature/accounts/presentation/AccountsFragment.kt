@@ -28,6 +28,7 @@ import com.ftracker.mobile.databinding.DialogEditAccountBinding
 import com.ftracker.mobile.databinding.FragmentAccountsBinding
 import com.ftracker.mobile.databinding.ItemDueStatementBinding
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
+import com.ftracker.mobile.feature.accounts.domain.AccountApproval
 import com.ftracker.mobile.feature.accounts.domain.DueGroupId
 import com.ftracker.mobile.feature.accounts.domain.DueTimelineGroup
 import com.ftracker.mobile.feature.accounts.domain.DueTimelineItem
@@ -332,7 +333,7 @@ class AccountsFragment : Fragment() {
                 val creditLimitMinor: Long? = parseOptionalAmountMinor(
                     dialogBinding.creditLimitInput.text?.toString().orEmpty()
                 )
-                if (kind == "CREDIT_CARD" && creditLimitMinor == null) {
+                if (!AccountApproval.canApprove(kind, creditLimitMinor)) {
                     dialogBinding.creditLimitInput.error = getString(R.string.edit_credit_limit_required)
                     return@setOnClickListener
                 }
@@ -406,7 +407,7 @@ class AccountsFragment : Fragment() {
                 val creditLimitMinor: Long? = parseOptionalAmountMinor(
                     dialogBinding.creditLimitInput.text?.toString().orEmpty()
                 )
-                if (account.kind == "CREDIT_CARD" && creditLimitMinor == null) {
+                if (!AccountApproval.canApprove(account.kind, creditLimitMinor)) {
                     dialogBinding.creditLimitInput.error = getString(R.string.edit_credit_limit_required)
                     return@setOnClickListener
                 }
@@ -511,7 +512,7 @@ class AccountsFragment : Fragment() {
                     dialogBinding.creditLimitInput.text?.toString().orEmpty()
                 )
                 val kind: String = kinds[dialogBinding.kindSpinner.selectedItemPosition].code
-                if (kind == "CREDIT_CARD" && creditLimitMinor == null) {
+                if (!AccountApproval.canApprove(kind, creditLimitMinor)) {
                     dialogBinding.creditLimitInput.error = getString(R.string.edit_credit_limit_required)
                     return@setOnClickListener
                 }

@@ -139,7 +139,13 @@ class NotificationsAdapter(
             binding.rejectButton.isVisible = canReview
             binding.dismissButton.isVisible = !canReview
             binding.statusChip.contentDescription = if (item.isPossibleDuplicate) {
-                binding.root.context.getString(R.string.notification_possible_duplicate_hint)
+                binding.root.context.getString(
+                    if (item.isDuplicateOfReviewed) {
+                        R.string.notification_possible_duplicate_hint
+                    } else {
+                        R.string.notification_possible_duplicate_pending_hint
+                    }
+                )
             } else {
                 binding.statusChip.text
             }
@@ -176,10 +182,12 @@ class NotificationsAdapter(
         }
 
         private fun formatMeta(item: TransactionInboxItem): String {
-            val time: String = DateFormat.getDateTimeInstance(
-                DateFormat.SHORT,
-                DateFormat.SHORT
-            ).format(Date(item.occurredAtEpochMs))
+            val dateFormat: DateFormat = if (item.isTimeUnknown) {
+                DateFormat.getDateInstance(DateFormat.SHORT)
+            } else {
+                DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT)
+            }
+            val time: String = dateFormat.format(Date(item.occurredAtEpochMs))
             val channel: String? = item.channel
                 ?.takeIf { value -> value != TransactionChannel.UNKNOWN }
                 ?.name

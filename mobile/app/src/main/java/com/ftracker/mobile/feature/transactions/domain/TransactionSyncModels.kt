@@ -26,7 +26,8 @@ data class TransactionSyncItem(
     val transferCounterpartyAccountId: String?,
     val descriptionRaw: String?,
     val note: String? = null,
-    val tags: List<String> = emptyList()
+    val tags: List<String> = emptyList(),
+    val isPossibleDuplicate: Boolean = false
 )
 
 data class TransactionSyncPage(
