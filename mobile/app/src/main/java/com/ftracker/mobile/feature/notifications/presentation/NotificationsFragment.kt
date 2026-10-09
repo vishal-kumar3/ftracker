@@ -27,10 +27,12 @@ import com.ftracker.mobile.core.ui.PermissionPrompts
 import com.ftracker.mobile.core.ui.showAnchoredSnackbar
 import com.ftracker.mobile.databinding.DialogCategoryLabelBinding
 import com.ftracker.mobile.databinding.DialogCategoryPickBinding
+import com.ftracker.mobile.databinding.DialogCreditLimitBinding
 import com.ftracker.mobile.databinding.DialogExportCsvBinding
 import com.ftracker.mobile.databinding.DialogInboxFiltersBinding
 import com.ftracker.mobile.databinding.FragmentNotificationsBinding
 import com.ftracker.mobile.feature.budgets.domain.BudgetableCategories
+import com.ftracker.mobile.feature.accounts.domain.AccountApproval
 import com.ftracker.mobile.feature.notifications.domain.CategoryLabelMatch
 import com.ftracker.mobile.feature.notifications.domain.InboxDateFilter
 import com.ftracker.mobile.feature.notifications.domain.InboxParseStatus
@@ -42,6 +44,8 @@ import com.google.android.material.chip.Chip
 import com.google.android.material.datepicker.MaterialDatePicker
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.launch
+import java.math.BigDecimal
+import java.math.RoundingMode
 import java.text.DateFormat
 import java.text.NumberFormat
 import java.time.LocalDate
@@ -699,11 +703,54 @@ class NotificationsFragment : Fragment() {
     private fun handleEffect(effect: NotificationsEffect): Unit {
         when (effect) {
             is NotificationsEffect.OpenIntent -> startActivity(effect.intent)
+            is NotificationsEffect.PromptCreditLimit -> showCreditLimitDialog(effect.accountId)
             is NotificationsEffect.ShowMessage -> showSnackbar(getString(effect.messageResId))
             is NotificationsEffect.ShowQuantityMessage -> showSnackbar(
                 resources.getQuantityString(effect.messageResId, effect.quantity, effect.quantity)
             )
             is NotificationsEffect.OfferUndo -> showUndoSnackbar(effect)
+        }
+    }
+
+    private fun showCreditLimitDialog(accountId: String): Unit {
+        val dialogBinding: DialogCreditLimitBinding = DialogCreditLimitBinding.inflate(layoutInflater)
+        val dialog: AlertDialog = MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.inbox_credit_limit_title)
+            .setView(dialogBinding.root)
+            .setNegativeButton(R.string.edit_cancel, null)
+            .setPositiveButton(R.string.edit_save, null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val creditLimitMinor: Long? = parseCreditLimitMinor(
+                    dialogBinding.creditLimitInput.text?.toString().orEmpty()
+                )
+                if (creditLimitMinor == null || !AccountApproval.canApprove("CREDIT_CARD", creditLimitMinor)) {
+                    dialogBinding.creditLimitInput.error = getString(R.string.edit_credit_limit_required)
+                    return@setOnClickListener
+                }
+                viewModel.onEvent(NotificationsEvent.SetCreditLimit(accountId, creditLimitMinor))
+                dialog.dismiss()
+            }
+        }
+        dialog.show()
+    }
+
+    private fun parseCreditLimitMinor(value: String): Long? {
+        val trimmed: String = value.trim()
+        if (trimmed.isBlank()) {
+            return null
+        }
+        val parsed: BigDecimal = trimmed.toBigDecimalOrNull() ?: return null
+        if (parsed < BigDecimal.ZERO || parsed.scale() > 2) {
+            return null
+        }
+        return try {
+            parsed.multiply(BigDecimal("100"))
+                .setScale(0, RoundingMode.UNNECESSARY)
+                .longValueExact()
+        } catch (_: ArithmeticException) {
+            null
         }
     }
 

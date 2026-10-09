@@ -62,6 +62,14 @@ interface TransactionInboxDao {
 
     @Query(
         """
+        SELECT id FROM transactions
+        WHERE deletedAtEpochMs IS NULL AND isReviewed = 1
+        """
+    )
+    fun observeReviewedTransactionIds(): Flow<List<String>>
+
+    @Query(
+        """
         SELECT * FROM transactions
         WHERE deletedAtEpochMs IS NULL AND reference = :reference AND type = :type
         LIMIT 1
@@ -77,7 +85,6 @@ interface TransactionInboxDao {
           AND type = :type
           AND occurredAtEpochMs BETWEEN :fromEpochMs AND :toEpochMs
         ORDER BY occurredAtEpochMs DESC
-        LIMIT 1
         """
     )
     suspend fun listPossibleDuplicateCandidates(
@@ -92,6 +99,7 @@ interface TransactionInboxDao {
         UPDATE transactions
         SET isReviewed = 1,
             categoryId = COALESCE(:categoryId, categoryId),
+            possibleDuplicateOfId = NULL,
             updatedAtEpochMs = :updatedAt
         WHERE id = :id AND deletedAtEpochMs IS NULL
         """
@@ -112,6 +120,7 @@ interface TransactionInboxDao {
             tagsJson = :tagsJson,
             isReviewed = 1,
             categoryId = COALESCE(:categoryId, categoryId),
+            possibleDuplicateOfId = NULL,
             updatedAtEpochMs = :updatedAt
         WHERE id = :id AND deletedAtEpochMs IS NULL
         """

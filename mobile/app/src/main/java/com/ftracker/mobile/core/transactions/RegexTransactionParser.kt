@@ -111,9 +111,12 @@ class RegexTransactionParser(
             ?.let { value -> parseAmountMinor(value) }
         val instrumentText: String? = pattern.instrumentGroup?.let { group -> matchResult.readGroup(group) }
             ?: extractInstrumentText(rawText)
-        val reference: String? = pattern.referenceGroup?.let { group -> matchResult.readGroup(group) }?.cleanToken()
-        val merchantName: String? = pattern.merchantGroup?.let { group -> matchResult.readGroup(group) }
-            ?.cleanMerchantName()
+        var reference: String? = pattern.referenceGroup?.let { group -> matchResult.readGroup(group) }?.cleanToken()
+        val merchantText: String? = pattern.merchantGroup?.let { group -> matchResult.readGroup(group) }
+        val merchantName: String? = merchantText?.cleanMerchantName()
+        if (reference == null && merchantText != null && merchantName == null) {
+            reference = merchantText.cleanToken()
+        }
         val instrument: PaymentInstrument = PaymentInstrument(
             type = resolveInstrumentType(pattern.instrumentType, rawText),
             lastDigits = instrumentText?.digitsOnly()?.takeLast(INSTRUMENT_LAST_DIGITS_LENGTH)
@@ -292,7 +295,21 @@ class RegexTransactionParser(
     }
 
     private fun String.cleanMerchantName(): String? {
-        return trim().trim('.', ',', ';', '-', ' ').takeIf { value -> value.length >= MIN_MERCHANT_LENGTH }
+        val cleaned: String = trim().trim('.', ',', ';', '-', ' ')
+        if (cleaned.length < MIN_MERCHANT_LENGTH || isReferenceLike(cleaned)) {
+            return null
+        }
+        return cleaned
+    }
+
+    private fun isReferenceLike(value: String): Boolean {
+        if (value.uppercase(Locale.ROOT).startsWith("UPI")) {
+            return true
+        }
+        val compact: String = value.uppercase(Locale.ROOT).filter { char -> char.isLetterOrDigit() }
+        val digits: Int = compact.count { char -> char.isDigit() }
+        val letters: Int = compact.count { char -> char.isLetter() }
+        return digits >= 6 && letters * 2 <= digits
     }
 
     private fun String.cleanToken(): String? {

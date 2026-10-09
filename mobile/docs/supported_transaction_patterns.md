@@ -306,7 +306,7 @@ adb shell "cmd notification post -t \"SBIBNK\" sbi_upi \"Rs.500 transferred thro
 
 **Bank:** `ICICI` · **Type:** `DEBIT` · **Channel:** `CARD` · **Instrument:** `CREDIT_CARD`
 
-**Matches:** `ICICI Bank Credit Card XX… has been used for a transaction of INR|Rs amount`, including `on Sep 18, 2023` and an optional `Info:` merchant (DesiDime / TechnoFino wording). Gate requires phrase `has been used`.
+**Matches:** `ICICI Bank Credit Card XX… has been used for a transaction of INR|Rs amount`, including `on Sep 18, 2023` and an optional `Info:` payee. Reference-like `Info:` values are stored as references instead of merchants. Gate requires phrase `has been used`.
 
 **ADB example:**
 

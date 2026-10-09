@@ -66,13 +66,10 @@ class RoomTransactionInboxRepository(
         return combine(
             dao.observeInbox(),
             accountDao.observeAccounts(),
-            dao.observeActiveTransactions()
-        ) { rows, accounts, transactions ->
+            dao.observeReviewedTransactionIds()
+        ) { rows, accounts, reviewedTransactionIds ->
             val accountsById: Map<String, AccountEntity> = accounts.associateBy { account -> account.id }
-            val reviewedIds: Set<String> = transactions
-                .filter { transaction -> transaction.isReviewed }
-                .map { transaction -> transaction.id }
-                .toSet()
+            val reviewedIds: Set<String> = reviewedTransactionIds.toSet()
             rows.map { row -> mapInboxItem(row, accountsById, reviewedIds) }
         }
     }
@@ -293,6 +290,28 @@ class RoomTransactionInboxRepository(
             linkPaymentIfTransfer(transactionId)
         }
         return wasUpdated
+    }
+
+    override suspend fun creditCardNeedingLimit(transactionId: String): String? {
+        val transaction: TransactionEntity = dao.findTransactionById(transactionId) ?: return null
+        val account: AccountEntity = transaction.accountId?.let { id -> accountDao.findAccountById(id) } ?: return null
+        return account.id.takeIf { account.kind == "CREDIT_CARD" && !AccountApproval.canApprove(account.kind, account.creditLimitMinor) }
+    }
+
+    override suspend fun setCreditLimit(accountId: String, creditLimitMinor: Long): Boolean {
+        val account: AccountEntity = accountDao.findAccountById(accountId) ?: return false
+        if (account.kind != "CREDIT_CARD" || !AccountApproval.canApprove(account.kind, creditLimitMinor)) {
+            return false
+        }
+        val updated: Boolean = accountDao.updateCreditLimit(
+            id = accountId,
+            creditLimitMinor = creditLimitMinor,
+            updatedAt = clock.millis()
+        ) > 0
+        if (updated) {
+            accountDao.markAccountApproved(id = accountId, updatedAt = clock.millis())
+        }
+        return updated
     }
 
     override suspend fun editAndApprove(update: TransactionCandidateUpdate): Boolean {
@@ -764,6 +783,16 @@ class RoomTransactionInboxRepository(
         isTimeUnknown: Boolean,
         occurredAtEpochMs: Long
     ): String? {
+        val normalizedReference: String? = reference?.trim()?.takeIf { value -> value.isNotEmpty() }
+        if (normalizedReference != null) {
+            val byReference: TransactionEntity? = dao.findByReference(
+                reference = normalizedReference,
+                type = type
+            )
+            if (byReference != null) {
+                return byReference.id
+            }
+        }
         val candidates: List<PossibleDuplicateMatcher.Candidate> = dao.listPossibleDuplicateCandidates(
             amountMinor = amountMinor,
             type = type,

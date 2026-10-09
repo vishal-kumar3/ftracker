@@ -158,12 +158,13 @@ object IndianBankTransactionPatterns {
             id = "sbi-upi-debit",
             bankCode = "SBI",
             bodyPattern = Regex(
-                """$inr\s*$amount\s+(?:transferred|debited|paid).*?(?:upi|ref).*?(?:to|at)\s*$merchant(?:\.|,|;|$)""",
+                """$inr\s*$amount\s+(?:transferred|debited|paid).*?(?:upi\s+ref\s*$reference|(?:upi|ref)).*?(?:to|at)\s*$merchant(?:\.|,|;|$)""",
                 options
             ),
             type = TransactionType.DEBIT,
             channel = TransactionChannel.UPI,
             merchantGroup = "merchant",
+            referenceGroup = "reference",
             confidenceBonus = 0.18
         ),
         BankTransactionPattern(
