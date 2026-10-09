@@ -17,6 +17,8 @@ export type SyncTransaction = {
   categoryId: string | null;
   accountId: string | null;
   transferCounterpartyAccountId: string | null;
+  /** Absent on older APKs; absent means not a possible duplicate. */
+  isPossibleDuplicate?: boolean;
   /** Notification / statement text when the phone syncs it; null on older APKs. */
   descriptionRaw?: string | null;
   /** Optional user note; null/absent on older APKs. */
@@ -64,6 +66,7 @@ export type SyncStatement = {
   statementDateEpochMs: number | null;
   paidMinor: number;
   status: string;
+  isOverdue?: boolean;
   updatedAtEpochMs: number;
   deletedAtEpochMs: number | null;
 };
@@ -177,6 +180,8 @@ export type SyncCategoryBudget = {
 
 export type SyncBudgetsResponse = {
   items: SyncCategoryBudget[];
+  monthSpendMinor?: number | null;
+  remainingMinor?: number | null;
 };
 
 export type SyncBudgetsReplaceBody = {

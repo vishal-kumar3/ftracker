@@ -1,0 +1,94 @@
+package com.ftracker.mobile.feature.home.domain
+
+import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
+import com.ftracker.mobile.feature.transactions.domain.TransactionTags
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import java.io.File
+import java.time.ZoneId
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+class SpendParityFixtureTest {
+    @Test
+    fun phoneMatchesSharedWebSpendFixture(): Unit {
+        val fixtureFile: File = File("../../web/src/lib/analytics/spendParity.fixture.json")
+        val fixture: Fixture = Json { ignoreUnknownKeys = true }
+            .decodeFromString<Fixture>(fixtureFile.readText())
+        val transactions: List<TransactionEntity> = fixture.rows.map { row ->
+            TransactionEntity(
+                id = row.id,
+                sourceAlertId = "alert-${row.id}",
+                sourceBankCode = row.sourceBankCode,
+                type = row.type,
+                amountMinor = row.amountMinor,
+                currencyCode = row.currencyCode,
+                channel = row.channel,
+                instrumentType = row.instrumentType,
+                instrumentLastDigits = row.instrumentLastDigits,
+                merchantName = row.merchantName,
+                reference = row.reference,
+                availableBalanceMinor = null,
+                confidence = 1.0,
+                occurredAtEpochMs = row.occurredAtEpochMs,
+                createdAtEpochMs = row.createdAtEpochMs,
+                updatedAtEpochMs = row.updatedAtEpochMs,
+                deletedAtEpochMs = row.deletedAtEpochMs,
+                isReviewed = true,
+                possibleDuplicateOfId = if (row.isPossibleDuplicate) "twin-${row.id}" else null,
+                categoryId = row.categoryId,
+                accountId = row.accountId,
+                transferCounterpartyAccountId = null,
+                tagsJson = TransactionTags.encode(row.tags)
+            )
+        }
+        val summary: PeriodSpendSummary = PeriodSpend.forCurrentMonth(
+            transactions = transactions,
+            accounts = emptyList(),
+            statements = emptyList(),
+            budgetTotalMinor = fixture.budgetMinor,
+            nowEpochMs = fixture.nowEpochMs,
+            zoneId = ZoneId.of("Asia/Kolkata")
+        )
+        assertEquals(fixture.expected.monthSpendMinor, summary.spendMinor)
+        assertEquals(fixture.expected.remainingMinor, summary.remainingMinor)
+    }
+
+    @Serializable
+    private data class Fixture(
+        val nowEpochMs: Long,
+        val budgetMinor: Long,
+        val rows: List<Row>,
+        val expected: Expected
+    )
+
+    @Serializable
+    private data class Row(
+        val id: String,
+        val sourceBankCode: String?,
+        val type: String,
+        val amountMinor: Long,
+        val currencyCode: String,
+        val channel: String,
+        val instrumentType: String,
+        val instrumentLastDigits: String?,
+        val merchantName: String?,
+        val reference: String?,
+        val occurredAtEpochMs: Long,
+        val createdAtEpochMs: Long,
+        val updatedAtEpochMs: Long,
+        val deletedAtEpochMs: Long?,
+        val categoryId: String?,
+        val accountId: String?,
+        val isPossibleDuplicate: Boolean = false,
+        val tags: List<String> = emptyList()
+    )
+
+    @Serializable
+    private data class Expected(
+        val monthSpendMinor: Long,
+        val remainingMinor: Long,
+        val excludedDuplicateCount: Int,
+        val excludedDuplicateMinor: Long
+    )
+}

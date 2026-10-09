@@ -14,6 +14,7 @@ class DueTimelineTest {
         assertEquals(DueGroupId.PAID, DueTimeline.classify("PAID", nowEpochMs - dayMs, nowEpochMs))
         assertEquals(DueGroupId.OVERDUE, DueTimeline.classify("OVERDUE", nowEpochMs + dayMs, nowEpochMs))
         assertEquals(DueGroupId.OVERDUE, DueTimeline.classify("OPEN", nowEpochMs - 1L, nowEpochMs))
+        assertEquals(true, DueTimeline.isOverdue("OPEN", nowEpochMs - 1L, nowEpochMs))
         assertEquals(
             DueGroupId.DUE_SOON,
             DueTimeline.classify("OPEN", nowEpochMs + DueTimeline.DUE_SOON_WINDOW_MS, nowEpochMs)

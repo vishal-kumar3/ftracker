@@ -35,6 +35,9 @@ export function spendContributionMinor(row: SyncTransaction): number {
   if (row.deletedAtEpochMs !== null) {
     return 0;
   }
+  if (row.isPossibleDuplicate === true) {
+    return 0;
+  }
   if (row.type === "DEBIT") {
     if (hasTag(row, "repayment") || hasTag(row, "bill_payment")) {
       return 0;
@@ -92,13 +95,45 @@ export function sumSpendByCategory(
 }
 
 export function categoryTakeaway(spends: readonly CategorySpend[]): string {
-  if (spends.length === 0) {
+  const buckets: CategorySpend[] = positiveCategorySpends(spends);
+  if (buckets.length === 0) {
     return "No debit spend in this period.";
   }
-  const top: CategorySpend = spends[0];
-  const total: number = spends.reduce((sum, item) => sum + item.amountMinor, 0);
+  const top: CategorySpend = buckets[0];
+  const total: number = buckets.reduce((sum, item) => sum + item.amountMinor, 0);
   const pct: number = total === 0 ? 0 : Math.round((top.amountMinor / total) * 100);
   return `${formatInrMajor(top.amountMinor)} on ${labelCategory(top.categoryId)} (${pct}% of spend)`;
+}
+
+/** Spend buckets only; refund/cashback offsets net into the period, not a negative slice. */
+export function positiveCategorySpends(spends: readonly CategorySpend[]): CategorySpend[] {
+  return spends.filter((item) => item.amountMinor > 0);
+}
+
+export type ExcludedDuplicates = {
+  count: number;
+  amountMinor: number;
+};
+
+export function excludedDuplicates(
+  rows: readonly SyncTransaction[],
+  startMs: number,
+  endMs: number
+): ExcludedDuplicates {
+  let count: number = 0;
+  let amountMinor: number = 0;
+  for (const row of rows) {
+    if (
+      row.isPossibleDuplicate !== true ||
+      row.deletedAtEpochMs !== null ||
+      !isInRange(row, startMs, endMs)
+    ) {
+      continue;
+    }
+    count += 1;
+    amountMinor += row.amountMinor;
+  }
+  return { count, amountMinor };
 }
 
 export function percentChange(current: number, previous: number): number | null {

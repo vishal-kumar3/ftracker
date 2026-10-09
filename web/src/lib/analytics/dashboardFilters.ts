@@ -1,5 +1,5 @@
 import type { SyncTransaction } from "../api/types";
-import { monthBounds } from "./aggregates";
+import { monthBounds, spendContributionMinor } from "./aggregates";
 import { matchesLedgerSearch } from "./ledgerSearch";
 
 export type DashboardFilters = {
@@ -184,7 +184,7 @@ export function sumPeriodTotals(rows: readonly SyncTransaction[]): PeriodTotals 
   let creditCount = 0;
   let transferCount = 0;
   for (const row of rows) {
-    if (row.deletedAtEpochMs !== null) {
+    if (row.deletedAtEpochMs !== null || row.isPossibleDuplicate === true) {
       continue;
     }
     if (row.type === "DEBIT") {
@@ -214,7 +214,12 @@ export function topMerchantsByDebit(
 ): MerchantSpend[] {
   const totals = new Map<string, { amountMinor: number; count: number }>();
   for (const row of rows) {
-    if (row.deletedAtEpochMs !== null || row.type !== "DEBIT") {
+    if (
+      row.deletedAtEpochMs !== null ||
+      row.isPossibleDuplicate === true ||
+      row.type !== "DEBIT" ||
+      spendContributionMinor(row) <= 0
+    ) {
       continue;
     }
     const name: string = row.merchantName?.trim() || "Unknown merchant";

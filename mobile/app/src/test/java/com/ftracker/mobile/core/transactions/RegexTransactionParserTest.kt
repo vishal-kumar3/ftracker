@@ -379,6 +379,8 @@ class RegexTransactionParserTest {
         assertEquals("ICICI", actualTransaction.sourceBankCode)
         assertEquals("9264", actualTransaction.instrument.lastDigits)
         assertEquals(PaymentInstrumentType.CREDIT_CARD, actualTransaction.instrument.type)
+        assertEquals("UPI-362xxxxx-2497-PAxxx-SH", actualTransaction.merchantName)
+        assertFalse(actualTransaction.isTimeUnknown)
     }
 
     @Test

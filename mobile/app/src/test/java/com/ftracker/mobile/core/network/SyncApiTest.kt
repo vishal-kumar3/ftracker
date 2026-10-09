@@ -13,6 +13,7 @@ import com.ftracker.mobile.feature.transactions.domain.TransactionInboxRepositor
 import com.ftracker.mobile.feature.transactions.domain.TransactionSyncCursor
 import com.ftracker.mobile.feature.transactions.domain.TransactionSyncItem
 import com.ftracker.mobile.feature.transactions.domain.TransactionSyncPage
+import com.ftracker.mobile.feature.accounts.domain.StatementSyncItem
 import com.ftracker.mobile.core.transactions.TransactionAlertInput
 import com.ftracker.mobile.core.transactions.TransactionParseResult
 import com.ftracker.mobile.core.transactions.TransactionType
@@ -151,6 +152,59 @@ class SyncApiTest {
         }
         assertEquals(HttpStatusCode.OK, response.status)
         assertTrue(response.bodyAsText().contains(transactionId))
+    }
+
+    @Test
+    fun transactionsExposePossibleDuplicateFlag(): Unit = testApplication {
+        val pin: SyncPin = SyncPin(clock = fixedClock)
+        val pinValue: String = pin.rotate()
+        application {
+            configureSyncApi(
+                repository = FakeRepository(items = listOf(sampleItem().copy(isPossibleDuplicate = true))),
+                accountRepository = FakeAccountRepository(),
+                syncPin = pin,
+                clock = fixedClock
+            )
+        }
+        val response = client.get("/api/v1/transactions") {
+            header(HttpHeaders.Authorization, "Bearer $pinValue")
+        }
+        assertTrue(response.bodyAsText().contains("\"isPossibleDuplicate\":true"))
+    }
+
+    @Test
+    fun statementsExposeOverdueAndOriginalDueDate(): Unit = testApplication {
+        val pin: SyncPin = SyncPin(clock = fixedClock)
+        val pinValue: String = pin.rotate()
+        val dueDateEpochMs: Long = Instant.parse("2026-07-12T00:00:00Z").toEpochMilli()
+        application {
+            configureSyncApi(
+                repository = FakeRepository(),
+                accountRepository = FakeAccountRepository(
+                    statementItems = listOf(
+                        StatementSyncItem(
+                            id = "44444444-4444-4444-4444-444444444444",
+                            accountId = "account-1",
+                            totalDueMinor = 10000L,
+                            minimumDueMinor = 1000L,
+                            dueDateEpochMs = dueDateEpochMs,
+                            statementDateEpochMs = null,
+                            paidMinor = 0L,
+                            status = "OPEN",
+                            updatedAtEpochMs = 1L,
+                            deletedAtEpochMs = null
+                        )
+                    )
+                ),
+                syncPin = pin,
+                clock = fixedClock
+            )
+        }
+        val response = client.get("/api/v1/statements") {
+            header(HttpHeaders.Authorization, "Bearer $pinValue")
+        }
+        assertTrue(response.bodyAsText().contains("\"isOverdue\":true"))
+        assertTrue(response.bodyAsText().contains("\"dueDateEpochMs\":$dueDateEpochMs"))
     }
 
     @Test
@@ -525,7 +579,8 @@ class SyncApiTest {
     }
 
     private class FakeAccountRepository(
-        private val paymentResult: SyncMutationResult = SyncMutationResult.NotFound
+        private val paymentResult: SyncMutationResult = SyncMutationResult.NotFound,
+        private val statementItems: List<StatementSyncItem> = emptyList()
     ) : com.ftracker.mobile.feature.accounts.domain.AccountRepository {
         override fun observeAccounts() = flowOf(emptyList<com.ftracker.mobile.feature.accounts.data.local.AccountEntity>())
         override fun observeStatements() =
@@ -569,7 +624,7 @@ class SyncApiTest {
         override suspend fun listStatementsForSync(
             cursor: TransactionSyncCursor,
             limit: Int
-        ) = com.ftracker.mobile.feature.accounts.domain.StatementSyncPage(items = emptyList(), nextCursor = null)
+        ) = com.ftracker.mobile.feature.accounts.domain.StatementSyncPage(items = statementItems, nextCursor = null)
         override suspend fun listOpenStatements() = emptyList<com.ftracker.mobile.feature.accounts.data.local.CardStatementEntity>()
         override suspend fun backfillAccountsFromTransactions(): Unit = Unit
         override suspend fun refreshOverdueStatuses(): Unit = Unit

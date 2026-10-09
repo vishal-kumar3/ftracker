@@ -73,7 +73,7 @@ class AccountMatcherTest {
     }
 
     @Test
-    fun resolveOrCreateUpgradesBankKindWhenCreditArrives(): Unit {
+    fun resolveOrCreateNeverTurnsBankIntoCreditCard(): Unit {
         val vague = AccountMatcher.resolveOrCreate(
             existing = emptyList(),
             bankCode = "HDFC",
@@ -89,9 +89,8 @@ class AccountMatcherTest {
             lastDigits = "1234",
             nowEpochMs = 2L
         )
-        assertFalse(credit.isNew)
-        assertTrue(credit.shouldPersist)
-        assertEquals(vague.id, credit.account.id)
+        assertTrue(credit.isNew)
+        assertEquals("BANK", vague.kind)
         assertEquals("CREDIT_CARD", credit.account.kind)
     }
 
