@@ -19,6 +19,7 @@ data class TransactionSyncRow(
     val categoryId: String?,
     val accountId: String?,
     val transferCounterpartyAccountId: String?,
+    val possibleDuplicateOfId: String?,
     val descriptionRaw: String?,
     val note: String?,
     val tagsJson: String?

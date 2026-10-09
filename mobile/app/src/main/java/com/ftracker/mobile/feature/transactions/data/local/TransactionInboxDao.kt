@@ -80,12 +80,12 @@ interface TransactionInboxDao {
         LIMIT 1
         """
     )
-    suspend fun findPossibleDuplicate(
+    suspend fun listPossibleDuplicateCandidates(
         amountMinor: Long,
         type: String,
         fromEpochMs: Long,
         toEpochMs: Long
-    ): TransactionEntity?
+    ): List<TransactionEntity>
 
     @Query(
         """
@@ -277,6 +277,7 @@ interface TransactionInboxDao {
                transactions.categoryId AS categoryId,
                transactions.accountId AS accountId,
                transactions.transferCounterpartyAccountId AS transferCounterpartyAccountId,
+               transactions.possibleDuplicateOfId AS possibleDuplicateOfId,
                COALESCE(captured_alerts.normalizedText, captured_alerts.text) AS descriptionRaw,
                transactions.note AS note,
                transactions.tagsJson AS tagsJson

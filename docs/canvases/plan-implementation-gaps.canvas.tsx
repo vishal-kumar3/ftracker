@@ -64,7 +64,7 @@ const COVERAGE: CoverageRow[] = [
     area: "Schema / IA",
     planned: "Room types, bottom nav Home/Inbox/Accounts/Settings, web Work/Manage",
     status: "implemented",
-    evidence: "FtrackerDatabase.kt v12; main_navigation.xml; web/src/lib/router.ts",
+    evidence: "FtrackerDatabase.kt v13; main_navigation.xml; web/src/lib/router.ts",
   },
   {
     id: "p2-listen",
@@ -187,7 +187,7 @@ const COVERAGE: CoverageRow[] = [
     area: "Categories",
     planned: "User-editable catalog; one categoryId; Inbox chips + Add",
     status: "implemented",
-    evidence: "ledger_categories Room v12; CategoryStore; GET/PUT /categories; Inbox chips",
+    evidence: "ledger_categories Room v13; CategoryStore; GET/PUT /categories; Inbox chips",
   },
   {
     id: "sync",
@@ -284,7 +284,7 @@ const GAPS: Gap[] = [
     dailyUse:
       "Same spend from bank app + GPay can create two ledger rows. Chip “Possible duplicate” shows; there is no merge or “mark duplicate” action. Auto-approve of refunds is skipped when flagged.",
     evidence:
-      "RoomTransactionInboxRepository findPossibleDuplicateId; never auto-merged (mobile/AGENTS.md). capture_review.design.md item action “mark duplicate” is not a UI control.",
+      "RoomTransactionInboxRepository findPossibleDuplicateId now requires amount, identified account, close time, and similar merchant; never auto-merged (mobile/AGENTS.md). capture_review.design.md item action “mark duplicate” is not a UI control.",
     plan: "Intentional not to auto-merge (constraint). Manual mark-duplicate from the capture design is missing.",
   },
   {
@@ -403,7 +403,7 @@ const INTENTIONAL = [
     "Phase 3 Out Of Scope. Mark-paid updates card_statements.paidMinor/status only.",
   ],
   [
-    "Possible duplicates never auto-merged",
+    "Possible duplicates require account/time/merchant agreement and never auto-merge",
     "mobile/AGENTS.md Do not. Flag possibleDuplicateOfId instead.",
   ],
   [
@@ -553,7 +553,7 @@ function CoverageChart() {
       <H3>Workstream status</H3>
       <Text size="small" tone="secondary">
         Count of audited workstreams (not weighted by user impact). Unit: workstreams. Source:
-        plans/phase_*.plan.md plus Room v12, SyncApi.kt, parser registry, and web router as of{" "}
+        plans/phase_*.plan.md plus Room v13, SyncApi.kt, parser registry, and web router as of{" "}
         {AUDIT_DATE}.
       </Text>
       <BarChart
@@ -785,7 +785,7 @@ export default function PlanImplementationGaps() {
         <H1>Ftracker plan vs implementation</H1>
         <Text tone="secondary">
           Honest gap analysis for a local-first India/INR expense and credit-card tracker. Plans on
-          disk vs Room v12, Sync API, notification parser, Inbox, Home, Accounts, statement import,
+          disk vs Room v13, Sync API, notification parser, Inbox, Home, Accounts, statement import,
           and dashboard routes. Audited {AUDIT_DATE}. ₹ amount gate and reviewed-only Home spend
           shipped the same day.
         </Text>

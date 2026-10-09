@@ -36,6 +36,7 @@
     <string name="home_ledger_empty_no_match">No spends match that search.</string>
     <string name="home_period_spend_label">%1$s spend</string>
     <string name="home_period_spend_vs_budget">of %1$s budgeted</string>
+    <string name="home_period_spend_over_budget">%1$s over your %2$s budget</string>
     <string name="home_period_spend_vs_available">%1$s available across cards</string>
     <string name="listener_trust_title">Allow notification access?</string>
     <string name="listener_trust_body">Ftracker reads finance notifications on this phone to extract amount, merchant, and account digits. Alerts stay on-device. You can revoke access anytime in system settings.</string>
@@ -95,6 +96,7 @@
         <item quantity="other">%d statements overdue or due soon</item>
     </plurals>
     <string name="home_dues_next_format">Next: %1$s · %2$s by %3$s</string>
+    <string name="home_dues_next_overdue_format">Next: %1$s · %2$s · Overdue · was due %3$s</string>
     <string name="home_open_accounts">Open accounts</string>
     <string name="add_account_title">Add account</string>
     <string name="add_account_content_description">Add account</string>
@@ -173,6 +175,7 @@
     <string name="notification_pending_review">Needs review</string>
     <string name="notification_possible_duplicate">Possible duplicate</string>
     <string name="notification_possible_duplicate_hint">Already in your ledger. Approve if this is a new spend. Discard if it is the same one.</string>
+    <string name="notification_possible_duplicate_pending_hint">Matches another item waiting in your Inbox. Approve if this is a new spend. Discard if it is the same one.</string>
     <string name="inbox_account_digits_label">Account: %1$s</string>
     <string name="notification_low_confidence">Low confidence</string>
     <string name="notification_action_failed">Could not update this item. Raw alert context is still in Inbox.</string>

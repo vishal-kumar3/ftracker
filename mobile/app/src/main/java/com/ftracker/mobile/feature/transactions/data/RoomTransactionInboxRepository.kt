@@ -18,6 +18,7 @@ import com.ftracker.mobile.feature.rules.domain.MerchantRuleRow
 import com.ftracker.mobile.feature.rules.domain.MerchantRuleStore
 import com.ftracker.mobile.feature.accounts.domain.AccountMatcher
 import com.ftracker.mobile.feature.accounts.domain.AccountResolveResult
+import com.ftracker.mobile.feature.accounts.domain.AccountApproval
 import com.ftracker.mobile.feature.transactions.data.export.CsvLedgerExporter
 import com.ftracker.mobile.feature.transactions.data.local.CapturedAlertEntity
 import com.ftracker.mobile.feature.transactions.data.local.CapturedAlertWithTransaction
@@ -39,6 +40,7 @@ import com.ftracker.mobile.feature.transactions.domain.SyncMutationResult
 import com.ftracker.mobile.feature.transactions.domain.TransactionCandidateUpdate
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxRepository
+import com.ftracker.mobile.feature.transactions.domain.PossibleDuplicateMatcher
 import com.ftracker.mobile.feature.transactions.domain.TransactionSyncCursor
 import com.ftracker.mobile.feature.transactions.domain.TransactionSyncItem
 import com.ftracker.mobile.feature.transactions.domain.TransactionSyncPage
@@ -61,9 +63,17 @@ class RoomTransactionInboxRepository(
     private val ruleStore: MerchantRuleStore? = null
 ) : TransactionInboxRepository {
     override fun observeInbox(): Flow<List<TransactionInboxItem>> {
-        return combine(dao.observeInbox(), accountDao.observeAccounts()) { rows, accounts ->
+        return combine(
+            dao.observeInbox(),
+            accountDao.observeAccounts(),
+            dao.observeActiveTransactions()
+        ) { rows, accounts, transactions ->
             val accountsById: Map<String, AccountEntity> = accounts.associateBy { account -> account.id }
-            rows.map { row -> mapInboxItem(row, accountsById) }
+            val reviewedIds: Set<String> = transactions
+                .filter { transaction -> transaction.isReviewed }
+                .map { transaction -> transaction.id }
+                .toSet()
+            rows.map { row -> mapInboxItem(row, accountsById, reviewedIds) }
         }
     }
 
@@ -155,14 +165,16 @@ class RoomTransactionInboxRepository(
             val result: TransactionParseResult = parser.parseResult(input)
             val didChange: Boolean = database.withTransaction {
                 if (result.transaction != null || result.statement != null) {
-                    persistParsedResult(
+                    val persisted: Boolean = persistParsedResult(
                         alert = alert,
                         result = result,
                         occurredAtEpochMs = result.transaction?.occurredAtEpochMs ?: alert.postedAtEpochMs,
                         nowEpochMs = clock.millis()
                     )
-                    dao.markAlertParsed(alert.id)
-                    true
+                    if (persisted) {
+                        dao.markAlertParsed(alert.id)
+                    }
+                    persisted
                 } else if (!result.isFinancialCandidate) {
                     dao.dismissAlert(alertId = alert.id, dismissedAt = clock.millis()) > 0
                 } else {
@@ -184,6 +196,9 @@ class RoomTransactionInboxRepository(
     ): Boolean {
         val parsedStatement = result.statement
         if (parsedStatement != null) {
+            if (parsedStatement.lastDigits == null) {
+                return false
+            }
             val account: AccountEntity = resolveAccount(
                 bankCode = parsedStatement.sourceBankCode,
                 instrumentType = PaymentInstrumentType.CREDIT_CARD,
@@ -210,16 +225,21 @@ class RoomTransactionInboxRepository(
             return true
         }
         val parsedTransaction = result.transaction ?: return false
-        val account: AccountEntity = resolveAccount(
-            bankCode = parsedTransaction.sourceBankCode,
-            instrumentType = parsedTransaction.instrument.type,
-            lastDigits = parsedTransaction.instrument.lastDigits,
-            nowEpochMs = nowEpochMs
-        )
+        val account: AccountEntity? = parsedTransaction.instrument.lastDigits?.let { digits ->
+            resolveAccount(
+                bankCode = parsedTransaction.sourceBankCode,
+                instrumentType = parsedTransaction.instrument.type,
+                lastDigits = digits,
+                nowEpochMs = nowEpochMs
+            )
+        }
         val duplicateId: String? = findPossibleDuplicateId(
             reference = parsedTransaction.reference,
             type = parsedTransaction.type.name,
             amountMinor = parsedTransaction.amountMinor,
+            accountId = account?.id,
+            merchantName = parsedTransaction.merchantName,
+            isTimeUnknown = parsedTransaction.isTimeUnknown,
             occurredAtEpochMs = occurredAtEpochMs
         )
         val kind: CaptureKind = MoneyInSignals.classify(parsedTransaction.rawText)
@@ -246,9 +266,10 @@ class RoomTransactionInboxRepository(
                 isReviewed = false,
                 possibleDuplicateOfId = duplicateId,
                 categoryId = MoneyInSignals.categoryIdFor(kind),
-                accountId = account.id,
+                accountId = account?.id,
                 transferCounterpartyAccountId = null,
-                tagsJson = captureTagsJson(kind)
+                tagsJson = captureTagsJson(kind),
+                isTimeUnknown = parsedTransaction.isTimeUnknown
             )
         )
         if (MoneyInSignals.shouldAutoApprove(kind) && duplicateId == null) {
@@ -296,9 +317,7 @@ class RoomTransactionInboxRepository(
         if (wasUpdated) {
             val accountId: String? = update.accountId
                 ?: dao.findTransactionById(update.transactionId)?.accountId
-            if (accountId != null) {
-                accountDao.markAccountApproved(id = accountId, updatedAt = clock.millis())
-            }
+            approveAccountIfAllowed(accountId)
             linkPaymentIfTransfer(update.transactionId)
         }
         return wasUpdated
@@ -400,11 +419,6 @@ class RoomTransactionInboxRepository(
         }
         val rules: List<MerchantRuleRow> = ruleStore?.listRules().orEmpty()
         return MerchantRuleMatcher.matchCategory(merchantName, rules)
-    }
-
-    private suspend fun approveLinkedAccount(transactionId: String): Unit {
-        val accountId: String = dao.findTransactionById(transactionId)?.accountId ?: return
-        accountDao.markAccountApproved(id = accountId, updatedAt = clock.millis())
     }
 
     override suspend fun unapprove(transactionId: String): Boolean {
@@ -591,7 +605,8 @@ class RoomTransactionInboxRepository(
                         categoryId = null,
                         accountId = request.accountId,
                         transferCounterpartyAccountId = null,
-                        tagsJson = statementOnlyTagsJson(description)
+                        tagsJson = statementOnlyTagsJson(description),
+                        isTimeUnknown = true
                     )
                 )
                 inserted += 1
@@ -663,6 +678,17 @@ class RoomTransactionInboxRepository(
         return kind == CaptureKind.REPAYMENT || kind == CaptureKind.BILL_PAYMENT
     }
 
+    private suspend fun approveLinkedAccount(transactionId: String): Unit {
+        approveAccountIfAllowed(dao.findTransactionById(transactionId)?.accountId)
+    }
+
+    private suspend fun approveAccountIfAllowed(accountId: String?): Unit {
+        val account: AccountEntity = accountId?.let { id -> accountDao.findAccountById(id) } ?: return
+        if (AccountApproval.canApprove(account.kind, account.creditLimitMinor)) {
+            accountDao.markAccountApproved(id = account.id, updatedAt = clock.millis())
+        }
+    }
+
     private suspend fun resolveAccount(
         bankCode: String?,
         instrumentType: PaymentInstrumentType,
@@ -724,7 +750,8 @@ class RoomTransactionInboxRepository(
             transferCounterpartyAccountId = row.transferCounterpartyAccountId,
             descriptionRaw = row.descriptionRaw?.trim()?.ifBlank { null },
             note = row.note?.trim()?.ifBlank { null },
-            tags = TransactionTags.decode(row.tagsJson)
+            tags = TransactionTags.decode(row.tagsJson),
+            isPossibleDuplicate = row.possibleDuplicateOfId != null
         )
     }
 
@@ -732,26 +759,40 @@ class RoomTransactionInboxRepository(
         reference: String?,
         type: String,
         amountMinor: Long,
+        accountId: String?,
+        merchantName: String?,
+        isTimeUnknown: Boolean,
         occurredAtEpochMs: Long
     ): String? {
-        if (!reference.isNullOrBlank()) {
-            val exactMatch: TransactionEntity? = dao.findByReference(reference = reference, type = type)
-            if (exactMatch != null) {
-                return exactMatch.id
-            }
-        }
-        val fuzzyMatch: TransactionEntity? = dao.findPossibleDuplicate(
+        val candidates: List<PossibleDuplicateMatcher.Candidate> = dao.listPossibleDuplicateCandidates(
             amountMinor = amountMinor,
             type = type,
-            fromEpochMs = occurredAtEpochMs - DUPLICATE_WINDOW_MS,
-            toEpochMs = occurredAtEpochMs + DUPLICATE_WINDOW_MS
+            fromEpochMs = StatementLineMatcher.istDayBounds(occurredAtEpochMs).first -
+                PossibleDuplicateMatcher.WINDOW_MS,
+            toEpochMs = StatementLineMatcher.istDayBounds(occurredAtEpochMs).second +
+                PossibleDuplicateMatcher.WINDOW_MS
+        ).map { row ->
+            PossibleDuplicateMatcher.Candidate(
+                id = row.id,
+                accountId = row.accountId,
+                merchantName = row.merchantName,
+                occurredAtEpochMs = row.occurredAtEpochMs,
+                isTimeUnknown = row.isTimeUnknown
+            )
+        }
+        return PossibleDuplicateMatcher.findMatchId(
+            accountId = accountId,
+            merchantName = merchantName,
+            occurredAtEpochMs = occurredAtEpochMs,
+            isTimeUnknown = isTimeUnknown,
+            candidates = candidates
         )
-        return fuzzyMatch?.id
     }
 
     private fun mapInboxItem(
         row: CapturedAlertWithTransaction,
-        accountsById: Map<String, AccountEntity>
+        accountsById: Map<String, AccountEntity>,
+        reviewedIds: Set<String>
     ): TransactionInboxItem {
         val transaction: TransactionEntity? = row.transaction?.takeIf { entity ->
             entity.deletedAtEpochMs == null
@@ -784,7 +825,9 @@ class RoomTransactionInboxRepository(
             categoryId = transaction?.categoryId,
             accountId = transaction?.accountId,
             accountDisplayName = transaction?.accountId?.let { id -> accountsById[id]?.displayName },
-            transferCounterpartyAccountId = transaction?.transferCounterpartyAccountId
+            transferCounterpartyAccountId = transaction?.transferCounterpartyAccountId,
+            isTimeUnknown = transaction?.isTimeUnknown == true,
+            isDuplicateOfReviewed = transaction?.possibleDuplicateOfId?.let { id -> id in reviewedIds } == true
         )
     }
 
@@ -913,7 +956,6 @@ class RoomTransactionInboxRepository(
         private const val MANUAL_FINGERPRINT_PREFIX: String = "manual:"
         private const val MANUAL_PARSER_VERSION: Int = 200
         private const val CONFLICT_IGNORED: Long = -1L
-        private const val DUPLICATE_WINDOW_MS: Long = 120_000L
         private const val MAX_MISSED_DESCRIPTIONS: Int = 50
     }
 }

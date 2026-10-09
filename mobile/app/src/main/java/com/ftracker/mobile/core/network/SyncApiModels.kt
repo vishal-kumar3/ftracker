@@ -27,6 +27,7 @@ data class SyncTransactionResponse(
     val categoryId: String?,
     val accountId: String?,
     val transferCounterpartyAccountId: String?,
+    val isPossibleDuplicate: Boolean = false,
     val descriptionRaw: String? = null,
     val note: String? = null,
     val tags: List<String> = emptyList()
@@ -66,6 +67,7 @@ data class SyncStatementResponse(
     val statementDateEpochMs: Long?,
     val paidMinor: Long,
     val status: String,
+    val isOverdue: Boolean = false,
     val updatedAtEpochMs: Long,
     val deletedAtEpochMs: Long?
 )
@@ -228,7 +230,9 @@ data class SyncCategoryBudgetResponse(
 
 @Serializable
 data class SyncBudgetsResponse(
-    val items: List<SyncCategoryBudgetResponse>
+    val items: List<SyncCategoryBudgetResponse>,
+    val monthSpendMinor: Long? = null,
+    val remainingMinor: Long? = null
 )
 
 @Serializable

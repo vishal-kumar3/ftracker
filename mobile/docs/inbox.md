@@ -12,7 +12,7 @@ Default is **card review**. Toolbar title is **Inbox** (same as the nav tab). Th
 
 The review card fills the space above bottom navigation. Swipe the hero and empty card body; chips and Approve/Discard stay tappable.
 
-Hero, left: signed amount (debit red / credit green), account display name, last digits labeled **Card** or **Account** from the parsed instrument type, date/time, payee (merchant or title), confidence percent. Duplicate rows show a status chip plus a short next-step hint (approve if new, discard if the same spend). Hero, right: remaining parsed count (`N left`).
+Hero, left: signed amount (debit red / credit green), account display name, last digits labeled **Card** or **Account** from the parsed instrument type, date/time (date only when the alert did not provide a time), payee (merchant or title), confidence percent. Duplicate rows show a status chip. If the twin is approved the hint says **Already in your ledger**; otherwise it says the item matches another item waiting in the Inbox.
 
 Listener copy matches Home: access off, paused (heartbeat disconnected), or on. Empty Inbox does not repeat **Turn on capture** on the empty-state button — only `enableListenerButton` opens the privacy rationale.
 
@@ -33,7 +33,7 @@ List of parsed candidates and unmatched (“Unsupported”) alerts.
 
 - **Right swipe** or **Approve** reviews a parsed row.
 - **Left swipe** rejects a parsed row, or dismisses an unmatched alert. Snackbar **Undo** restores it.
-- Parsed rows show **Approve / Edit / Discard**. Unmatched rows show **Remove** only (dismiss the alert). Possible-duplicate rows keep the chip; TalkBack reads the same next-step hint as the card.
+- Parsed rows show **Approve / Edit / Discard**. Unmatched rows show **Remove** only (dismiss the alert). Possible-duplicate rows keep the chip; TalkBack reads the approved-ledger or pending-Inbox hint as the card.
 - The compact “unsupported stay as raw text” hint shows only when unmatched alerts exist.
 - Long-press enters selection; **Approve selected** bulk-approves parsed rows (unmatched in the selection are skipped). Undo unapproves all successes.
 - Filter icon reveals **quick chips**: Supported, Today, This month, More, and Clear when a filter is active. **More** opens a sheet with All / Supported / Unsupported, Any time / Today / 7 days / This month / custom range, and accounts in the current inbox. Close sits in the sheet header (not under the bottom nav). Date windows use the device timezone (`ZoneId.systemDefault()`), not IST. Filters apply to both views. Compact meta uses the parsed spend date when the body had `on <date>`; it omits channel `UNKNOWN` and does not prefix “Account guess:”.
@@ -49,7 +49,7 @@ Those are not Inbox work. Home **Add a spend** types a reviewed ledger row (`Tra
 
 ## Categories
 
-Catalog table: `ledger_categories` (Room v12). Seeded with the built-in ids (`dining`, `groceries`, `transport`, `shopping`, `bills`, `health`, `entertainment`, `transfer`, `income`, `other`, `refund`, `cashback`, `repayment`). `onOpen` `INSERT OR IGNORE`s that list so existing databases pick up new ids. Users can add, rename, and delete. Deleting a catalog row does not rewrite transactions; orphan `categoryId` values still display.
+Catalog table: `ledger_categories` (Room v13). Seeded with the built-in ids (`dining`, `groceries`, `transport`, `shopping`, `bills`, `health`, `entertainment`, `transfer`, `income`, `other`, `refund`, `cashback`, `repayment`). `onOpen` `INSERT OR IGNORE`s that list so existing databases pick up new ids. Users can add, rename, and delete. Deleting a catalog row does not rewrite transactions; orphan `categoryId` values still display.
 
 Refund, cashback, repayment, and bill-payment alerts are classified at capture (`MoneyInSignals.classify`): they get a tag + category and are auto-approved (skip the card queue) unless flagged as a possible duplicate. Statement-generated alerts create a `card_statements` row and dismiss the source alert. Merchant spends still go through Inbox chips.
 

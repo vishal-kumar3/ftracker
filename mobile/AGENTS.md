@@ -56,14 +56,14 @@ Canonical MVI example: `feature/notifications/presentation/NotificationsViewMode
 
 ## Persistence
 
-- `FtrackerDatabase` version **12**. Additive changes need `MIGRATION_N_N+1`, `exportSchema` JSON under `mobile/schemas/`, and an update to `FtrackerDatabaseMigrationTest`.
-- Fingerprint dedupe on `captured_alerts`. Exact duplicates refresh `lastSeenAtEpochMs`. Possible duplicates are flagged (`possibleDuplicateOfId`), never auto-merged.
+- `FtrackerDatabase` version **13**. Additive changes need `MIGRATION_N_N+1`, `exportSchema` JSON under `mobile/schemas/`, and an update to `FtrackerDatabaseMigrationTest`.
+- Fingerprint dedupe on `captured_alerts`. Exact duplicates refresh `lastSeenAtEpochMs`. Possible duplicates are flagged (`possibleDuplicateOfId`) only when amount, identified account, close time, and similar merchant agree; they are never auto-merged.
 - `reparseUnmatchedAlerts()` runs on process start. Newly matching formats become candidates; gate failures are dismissed.
 - Approve/edit sets `isReviewed = true`. Reject tombstones. Unmatched finance-like alerts stay in Inbox until dismissed. Approve, reject, and dismiss offer snackbar undo (unapprove / restore tombstone+alert / undismiss).
 - Settings → Budgets and Merchant rules persist to Room (`replaceBudgets` / `replaceRules`). Caps exclude income/transfer/refund/cashback/repayment. Rules apply on Inbox approve when `categoryId` is null.
 - Inbox card review: swipe right approves; swipe left rejects (same map as compact). Discard / compact left-swipe rejects (or dismisses unmatched) with undo. Compact right-swipe approves. Compact parsed rows show Approve / Edit / Discard; unmatched show Remove. The card fills to the bottom nav: hero (amount, account, last digits labeled Card or Account, time, payee, confidence, remaining count, duplicate next-step hint), collapsed raw alert, scrollable category chips, pinned Discard/Edit/Approve. Compact unsupported hint shows only when unmatched alerts exist.
 - Category chips list budgetable `CategoryStore` ids (`BudgetableCategories`) plus the current `categoryId` so a refund already on the row can stay selected. Add searches labels and creates only when none match. One `categoryId` per transaction. Approve still applies a matching merchant rule when `categoryId` is null. Card confidence shows only below 70%.
-- Account match: bank + last digits + instrument kind (`AccountMatcher`). Unapproved accounts stay out of period spend / available. Dues still show; tapping the row opens Approve (name + last digits + credit-card limit). Credit cards require a limit on add/edit/approve so available / utilization can compute. Reward rate is entered as percent and stored as `rewardBaseBps`. UI copy uses Credit card / Bank account / Open / Paid, not raw enums. Accounts Add is a header button (no FAB). Mark paid on the due list offers snackbar Undo.
+- Account match: bank + last digits + instrument kind (`AccountMatcher`); no account is created without identifying digits, and a bank account never upgrades into a credit card. Unapproved accounts stay out of period spend / available. Dues still show; tapping the row opens Approve (name + last digits + credit-card limit). Credit cards require a positive limit on add/edit/approve through `AccountApproval` so available / utilization can compute. Reward rate is entered as percent and stored as `rewardBaseBps`. UI copy uses Credit card / Bank account / Open / Paid, not raw enums. Accounts Add is a header button (no FAB). Mark paid on the due list offers snackbar Undo.
 
 ## Parser
 

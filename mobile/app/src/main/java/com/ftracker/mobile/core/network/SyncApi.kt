@@ -6,6 +6,7 @@ import com.ftracker.mobile.feature.accounts.domain.AccountRepository
 import com.ftracker.mobile.feature.accounts.domain.AccountSyncPage
 import com.ftracker.mobile.feature.accounts.domain.StatementPaymentUpdate
 import com.ftracker.mobile.feature.accounts.domain.StatementSyncPage
+import com.ftracker.mobile.feature.accounts.domain.DueTimeline
 import com.ftracker.mobile.feature.budgets.domain.CategoryBudgetRow
 import com.ftracker.mobile.feature.budgets.domain.CategoryBudgetStore
 import com.ftracker.mobile.feature.budgets.domain.InMemoryCategoryBudgetStore
@@ -30,6 +31,7 @@ import com.ftracker.mobile.feature.transactions.domain.TransactionSyncCursor
 import com.ftracker.mobile.feature.transactions.domain.TransactionSyncItem
 import com.ftracker.mobile.feature.transactions.domain.TransactionSyncPage
 import com.ftracker.mobile.feature.transactions.domain.TransactionTags
+import com.ftracker.mobile.feature.home.domain.PeriodSpend
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
@@ -51,6 +53,7 @@ import io.ktor.server.routing.put
 import io.ktor.server.routing.route
 import io.ktor.server.routing.routing
 import kotlinx.serialization.json.Json
+import kotlinx.coroutines.flow.first
 import java.time.Clock
 import java.util.UUID
 
@@ -358,6 +361,13 @@ fun Application.configureSyncApi(
                 install(createSyncPinPlugin(syncPin))
                 get {
                     val items: List<CategoryBudgetRow> = budgetStore.listBudgets()
+                    val period = PeriodSpend.forCurrentMonth(
+                        transactions = accountRepository.observeActiveTransactions().first(),
+                        accounts = accountRepository.observeAccounts().first(),
+                        statements = accountRepository.observeStatements().first(),
+                        budgetTotalMinor = items.sumOf { row -> row.amountMinor },
+                        nowEpochMs = clock.millis()
+                    )
                     call.respond(
                         HttpStatusCode.OK,
                         SyncBudgetsResponse(
@@ -367,7 +377,9 @@ fun Application.configureSyncApi(
                                     amountMinor = row.amountMinor,
                                     updatedAtEpochMs = row.updatedAtEpochMs
                                 )
-                            }
+                            },
+                            monthSpendMinor = period.spendMinor,
+                            remainingMinor = period.remainingMinor
                         )
                     )
                 }
@@ -629,6 +641,11 @@ fun Application.configureSyncApi(
                                     statementDateEpochMs = item.statementDateEpochMs,
                                     paidMinor = item.paidMinor,
                                     status = item.status,
+                                    isOverdue = DueTimeline.isOverdue(
+                                        status = item.status,
+                                        dueDateEpochMs = item.dueDateEpochMs,
+                                        nowEpochMs = clock.millis()
+                                    ),
                                     updatedAtEpochMs = item.updatedAtEpochMs,
                                     deletedAtEpochMs = item.deletedAtEpochMs
                                 )
@@ -750,6 +767,7 @@ private fun mapTransaction(item: TransactionSyncItem): SyncTransactionResponse {
         categoryId = item.categoryId,
         accountId = item.accountId,
         transferCounterpartyAccountId = item.transferCounterpartyAccountId,
+        isPossibleDuplicate = item.isPossibleDuplicate,
         descriptionRaw = item.descriptionRaw,
         note = item.note,
         tags = item.tags

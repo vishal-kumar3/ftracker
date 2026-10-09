@@ -170,13 +170,14 @@ object IndianBankTransactionPatterns {
             id = "icici-credit-card-used",
             bankCode = "ICICI",
             bodyPattern = Regex(
-                """(?:icici\s+bank\s+)?credit\s+card\s*$instrument\s+has\s+been\s+used\s+for\s+a\s+transaction\s+of\s+$inr\s*$amount""",
+                """(?:icici\s+bank\s+)?credit\s+card\s*$instrument\s+has\s+been\s+used\s+for\s+a\s+transaction\s+of\s+$inr\s*$amount(?:.*?\binfo\s*:\s*$merchant(?:\.|$))?""",
                 options
             ),
             type = TransactionType.DEBIT,
             channel = TransactionChannel.CARD,
             instrumentType = PaymentInstrumentType.CREDIT_CARD,
             instrumentGroup = "instrument",
+            merchantGroup = "merchant",
             confidenceBonus = 0.18
         ),
         BankTransactionPattern(

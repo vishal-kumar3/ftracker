@@ -319,14 +319,14 @@ export default function RealUserUxAudit() {
             "Shipped",
             "Inbox card",
             "UPI last-digits labeled Account; duplicate chip has a next step",
-            "instrumentType CREDIT_CARD/DEBIT_CARD/CARD → Card, else Account. duplicateHintText: approve if new, discard if same. No auto-merge.",
+            "instrumentType CREDIT_CARD/DEBIT_CARD/CARD → Card, else Account. Duplicate hint distinguishes an approved ledger twin from another pending Inbox item. No auto-merge.",
           ],
           [
             "Low",
             "Shipped",
             "Accounts / card detail",
             "Kind and statement status use human labels",
-            "AccountCopy: Credit card / Bank account / Open / Paid. Digit-less Axis is “AXIS” + “Bank account”, not BANK · —.",
+            "AccountCopy: Credit card / Bank account / Open / Paid. Alerts without last-four digits stay unknown and do not create a card.",
           ],
           [
             "Low",

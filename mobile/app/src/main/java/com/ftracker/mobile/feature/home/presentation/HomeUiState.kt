@@ -9,7 +9,8 @@ data class HomeNextDue(
     val accountDisplayName: String,
     val outstandingMinor: Long,
     val dueDateEpochMs: Long,
-    val currencyCode: String
+    val currencyCode: String,
+    val isOverdue: Boolean = false
 )
 
 data class HomeUiState(

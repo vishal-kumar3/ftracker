@@ -43,6 +43,10 @@ object DueTimeline {
         return DueGroupId.LATER
     }
 
+    fun isOverdue(status: String, dueDateEpochMs: Long, nowEpochMs: Long): Boolean {
+        return classify(status, dueDateEpochMs, nowEpochMs) == DueGroupId.OVERDUE
+    }
+
     fun build(
         statements: List<CardStatementEntity>,
         accounts: List<AccountEntity>,

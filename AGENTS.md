@@ -77,9 +77,9 @@ Settings → Start Sync Mode → SyncForegroundService → Ktor :8080
 
 **Statement import:** PDF bytes stay in the browser (`web/src/lib/statements/*`). Only parsed rows POST to `POST /api/v1/imports/statements`. Phone reconciles against notification captures (`StatementLineMatcher`); misses insert as reviewed rows tagged `statement_only`.
 
-**Spend math:** period spend = reviewed DEBIT (except `repayment` / `bill_payment` tags) − reviewed CREDIT tagged `refund` or `cashback`. Unreviewed Inbox rows and flagged possible-duplicates (`possibleDuplicateOfId`) are excluded. Untagged credits (salary, UPI receive) do not reduce spend. Refund / cashback / repayment / bill-payment captures auto-categorize and auto-approve (skip Inbox) unless flagged as a possible duplicate. See `PeriodSpend` and `MoneyInSignals`.
+**Spend math:** period spend = reviewed DEBIT (except `repayment` / `bill_payment` tags) − reviewed CREDIT tagged `refund` or `cashback`. Unreviewed Inbox rows and flagged possible-duplicates (`possibleDuplicateOfId`) are excluded. Possible duplicates require the same identified account, amount, close occurrence time, and similar merchant when known. Untagged credits (salary, UPI receive) do not reduce spend. Refund / cashback / repayment / bill-payment captures auto-categorize and auto-approve (skip Inbox) unless flagged as a possible duplicate. See `PeriodSpend` and `MoneyInSignals`.
 
-## Data (Room v12)
+## Data (Room v13)
 
 Database: `FtrackerDatabase` → `mobile/schemas/com.ftracker.mobile.core.database.FtrackerDatabase/`. Schema export is required. Never bump `version` without a `Migration` and a new JSON schema.
 
@@ -93,7 +93,7 @@ Database: `FtrackerDatabase` → `mobile/schemas/com.ftracker.mobile.core.databa
 | `merchant_rules` | Merchant substring → categoryId |
 | `ledger_categories` | User-editable category catalog (seeded with the 13 built-in ids) |
 
-Transaction extras: `note`, `tagsJson` (normalized lowercase tags, max 8 × 32 chars). Known tags: `refund`, `cashback`, `repayment`, `bill_payment`, `statement_only`.
+Transaction extras: `note`, `tagsJson` (normalized lowercase tags, max 8 × 32 chars), and `isTimeUnknown`. Known tags: `refund`, `cashback`, `repayment`, `bill_payment`, `statement_only`.
 
 Manual composition root: `FtrackerApplication`. ViewModels read repositories from the `Application`. Do not add Hilt/Koin unless asked.
 

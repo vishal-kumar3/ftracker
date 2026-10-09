@@ -69,7 +69,7 @@ Query params:
 - `afterId` default empty
 - `limit` default `100`, max `500`
 
-Returns reviewed transactions ordered by `(updatedAtEpochMs, id)`, including tombstones (`deletedAtEpochMs != null`). Each item may include `descriptionRaw` — the linked alert’s `normalizedText` (or `text`) so the dashboard can show notification / statement content. Older clients ignore the field.
+Returns reviewed transactions ordered by `(updatedAtEpochMs, id)`, including tombstones (`deletedAtEpochMs != null`). Each item may include `descriptionRaw` — the linked alert’s `normalizedText` (or `text`) so the dashboard can show notification / statement content — and `isPossibleDuplicate`. A missing duplicate field from an older phone means `false`; clients should exclude flagged rows from spend totals.
 
 ```shell
 curl --fail --show-error \
@@ -143,6 +143,8 @@ curl --fail --show-error \
 ```
 
 PUT body uses `{"categories":[...]}` (no `updatedAtEpochMs`; the phone stamps it).
+
+`GET /api/v1/statements` includes the original `dueDateEpochMs` and an `isOverdue` boolean derived from the phone clock. `GET /api/v1/budgets` includes the phone-computed `monthSpendMinor` and signed `remainingMinor` when budgets are configured.
 
 ### `DELETE /api/v1/transactions/{id}`
 

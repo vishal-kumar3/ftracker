@@ -22,6 +22,7 @@ import com.ftracker.mobile.core.ui.showAnchoredSnackbar
 import com.ftracker.mobile.databinding.DialogEditAccountBinding
 import com.ftracker.mobile.databinding.FragmentCardDetailBinding
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
+import com.ftracker.mobile.feature.accounts.domain.AccountApproval
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.launch
 import java.math.BigDecimal
@@ -227,7 +228,7 @@ class CardDetailFragment : Fragment() {
                     dialogBinding.creditLimitInput.text?.toString().orEmpty()
                 )
                 val kind: String = kinds[dialogBinding.kindSpinner.selectedItemPosition].code
-                if (kind == "CREDIT_CARD" && creditLimitMinor == null) {
+                if (!AccountApproval.canApprove(kind, creditLimitMinor)) {
                     dialogBinding.creditLimitInput.error = getString(R.string.edit_credit_limit_required)
                     return@setOnClickListener
                 }

@@ -7,6 +7,7 @@ import com.ftracker.mobile.feature.accounts.data.local.AccountDao
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 import com.ftracker.mobile.feature.accounts.data.local.CardStatementEntity
 import com.ftracker.mobile.feature.accounts.domain.AccountCreateRequest
+import com.ftracker.mobile.feature.accounts.domain.AccountApproval
 import com.ftracker.mobile.feature.accounts.domain.AccountMatcher
 import com.ftracker.mobile.feature.accounts.domain.AccountMetadataUpdate
 import com.ftracker.mobile.feature.accounts.domain.AccountRepository
@@ -113,6 +114,9 @@ class RoomAccountRepository(
         val nextBank: String? = bankCode?.trim()?.uppercase() ?: existing.bankCode
         val nextDigits: String? = lastDigits?.trim() ?: existing.lastDigits
         require(nextKind in ALLOWED_KINDS) { "kind must be CREDIT_CARD, DEBIT_CARD, or BANK" }
+        if (isApproved && !AccountApproval.canApprove(nextKind, creditLimitMinor)) {
+            return false
+        }
         if (bankCode != null) {
             require(bankCode.isNotBlank()) { "bankCode must not be blank" }
         }
@@ -372,6 +376,7 @@ class RoomAccountRepository(
             val existing: MutableList<AccountEntity> = dao.listActiveAccounts().toMutableList()
             val nowEpochMs: Long = clock.millis()
             for (key in keys) {
+                val digits: String = key.instrumentLastDigits
                 val instrumentType: PaymentInstrumentType = runCatching {
                     PaymentInstrumentType.valueOf(key.instrumentType)
                 }.getOrDefault(PaymentInstrumentType.UNKNOWN)
@@ -379,7 +384,7 @@ class RoomAccountRepository(
                     existing = existing,
                     bankCode = key.sourceBankCode,
                     instrumentType = instrumentType,
-                    lastDigits = key.instrumentLastDigits,
+                    lastDigits = digits,
                     nowEpochMs = nowEpochMs
                 )
                 if (resolved.isNew) {
