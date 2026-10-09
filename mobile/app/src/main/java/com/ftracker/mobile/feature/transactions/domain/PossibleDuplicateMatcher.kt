@@ -27,11 +27,14 @@ object PossibleDuplicateMatcher {
         if (accountId == null) {
             return null
         }
-        return candidates.firstOrNull { candidate ->
-            candidate.accountId == accountId &&
-                isCloseInTime(occurredAtEpochMs, isTimeUnknown, candidate) &&
-                isSimilarMerchant(merchantName, candidate.merchantName)
-        }?.id
+        return candidates
+            .filter { candidate ->
+                candidate.accountId == accountId &&
+                    isCloseInTime(occurredAtEpochMs, isTimeUnknown, candidate) &&
+                    isSimilarMerchant(merchantName, candidate.merchantName)
+            }
+            .minByOrNull { candidate -> abs(occurredAtEpochMs - candidate.occurredAtEpochMs) }
+            ?.id
     }
 
     private fun isCloseInTime(

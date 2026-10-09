@@ -39,6 +39,24 @@ class PossibleDuplicateMatcherTest {
         assertNull(find(accountId = null, merchantName = "BIGBASKET"))
     }
 
+    @Test
+    fun choosesClosestMatchingCandidate(): Unit {
+        val candidates: List<PossibleDuplicateMatcher.Candidate> = listOf(
+            candidate.copy(id = "early", occurredAtEpochMs = 1_000_000L),
+            candidate.copy(id = "late", occurredAtEpochMs = 1_000_000L + 3_600_000L)
+        )
+        assertEquals(
+            "early",
+            PossibleDuplicateMatcher.findMatchId(
+                accountId = "hdfc-1234",
+                merchantName = "BIGBASKET",
+                occurredAtEpochMs = 1_000_000L + 30_000L,
+                isTimeUnknown = false,
+                candidates = candidates
+            )
+        )
+    }
+
     private fun find(
         accountId: String?,
         merchantName: String?,

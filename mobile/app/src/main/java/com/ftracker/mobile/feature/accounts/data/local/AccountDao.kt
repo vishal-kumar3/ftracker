@@ -141,6 +141,15 @@ interface AccountDao {
     @Query(
         """
         UPDATE accounts
+        SET creditLimitMinor = :creditLimitMinor, updatedAtEpochMs = :updatedAt
+        WHERE id = :id AND deletedAtEpochMs IS NULL
+        """
+    )
+    suspend fun updateCreditLimit(id: String, creditLimitMinor: Long, updatedAt: Long): Int
+
+    @Query(
+        """
+        UPDATE accounts
         SET deletedAtEpochMs = :deletedAt, updatedAtEpochMs = :deletedAt
         WHERE id = :id AND deletedAtEpochMs IS NULL
         """

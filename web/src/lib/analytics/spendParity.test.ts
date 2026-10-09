@@ -27,12 +27,16 @@ describe("phone/web spend parity", () => {
     expect(
       fixture.budgetMinor - monthlyBurn(rows, startMs, endMs)
     ).toBe(fixture.expected.remainingMinor);
+    const withoutConfirmed: SyncTransaction[] = rows.filter((row) => row.id !== "p9");
+    expect(
+      monthlyBurn(rows, startMs, endMs) - monthlyBurn(withoutConfirmed, startMs, endMs)
+    ).toBe(fixture.expected.confirmedNewMinor);
   });
 
   it("uses net spend for totals but positive buckets for category shares", () => {
     const spends = sumSpendByCategory(rows, startMs, endMs);
-    expect(spends.reduce((sum, item) => sum + item.amountMinor, 0)).toBe(83632);
-    expect(categoryTakeaway(spends)).toContain("(90% of spend)");
+    expect(spends.reduce((sum, item) => sum + item.amountMinor, 0)).toBe(93632);
+    expect(categoryTakeaway(spends)).toContain("(83% of spend)");
     const positive = spends.filter((item) => item.amountMinor > 0);
     const total = positive.reduce((sum, item) => sum + item.amountMinor, 0);
     expect(
@@ -54,7 +58,7 @@ describe("phone/web spend parity", () => {
     });
     expect(topMerchantsByDebit(rows.filter((row) => row.occurredAtEpochMs >= startMs && row.occurredAtEpochMs < endMs), 1))
       .toEqual([{ merchantName: "SWIGGY", amountMinor: 105376, count: 1 }]);
-    expect(sumPeriodTotals(rows.filter((row) => row.occurredAtEpochMs >= startMs && row.occurredAtEpochMs < endMs)).debitCount).toBe(3);
-    expect(monthlySpendSeries(rows, new Date(2026, 6, 15), 6).at(-1)?.amountMinor).toBe(83632);
+    expect(sumPeriodTotals(rows.filter((row) => row.occurredAtEpochMs >= startMs && row.occurredAtEpochMs < endMs)).debitCount).toBe(4);
+    expect(monthlySpendSeries(rows, new Date(2026, 6, 15), 6).at(-1)?.amountMinor).toBe(93632);
   });
 });

@@ -128,7 +128,7 @@ Each `BankTransactionPattern` declares named capture groups, for example:
 - `reference`
 - `balance`
 
-The parser reads only the groups declared by the pattern. If the pattern does not capture an account or card mask, `RegexTransactionParser` runs a shared fallback extractor against the raw text. After a match, it also scrapes `on 15-APR` / `on 12-Jul` / `on 12-07-26` / `on Sep 18, 2023` from the body into `occurredAtEpochMs` (IST start of day when no time is present; year-less dates use the notification’s posted year). Alert `postedAtEpochMs` stays the notification clock. ICICI card-used alerts capture the merchant from `Info:`.
+The parser reads only the groups declared by the pattern. If the pattern does not capture an account or card mask, `RegexTransactionParser` runs a shared fallback extractor against the raw text. After a match, it also scrapes `on 15-APR` / `on 12-Jul` / `on 12-07-26` / `on Sep 18, 2023` from the body into `occurredAtEpochMs` (IST start of day when no time is present; year-less dates use the notification’s posted year). Alert `postedAtEpochMs` stays the notification clock. ICICI card-used alerts treat `Info:` as a merchant only when it looks like a payee; reference-like values become the transaction reference and leave the merchant unknown.
 
 The shared instrument fallback matches:
 

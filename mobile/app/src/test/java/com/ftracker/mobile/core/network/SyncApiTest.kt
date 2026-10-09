@@ -651,6 +651,8 @@ class SyncApiTest {
         override suspend fun capture(input: TransactionAlertInput, result: TransactionParseResult): Unit = Unit
         override suspend fun reparseUnmatchedAlerts(): Int = 0
         override suspend fun approve(transactionId: String, categoryId: String?): Boolean = true
+        override suspend fun creditCardNeedingLimit(transactionId: String): String? = null
+        override suspend fun setCreditLimit(accountId: String, creditLimitMinor: Long): Boolean = false
         override suspend fun editAndApprove(update: TransactionCandidateUpdate): Boolean = true
         override suspend fun createManual(create: ManualTransactionCreate): TransactionSyncItem {
             created = create
