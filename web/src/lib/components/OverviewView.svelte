@@ -4,10 +4,12 @@
     categoryBurns,
     categoryTakeaway,
     currentMonthBounds,
+    excludedDuplicates,
     monthlyBurn,
     monthlySpendSeries,
     percentChange,
     projectedMonthSpend,
+    positiveCategorySpends,
     sumSpendByCategory,
     type CategoryBurn,
     type MonthSpend,
@@ -67,6 +69,7 @@
 
   const totals = $derived(sumPeriodTotals(periodRows));
   const spendThisPeriod = $derived(monthlyBurn(filteredRows, bounds.startMs, bounds.endMs));
+  const excluded = $derived(excludedDuplicates(filteredRows, bounds.startMs, bounds.endMs));
 
   const compareRange = $derived(
     dashboardFilters.filters.dateFrom && dashboardFilters.filters.dateTo
@@ -100,6 +103,7 @@
   );
   const exceptions = $derived(budgetExceptions(burns));
   const takeaway = $derived(categoryTakeaway(spends));
+  const chartSpends = $derived(positiveCategorySpends(spends));
   const monthSeries = $derived(monthlySpendSeries(filteredRows, now, 6));
   const projected = $derived(
     bounds.usingFallback
@@ -218,6 +222,11 @@
         </p>
       {/if}
     {/if}
+    {#if excluded.count > 0}
+      <p class="compare">
+        Not counted: {excluded.count} possible duplicate{excluded.count === 1 ? "" : "s"} ({formatInrMajor(excluded.amountMinor)})
+      </p>
+    {/if}
   </header>
 
   {#if needsApprovalCount > 0}
@@ -237,7 +246,8 @@
             <a href={hrefFor({ name: "cards" })}>
               {dueAttentionCount} statement{dueAttentionCount === 1 ? "" : "s"} overdue or due soon.
               Next: {nextDueItem.account?.displayName ?? "Card"} ·
-              {formatInrMajor(nextDueItem.outstandingMinor)} by
+              {formatInrMajor(nextDueItem.outstandingMinor)}
+              {nextDueItem.group === "overdue" ? "· Overdue · was due" : "by"}
               {formatDateOnly(nextDueItem.statement.dueDateEpochMs)}.
             </a>
           </li>
@@ -258,7 +268,7 @@
   </div>
 
   <div class="section-block insights responsive-grid responsive-grid--insights">
-    <ChartPanel title="Category distribution" {takeaway} {spends} />
+    <ChartPanel title="Category distribution" {takeaway} spends={chartSpends} />
     <MonthlySpendChart series={monthSeries} takeaway={monthTakeaway} />
   </div>
 

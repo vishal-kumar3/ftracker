@@ -27,6 +27,10 @@ Same-origin (after `npm run build` and an Android assemble that copies `web/dist
 
 ---
 
+## Spend semantics
+
+Overview metrics use the phone's ledger rules: reviewed debit spend excludes repayment, bill-payment, and `isPossibleDuplicate` rows; refund and cashback credits offset spend. Possible duplicates are also excluded from category burns, budgets, top merchants, and the six-month chart. The Overview reports the count and amount excluded. Category shares use positive spend buckets so they sum to 100%, while a negative budget remainder is displayed as an amount **over**.
+
 ## Architecture
 
 ```text

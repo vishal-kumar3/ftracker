@@ -37,6 +37,7 @@ class PeriodSpendTest {
         assertEquals(10_000_00L, summary.spendMinor)
         assertEquals(20_000_00L, summary.comparisonMinor)
         assertEquals(PeriodSpendComparison.BUDGET, summary.comparison)
+        assertEquals(10_000_00L, summary.remainingMinor)
     }
 
     @Test

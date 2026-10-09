@@ -1,0 +1,60 @@
+import { describe, expect, it } from "vitest";
+import fixture from "./spendParity.fixture.json";
+import type { SyncTransaction } from "../api/types";
+import {
+  categoryBurns,
+  categoryTakeaway,
+  excludedDuplicates,
+  monthlyBurn,
+  monthlySpendSeries,
+  sumSpendByCategory,
+} from "./aggregates";
+import { sumPeriodTotals, topMerchantsByDebit } from "./dashboardFilters";
+
+const rows: SyncTransaction[] = fixture.rows as SyncTransaction[];
+const startMs: number = new Date(2026, 6, 1).getTime();
+const endMs: number = new Date(2026, 7, 1).getTime();
+
+describe("phone/web spend parity", () => {
+  it("matches phone spend and excludes the same duplicate", () => {
+    expect(monthlyBurn(rows, startMs, endMs)).toBe(fixture.expected.monthSpendMinor);
+    expect(
+      excludedDuplicates(rows, startMs, endMs)
+    ).toEqual({
+      count: fixture.expected.excludedDuplicateCount,
+      amountMinor: fixture.expected.excludedDuplicateMinor,
+    });
+    expect(
+      fixture.budgetMinor - monthlyBurn(rows, startMs, endMs)
+    ).toBe(fixture.expected.remainingMinor);
+  });
+
+  it("uses net spend for totals but positive buckets for category shares", () => {
+    const spends = sumSpendByCategory(rows, startMs, endMs);
+    expect(spends.reduce((sum, item) => sum + item.amountMinor, 0)).toBe(83632);
+    expect(categoryTakeaway(spends)).toContain("(90% of spend)");
+    const positive = spends.filter((item) => item.amountMinor > 0);
+    const total = positive.reduce((sum, item) => sum + item.amountMinor, 0);
+    expect(
+      positive.reduce((sum, item) => sum + Math.round((item.amountMinor / total) * 100), 0)
+    ).toBe(100);
+  });
+
+  it("keeps budgets, merchants, totals, and chart on the same filtered rows", () => {
+    const burns = categoryBurns(
+      sumSpendByCategory(rows, startMs, endMs),
+      [{ categoryId: "dining", amountMinor: 50000 }, { categoryId: "groceries", amountMinor: 50000 }],
+      new Date(2026, 6, 15),
+      2026,
+      6
+    );
+    expect(burns.find((row) => row.categoryId === "dining")).toMatchObject({
+      remainingMinor: -55376,
+      status: "over",
+    });
+    expect(topMerchantsByDebit(rows.filter((row) => row.occurredAtEpochMs >= startMs && row.occurredAtEpochMs < endMs), 1))
+      .toEqual([{ merchantName: "SWIGGY", amountMinor: 105376, count: 1 }]);
+    expect(sumPeriodTotals(rows.filter((row) => row.occurredAtEpochMs >= startMs && row.occurredAtEpochMs < endMs)).debitCount).toBe(3);
+    expect(monthlySpendSeries(rows, new Date(2026, 6, 15), 6).at(-1)?.amountMinor).toBe(83632);
+  });
+});

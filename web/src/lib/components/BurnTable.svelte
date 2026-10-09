@@ -53,7 +53,13 @@
                 {row.budgetMinor === null ? "—" : formatInrMajor(row.budgetMinor)}
               </td>
               <td class="tabular">
-                {row.remainingMinor === null ? "—" : formatInrMajor(row.remainingMinor)}
+                {#if row.remainingMinor === null}
+                  —
+                {:else if row.remainingMinor < 0}
+                  {formatInrMajor(-row.remainingMinor)} over
+                {:else}
+                  {formatInrMajor(row.remainingMinor)}
+                {/if}
               </td>
               <td
                 class:over={row.status === "over"}

@@ -36,6 +36,7 @@ Nav groups in `App.svelte`: **Work** (overview, review, ledger, import) and **Ma
 - Svelte 5 runes: `$state`, `$derived`, `$effect`, `$props()`. No Svelte 4 stores for new UI state.
 - Explicit types on variables, parameters, and returns. No `any`.
 - Views render; they do not invent metrics. Put spend/due/utilization/filter math in `lib/analytics/` (or the existing domain helper) and unit-test it with Vitest.
+- Overview spend, category, budget, merchant, and chart totals exclude Sync rows marked `isPossibleDuplicate`; older payloads without the field are treated as not duplicates.
 - Reuse `app.css` classes (`.page`, `.panel`, `.btn-*`, `.chip`, `.data-table`, `.control`). Do not invent a parallel visual system or add a CSS framework.
 - Page titles go through `PageHeader.svelte`.
 - Long lists: `lib/ui/paginate.ts` + `PaginationBar` (ledger 25, review 15/group, dues 10/group, rules 20).
