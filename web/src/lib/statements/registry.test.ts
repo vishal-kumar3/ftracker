@@ -6,7 +6,7 @@ import { parseStatementText, supportedStatementLabels } from "./registry";
 
 const root: string = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../");
 const fixtureText: string = readFileSync(
-  resolve(root, "statement_examples/SBI_SAVING_ACCOUNT/92858180205.txt"),
+  resolve(root, "statement_examples/SBI_SAVING_ACCOUNT/sample.txt"),
   "utf8"
 );
 
@@ -28,7 +28,7 @@ describe("statement parser registry", () => {
     expect(actual.parserId).toBe("sbi-savings");
     expect(actual.bankCode).toBe("SBI");
     expect(actual.productLabel).toBe("SBI savings");
-    expect(actual.accountNumber).toBe("41524092684");
+    expect(actual.accountNumber).toBe("10000007310");
     expect(actual.transactions.length).toBeGreaterThan(0);
     expect(actual.transactions[0].occurredAtEpochMs).toBeGreaterThan(0);
   });

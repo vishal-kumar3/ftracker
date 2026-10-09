@@ -18,13 +18,13 @@ class StatementLineMatcherTest {
     @Test
     fun matchUniqueReference(): Unit {
         val candidates: List<StatementLineMatcher.Candidate> = listOf(
-            candidate(id = "n1", reference = "609125741166", amountMinor = 100L),
+            candidate(id = "n1", reference = "600000000001", amountMinor = 100L),
             candidate(id = "n2", reference = "other", amountMinor = 100L)
         )
         val outcome: StatementLineMatcher.Outcome = StatementLineMatcher.match(
             type = "DEBIT",
             amountMinor = 100L,
-            reference = "609125741166",
+            reference = "600000000001",
             accountId = accountId,
             occurredAtEpochMs = istNoonEpochMs,
             candidates = candidates
@@ -84,7 +84,7 @@ class StatementLineMatcherTest {
         val candidates: List<StatementLineMatcher.Candidate> = listOf(
             candidate(
                 id = "import-1",
-                reference = "609125741166",
+                reference = "600000000001",
                 amountMinor = 100L,
                 isStatementImport = true
             )
@@ -92,7 +92,7 @@ class StatementLineMatcherTest {
         val outcome: StatementLineMatcher.Outcome = StatementLineMatcher.match(
             type = "DEBIT",
             amountMinor = 100L,
-            reference = "609125741166",
+            reference = "600000000001",
             accountId = accountId,
             occurredAtEpochMs = istNoonEpochMs,
             candidates = candidates

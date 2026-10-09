@@ -51,7 +51,7 @@ class MoneyInSignalsTest {
         assertEquals(
             CaptureKind.BILL_PAYMENT,
             MoneyInSignals.classify(
-                "DEAR HDFCBANK CARDMEMBER, PAYMENT OF Rs. 5000.00 RECEIVED TOWARDS YOUR CREDIT CARD ENDING WITH 0069"
+                "DEAR HDFCBANK CARDMEMBER, PAYMENT OF Rs. 5000.00 RECEIVED TOWARDS YOUR CREDIT CARD ENDING WITH 0518"
             )
         )
     }

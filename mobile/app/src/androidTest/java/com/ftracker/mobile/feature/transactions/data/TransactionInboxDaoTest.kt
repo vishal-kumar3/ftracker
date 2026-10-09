@@ -535,11 +535,11 @@ class TransactionInboxDaoTest {
     fun captureRepaymentBumpsOpenStatementPaidMinor(): Unit = runTest {
         database.accountDao().insertAccount(
             AccountEntity(
-                id = "acc-hdfc-0069",
-                displayName = "HDFC ••••0069",
+                id = "acc-hdfc-0518",
+                displayName = "HDFC ••••0518",
                 kind = "CREDIT_CARD",
                 bankCode = "HDFC",
-                lastDigits = "0069",
+                lastDigits = "0518",
                 currencyCode = "INR",
                 creditLimitMinor = null,
                 rewardBaseBps = null,
@@ -555,7 +555,7 @@ class TransactionInboxDaoTest {
         database.accountDao().insertStatement(
             CardStatementEntity(
                 id = "st-pay",
-                accountId = "acc-hdfc-0069",
+                accountId = "acc-hdfc-0518",
                 sourceAlertId = null,
                 totalDueMinor = 10_000_00L,
                 minimumDueMinor = 1_000_00L,
@@ -571,13 +571,13 @@ class TransactionInboxDaoTest {
         val input: TransactionAlertInput = createInput(
             sourceId = "auto-repay",
             title = "HDFCBK",
-            text = "DEAR HDFCBANK CARDMEMBER, PAYMENT OF Rs. 5000.00 RECEIVED TOWARDS YOUR CREDIT CARD ENDING WITH 0069 ON 16-4-2025.YOUR AVAILABLE LIMIT IS RS. 420069"
+            text = "DEAR HDFCBANK CARDMEMBER, PAYMENT OF Rs. 5000.00 RECEIVED TOWARDS YOUR CREDIT CARD ENDING WITH 0518 ON 16-4-2025.YOUR AVAILABLE LIMIT IS RS. 420518"
         )
         repository.capture(input, parser.parseResult(input))
         val item: TransactionInboxItem = repository.observeInbox().first().first()
         assertTrue(item.isReviewed)
         assertEquals("bills", item.categoryId)
-        val statement = database.accountDao().findOpenStatement("acc-hdfc-0069")
+        val statement = database.accountDao().findOpenStatement("acc-hdfc-0518")
         assertNotNull(statement)
         assertEquals(5_000_00L, statement!!.paidMinor)
         assertEquals("PARTIAL", statement.status)

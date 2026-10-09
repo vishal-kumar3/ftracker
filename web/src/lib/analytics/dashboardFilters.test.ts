@@ -18,7 +18,7 @@ function tx(partial: Partial<SyncTransaction> & Pick<SyncTransaction, "id">): Sy
     currencyCode: "INR",
     channel: "UPI",
     instrumentType: "ACCOUNT",
-    instrumentLastDigits: "2684",
+    instrumentLastDigits: "7310",
     merchantName: "amazon",
     reference: "1",
     availableBalanceMinor: null,

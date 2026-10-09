@@ -1,0 +1,132 @@
+                                                                                                                 Welcome:
+                                                            As on 17-07-2026
+                                                                                                         Mr. Test User
+ Account Summary
+                                               STATEMENT OF ACCOUNT
+
+
+         Mr. Test User                                                  State Bank of India
+                                                                           PS : SAMPLE
+         test.user@example.com
+                                                                            P.O.EXAMPLEPUR,PS :
+                                                                            SAMPLE,DIST:SAMPLE, STATE
+         S/O: Sample Parent mohala-
+         sample-road,Sampletown,00000:Sampletown,000000
+                                                                            Branch Code       : 9999
+                                                                            Branch Name       : SAMPLEPUR
+             Date of Statement            : 17-07-2026                      Branch Email ID   : sbi.09999@sbi.co.in
+         Clear Balance                    : 10,681.64CR                     Branch Phone      : 9000000000
+
+         Uncleared Amount                 : 0.00                            CIF Number        : 10000000001
+
+         +MOD Bal
+                                                                            Account Number    : 10000007310
+                                          : 0.00
+                                                                            Product           : REGULAR SB CHQ-INDIVIDUALS
+         Lien                             : 0.0
+                                                                            IFSC Code         : SBIN0009999
+         Limit                            : 0.00
+                                                                            Currency          : INR
+         Monthly Avg Balance              : 0.00                            Account Status    : OPEN
+         Interest Rate                    : 2.50 % p.a.                     CKYCR Number      : 10000000000014
+         Drawing Power                    : 0.00                            MICR Code         : 000000000
+
+         Account open Date                : 01/01/2022                      Nominee Name      : XXXXX
+
+
+                                           Statement From      : 01-04-2026 to 17-07-2026
+
+
+                                                                                                               Balance
+
+                             WDL TFR
+01/04/2026      01/04/2026   UPI/DR/600000000001/amazon            -           996.80         -                4,646.68
+                             p/YESB/amazonpayg/You
+                             0000000000001 AT 09999
+                             SAMPLEPUR
+                             WDL TFR
+01/04/2026      01/04/2026   UPI/DR/600000000002/PAYEEONE          -           70.00          -                4,576.68
+                             /SBIN/9000000001/Paid
+                             0000000000001 AT 09999
+                             SAMPLEPUR
+                             WDL TFR
+01/04/2026      01/04/2026   UPI/DR/600000000003/NCSMSC            -           460.00         -                4,116.68
+                             M/YESB/Q000000001/Paid
+                             0000000000001 AT 09999
+                             SAMPLEPUR
+
+
+
+
+                                                            Page no. 1
+                                                                                             Balance
+
+                          WDL TFR
+01/04/2026   01/04/2026   UPI/DR/600000000004/PAYEE             -       80.00        -       4,036.68
+                          KA/CNRB/9000000002/Paid
+                          0000000000001 AT 09999
+                          SAMPLEPUR
+                          WDL TFR
+02/04/2026   02/04/2026   UPI/DR/600000000005/CURE              -       10.00        -       4,026.68
+                          MED/UTIB/gpay-00000/Paid
+                          0000000000002 AT 09999
+                          SAMPLEPUR
+                          CEMTEX DEP
+02/04/2026   02/04/2026   UPI/ONRF/600000000006/080326          -         -       1,099.00   5,125.68
+                          /010426
+                          WDL TFR
+02/04/2026   02/04/2026   UPI/DR/600000000007/Dominosp/         -      341.94        -       4,783.74
+                          AIRP/JubilantFo/UPII
+                          0000000000002 AT 09999
+                          SAMPLEPUR
+                          WDL TFR
+02/04/2026   02/04/2026   UPI/DR/600000000008/PAYTHR            -       69.00        -       4,714.74
+                          /SBIN/payeethree/Paid
+                          0000000000002 AT 09999
+                          SAMPLEPUR
+                          WDL TFR
+03/04/2026   03/04/2026   UPI/DR/600000000009/PAYFR             -      139.00        -       4,575.74
+                          /YESB/Q000000002/Paid
+                          0000000000003 AT 09999
+                          SAMPLEPUR
+                          WDL TFR
+03/04/2026   03/04/2026   UPI/DR/600000000010/PAYFIVE           -       40.00        -       4,535.74
+                          /YESB/paytmqr000/Paid
+                          0000000000003 AT 09999
+                          SAMPLEPUR
+                          WDL TFR
+04/04/2026   04/04/2026   UPI/DR/600000000011/PAYEESX             -      106.00        -       4,429.74
+                          RA/YESB/paytm.s000/Paid
+                          0000000000004 AT 09999
+                          SAMPLEPUR
+                          WDL TFR
+04/04/2026   04/04/2026   UPI/DR/600000000012/MANI              -      524.00        -       3,905.74
+                          SQU/HDFC/pinelabs.1/Paid
+                          0000000000004 AT 09999
+                          SAMPLEPUR
+                          WDL TFR
+04/04/2026   04/04/2026   UPI/DR/600000000013/PAYSEVEN           -      173.00        -       3,732.74
+                          H/SBIN/9000000003/Paid
+                          0000000000004 AT 09999
+                          SAMPLEPUR
+                          WDL TFR
+04/04/2026   04/04/2026   UPI/DR/600000000014/PAYFIVE           -      130.00        -       3,602.74
+                          /YESB/paytmqr000/Paid
+                          0000000000004 AT 09999
+                          SAMPLEPUR
+                          WDL TFR
+05/04/2026   05/04/2026   UPI/DR/600000000015/PAYEIGHT           -      1,000.00      -       2,602.74
+                          E/PUNB/9000000004/Paid
+                          0000000000005 AT 09999
+                          SAMPLEPUR
+                          WDL TFR
+05/04/2026   05/04/2026   UPI/DR/600000000016/Paynine           -      270.00        -       2,332.74
+                          d/YESB/paytm.s001/Paid
+                          0000000000005 AT 09999
+                          SAMPLEPUR
+
+
+
+
+                                                          Page no. 2
+

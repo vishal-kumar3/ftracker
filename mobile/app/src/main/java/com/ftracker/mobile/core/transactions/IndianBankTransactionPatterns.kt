@@ -331,7 +331,7 @@ object IndianBankTransactionPatterns {
             referenceGroup = "reference",
             confidenceBonus = 0.16
         ),
-        // SBI / CBoI: "A/c XXXXXX2684-credited by Rs.3000 … from NAME Ref No …"
+        // SBI / CBoI: "A/c XXXXXX7310-credited by Rs.3000 … from NAME Ref No …"
         BankTransactionPattern(
             id = "generic-account-credited-by",
             bankCode = null,

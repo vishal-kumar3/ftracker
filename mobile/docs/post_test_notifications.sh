@@ -115,7 +115,7 @@ post "hdfc-upi-debit" "HDFCBK" "hdfc_upi" \
   "Rs.450.00 debited from A/c XX1234 on 15-APR for UPI/412839-BIGBASKET. Avl Bal: Rs. 23,450.00"
 
 post "sbi-credit-card-spent" "SBICARD" "sbi_cc" \
-  "Rs.70.00 spent on your SBI Credit Card ending with 4028 at MANISHKUMARSOSUNILKU on 12-07-26 via UPI (Ref No. 619347360282)."
+  "Rs.70.00 spent on your SBI Credit Card ending with 6402 at SAMPLEMERCHANTSONAME on 12-07-26 via UPI (Ref No. 600000000103)."
 
 # Slice CC (real last4 7878) — must stay above axis-upi-debit
 post "slice-credit-card-spent" "SLICE" "slice_cc" \
@@ -166,22 +166,22 @@ post "generic-money-in" "SBIBNK" "generic_money_in" \
 
 # === A) Real bank SMS (manual parse check) ===
 post "hdfc-credit-card-debit" "HDFCBK" "hdfc_cc" \
-  "Rs.2541.00 is debited from your HDFC Bank Credit Card ending 4608 towards Swiggy on 13 Mar, 2026 at 10:07:49."
+  "Rs.2541.00 is debited from your HDFC Bank Credit Card ending 5521 towards Swiggy on 13 Mar, 2026 at 10:07:49."
 
 post "hdfc-rupay-cc-upi" "HDFCBK" "hdfc_rupay" \
-  "Rs.20.00 has been debited from your HDFC Bank RuPay Credit Card XX7333 to paytm.s1h22ek@pty on 01-03-26. Your UPI transaction reference number is 03403763731234."
+  "Rs.20.00 has been debited from your HDFC Bank RuPay Credit Card XX4719 to paytm.s000ek@pty on 01-03-26. Your UPI transaction reference number is 00000000000001."
 
 post "sbi-credit-card-ending" "SBICARD" "sbi_cc_short" \
-  "Rs.764.00 spent on your SBI Credit Card ending 2452 at AMAZONPAYINDIAPRIVATET on 01/03/26."
+  "Rs.764.00 spent on your SBI Credit Card ending 3817 at AMAZONPAYINDIAPRIVATET on 01/03/26."
 
 post "icici-credit-card-used" "ICICIBK" "icici_cc" \
-  "Dear Customer, Your ICICI Bank Credit Card XX8975 has been used for a transaction of INR 1185.00 on Sep 18, 2023 at 01:46:33. Info: UPI-362xxxxx-2497-PAxxx-SH."
+  "Dear Customer, Your ICICI Bank Credit Card XX9264 has been used for a transaction of INR 1185.00 on Sep 18, 2023 at 01:46:33. Info: UPI-362xxxxx-2497-PAxxx-SH."
 
 post "kotak-upi-credit" "KOTAKB" "kotak_upi_cr" \
-  "Received Rs.2000.00 in your Kotak Bank AC X2025 from yesbnk5@ybl on 03-03-26. UPI Ref:262465360489."
+  "Received Rs.2000.00 in your Kotak Bank AC X1836 from yesbnk5@ybl on 03-03-26. UPI Ref:600000000104."
 
 post "kotak-upi-debit" "KOTAKB" "kotak_upi_dr" \
-  "Rs.350.00 has been debited from your Kotak Bank AC X2025 to SWIGGY on 14-08-26. UPI Ref:262465360490."
+  "Rs.350.00 has been debited from your Kotak Bank AC X1836 to SWIGGY on 14-08-26. UPI Ref:600000000105."
 
 post "generic-debit-no-balance" "BANK" "generic_debit_nb" \
   "INR 500 debited from A/c XX1234 towards MERCHANT."
@@ -190,22 +190,22 @@ post "slice-credit-card-repayment" "AD-SLCBNK-T" "slice_repay" \
   "Repayment of Rs.1,567 received for the slice credit card. The amount has been credited to your card account - slice"
 
 post "credit-card-payment-received" "HDFCBK" "hdfc_pay" \
-  "DEAR HDFCBANK CARDMEMBER, PAYMENT OF Rs. 5000.00 RECEIVED TOWARDS YOUR CREDIT CARD ENDING WITH 0069 ON 16-4-2025.YOUR AVAILABLE LIMIT IS RS. 420069"
+  "DEAR HDFCBANK CARDMEMBER, PAYMENT OF Rs. 5000.00 RECEIVED TOWARDS YOUR CREDIT CARD ENDING WITH 0518 ON 16-4-2025.YOUR AVAILABLE LIMIT IS RS. 420518"
 
 post "generic-refund-of" "AD-SLCBNK-S" "slice_refund" \
   "Refund of Rs. 388.68 from Uber has been successfully processed to your credit card xxxx7878 - slice"
 
 post "generic-received-in-account" "Bharat Interface for Money" "bhim_full" \
-  "Received INR 15000.00 in your State Bank Of India account(XX2684) from SHILPA KUMARI (6206564686@axl). For further details, please check the transaction history on your BHIM app."
+  "Received INR 15000.00 in your State Bank Of India account(XX7310) from SAMPLE PAYER (9000000005@axl). For further details, please check the transaction history on your BHIM app."
 
 post "generic-account-credited-by" "AX-SBIUPI-S" "sbi_cr" \
-  "Dear UPI User, your A/c XXXXXX2684-credited by Rs.3000.00 on 18-07-26 transfer from SHUBHAM KUMAR Ref No 619907388450 -SBI"
+  "Dear UPI User, your A/c XXXXXX7310-credited by Rs.3000.00 on 18-07-26 transfer from DEMO SENDER Ref No 600000000101 -SBI"
 
 post "sbi-imps-credit" "JK-SBIPSG-T" "sbi_imps" \
-  "Dear Customer, Your a/c no. XXXXXXXX2684 is credited by Rs.5465.92 on 28-07-26 by a/c linked to mobile 6XXXXXX111-GROWW INVE (IMPS Ref# 620910577666)-SBI"
+  "Dear Customer, Your a/c no. XXXXXXXX7310 is credited by Rs.5465.92 on 28-07-26 by a/c linked to mobile 6XXXXXX111-GROWW INVE (IMPS Ref# 600000000102)-SBI"
 
 post "sbi-neft-credit" "JD-SBIPSG-S" "sbi_neft" \
-  "Dear Customer, INR 50,000.00 credited to your A/c No XX2684 on 01/08/2026 through NEFT with UTR IBKL260801576582 by INSTITUTE OF ENGINEERING MANAGEMENT, INFO: BATCHID:0034 NEFT//-SBI"
+  "Dear Customer, INR 50,000.00 credited to your A/c No XX7310 on 01/08/2026 through NEFT with UTR IBKL260801000001 by SAMPLE EMPLOYER PVT LTD, INFO: BATCHID:0034 NEFT//-SBI"
 
 post "generic-debit-towards" "Bharat Interface for Money" "bhim_si" \
   "Rs. 1.00 has been debited from your account towards JioHotstar. Please check SI history for further details."
@@ -215,13 +215,13 @@ post "hdfc-statement" "HDFCBK" "hdfc_stmt" \
   "Your statement for HDFC Bank Card ending XX1234 for Rs.45,000.00 is generated. Min amount due is Rs.4,500. Payment due date is 28 Mar 2026."
 
 post "sbi-statement" "SBICARD" "sbi_stmt" \
-  "Total Amount Due for your SBI Card XX4028 is Rs.12,345.00. Minimum Amount Due is Rs.1,234. Payment Due Date: 05/08/2026."
+  "Total Amount Due for your SBI Card XX6402 is Rs.12,345.00. Minimum Amount Due is Rs.1,234. Payment Due Date: 05/08/2026."
 
 post "axis-statement" "AXISBK" "axis_stmt" \
   "Your Axis Bank Credit Card XX5678 statement is generated. Total Due: Rs.8,500.00. Min Due: Rs.850. Pay by 20 Aug 2026."
 
 post "icici-statement" "ICICIBK" "icici_stmt" \
-  "ICICI Bank Credit Card XX8975 Statement. Total Amount Due Rs.5,000.00. Min Amt Due Rs.500. Payment Due Date 15-Aug-2026."
+  "ICICI Bank Credit Card XX9264 Statement. Total Amount Due Rs.5,000.00. Min Amt Due Rs.500. Payment Due Date 15-Aug-2026."
 
 # bill of / amount payable + MAD + comma due date (Kotak-style)
 post "kotak-bill-statement" "KOTAKB" "kotak_bill_stmt" \
