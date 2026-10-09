@@ -271,11 +271,11 @@ class SyncApiTest {
                   "currencyCode":"INR",
                   "channel":"UPI",
                   "instrumentType":"ACCOUNT",
-                  "instrumentLastDigits":"2684",
+                  "instrumentLastDigits":"7310",
                   "merchantName":"amazon",
-                  "reference":"609125741166",
+                  "reference":"600000000001",
                   "availableBalanceMinor":464668,
-                  "descriptionRaw":"UPI/DR/609125741166/amazon"
+                  "descriptionRaw":"UPI/DR/600000000001/amazon"
                 },
                 {
                   "occurredAtEpochMs":11,
@@ -284,11 +284,11 @@ class SyncApiTest {
                   "currencyCode":"INR",
                   "channel":"UPI",
                   "instrumentType":"ACCOUNT",
-                  "instrumentLastDigits":"2684",
+                  "instrumentLastDigits":"7310",
                   "merchantName":null,
-                  "reference":"747008974789",
+                  "reference":"600000000006",
                   "availableBalanceMinor":512568,
-                  "descriptionRaw":"UPI/ONRF/747008974789/080326"
+                  "descriptionRaw":"UPI/ONRF/600000000006/080326"
                 }
               ]
             }

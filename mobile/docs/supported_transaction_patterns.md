@@ -126,15 +126,15 @@ Merchant capture is noisy on this fixture because `-` / `for` can bind early in 
 **ADB example (real TechnoFino wording):**
 
 ```shell
-adb shell "cmd notification post -t \"HDFCBK\" hdfc_cc \"Rs.2541.00 is debited from your HDFC Bank Credit Card ending 4608 towards Swiggy on 13 Mar, 2026 at 10:07:49.\""
+adb shell "cmd notification post -t \"HDFCBK\" hdfc_cc \"Rs.2541.00 is debited from your HDFC Bank Credit Card ending 5521 towards Swiggy on 13 Mar, 2026 at 10:07:49.\""
 ```
 
-**Expected parse:** `DEBIT ₹2,541.00 • CARD • Swiggy • **4608`
+**Expected parse:** `DEBIT ₹2,541.00 • CARD • Swiggy • **5521`
 
 RuPay UPI variant (same pattern):
 
 ```shell
-adb shell "cmd notification post -t \"HDFCBK\" hdfc_rupay \"Rs.20.00 has been debited from your HDFC Bank RuPay Credit Card XX7333 to paytm.s1h22ek@pty on 01-03-26. Your UPI transaction reference number is 03403763731234.\""
+adb shell "cmd notification post -t \"HDFCBK\" hdfc_rupay \"Rs.20.00 has been debited from your HDFC Bank RuPay Credit Card XX4719 to paytm.s000ek@pty on 01-03-26. Your UPI transaction reference number is 00000000000001.\""
 ```
 
 ---
@@ -145,27 +145,27 @@ adb shell "cmd notification post -t \"HDFCBK\" hdfc_rupay \"Rs.20.00 has been de
 
 **Matches:** amount + `spent on your (Add-on) SBI Credit Card ending [with] / XX` last digits + merchant after `at` + optional date + optional `Ref No.` reference. Lives above `axis-upi-debit` so `spent … at MERCHANT` is not mis-labeled as Axis.
 
-Captures: `amount`, `instrument` (e.g. `4028`), `merchant`, optional `reference` (e.g. `619347360282`).
+Captures: `amount`, `instrument` (e.g. `6402`), `merchant`, optional `reference` (e.g. `600000000103`).
 
 **ADB example (ASCII body — host shells often mangle lookalike Unicode):**
 
 ```shell
-adb shell "cmd notification post -t \"SBICARD\" sbi_cc \"Rs.70.00 spent on your SBI Credit Card ending with 4028 at MANISHKUMARSOSUNILKU on 12-07-26 via UPI (Ref No. 619347360282).\""
+adb shell "cmd notification post -t \"SBICARD\" sbi_cc \"Rs.70.00 spent on your SBI Credit Card ending with 6402 at SAMPLEMERCHANTSONAME on 12-07-26 via UPI (Ref No. 600000000103).\""
 ```
 
-**Expected parse:** `DEBIT ₹70.00 • UPI • MANISHKUMARSOSUNILKU • **4028 • Ref 619347360282`
+**Expected parse:** `DEBIT ₹70.00 • UPI • SAMPLEMERCHANTSONAME • **6402 • Ref 600000000103`
 
 Short real variant (no `with`, no Ref — TechnoFino):
 
 ```shell
-adb shell "cmd notification post -t \"SBICARD\" sbi_cc_short \"Rs.764.00 spent on your SBI Credit Card ending 2452 at AMAZONPAYINDIAPRIVATET on 01/03/26.\""
+adb shell "cmd notification post -t \"SBICARD\" sbi_cc_short \"Rs.764.00 spent on your SBI Credit Card ending 3817 at AMAZONPAYINDIAPRIVATET on 01/03/26.\""
 ```
 
 **Lookalike note:** Real SBICARD SMS may use Mathematical Sans-Serif letters (`𝗌𝗉𝖾𝗇𝗍`, `𝗈𝗇`, `𝖢𝖺𝗋𝖽`, …). Unit test `parseSbiCreditCardSpentWithLookalikeUnicode` covers that path via NFKC. For ADB prefer the ASCII body above, or write the body to a device file first so the host shell does not corrupt code points:
 
 ```shell
 adb shell 'cat > /data/local/tmp/sbi_cc_body.txt <<EOF
-Rs.70.00 spent on your SBI Credit Card ending with 4028 at MANISHKUMARSOSUNILKU on 12-07-26 via UPI (Ref No. 619347360282).
+Rs.70.00 spent on your SBI Credit Card ending with 6402 at SAMPLEMERCHANTSONAME on 12-07-26 via UPI (Ref No. 600000000103).
 EOF'
 adb shell 'BODY=$(cat /data/local/tmp/sbi_cc_body.txt); cmd notification post -t "SBICARD" sbi_cc "$BODY"'
 ```
@@ -311,10 +311,10 @@ adb shell "cmd notification post -t \"SBIBNK\" sbi_upi \"Rs.500 transferred thro
 **ADB example:**
 
 ```shell
-adb shell "cmd notification post -t \"ICICIBK\" icici_cc \"Dear Customer, Your ICICI Bank Credit Card XX8975 has been used for a transaction of INR 1185.00 on Sep 18, 2023 at 01:46:33. Info: UPI-362xxxxx-2497-PAxxx-SH.\""
+adb shell "cmd notification post -t \"ICICIBK\" icici_cc \"Dear Customer, Your ICICI Bank Credit Card XX9264 has been used for a transaction of INR 1185.00 on Sep 18, 2023 at 01:46:33. Info: UPI-362xxxxx-2497-PAxxx-SH.\""
 ```
 
-**Expected parse:** `DEBIT ₹1,185.00 • CARD • **8975`
+**Expected parse:** `DEBIT ₹1,185.00 • CARD • **9264`
 
 ---
 
@@ -363,7 +363,7 @@ Device (moto g96 5G, 2026-08-14): Inbox card `−₹187.00` · `E2ERUPEE…` · 
 **ADB example (real TechnoFino SMS paste):**
 
 ```shell
-adb shell "cmd notification post -t \"KOTAKB\" kotak_upi_cr \"Received Rs.2000.00 in your Kotak Bank AC X2025 from yesbnk5@ybl on 03-03-26. UPI Ref:262465360489.\""
+adb shell "cmd notification post -t \"KOTAKB\" kotak_upi_cr \"Received Rs.2000.00 in your Kotak Bank AC X1836 from yesbnk5@ybl on 03-03-26. UPI Ref:600000000104.\""
 ```
 
 **Expected parse:** `CREDIT ₹2,000.00 • UPI • **2025`
@@ -379,7 +379,7 @@ adb shell "cmd notification post -t \"KOTAKB\" kotak_upi_cr \"Received Rs.2000.0
 **ADB example:**
 
 ```shell
-adb shell "cmd notification post -t \"KOTAKB\" kotak_upi_dr \"Rs.350.00 has been debited from your Kotak Bank AC X2025 to SWIGGY on 14-08-26. UPI Ref:262465360490.\""
+adb shell "cmd notification post -t \"KOTAKB\" kotak_upi_dr \"Rs.350.00 has been debited from your Kotak Bank AC X1836 to SWIGGY on 14-08-26. UPI Ref:600000000105.\""
 ```
 
 **Expected parse:** `DEBIT ₹350.00 • UPI • SWIGGY • **2025`
@@ -411,10 +411,10 @@ adb shell "cmd notification post -t \"AD-SLCBNK-T\" slice_repay \"Repayment of R
 **ADB example:**
 
 ```shell
-adb shell "cmd notification post -t \"HDFCBK\" hdfc_pay \"DEAR HDFCBANK CARDMEMBER, PAYMENT OF Rs. 5000.00 RECEIVED TOWARDS YOUR CREDIT CARD ENDING WITH 0069 ON 16-4-2025.YOUR AVAILABLE LIMIT IS RS. 420069\""
+adb shell "cmd notification post -t \"HDFCBK\" hdfc_pay \"DEAR HDFCBANK CARDMEMBER, PAYMENT OF Rs. 5000.00 RECEIVED TOWARDS YOUR CREDIT CARD ENDING WITH 0518 ON 16-4-2025.YOUR AVAILABLE LIMIT IS RS. 420518\""
 ```
 
-**Expected parse:** `CREDIT ₹5,000.00 • **0069` with `availableBalanceMinor` from available limit.
+**Expected parse:** `CREDIT ₹5,000.00 • **0518` with `availableBalanceMinor` from available limit.
 
 ---
 
@@ -477,12 +477,12 @@ adb shell "cmd notification post -t \"HDFCBK\" generic_cashback \"Rs.50.00 cashb
 **ADB examples:**
 
 ```shell
-adb shell "cmd notification post -t \"Bharat Interface for Money\" bhim_full \"Received INR 15000.00 in your State Bank Of India account(XX2684) from SHILPA KUMARI (6206564686@axl). For further details, please check the transaction history on your BHIM app.\""
+adb shell "cmd notification post -t \"Bharat Interface for Money\" bhim_full \"Received INR 15000.00 in your State Bank Of India account(XX7310) from SAMPLE PAYER (9000000005@axl). For further details, please check the transaction history on your BHIM app.\""
 
-adb shell "cmd notification post -t \"Bharat Interface for Money\" bhim_trunc \"Received INR 3.00 in your State Bank Of India account(XX2684) from\""
+adb shell "cmd notification post -t \"Bharat Interface for Money\" bhim_trunc \"Received INR 3.00 in your State Bank Of India account(XX7310) from\""
 ```
 
-**Expected parse:** `CREDIT ₹15,000.00 • SBI • **2684 • SHILPA KUMARI` (truncated still CREDIT with last4).
+**Expected parse:** `CREDIT ₹15,000.00 • SBI • **7310 • SAMPLE PAYER` (truncated still CREDIT with last4).
 
 ---
 
@@ -495,10 +495,10 @@ adb shell "cmd notification post -t \"Bharat Interface for Money\" bhim_trunc \"
 **ADB example:**
 
 ```shell
-adb shell "cmd notification post -t \"AX-SBIUPI-S\" sbi_cr \"Dear UPI User, your A/c XXXXXX2684-credited by Rs.3000.00 on 18-07-26 transfer from SHUBHAM KUMAR Ref No 619907388450 -SBI\""
+adb shell "cmd notification post -t \"AX-SBIUPI-S\" sbi_cr \"Dear UPI User, your A/c XXXXXX7310-credited by Rs.3000.00 on 18-07-26 transfer from DEMO SENDER Ref No 600000000101 -SBI\""
 ```
 
-**Expected parse:** `CREDIT ₹3,000.00 • SBI • **2684 • SHUBHAM KUMAR`.
+**Expected parse:** `CREDIT ₹3,000.00 • SBI • **7310 • DEMO SENDER`.
 
 ---
 
@@ -587,10 +587,10 @@ adb shell "cmd notification post -t \"SBIBNK\" generic_money_in \"INR 25,000.00 
 **ADB example:**
 
 ```shell
-adb shell "cmd notification post -t \"JK-SBIPSG-T\" sbi_imps \"Dear Customer, Your a/c no. XXXXXXXX2684 is credited by Rs.5465.92 on 28-07-26 by a/c linked to mobile 6XXXXXX111-GROWW INVE (IMPS Ref# 620910577666)-SBI\""
+adb shell "cmd notification post -t \"JK-SBIPSG-T\" sbi_imps \"Dear Customer, Your a/c no. XXXXXXXX7310 is credited by Rs.5465.92 on 28-07-26 by a/c linked to mobile 6XXXXXX111-GROWW INVE (IMPS Ref# 600000000102)-SBI\""
 ```
 
-**Expect:** `CREDIT ₹5,465.92 • IMPS • SBI • **2684 • GROWW INVE • Ref 620910577666`
+**Expect:** `CREDIT ₹5,465.92 • IMPS • SBI • **7310 • GROWW INVE • Ref 600000000102`
 
 ---
 
@@ -603,10 +603,10 @@ adb shell "cmd notification post -t \"JK-SBIPSG-T\" sbi_imps \"Dear Customer, Yo
 **ADB example:**
 
 ```shell
-adb shell "cmd notification post -t \"JD-SBIPSG-S\" sbi_neft \"Dear Customer, INR 50,000.00 credited to your A/c No XX2684 on 01/08/2026 through NEFT with UTR IBKL260801576582 by INSTITUTE OF ENGINEERING MANAGEMENT, INFO: BATCHID:0034 NEFT//-SBI\""
+adb shell "cmd notification post -t \"JD-SBIPSG-S\" sbi_neft \"Dear Customer, INR 50,000.00 credited to your A/c No XX7310 on 01/08/2026 through NEFT with UTR IBKL260801000001 by SAMPLE EMPLOYER PVT LTD, INFO: BATCHID:0034 NEFT//-SBI\""
 ```
 
-**Expect:** `CREDIT ₹50,000.00 • NEFT • SBI • **2684 • INSTITUTE OF ENGINEERING MANAGEMENT • Ref IBKL260801576582`
+**Expect:** `CREDIT ₹50,000.00 • NEFT • SBI • **7310 • SAMPLE EMPLOYER PVT LTD • Ref IBKL260801000001`
 
 ---
 
@@ -684,7 +684,7 @@ Last run: **BUILD SUCCESSFUL** (includes `generic-refund`, `generic-money-in`, `
 | Case | Parsed? | Observed summary |
 | --- | --- | --- |
 | HDFC UPI debit | Yes | DEBIT ₹450 · UPI · \*\*1234 · 0.95 |
-| SBI Credit Card spent | Yes (unit) | DEBIT ₹70 · UPI · MANISHKUMARSOSUNILKU · \*\*4028 · Ref 619347360282 |
+| SBI Credit Card spent | Yes (unit) | DEBIT ₹70 · UPI · SAMPLEMERCHANTSONAME · \*\*6402 · Ref 600000000103 |
 | Axis UPI debit | Yes | DEBIT ₹120 · UPI · OLA-CABS · 0.91 |
 | SBI UPI debit | Yes | DEBIT ₹500 · UPI · ZOMATO · 0.91 |
 | ICICI-shaped debit with `at` | Yes (via Axis) | DEBIT · UPI · AMAZON |
@@ -759,8 +759,8 @@ Posted via `post_test_notifications.sh` on `moto g96 5G` with `com.ftracker.mobi
 
 | Case | Pattern id | Type | Amount | Digits / note |
 | --- | --- | --- | --- | --- |
-| BHIM truncated receive | `generic-received-in-account` | CREDIT | ₹3.00 | **2684 |
-| BHIM full receive | `generic-received-in-account` | CREDIT | ₹15,000.00 | **2684 · SHILPA KUMARI |
+| BHIM truncated receive | `generic-received-in-account` | CREDIT | ₹3.00 | **7310 |
+| BHIM full receive | `generic-received-in-account` | CREDIT | ₹15,000.00 | **7310 · SAMPLE PAYER |
 | Slice refund of | `generic-refund-of` | CREDIT | ₹388.68 | **7878 · Uber · `["refund"]` |
 | Slice repayment | `slice-credit-card-repayment` | CREDIT | ₹1,567.00 | SLICE · usage drops via AccountMetrics |
-| SBI A/c credited by | `generic-account-credited-by` | CREDIT | ₹3,000.00 | **2684 · SHUBHAM KUMAR |
+| SBI A/c credited by | `generic-account-credited-by` | CREDIT | ₹3,000.00 | **7310 · DEMO SENDER |

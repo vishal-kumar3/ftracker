@@ -9,12 +9,12 @@ import { parseSbiSavingsStatementText, sbiDateToEpochMs } from "./sbi_savings_pa
 
 const root: string = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../");
 const fixtureText: string = readFileSync(
-  resolve(root, "statement_examples/SBI_SAVING_ACCOUNT/92858180205.txt"),
+  resolve(root, "statement_examples/SBI_SAVING_ACCOUNT/sample.txt"),
   "utf8"
 );
 const fixturePdfPath: string = resolve(
   root,
-  "statement_examples/SBI_SAVING_ACCOUNT/92858180205.pdf"
+  "statement_examples/SBI_SAVING_ACCOUNT/sample.pdf"
 );
 
 async function extractPdfLikeApp(pdfPath: string, password: string): Promise<string> {
@@ -34,8 +34,8 @@ describe("parseSbiSavingsStatementText", () => {
   it("parses the SBI savings text fixture at ≥95% accuracy", () => {
     const actual = parseSbiSavingsStatementText(fixtureText);
     const score = scoreSbiParseAccuracy(actual);
-    expect(actual.header.accountNumber).toBe("41524092684");
-    expect(actual.header.ifsc).toBe("SBIN0005611");
+    expect(actual.header.accountNumber).toBe("10000007310");
+    expect(actual.header.ifsc).toBe("SBIN0009999");
     expect(actual.header.clearBalanceMinor).toBe(1068164);
     expect(actual.balanceChainOk).toBe(true);
     expect(score.accuracyPercent).toBeGreaterThanOrEqual(95);
@@ -44,7 +44,7 @@ describe("parseSbiSavingsStatementText", () => {
 
   it("parses the password-protected PDF via pdf.js at ≥95% accuracy", async () => {
     expect(LINE_Y_TOLERANCE).toBeGreaterThanOrEqual(2.5);
-    const text: string = await extractPdfLikeApp(fixturePdfPath, "92858180205");
+    const text: string = await extractPdfLikeApp(fixturePdfPath, "sample");
     const actual = parseSbiSavingsStatementText(text);
     const score = scoreSbiParseAccuracy(actual);
     expect(score.headerOk).toBe(true);
@@ -56,23 +56,23 @@ describe("parseSbiSavingsStatementText", () => {
 
   it("still parses amount-only date rows when description is on the next line", () => {
     const splitText: string = [
-      "Account Number    : 41524092684",
-      "IFSC Code         : SBIN0005611",
+      "Account Number    : 10000007310",
+      "IFSC Code         : SBIN0009999",
       "Clear Balance                    : 10,681.64CR",
       "Statement From      : 01-04-2026 to 17-07-2026",
       "State Bank of India",
       "WDL TFR",
       "01/04/2026 01/04/2026 - 996.80 - 4,646.68",
-      "UPI/DR/609125741166/amazon",
+      "UPI/DR/600000000001/amazon",
       "p/YESB/amazonpayg/You",
       "WDL TFR",
       "01/04/2026 01/04/2026 - 70.00 - 4,576.68",
-      "UPI/DR/609133069207/EHTISAAM",
+      "UPI/DR/600000000002/PAYEEONE",
     ].join("\n");
     const actual = parseSbiSavingsStatementText(splitText);
     expect(actual.transactions).toHaveLength(2);
     expect(actual.transactions[0].amountMinor).toBe(99680);
-    expect(actual.transactions[0].reference).toBe("609125741166");
+    expect(actual.transactions[0].reference).toBe("600000000001");
     expect(actual.transactions[0].merchantName?.toLowerCase()).toContain("amazon");
     expect(actual.balanceChainOk).toBe(true);
   });

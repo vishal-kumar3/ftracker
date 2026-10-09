@@ -15,7 +15,7 @@ describe("parseHdfcCreditCardStatementText", () => {
   it("parses the sample fixture", () => {
     const actual = parseHdfcCreditCardStatementText(fixtureText);
     expect(actual.bankCode).toBe("HDFC");
-    expect(actual.accountNumber).toBe("4608");
+    expect(actual.accountNumber).toBe("5521");
     expect(actual.transactions).toHaveLength(6);
     expect(actual.transactions.filter((txn) => txn.type === "DEBIT")).toHaveLength(5);
     expect(actual.transactions.filter((txn) => txn.type === "CREDIT")).toHaveLength(1);

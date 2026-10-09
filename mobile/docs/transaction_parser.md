@@ -132,8 +132,8 @@ The parser reads only the groups declared by the pattern. If the pattern does no
 
 The shared instrument fallback matches:
 
-- masks glued to `a/c`, `acct`, `account`, or `card` (for example `A/c XX1234`, `card **4028`);
-- bare last digits after `ending with` (for example `ending with 4028`).
+- masks glued to `a/c`, `acct`, `account`, or `card` (for example `A/c XX1234`, `card **6402`);
+- bare last digits after `ending with` (for example `ending with 6402`).
 
 ### 5. Resolve Derived Fields
 

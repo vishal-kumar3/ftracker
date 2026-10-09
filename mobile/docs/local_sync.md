@@ -186,11 +186,11 @@ Body (abridged):
       "currencyCode": "INR",
       "channel": "UPI",
       "instrumentType": "ACCOUNT",
-      "instrumentLastDigits": "2684",
+      "instrumentLastDigits": "7310",
       "merchantName": "amazon",
-      "reference": "609125741166",
+      "reference": "600000000001",
       "availableBalanceMinor": 464668,
-      "descriptionRaw": "UPI/DR/609125741166/amazon"
+      "descriptionRaw": "UPI/DR/600000000001/amazon"
     }
   ]
 }

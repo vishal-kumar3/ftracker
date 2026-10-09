@@ -1,6 +1,6 @@
 HDFC Bank Credit Card Statement
 Customer Name: TEST USER
-Card Number: XXXX-XXXX-XXXX-4608
+Card Number: XXXX-XXXX-XXXX-5521
 Statement Period: 01/06/2026 to 30/06/2026
 Statement Date: 01/07/2026
 Payment Due Date: 20/07/2026

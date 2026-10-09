@@ -55,7 +55,7 @@ class RegexTransactionParserTest {
     fun parseSbiCreditCardSpentWithLookalikeUnicode(): Unit {
         val input: TransactionAlertInput = createInput(
             title = "SBICARD",
-            text = "Rs.70.00 𝗌𝗉𝖾𝗇𝗍 𝗈𝗇 𝗒𝗈𝗎𝗋 𝖲𝖡𝖨 𝖢𝗋𝖾𝖽𝗂𝗍 𝖢𝖺𝗋𝖽 𝖾𝗇𝖽𝗂𝗇𝗀 with 4028 at MANISHKUMARSOSUNILKU on 12-07-26 via UPI (Ref No. 619347360282). 𝖳𝗋𝗑𝗇. 𝗇𝗈𝗍 𝖽𝗈𝗇𝖾 𝖻𝗒 𝗒𝗈𝗎? 𝖱𝖾𝗉𝗈𝗋𝗍 𝖺𝗍 https://sbicard.com/Dispute"
+            text = "Rs.70.00 𝗌𝗉𝖾𝗇𝗍 𝗈𝗇 𝗒𝗈𝗎𝗋 𝖲𝖡𝖨 𝖢𝗋𝖾𝖽𝗂𝗍 𝖢𝖺𝗋𝖽 𝖾𝗇𝖽𝗂𝗇𝗀 with 6402 at SAMPLEMERCHANTSONAME on 12-07-26 via UPI (Ref No. 600000000103). 𝖳𝗋𝗑𝗇. 𝗇𝗈𝗍 𝖽𝗈𝗇𝖾 𝖻𝗒 𝗒𝗈𝗎? 𝖱𝖾𝗉𝗈𝗋𝗍 𝖺𝗍 https://sbicard.com/Dispute"
         )
         val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
         assertEquals(TransactionType.DEBIT, actualTransaction.type)
@@ -63,22 +63,22 @@ class RegexTransactionParserTest {
         assertEquals(TransactionChannel.UPI, actualTransaction.channel)
         assertEquals("SBI", actualTransaction.sourceBankCode)
         assertEquals(PaymentInstrumentType.CREDIT_CARD, actualTransaction.instrument.type)
-        assertEquals("4028", actualTransaction.instrument.lastDigits)
-        assertEquals("MANISHKUMARSOSUNILKU", actualTransaction.merchantName)
-        assertEquals("619347360282", actualTransaction.reference)
+        assertEquals("6402", actualTransaction.instrument.lastDigits)
+        assertEquals("SAMPLEMERCHANTSONAME", actualTransaction.merchantName)
+        assertEquals("600000000103", actualTransaction.reference)
     }
 
     @Test
     fun parseSbiCreditCardSpentAscii(): Unit {
         val input: TransactionAlertInput = createInput(
             title = "SBICARD",
-            text = "Rs.70.00 spent on your SBI Credit Card ending with 4028 at MANISHKUMARSOSUNILKU on 12-07-26 via UPI (Ref No. 619347360282)."
+            text = "Rs.70.00 spent on your SBI Credit Card ending with 6402 at SAMPLEMERCHANTSONAME on 12-07-26 via UPI (Ref No. 600000000103)."
         )
         val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
         assertEquals("SBI", actualTransaction.sourceBankCode)
-        assertEquals("4028", actualTransaction.instrument.lastDigits)
-        assertEquals("MANISHKUMARSOSUNILKU", actualTransaction.merchantName)
-        assertEquals("619347360282", actualTransaction.reference)
+        assertEquals("6402", actualTransaction.instrument.lastDigits)
+        assertEquals("SAMPLEMERCHANTSONAME", actualTransaction.merchantName)
+        assertEquals("600000000103", actualTransaction.reference)
         assertEquals(PaymentInstrumentType.CREDIT_CARD, actualTransaction.instrument.type)
     }
 
@@ -277,12 +277,12 @@ class RegexTransactionParserTest {
     fun parseSbiTotalAmountDueStatement(): Unit {
         val input: TransactionAlertInput = createInput(
             title = "SBICARD",
-            text = "Total Amount Due for your SBI Card XX4028 is Rs.12,345.00. Minimum Amount Due is Rs.1,234. Payment Due Date: 05/08/2026."
+            text = "Total Amount Due for your SBI Card XX6402 is Rs.12,345.00. Minimum Amount Due is Rs.1,234. Payment Due Date: 05/08/2026."
         )
         val statement: ParsedStatement = assertNotNull(parser.parseResult(input).statement)
         assertEquals(1234500L, statement.totalDueMinor)
         assertEquals(123400L, statement.minimumDueMinor)
-        assertEquals("4028", statement.lastDigits)
+        assertEquals("6402", statement.lastDigits)
         assertEquals("SBI", statement.sourceBankCode)
         assertTrue(statement.dueDateEpochMs > 0L)
     }
@@ -304,12 +304,12 @@ class RegexTransactionParserTest {
     fun parseIciciStatementMinAmtDue(): Unit {
         val input: TransactionAlertInput = createInput(
             title = "ICICIBK",
-            text = "ICICI Bank Credit Card XX8975 Statement. Total Amount Due Rs.5,000.00. Min Amt Due Rs.500. Payment Due Date 15-Aug-2026."
+            text = "ICICI Bank Credit Card XX9264 Statement. Total Amount Due Rs.5,000.00. Min Amt Due Rs.500. Payment Due Date 15-Aug-2026."
         )
         val statement: ParsedStatement = assertNotNull(parser.parseResult(input).statement)
         assertEquals(500000L, statement.totalDueMinor)
         assertEquals(50000L, statement.minimumDueMinor)
-        assertEquals("8975", statement.lastDigits)
+        assertEquals("9264", statement.lastDigits)
         assertEquals("ICICI", statement.sourceBankCode)
     }
 
@@ -331,14 +331,14 @@ class RegexTransactionParserTest {
     fun parseHdfcCreditCardDebitedTowardsMerchant(): Unit {
         val input: TransactionAlertInput = createInput(
             title = "HDFCBK",
-            text = "Rs.2541.00 is debited from your HDFC Bank Credit Card ending 4608 towards Swiggy on 13 Mar, 2026 at 10:07:49."
+            text = "Rs.2541.00 is debited from your HDFC Bank Credit Card ending 5521 towards Swiggy on 13 Mar, 2026 at 10:07:49."
         )
         val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
         assertEquals(TransactionType.DEBIT, actualTransaction.type)
         assertEquals(254100L, actualTransaction.amountMinor)
         assertEquals("HDFC", actualTransaction.sourceBankCode)
         assertEquals(PaymentInstrumentType.CREDIT_CARD, actualTransaction.instrument.type)
-        assertEquals("4608", actualTransaction.instrument.lastDigits)
+        assertEquals("5521", actualTransaction.instrument.lastDigits)
         assertEquals("Swiggy", actualTransaction.merchantName)
     }
 
@@ -346,12 +346,12 @@ class RegexTransactionParserTest {
     fun parseHdfcRupayCreditCardUpiDebit(): Unit {
         val input: TransactionAlertInput = createInput(
             title = "HDFCBK",
-            text = "Rs.20.00 has been debited from your HDFC Bank RuPay Credit Card XX7333 to paytm.s1h22ek@pty on 01-03-26. Your UPI transaction reference number is 03403763731234."
+            text = "Rs.20.00 has been debited from your HDFC Bank RuPay Credit Card XX4719 to paytm.s000ek@pty on 01-03-26. Your UPI transaction reference number is 00000000000001."
         )
         val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
         assertEquals(2000L, actualTransaction.amountMinor)
         assertEquals(PaymentInstrumentType.CREDIT_CARD, actualTransaction.instrument.type)
-        assertEquals("7333", actualTransaction.instrument.lastDigits)
+        assertEquals("4719", actualTransaction.instrument.lastDigits)
         assertEquals(TransactionChannel.UPI, actualTransaction.channel)
     }
 
@@ -359,11 +359,11 @@ class RegexTransactionParserTest {
     fun parseSbiCreditCardSpentEndingWithoutWithOrRef(): Unit {
         val input: TransactionAlertInput = createInput(
             title = "SBICARD",
-            text = "Rs.764.00 spent on your SBI Credit Card ending 2452 at AMAZONPAYINDIAPRIVATET on 01/03/26."
+            text = "Rs.764.00 spent on your SBI Credit Card ending 3817 at AMAZONPAYINDIAPRIVATET on 01/03/26."
         )
         val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
         assertEquals(76400L, actualTransaction.amountMinor)
-        assertEquals("2452", actualTransaction.instrument.lastDigits)
+        assertEquals("3817", actualTransaction.instrument.lastDigits)
         assertEquals("AMAZONPAYINDIAPRIVATET", actualTransaction.merchantName)
         assertEquals(PaymentInstrumentType.CREDIT_CARD, actualTransaction.instrument.type)
     }
@@ -372,12 +372,12 @@ class RegexTransactionParserTest {
     fun parseIciciCreditCardUsedForTransaction(): Unit {
         val input: TransactionAlertInput = createInput(
             title = "ICICIBK",
-            text = "Dear Customer, Your ICICI Bank Credit Card XX8975 has been used for a transaction of INR 1185.00 on Sep 18, 2023 at 01:46:33. Info: UPI-362xxxxx-2497-PAxxx-SH."
+            text = "Dear Customer, Your ICICI Bank Credit Card XX9264 has been used for a transaction of INR 1185.00 on Sep 18, 2023 at 01:46:33. Info: UPI-362xxxxx-2497-PAxxx-SH."
         )
         val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
         assertEquals(118500L, actualTransaction.amountMinor)
         assertEquals("ICICI", actualTransaction.sourceBankCode)
-        assertEquals("8975", actualTransaction.instrument.lastDigits)
+        assertEquals("9264", actualTransaction.instrument.lastDigits)
         assertEquals(PaymentInstrumentType.CREDIT_CARD, actualTransaction.instrument.type)
     }
 
@@ -385,13 +385,13 @@ class RegexTransactionParserTest {
     fun parseKotakUpiCreditReceived(): Unit {
         val input: TransactionAlertInput = createInput(
             title = "KOTAKB",
-            text = "Received Rs.2000.00 in your Kotak Bank AC X2025 from yesbnk5@ybl on 03-03-26. UPI Ref:262465360489."
+            text = "Received Rs.2000.00 in your Kotak Bank AC X1836 from yesbnk5@ybl on 03-03-26. UPI Ref:600000000104."
         )
         val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
         assertEquals(TransactionType.CREDIT, actualTransaction.type)
         assertEquals(200000L, actualTransaction.amountMinor)
         assertEquals("KOTAK", actualTransaction.sourceBankCode)
-        assertEquals("2025", actualTransaction.instrument.lastDigits)
+        assertEquals("1836", actualTransaction.instrument.lastDigits)
         assertEquals(TransactionChannel.UPI, actualTransaction.channel)
     }
 
@@ -399,13 +399,13 @@ class RegexTransactionParserTest {
     fun parseKotakUpiDebitWithoutBalance(): Unit {
         val input: TransactionAlertInput = createInput(
             title = "KOTAKB",
-            text = "Rs.350.00 has been debited from your Kotak Bank AC X2025 to SWIGGY on 14-08-26. UPI Ref:262465360490."
+            text = "Rs.350.00 has been debited from your Kotak Bank AC X1836 to SWIGGY on 14-08-26. UPI Ref:600000000105."
         )
         val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
         assertEquals(TransactionType.DEBIT, actualTransaction.type)
         assertEquals(35000L, actualTransaction.amountMinor)
         assertEquals("KOTAK", actualTransaction.sourceBankCode)
-        assertEquals("2025", actualTransaction.instrument.lastDigits)
+        assertEquals("1836", actualTransaction.instrument.lastDigits)
         assertEquals("SWIGGY", actualTransaction.merchantName)
         assertEquals(TransactionChannel.UPI, actualTransaction.channel)
         assertNull(actualTransaction.availableBalanceMinor)
@@ -499,28 +499,28 @@ class RegexTransactionParserTest {
     fun parseBhimReceivedInAccountFull(): Unit {
         val input: TransactionAlertInput = createInput(
             title = "Bharat Interface for Money",
-            text = "Received INR 15000.00 in your State Bank Of India account(XX2684) from SHILPA KUMARI (6206564686@axl). For further details, please check the transaction history on your BHIM app."
+            text = "Received INR 15000.00 in your State Bank Of India account(XX7310) from SAMPLE PAYER (9000000005@axl). For further details, please check the transaction history on your BHIM app."
         )
         val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
         assertEquals(TransactionType.CREDIT, actualTransaction.type)
         assertEquals(1_500_000L, actualTransaction.amountMinor)
         assertEquals("SBI", actualTransaction.sourceBankCode)
-        assertEquals("2684", actualTransaction.instrument.lastDigits)
+        assertEquals("7310", actualTransaction.instrument.lastDigits)
         assertEquals(PaymentInstrumentType.ACCOUNT, actualTransaction.instrument.type)
-        assertEquals("SHILPA KUMARI", actualTransaction.merchantName)
+        assertEquals("SAMPLE PAYER", actualTransaction.merchantName)
     }
 
     @Test
     fun parseBhimReceivedInAccountTruncated(): Unit {
         val input: TransactionAlertInput = createInput(
             title = "Bharat Interface for Money",
-            text = "Received INR 3.00 in your State Bank Of India account(XX2684) from"
+            text = "Received INR 3.00 in your State Bank Of India account(XX7310) from"
         )
         val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
         assertEquals(TransactionType.CREDIT, actualTransaction.type)
         assertEquals(300L, actualTransaction.amountMinor)
         assertEquals("SBI", actualTransaction.sourceBankCode)
-        assertEquals("2684", actualTransaction.instrument.lastDigits)
+        assertEquals("7310", actualTransaction.instrument.lastDigits)
         assertNull(actualTransaction.merchantName)
     }
 
@@ -557,30 +557,30 @@ class RegexTransactionParserTest {
     fun parseSbiAccountCreditedBy(): Unit {
         val input: TransactionAlertInput = createInput(
             title = "AX-SBIUPI-S",
-            text = "Dear UPI User, your A/c XXXXXX2684-credited by Rs.3000.00 on 18-07-26 transfer from SHUBHAM KUMAR Ref No 619907388450 -SBI"
+            text = "Dear UPI User, your A/c XXXXXX7310-credited by Rs.3000.00 on 18-07-26 transfer from DEMO SENDER Ref No 600000000101 -SBI"
         )
         val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
         assertEquals(TransactionType.CREDIT, actualTransaction.type)
         assertEquals(300000L, actualTransaction.amountMinor)
         assertEquals("SBI", actualTransaction.sourceBankCode)
-        assertEquals("2684", actualTransaction.instrument.lastDigits)
-        assertEquals("SHUBHAM KUMAR", actualTransaction.merchantName)
-        assertEquals("619907388450", actualTransaction.reference)
+        assertEquals("7310", actualTransaction.instrument.lastDigits)
+        assertEquals("DEMO SENDER", actualTransaction.merchantName)
+        assertEquals("600000000101", actualTransaction.reference)
     }
 
     @Test
     fun parseCreditCardPaymentReceivedWithAvailableLimit(): Unit {
         val input: TransactionAlertInput = createInput(
             title = "HDFCBK",
-            text = "DEAR HDFCBANK CARDMEMBER, PAYMENT OF Rs. 5000.00 RECEIVED TOWARDS YOUR CREDIT CARD ENDING WITH 0069 ON 16-4-2025.YOUR AVAILABLE LIMIT IS RS. 420069"
+            text = "DEAR HDFCBANK CARDMEMBER, PAYMENT OF Rs. 5000.00 RECEIVED TOWARDS YOUR CREDIT CARD ENDING WITH 0518 ON 16-4-2025.YOUR AVAILABLE LIMIT IS RS. 420518"
         )
         val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
         assertEquals(TransactionType.CREDIT, actualTransaction.type)
         assertEquals(500000L, actualTransaction.amountMinor)
         assertEquals("HDFC", actualTransaction.sourceBankCode)
-        assertEquals("0069", actualTransaction.instrument.lastDigits)
+        assertEquals("0518", actualTransaction.instrument.lastDigits)
         assertEquals(PaymentInstrumentType.CREDIT_CARD, actualTransaction.instrument.type)
-        assertEquals(42_006_900L, actualTransaction.availableBalanceMinor)
+        assertEquals(42_051_800L, actualTransaction.availableBalanceMinor)
     }
 
     @Test
@@ -594,9 +594,9 @@ class RegexTransactionParserTest {
         val fixtures: List<Fixture> = listOf(
             Fixture(
                 title = "Bharat Interface for Money",
-                text = "Received INR 3.00 in your State Bank Of India account(XX2684) from",
+                text = "Received INR 3.00 in your State Bank Of India account(XX7310) from",
                 expectedAmountMinor = 300L,
-                expectedLastDigits = "2684"
+                expectedLastDigits = "7310"
             ),
             Fixture(
                 title = "AD-SLCBNK-S",
@@ -606,9 +606,9 @@ class RegexTransactionParserTest {
             ),
             Fixture(
                 title = "Bharat Interface for Money",
-                text = "Received INR 50.00 in your State Bank Of India account(XX2684) from",
+                text = "Received INR 50.00 in your State Bank Of India account(XX7310) from",
                 expectedAmountMinor = 5000L,
-                expectedLastDigits = "2684"
+                expectedLastDigits = "7310"
             ),
             Fixture(
                 title = "AD-SLCBNK-T",
@@ -618,21 +618,21 @@ class RegexTransactionParserTest {
             ),
             Fixture(
                 title = "AX-SBIUPI-S",
-                text = "Dear UPI User, your A/c XXXXXX2684-credited by Rs.3000.00 on 18-07-26 transfer from SHUBHAM KUMAR Ref No 619907388450 -SBI",
+                text = "Dear UPI User, your A/c XXXXXX7310-credited by Rs.3000.00 on 18-07-26 transfer from DEMO SENDER Ref No 600000000101 -SBI",
                 expectedAmountMinor = 300000L,
-                expectedLastDigits = "2684"
+                expectedLastDigits = "7310"
             ),
             Fixture(
                 title = "Bharat Interface for Money",
-                text = "Received INR 28.83 in your State Bank Of India account(XX2684) from",
+                text = "Received INR 28.83 in your State Bank Of India account(XX7310) from",
                 expectedAmountMinor = 2883L,
-                expectedLastDigits = "2684"
+                expectedLastDigits = "7310"
             ),
             Fixture(
                 title = "Bharat Interface for Money",
-                text = "Received INR 15000.00 in your State Bank Of India account(XX2684) from SHILPA KUMARI (6206564686@axl). For further details, please check the transaction history on your BHIM app.",
+                text = "Received INR 15000.00 in your State Bank Of India account(XX7310) from SAMPLE PAYER (9000000005@axl). For further details, please check the transaction history on your BHIM app.",
                 expectedAmountMinor = 1_500_000L,
-                expectedLastDigits = "2684"
+                expectedLastDigits = "7310"
             )
         )
         for (fixture in fixtures) {
@@ -652,32 +652,32 @@ class RegexTransactionParserTest {
     fun parseSbiNeftCredit(): Unit {
         val input: TransactionAlertInput = createInput(
             title = "JD-SBIPSG-S",
-            text = "Dear Customer, INR 50,000.00 credited to your A/c No XX2684 on 01/08/2026 through NEFT with UTR IBKL260801576582 by INSTITUTE OF ENGINEERING MANAGEMENT, INFO: BATCHID:0034 NEFT//-SBI"
+            text = "Dear Customer, INR 50,000.00 credited to your A/c No XX7310 on 01/08/2026 through NEFT with UTR IBKL260801000001 by SAMPLE EMPLOYER PVT LTD, INFO: BATCHID:0034 NEFT//-SBI"
         )
         val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
         assertEquals(TransactionType.CREDIT, actualTransaction.type)
         assertEquals(5_000_000L, actualTransaction.amountMinor)
         assertEquals(TransactionChannel.NEFT, actualTransaction.channel)
         assertEquals("SBI", actualTransaction.sourceBankCode)
-        assertEquals("2684", actualTransaction.instrument.lastDigits)
-        assertEquals("IBKL260801576582", actualTransaction.reference)
-        assertEquals("INSTITUTE OF ENGINEERING MANAGEMENT", actualTransaction.merchantName)
+        assertEquals("7310", actualTransaction.instrument.lastDigits)
+        assertEquals("IBKL260801000001", actualTransaction.reference)
+        assertEquals("SAMPLE EMPLOYER PVT LTD", actualTransaction.merchantName)
     }
 
     @Test
     fun parseSbiImpsCredit(): Unit {
         val input: TransactionAlertInput = createInput(
             title = "JK-SBIPSG-T",
-            text = "Dear Customer, Your a/c no. XXXXXXXX2684 is credited by Rs.5465.92 on 28-07-26 by a/c linked to mobile 6XXXXXX111-GROWW INVE (IMPS Ref# 620910577666)-SBI"
+            text = "Dear Customer, Your a/c no. XXXXXXXX7310 is credited by Rs.5465.92 on 28-07-26 by a/c linked to mobile 6XXXXXX111-GROWW INVE (IMPS Ref# 600000000102)-SBI"
         )
         val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
         assertEquals(TransactionType.CREDIT, actualTransaction.type)
         assertEquals(546592L, actualTransaction.amountMinor)
         assertEquals(TransactionChannel.IMPS, actualTransaction.channel)
         assertEquals("SBI", actualTransaction.sourceBankCode)
-        assertEquals("2684", actualTransaction.instrument.lastDigits)
+        assertEquals("7310", actualTransaction.instrument.lastDigits)
         assertEquals("GROWW INVE", actualTransaction.merchantName)
-        assertEquals("620910577666", actualTransaction.reference)
+        assertEquals("600000000102", actualTransaction.reference)
     }
 
     @Test
@@ -721,7 +721,7 @@ class RegexTransactionParserTest {
         val postedAtEpochMs: Long = istWallClock(2026, 8, 14, 10, 30)
         val input: TransactionAlertInput = createInput(
             title = "SBICARD",
-            text = "Rs.70.00 spent on your SBI Credit Card ending with 4028 at MANISHKUMARSOSUNILKU on 12-07-26 via UPI (Ref No. 619347360282).",
+            text = "Rs.70.00 spent on your SBI Credit Card ending with 6402 at SAMPLEMERCHANTSONAME on 12-07-26 via UPI (Ref No. 600000000103).",
             postedAtEpochMs = postedAtEpochMs
         )
         val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))

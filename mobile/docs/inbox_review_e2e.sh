@@ -204,10 +204,10 @@ post_alert() {
   sleep 1
 }
 post_alert "SBICARD" "e2e_sbi_${UNIQ}" \
-  "Rs.${SBI_RS}.00 spent on your SBI Credit Card ending with 4028 at MANISHKUMARSOSUNILKU on 12-07-26 via UPI (Ref No. ${UNIQ}1)."
+  "Rs.${SBI_RS}.00 spent on your SBI Credit Card ending with 6402 at SAMPLEMERCHANTSONAME on 12-07-26 via UPI (Ref No. ${UNIQ}1)."
 HDFC_SEC="$(printf '%02d' "$((UNIQ % 50 + 10))")"
 post_alert "HDFCBK" "e2e_hdfc_${UNIQ}" \
-  "Rs.${HDFC_RS}.00 is debited from your HDFC Bank Credit Card ending 4608 towards Swiggy on 13 Mar, 2026 at 10:07:${HDFC_SEC}."
+  "Rs.${HDFC_RS}.00 is debited from your HDFC Bank Credit Card ending 5521 towards Swiggy on 13 Mar, 2026 at 10:07:${HDFC_SEC}."
 post_alert "HDFCBK" "e2e_refund_${UNIQ}" \
   "Rs.${REFUND_RS}.00 has been refunded to your credit card XX1234 from AMAZON on 18-Jul-26. Ref ${UNIQ}r."
 post_alert "AD-SLCBNK-T" "e2e_repay_${UNIQ}" \

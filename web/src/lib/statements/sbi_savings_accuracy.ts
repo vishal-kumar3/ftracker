@@ -8,24 +8,24 @@ export type ExpectedTxn = {
   reference: string | null;
 };
 
-/** Ground truth for statement_examples/SBI_SAVING_ACCOUNT/92858180205.pdf */
-export const SBI_92858180205_EXPECTED: ExpectedTxn[] = [
-  { txnDate: "01/04/2026", type: "DEBIT", amountMinor: 99680, balanceMinor: 464668, reference: "609125741166" },
-  { txnDate: "01/04/2026", type: "DEBIT", amountMinor: 7000, balanceMinor: 457668, reference: "609133069207" },
-  { txnDate: "01/04/2026", type: "DEBIT", amountMinor: 46000, balanceMinor: 411668, reference: "609133213650" },
-  { txnDate: "01/04/2026", type: "DEBIT", amountMinor: 8000, balanceMinor: 403668, reference: "609136659435" },
-  { txnDate: "02/04/2026", type: "DEBIT", amountMinor: 1000, balanceMinor: 402668, reference: "609246950199" },
-  { txnDate: "02/04/2026", type: "CREDIT", amountMinor: 109900, balanceMinor: 512568, reference: "747008974789" },
-  { txnDate: "02/04/2026", type: "DEBIT", amountMinor: 34194, balanceMinor: 478374, reference: "202005940321" },
-  { txnDate: "02/04/2026", type: "DEBIT", amountMinor: 6900, balanceMinor: 471474, reference: "609251973316" },
-  { txnDate: "03/04/2026", type: "DEBIT", amountMinor: 13900, balanceMinor: 457574, reference: "609363895855" },
-  { txnDate: "03/04/2026", type: "DEBIT", amountMinor: 4000, balanceMinor: 453574, reference: "609363938925" },
-  { txnDate: "04/04/2026", type: "DEBIT", amountMinor: 10600, balanceMinor: 442974, reference: "609470411161" },
-  { txnDate: "04/04/2026", type: "DEBIT", amountMinor: 52400, balanceMinor: 390574, reference: "609473956493" },
-  { txnDate: "04/04/2026", type: "DEBIT", amountMinor: 17300, balanceMinor: 373274, reference: "609476771196" },
-  { txnDate: "04/04/2026", type: "DEBIT", amountMinor: 13000, balanceMinor: 360274, reference: "609477957485" },
-  { txnDate: "05/04/2026", type: "DEBIT", amountMinor: 100000, balanceMinor: 260274, reference: "609581566092" },
-  { txnDate: "05/04/2026", type: "DEBIT", amountMinor: 27000, balanceMinor: 233274, reference: "609589988636" },
+/** Ground truth for statement_examples/SBI_SAVING_ACCOUNT/sample.pdf */
+export const SBI_SAMPLE_EXPECTED: ExpectedTxn[] = [
+  { txnDate: "01/04/2026", type: "DEBIT", amountMinor: 99680, balanceMinor: 464668, reference: "600000000001" },
+  { txnDate: "01/04/2026", type: "DEBIT", amountMinor: 7000, balanceMinor: 457668, reference: "600000000002" },
+  { txnDate: "01/04/2026", type: "DEBIT", amountMinor: 46000, balanceMinor: 411668, reference: "600000000003" },
+  { txnDate: "01/04/2026", type: "DEBIT", amountMinor: 8000, balanceMinor: 403668, reference: "600000000004" },
+  { txnDate: "02/04/2026", type: "DEBIT", amountMinor: 1000, balanceMinor: 402668, reference: "600000000005" },
+  { txnDate: "02/04/2026", type: "CREDIT", amountMinor: 109900, balanceMinor: 512568, reference: "600000000006" },
+  { txnDate: "02/04/2026", type: "DEBIT", amountMinor: 34194, balanceMinor: 478374, reference: "600000000007" },
+  { txnDate: "02/04/2026", type: "DEBIT", amountMinor: 6900, balanceMinor: 471474, reference: "600000000008" },
+  { txnDate: "03/04/2026", type: "DEBIT", amountMinor: 13900, balanceMinor: 457574, reference: "600000000009" },
+  { txnDate: "03/04/2026", type: "DEBIT", amountMinor: 4000, balanceMinor: 453574, reference: "600000000010" },
+  { txnDate: "04/04/2026", type: "DEBIT", amountMinor: 10600, balanceMinor: 442974, reference: "600000000011" },
+  { txnDate: "04/04/2026", type: "DEBIT", amountMinor: 52400, balanceMinor: 390574, reference: "600000000012" },
+  { txnDate: "04/04/2026", type: "DEBIT", amountMinor: 17300, balanceMinor: 373274, reference: "600000000013" },
+  { txnDate: "04/04/2026", type: "DEBIT", amountMinor: 13000, balanceMinor: 360274, reference: "600000000014" },
+  { txnDate: "05/04/2026", type: "DEBIT", amountMinor: 100000, balanceMinor: 260274, reference: "600000000015" },
+  { txnDate: "05/04/2026", type: "DEBIT", amountMinor: 27000, balanceMinor: 233274, reference: "600000000016" },
 ];
 
 export type AccuracyReport = {
@@ -55,7 +55,7 @@ function isTxnMatch(expected: ExpectedTxn, actual: SbiParsedTxn): boolean {
 
 export function scoreSbiParseAccuracy(
   result: SbiParseResult,
-  expected: ExpectedTxn[] = SBI_92858180205_EXPECTED
+  expected: ExpectedTxn[] = SBI_SAMPLE_EXPECTED
 ): AccuracyReport {
   const unused: SbiParsedTxn[] = [...result.transactions];
   const missing: ExpectedTxn[] = [];
@@ -70,7 +70,7 @@ export function scoreSbiParseAccuracy(
     unused.splice(index, 1);
   }
   const headerOk: boolean =
-    result.header.accountNumber === "41524092684" &&
+    result.header.accountNumber === "10000007310" &&
     result.header.statementFrom === "01-04-2026" &&
     result.header.statementTo === "17-07-2026" &&
     result.header.clearBalanceMinor === 1068164;
