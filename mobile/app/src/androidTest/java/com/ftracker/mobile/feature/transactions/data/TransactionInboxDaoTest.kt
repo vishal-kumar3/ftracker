@@ -181,6 +181,39 @@ class TransactionInboxDaoTest {
     }
 
     @Test
+    fun referenceDuplicateRequiresSameAmountAndNearbyDate(): Unit = runTest {
+        val first: TransactionAlertInput = createInput(
+            sourceId = "reference-bound-1",
+            title = "SBIBNK",
+            text = "Rs.500 transferred through UPI Ref 412345678901 to ZOMATO.",
+            postedAtEpochMs = Instant.parse("2026-07-15T12:00:00Z").toEpochMilli()
+        )
+        val differentAmount: TransactionAlertInput = createInput(
+            sourceId = "reference-bound-2",
+            title = "SBIBNK",
+            text = "Rs.600 transferred through UPI Ref 412345678901 to ZOMATO.",
+            postedAtEpochMs = Instant.parse("2026-07-15T12:01:00Z").toEpochMilli()
+        )
+        val oldAmount: TransactionAlertInput = createInput(
+            sourceId = "reference-bound-3",
+            title = "SBIBNK",
+            text = "Rs.500 transferred through UPI Ref 412345678901 to ZOMATO.",
+            postedAtEpochMs = Instant.parse("2026-07-20T12:00:00Z").toEpochMilli()
+        )
+        repository.capture(first, parser.parseResult(first))
+        repository.capture(differentAmount, parser.parseResult(differentAmount))
+        repository.capture(oldAmount, parser.parseResult(oldAmount))
+        assertFalse(repository.observeInbox().first().any { item ->
+            item.amountMinor == 60_000L && item.isPossibleDuplicate
+        })
+        assertFalse(repository.observeInbox().first().any { item ->
+            item.amountMinor == 50_000L &&
+                item.occurredAtEpochMs == oldAmount.postedAtEpochMs &&
+                item.isPossibleDuplicate
+        })
+    }
+
+    @Test
     fun captureFlagsFuzzyDuplicateForSameAccountAndMerchant(): Unit = runTest {
         val first: TransactionAlertInput = createInput(
             sourceId = "key-5c",

@@ -298,6 +298,49 @@ class FtrackerDatabaseMigrationTest {
     }
 
     @Test
+    @Throws(IOException::class)
+    fun migrate13To14ClearsReviewedDuplicateFlags(): Unit {
+        helper.createDatabase(TEST_DB_V13, 13).apply {
+            execSQL(
+                """
+                INSERT INTO captured_alerts (
+                    id, fingerprint, notificationKey, sourcePackage, title, text, normalizedText,
+                    postedAtEpochMs, firstSeenAtEpochMs, lastSeenAtEpochMs, parserVersion, hasParsedTransaction
+                ) VALUES ('alert-1', 'fp-1', 'key-1', 'com.bank', 'BANK', 'text', 'text', 1, 1, 1, 1, 1)
+                """.trimIndent()
+            )
+            execSQL(
+                """
+                INSERT INTO transactions (
+                    id, sourceAlertId, sourceBankCode, type, amountMinor, currencyCode, channel,
+                    instrumentType, instrumentLastDigits, merchantName, reference, availableBalanceMinor,
+                    confidence, occurredAtEpochMs, createdAtEpochMs, updatedAtEpochMs, deletedAtEpochMs,
+                    isReviewed, possibleDuplicateOfId, categoryId, accountId, transferCounterpartyAccountId,
+                    note, tagsJson, isTimeUnknown
+                ) VALUES (
+                    'tx-1', 'alert-1', 'HDFC', 'DEBIT', 100, 'INR', 'UPI', 'ACCOUNT', '1234',
+                    'TEST', 'REF123', NULL, 1.0, 1, 1, 1, NULL, 1, 'tx-0', NULL, NULL, NULL, NULL, NULL, 0
+                )
+                """.trimIndent()
+            )
+            close()
+        }
+        helper.runMigrationsAndValidate(
+            TEST_DB_V13,
+            14,
+            true,
+            FtrackerDatabase.MIGRATION_13_14
+        ).use { db ->
+            db.query("SELECT possibleDuplicateOfId, updatedAtEpochMs FROM transactions WHERE id = 'tx-1'")
+                .use { cursor ->
+                    assert(cursor.moveToFirst())
+                    assert(cursor.isNull(0))
+                    assert(cursor.getLong(1) > 1L)
+                }
+        }
+    }
+
+    @Test
     fun emptyOpenSeedsBuiltInCategories(): Unit = runTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val database: FtrackerDatabase = Room.inMemoryDatabaseBuilder(context, FtrackerDatabase::class.java)
@@ -319,5 +362,6 @@ class FtrackerDatabaseMigrationTest {
         private const val TEST_DB_V10: String = "migration-test-v10"
         private const val TEST_DB_V11: String = "migration-test-v11"
         private const val TEST_DB_V12: String = "migration-test-v12"
+        private const val TEST_DB_V13: String = "migration-test-v13"
     }
 }

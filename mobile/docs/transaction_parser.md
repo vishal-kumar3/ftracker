@@ -32,7 +32,7 @@ TransactionInboxRepository.capture
 Room Flow -> NotificationsViewModel -> Inbox (card review + compact list; see inbox.md)
 ```
 
-`FtrackerNotificationListener` extracts the notification title and text, creates a `TransactionAlertInput`, and asks `RegexTransactionParser.parseResult` to classify it. Only finance-like alerts (amount + transaction verb, no promo) are persisted. Matched alerts also create a reviewable transaction candidate. Exact callback duplicates are ignored by fingerprint; possible cross-source duplicates are flagged only when amount, identified account, close time, and similar merchant agree, and are never auto-merged.
+`FtrackerNotificationListener` extracts the notification title and text, creates a `TransactionAlertInput`, and asks `RegexTransactionParser.parseResult` to classify it. Only finance-like alerts (amount + transaction verb, no promo) are persisted. Matched alerts also create a reviewable transaction candidate. Exact callback duplicates are ignored by fingerprint; possible cross-source duplicates are bounded by amount/type/time when matching an explicit reference, or by amount, identified account, close time, and similar merchant, and are never auto-merged.
 
 ## Important Files
 
@@ -77,7 +77,7 @@ Persisted Room rows add UUID primary keys, `updatedAtEpochMs`, soft-delete `dele
 - Matched alerts create a transaction candidate with `isReviewed = false`.
 - On process start, `reparseUnmatchedAlerts` re-runs the current parser on visible unmatched rows: newly matching formats become transaction/statement candidates; rows that fail the gate are dismissed.
 - Exact fingerprint duplicates only refresh `lastSeenAtEpochMs`, unless the stored row is unmatched and the new parse succeeded — then the transaction/statement is attached.
-- Same reference or same amount/type within ±120 seconds is flagged as a possible duplicate and still requires review.
+- A valid explicit reference (UPI Ref / UTR / Ref No) with matching type and amount within a ±3-day IST window, or a matching amount/type/account/merchant close in time, is flagged as a possible duplicate and still requires review.
 - Approve/edit set `isReviewed = true`. Reject sets a tombstone and hides the row from the inbox. Card and compact: swipe right approves, swipe left rejects (or dismisses unmatched). See [`inbox.md`](./inbox.md).
 - Android automatic backup is disabled for this sensitive local database.
 
@@ -128,7 +128,7 @@ Each `BankTransactionPattern` declares named capture groups, for example:
 - `reference`
 - `balance`
 
-The parser reads only the groups declared by the pattern. If the pattern does not capture an account or card mask, `RegexTransactionParser` runs a shared fallback extractor against the raw text. After a match, it also scrapes `on 15-APR` / `on 12-Jul` / `on 12-07-26` / `on Sep 18, 2023` from the body into `occurredAtEpochMs` (IST start of day when no time is present; year-less dates use the notification’s posted year). Alert `postedAtEpochMs` stays the notification clock. ICICI card-used alerts treat `Info:` as a merchant only when it looks like a payee; reference-like values become the transaction reference and leave the merchant unknown.
+The parser reads only the groups declared by the pattern. If the pattern does not capture an account or card mask, `RegexTransactionParser` runs a shared fallback extractor against the raw text. After a match, it also scrapes `on 15-APR` / `on 12-Jul` / `on 12-07-26` / `on Sep 18, 2023` from the body into `occurredAtEpochMs` (IST start of day when no time is present; year-less dates use the notification’s posted year). Alert `postedAtEpochMs` stays the notification clock. Merchant text, including VPAs and masked ICICI `Info:` text, is never promoted to a reference; references come only from explicit reference groups.
 
 The shared instrument fallback matches:
 

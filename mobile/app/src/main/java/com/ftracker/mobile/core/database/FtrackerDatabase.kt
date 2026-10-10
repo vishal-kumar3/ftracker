@@ -29,7 +29,7 @@ import com.ftracker.mobile.feature.transactions.data.local.TransactionInboxDao
         MerchantRuleEntity::class,
         LedgerCategoryEntity::class
     ],
-    version = 13,
+    version = 14,
     exportSchema = true
 )
 abstract class FtrackerDatabase : RoomDatabase() {
@@ -293,6 +293,20 @@ abstract class FtrackerDatabase : RoomDatabase() {
                 )
             }
         }
+        val MIGRATION_13_14: Migration = object : Migration(13, 14) {
+            override fun migrate(db: SupportSQLiteDatabase): Unit {
+                db.execSQL(
+                    """
+                    UPDATE transactions
+                    SET possibleDuplicateOfId = NULL,
+                        updatedAtEpochMs = CAST(strftime('%s','now') AS INTEGER) * 1000
+                    WHERE isReviewed = 1
+                      AND deletedAtEpochMs IS NULL
+                      AND possibleDuplicateOfId IS NOT NULL
+                    """.trimIndent()
+                )
+            }
+        }
         val SEED_CATEGORIES_CALLBACK: RoomDatabase.Callback = object : RoomDatabase.Callback() {
             override fun onCreate(db: SupportSQLiteDatabase): Unit {
                 seedBuiltInLedgerCategories(db)
@@ -322,7 +336,8 @@ abstract class FtrackerDatabase : RoomDatabase() {
                     MIGRATION_9_10,
                     MIGRATION_10_11,
                     MIGRATION_11_12,
-                    MIGRATION_12_13
+                    MIGRATION_12_13,
+                    MIGRATION_13_14
                 )
                 .addCallback(SEED_CATEGORIES_CALLBACK)
                 .build()
