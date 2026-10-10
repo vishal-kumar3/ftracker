@@ -42,24 +42,35 @@ class SpendParityFixtureTest {
                 tagsJson = TransactionTags.encode(row.tags)
             )
         }
-        val capturedDuplicate: TransactionEntity = transactions.first { row -> row.id == "p9" }
-            .copy(possibleDuplicateOfId = "twin-p9")
-        val confirmedNew: TransactionEntity = capturedDuplicate.copy(possibleDuplicateOfId = null)
-        val approvedTransactions: List<TransactionEntity> = transactions.map { row ->
-            if (row.id == confirmedNew.id) confirmedNew else row
+        // p9 is synced as isPossibleDuplicate=false (approved). Model its earlier flagged state to prove the flip.
+        val approvedP9: TransactionEntity = transactions.first { row -> row.id == "p9" }
+        assertEquals(null, approvedP9.possibleDuplicateOfId)
+        val flaggedTransactions: List<TransactionEntity> = transactions.map { row ->
+            if (row.id == "p9") row.copy(possibleDuplicateOfId = "twin-p9") else row
         }
-        assertEquals(fixture.expected.confirmedNewMinor, confirmedNew.amountMinor)
-        assertEquals(null, confirmedNew.possibleDuplicateOfId)
-        val summary: PeriodSpendSummary = PeriodSpend.forCurrentMonth(
-            transactions = approvedTransactions,
+        val flaggedSpend: Long = spendMinor(flaggedTransactions, fixture)
+        val approvedSpend: Long = spendMinor(transactions, fixture)
+        assertEquals(fixture.expected.monthSpendMinor - fixture.expected.confirmedNewMinor, flaggedSpend)
+        assertEquals(fixture.expected.monthSpendMinor, approvedSpend)
+        assertEquals(fixture.expected.confirmedNewMinor, approvedSpend - flaggedSpend)
+        assertEquals(fixture.expected.confirmedNewMinor, approvedP9.amountMinor)
+        val summary: PeriodSpendSummary = summarize(transactions, fixture)
+        assertEquals(fixture.expected.remainingMinor, summary.remainingMinor)
+    }
+
+    private fun spendMinor(transactions: List<TransactionEntity>, fixture: Fixture): Long {
+        return summarize(transactions, fixture).spendMinor
+    }
+
+    private fun summarize(transactions: List<TransactionEntity>, fixture: Fixture): PeriodSpendSummary {
+        return PeriodSpend.forCurrentMonth(
+            transactions = transactions,
             accounts = emptyList(),
             statements = emptyList(),
             budgetTotalMinor = fixture.budgetMinor,
             nowEpochMs = fixture.nowEpochMs,
             zoneId = ZoneId.of("Asia/Kolkata")
         )
-        assertEquals(fixture.expected.monthSpendMinor, summary.spendMinor)
-        assertEquals(fixture.expected.remainingMinor, summary.remainingMinor)
     }
 
     @Serializable

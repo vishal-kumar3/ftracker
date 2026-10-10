@@ -816,8 +816,8 @@ class RoomTransactionInboxRepository(
                 reference = normalizedReference,
                 type = type,
                 amountMinor = amountMinor,
-                fromEpochMs = dayBounds.first - PossibleDuplicateMatcher.WINDOW_MS,
-                toEpochMs = dayBounds.second + PossibleDuplicateMatcher.WINDOW_MS,
+                fromEpochMs = dayBounds.first - PossibleDuplicateMatcher.REFERENCE_WINDOW_MS,
+                toEpochMs = dayBounds.second + PossibleDuplicateMatcher.REFERENCE_WINDOW_MS,
                 excludeId = excludeId
             )
             if (byReference != null) {

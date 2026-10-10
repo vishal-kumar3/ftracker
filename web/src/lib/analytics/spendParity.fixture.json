@@ -40,6 +40,7 @@
       "deletedAtEpochMs": null,
       "categoryId": "other",
       "accountId": "account-1",
+      "isPossibleDuplicate": false,
       "transferCounterpartyAccountId": null
     },
     {

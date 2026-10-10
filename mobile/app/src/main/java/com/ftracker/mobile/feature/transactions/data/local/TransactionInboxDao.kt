@@ -78,17 +78,10 @@ interface TransactionInboxDao {
 
     @Query(
         """
-        SELECT id FROM transactions
-        WHERE deletedAtEpochMs IS NULL AND isReviewed = 1
-        """
-    )
-    fun observeReviewedTransactionIds(): Flow<List<String>>
-
-    @Query(
-        """
         SELECT * FROM transactions
         WHERE deletedAtEpochMs IS NULL
           AND id != :excludeId
+          AND (possibleDuplicateOfId IS NULL OR possibleDuplicateOfId != :excludeId)
           AND reference = :reference
           AND type = :type
           AND amountMinor = :amountMinor
@@ -121,6 +114,7 @@ interface TransactionInboxDao {
           AND amountMinor = :amountMinor
           AND type = :type
           AND id != :excludeId
+          AND (possibleDuplicateOfId IS NULL OR possibleDuplicateOfId != :excludeId)
           AND occurredAtEpochMs BETWEEN :fromEpochMs AND :toEpochMs
         ORDER BY occurredAtEpochMs DESC
         """
@@ -188,6 +182,8 @@ interface TransactionInboxDao {
     )
     suspend fun unapproveWithDuplicate(id: String, duplicateId: String?, updatedAt: Long): Int
 
+    // No updatedAtEpochMs bump: only unreviewed Inbox rows carry this link and Sync lists reviewed rows only,
+    // so the web has nothing to LWW against; bumping would also reorder the sync cursor for no visible change.
     @Query(
         """
         UPDATE transactions
