@@ -334,28 +334,6 @@ class TransactionInboxDaoTest {
     }
 
     @Test
-    fun reviewedTransactionIdsExcludeUnreviewedAndDeletedRows(): Unit = runTest {
-        val first: TransactionAlertInput = createInput(
-            sourceId = "reviewed-id-1",
-            title = "AXISBK",
-            text = "INR 120 spent on UPI to OLA-CABS on 12-Jul. Ref 339400."
-        )
-        val second: TransactionAlertInput = createInput(
-            sourceId = "reviewed-id-2",
-            title = "AXISBK",
-            text = "INR 130 spent on UPI to OLA-CABS on 12-Jul. Ref 339401."
-        )
-        repository.capture(first, parser.parseResult(first))
-        repository.capture(second, parser.parseResult(second))
-        val items: List<TransactionInboxItem> = repository.observeInbox().first()
-        val firstId: String = items.first { item -> item.amountMinor == 12_000L }.transactionId!!
-        val secondId: String = items.first { item -> item.amountMinor == 13_000L }.transactionId!!
-        assertTrue(repository.approve(firstId))
-        assertTrue(repository.reject(secondId))
-        assertEquals(listOf(firstId), database.transactionInboxDao().observeReviewedTransactionIds().first())
-    }
-
-    @Test
     fun approveClearsPossibleDuplicateAndCountsSpend(): Unit = runTest {
         val first: TransactionAlertInput = createInput(
             sourceId = "approve-twin-1",
@@ -391,6 +369,53 @@ class TransactionInboxDaoTest {
             zoneId = ZoneId.of("Asia/Kolkata")
         )
         assertEquals(50_000L, summary.spendMinor)
+    }
+
+    @Test
+    fun approveThenUndoRestoresPossibleDuplicateLink(): Unit = runTest {
+        val (firstId: String, secondId: String) = captureFuzzyTwins()
+        assertEquals(firstId, database.transactionInboxDao().findTransactionById(secondId)!!.possibleDuplicateOfId)
+        assertTrue(repository.approve(secondId))
+        assertNull(database.transactionInboxDao().findTransactionById(secondId)!!.possibleDuplicateOfId)
+        assertTrue(repository.unapprove(secondId))
+        val restored = database.transactionInboxDao().findTransactionById(secondId)!!
+        assertFalse(restored.isReviewed)
+        assertEquals(firstId, restored.possibleDuplicateOfId)
+    }
+
+    @Test
+    fun undoSkipsCandidateThatAlreadyPointsBackAtThisRow(): Unit = runTest {
+        val (firstId: String, secondId: String) = captureFuzzyTwins()
+        assertTrue(repository.approve(firstId))
+        assertTrue(repository.unapprove(firstId))
+        val first = database.transactionInboxDao().findTransactionById(firstId)!!
+        assertNull(first.possibleDuplicateOfId)
+        assertEquals(firstId, database.transactionInboxDao().findTransactionById(secondId)!!.possibleDuplicateOfId)
+    }
+
+    @Test
+    fun rejectingTwinClearsLinksAndInboxHint(): Unit = runTest {
+        val (firstId: String, secondId: String) = captureFuzzyTwins()
+        assertTrue(repository.approve(firstId))
+        val hinted: TransactionInboxItem = repository.observeInbox().first().first { item -> item.transactionId == secondId }
+        assertTrue(hinted.isPossibleDuplicate)
+        assertTrue(hinted.isDuplicateOfReviewed)
+        assertTrue(repository.reject(firstId))
+        assertNull(database.transactionInboxDao().findTransactionById(secondId)!!.possibleDuplicateOfId)
+        val cleared: TransactionInboxItem = repository.observeInbox().first().first { item -> item.transactionId == secondId }
+        assertFalse(cleared.isPossibleDuplicate)
+        assertFalse(cleared.isDuplicateOfReviewed)
+    }
+
+    @Test
+    fun twinStateQueryTreatsDeletedTwinAsNoDuplicate(): Unit = runTest {
+        val (firstId: String, secondId: String) = captureFuzzyTwins()
+        assertEquals(listOf(secondId), database.transactionInboxDao().observeInboxTwinStates().first().map { state -> state.transactionId })
+        // Sync soft-delete leaves the link in place; the query must still ignore the tombstoned twin.
+        assertTrue(database.transactionInboxDao().softDeleteIfNewer(firstId, fixedClock.millis() + 1_000L) > 0)
+        assertEquals(firstId, database.transactionInboxDao().findTransactionById(secondId)!!.possibleDuplicateOfId)
+        assertTrue(database.transactionInboxDao().observeInboxTwinStates().first().isEmpty())
+        assertFalse(repository.observeInbox().first().first { item -> item.transactionId == secondId }.isPossibleDuplicate)
     }
 
     @Test
@@ -867,6 +892,27 @@ class TransactionInboxDaoTest {
         val statements = database.accountDao().observeStatements().first()
         assertEquals(1, statements.size)
         assertEquals(45_000_00L, statements[0].totalDueMinor)
+    }
+
+    private suspend fun captureFuzzyTwins(): Pair<String, String> {
+        val first: TransactionAlertInput = createInput(
+            sourceId = "twin-1",
+            title = "HDFCBK",
+            text = "Rs.500.00 debited from A/c XX1234 on 15-APR at 10:00:00 for UPI/444444-BIGBASKET.",
+            postedAtEpochMs = Instant.parse("2026-07-15T12:00:00Z").toEpochMilli()
+        )
+        val second: TransactionAlertInput = createInput(
+            sourceId = "twin-2",
+            title = "HDFCBK",
+            text = "Rs.500.00 debited from A/c XX1234 on 15-APR at 10:01:00 for UPI/555555-BIGBASKET.",
+            postedAtEpochMs = Instant.parse("2026-07-15T12:00:00Z").toEpochMilli()
+        )
+        repository.capture(first, parser.parseResult(first))
+        repository.capture(second, parser.parseResult(second))
+        val items: List<TransactionInboxItem> = repository.observeInbox().first()
+        val firstId: String = items.first { item -> item.reference == "444444" }.transactionId!!
+        val secondId: String = items.first { item -> item.reference == "555555" }.transactionId!!
+        return firstId to secondId
     }
 
     private fun createInput(

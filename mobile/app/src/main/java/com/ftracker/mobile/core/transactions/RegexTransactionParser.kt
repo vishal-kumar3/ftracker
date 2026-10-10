@@ -111,7 +111,7 @@ class RegexTransactionParser(
             ?.let { value -> parseAmountMinor(value) }
         val instrumentText: String? = pattern.instrumentGroup?.let { group -> matchResult.readGroup(group) }
             ?: extractInstrumentText(rawText)
-        var reference: String? = pattern.referenceGroup?.let { group -> matchResult.readGroup(group) }?.cleanToken()
+        val reference: String? = pattern.referenceGroup?.let { group -> matchResult.readGroup(group) }?.cleanToken()
         val merchantText: String? = pattern.merchantGroup?.let { group -> matchResult.readGroup(group) }
         val merchantName: String? = merchantText?.cleanMerchantName()
         val instrument: PaymentInstrument = PaymentInstrument(

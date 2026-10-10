@@ -714,6 +714,11 @@ class NotificationsFragment : Fragment() {
 
     private fun showCreditLimitDialog(accountId: String): Unit {
         val dialogBinding: DialogCreditLimitBinding = DialogCreditLimitBinding.inflate(layoutInflater)
+        val cardItem: TransactionInboxItem? = viewModel.uiState.value.items.firstOrNull { item -> item.accountId == accountId }
+        val cardLabel: String = cardItem?.accountDisplayName
+            ?: cardItem?.instrumentLastDigits?.let { digits -> getString(R.string.accounts_digits_masked, digits) }
+            ?: getString(R.string.inbox_credit_limit_this_card)
+        dialogBinding.root.hint = getString(R.string.inbox_credit_limit_for_card, cardLabel)
         val dialog: AlertDialog = MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.inbox_credit_limit_title)
             .setView(dialogBinding.root)

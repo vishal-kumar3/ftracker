@@ -70,7 +70,7 @@ class AccountRepositoryUpdateTest {
             accountId = "acc-pending",
             displayName = "HDFC Millennia",
             lastDigits = "4321",
-            creditLimitMinor = null,
+            creditLimitMinor = 150_000_00L,
             rewardBaseBps = null,
             rewardCategoryJson = null,
             colorHex = null,
@@ -82,6 +82,7 @@ class AccountRepositoryUpdateTest {
         assertNotNull(after)
         assertEquals("4321", after!!.lastDigits)
         assertTrue(after.isApproved)
+        assertEquals(150_000_00L, after.creditLimitMinor)
         assertEquals("HDFC Millennia", after.displayName)
     }
 }

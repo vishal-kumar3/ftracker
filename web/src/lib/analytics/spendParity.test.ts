@@ -27,10 +27,15 @@ describe("phone/web spend parity", () => {
     expect(
       fixture.budgetMinor - monthlyBurn(rows, startMs, endMs)
     ).toBe(fixture.expected.remainingMinor);
-    const withoutConfirmed: SyncTransaction[] = rows.filter((row) => row.id !== "p9");
+    // p9 is synced as approved (isPossibleDuplicate absent/false); re-flag it to prove the flip changes spend.
+    const flagged: SyncTransaction[] = rows.map((row) =>
+      row.id === "p9" ? { ...row, isPossibleDuplicate: true } : row
+    );
+    expect(rows.find((row) => row.id === "p9")?.isPossibleDuplicate).toBe(false);
     expect(
-      monthlyBurn(rows, startMs, endMs) - monthlyBurn(withoutConfirmed, startMs, endMs)
+      monthlyBurn(rows, startMs, endMs) - monthlyBurn(flagged, startMs, endMs)
     ).toBe(fixture.expected.confirmedNewMinor);
+    expect(excludedDuplicates(flagged, startMs, endMs).count).toBe(fixture.expected.excludedDuplicateCount + 1);
   });
 
   it("uses net spend for totals but positive buckets for category shares", () => {
