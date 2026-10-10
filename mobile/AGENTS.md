@@ -57,7 +57,7 @@ Canonical MVI example: `feature/notifications/presentation/NotificationsViewMode
 ## Persistence
 
 - `FtrackerDatabase` version **13**. Additive changes need `MIGRATION_N_N+1`, `exportSchema` JSON under `mobile/schemas/`, and an update to `FtrackerDatabaseMigrationTest`.
-- Fingerprint dedupe on `captured_alerts`. Exact duplicates refresh `lastSeenAtEpochMs`. Possible duplicates are flagged (`possibleDuplicateOfId`) for an identical reference or when amount, identified account, close time, and similar merchant agree; approving one as a new spend clears the flag.
+- Fingerprint dedupe on `captured_alerts`. Exact duplicates refresh `lastSeenAtEpochMs`. Possible duplicates are flagged (`possibleDuplicateOfId`) for a valid explicit reference with matching type, amount, and a ±3-day IST window, or when amount, identified account, close time, and similar merchant agree; approving one as a new spend clears the flag.
 - `reparseUnmatchedAlerts()` runs on process start. Newly matching formats become candidates; gate failures are dismissed.
 - Approve/edit sets `isReviewed = true`. Reject tombstones. Unmatched finance-like alerts stay in Inbox until dismissed. Approve, reject, and dismiss offer snackbar undo (unapprove / restore tombstone+alert / undismiss).
 - Settings → Budgets and Merchant rules persist to Room (`replaceBudgets` / `replaceRules`). Caps exclude income/transfer/refund/cashback/repayment. Rules apply on Inbox approve when `categoryId` is null.

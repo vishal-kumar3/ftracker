@@ -42,11 +42,16 @@ class SpendParityFixtureTest {
                 tagsJson = TransactionTags.encode(row.tags)
             )
         }
-        val confirmedNew: TransactionEntity = transactions.first { row -> row.id == "p9" }
+        val capturedDuplicate: TransactionEntity = transactions.first { row -> row.id == "p9" }
+            .copy(possibleDuplicateOfId = "twin-p9")
+        val confirmedNew: TransactionEntity = capturedDuplicate.copy(possibleDuplicateOfId = null)
+        val approvedTransactions: List<TransactionEntity> = transactions.map { row ->
+            if (row.id == confirmedNew.id) confirmedNew else row
+        }
         assertEquals(fixture.expected.confirmedNewMinor, confirmedNew.amountMinor)
         assertEquals(null, confirmedNew.possibleDuplicateOfId)
         val summary: PeriodSpendSummary = PeriodSpend.forCurrentMonth(
-            transactions = transactions,
+            transactions = approvedTransactions,
             accounts = emptyList(),
             statements = emptyList(),
             budgetTotalMinor = fixture.budgetMinor,
