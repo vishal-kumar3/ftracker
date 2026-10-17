@@ -10,8 +10,10 @@ import androidx.lifecycle.viewModelScope
 import com.ftracker.mobile.FtrackerApplication
 import com.ftracker.mobile.R
 import com.ftracker.mobile.core.notifications.CaptureHeartbeat
+import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 import com.ftracker.mobile.feature.notifications.InboxPreferences
 import com.ftracker.mobile.feature.notifications.domain.CategoryLabelMatch
+import com.ftracker.mobile.feature.notifications.domain.InboxCreditLimitCopy
 import com.ftracker.mobile.feature.notifications.domain.InboxFilteredItems
 import com.ftracker.mobile.feature.notifications.domain.InboxListFilter
 import com.ftracker.mobile.feature.notifications.domain.InboxVisibleItems
@@ -267,14 +269,27 @@ class NotificationsViewModel(
         }
     }
 
+    // Bulk approve prompts only the first card that still needs a limit. The next approve prompts the rest.
     private suspend fun promptForCreditLimit(transactionIds: List<String>): Unit {
         for (transactionId: String in transactionIds) {
             val accountId: String? = repository.creditCardNeedingLimit(transactionId)
             if (accountId != null) {
-                mutableEffects.emit(NotificationsEffect.PromptCreditLimit(accountId))
+                mutableEffects.emit(
+                    NotificationsEffect.PromptCreditLimit(accountId, creditLimitCardLabel(accountId))
+                )
                 return
             }
         }
+    }
+
+    private suspend fun creditLimitCardLabel(accountId: String): String {
+        val account: AccountEntity? = accountRepository.listActiveAccounts()
+            .firstOrNull { candidate -> candidate.id == accountId }
+        val label: String? = InboxCreditLimitCopy.cardLabel(account?.displayName, account?.lastDigits)
+        if (label != null) {
+            return label
+        }
+        return getApplication<Application>().getString(R.string.inbox_credit_limit_this_card)
     }
 
     private suspend fun approveOne(transactionId: String, categoryId: String?): Unit {
