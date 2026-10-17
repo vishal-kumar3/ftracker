@@ -703,7 +703,7 @@ class NotificationsFragment : Fragment() {
     private fun handleEffect(effect: NotificationsEffect): Unit {
         when (effect) {
             is NotificationsEffect.OpenIntent -> startActivity(effect.intent)
-            is NotificationsEffect.PromptCreditLimit -> showCreditLimitDialog(effect.accountId)
+            is NotificationsEffect.PromptCreditLimit -> showCreditLimitDialog(effect.accountId, effect.cardLabel)
             is NotificationsEffect.ShowMessage -> showSnackbar(getString(effect.messageResId))
             is NotificationsEffect.ShowQuantityMessage -> showSnackbar(
                 resources.getQuantityString(effect.messageResId, effect.quantity, effect.quantity)
@@ -712,12 +712,8 @@ class NotificationsFragment : Fragment() {
         }
     }
 
-    private fun showCreditLimitDialog(accountId: String): Unit {
+    private fun showCreditLimitDialog(accountId: String, cardLabel: String): Unit {
         val dialogBinding: DialogCreditLimitBinding = DialogCreditLimitBinding.inflate(layoutInflater)
-        val cardItem: TransactionInboxItem? = viewModel.uiState.value.items.firstOrNull { item -> item.accountId == accountId }
-        val cardLabel: String = cardItem?.accountDisplayName
-            ?: cardItem?.instrumentLastDigits?.let { digits -> getString(R.string.accounts_digits_masked, digits) }
-            ?: getString(R.string.inbox_credit_limit_this_card)
         dialogBinding.root.hint = getString(R.string.inbox_credit_limit_for_card, cardLabel)
         val dialog: AlertDialog = MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.inbox_credit_limit_title)

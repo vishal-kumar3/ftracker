@@ -156,6 +156,7 @@ object IndianBankTransactionPatterns {
             merchantGroup = "merchant",
             confidenceBonus = 0.18
         ),
+        // Reference only when the text says "UPI Ref N"; otherwise just require "UPI" or "Ref" before to/at.
         BankTransactionPattern(
             id = "sbi-upi-debit",
             bankCode = "SBI",
