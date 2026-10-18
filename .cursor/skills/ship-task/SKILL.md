@@ -36,7 +36,13 @@ Do not skip 2–5. Do not commit on red tests. Do not write or rewrite docs in s
 
 ## 0. Feature branch
 
-Before step 1, run `git branch --show-current`. Never work on `main`. If on `main`, `git switch -c fix/<slug>` or `feat/<slug>` from latest `origin/main`.
+Before step 1, run `git branch --show-current`. Never work on `main`. If on `main`, create the task branch from latest `origin/main`:
+
+```bash
+git fetch origin && git switch -c fix/<slug> origin/main
+```
+
+Use `feat/<slug>` for a new feature.
 
 ## 1. Understand and implement
 
@@ -52,16 +58,18 @@ Before step 1, run `git branch --show-current`. Never work on `main`. If on `mai
 
 Run the **full suites for every package the change can affect**, not only the new test.
 
+Run the same commands as CI.
+
 **Web or shared Sync JSON:**
 
 ```bash
-cd web && npm test && npm run check
+cd web && npm test && npm run check && npm run build
 ```
 
 **Mobile, parser, Room, or shared Sync JSON:**
 
 ```bash
-cd mobile && ./gradlew :app:testDebugUnitTest
+cd mobile && ./gradlew :app:testDebugUnitTest :app:lintDebug
 ```
 
 | Slice | Extra |
