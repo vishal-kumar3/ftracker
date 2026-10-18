@@ -458,7 +458,7 @@ a {
 .field input:hover,
 .field select:hover,
 .control:hover {
-  border-color: var(--c-border-strong);
+  border-color: var(--c-text-secondary);
 }
 
 .field input:focus,
