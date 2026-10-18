@@ -3,7 +3,7 @@ name: ship-task
 description: >-
   Ftracker-only implement-test-fix-docs-commit loop. Completes coding work in
   this repo, runs mobile Gradle and/or web Vitest end-to-end, plans and fixes
-  bugs, then updates human docs and docs/canvases living audits, then commits.
+  bugs, then updates human docs and docs/canvases living audits, then commits on a feature branch and opens a PR.
   Auto-apply when implementing, fixing, finishing, or shipping Ftracker mobile
   or web changes. Do not apply for questions, plan-only requests, reviews, or
   when the user says not to commit.
@@ -11,7 +11,7 @@ description: >-
 
 # Ship task (Ftracker)
 
-Project-only workflow for this repo. Auto-apply when the user wants work **done**, not explained. That is permission to commit in this repo. Do not push unless asked. Do not use this skill in other projects.
+Project-only workflow for this repo. Auto-apply when the user wants work **done**, not explained. That is permission to commit on a feature branch, push it, and open a PR. Never commit or push to `main`. Do not use this skill in other projects.
 
 ## When to apply
 
@@ -23,15 +23,20 @@ Skip when the user is only asking a question, wants a plan, wants a review, or s
 
 ```
 Ship:
+- [ ] 0. Feature branch (never main)
 - [ ] 1. Understand and implement
 - [ ] 2. End-to-end test
 - [ ] 3. Bug plan (only if tests fail)
 - [ ] 4. Fix and re-test until green
 - [ ] 5. Update docs and living audits
-- [ ] 6. Commit (skip if user forbade it)
+- [ ] 6. Commit, push branch, open PR (skip if user forbade it)
 ```
 
 Do not skip 2–5. Do not commit on red tests. Do not write or rewrite docs in step 1–4: wait until e2e is green **and every bug found in testing is fixed**.
+
+## 0. Feature branch
+
+Before step 1, run `git branch --show-current`. Never work on `main`. If on `main`, `git switch -c fix/<slug>` or `feat/<slug>` from latest `origin/main`.
 
 ## 1. Understand and implement
 
@@ -121,7 +126,7 @@ How (canvases):
 
 Skip this whole step only for comment-only / typo-only diffs that cannot affect docs or audits. When in doubt, update. Include doc and canvas updates in the same commit as the task.
 
-## 6. Commit
+## 6. Commit, push, PR
 
 When tests are green, commit **all** task files (code, tests, docs, canvases, `AGENTS.md` if conventions changed).
 
@@ -139,13 +144,14 @@ EOF
 )"
 ```
 
-4. `git status` after. No `git add -i`, no `--no-verify`, no push. `--amend` only per the repo git protocol.
+4. `git status` after. No `git add -i`, no `--no-verify`. `--amend` only per the repo git protocol.
+5. Push the feature branch (`git push -u origin HEAD`) and open a PR with `gh pr create`. Never commit or push to `main`.
 
 ## Do not
 
 - Stop after implementation with “run the tests locally”
 - Commit on failing tests or with secrets
-- Push or skip hooks
+- Commit or push to `main`, or skip hooks
 - Add dependencies, modules, Compose, or a cloud API to get tests green
 - Rewrite unrelated files to silence a failure
 - Update docs or canvases before e2e is green or while test bugs are still open

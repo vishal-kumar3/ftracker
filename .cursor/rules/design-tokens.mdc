@@ -1,0 +1,12 @@
+---
+description: 2026 redesign design-system tokens for phone and web UI
+globs: mobile/**/res/**/*.xml, mobile/**/*.kt, web/**/*.svelte, web/**/*.css
+alwaysApply: false
+---
+
+# Design tokens
+
+- Target: the 2026 redesign, Figma "ftracker — Redesign 2026 Vishal" (https://www.figma.com/design/OCEPKwkGXRPi5mPAiamgTD).
+- Use tokens for color, type, spacing, radius, and motion: `res/values` + `res/values-night` on Android, `web/src/app.css` custom properties on web. Never raw hex or dp/px literals in layouts.
+- Light and dark are both required.
+- Motion is 150–250ms and honors reduce-motion. A balance may animate once on change, never loop.

@@ -1,0 +1,13 @@
+---
+description: Ledger and sync invariants for phone and web money logic
+globs: mobile/**/*.kt, web/src/lib/**/*.ts
+alwaysApply: false
+---
+
+# Ledger invariants
+
+- One ledger, on the phone, is the source of truth.
+- Phone and web totals must match `web/src/lib/analytics/spendParity.fixture.json`. When a rule changes, update both the Kotlin and Vitest tests.
+- Every Room schema change needs a `Migration`, an exported schema JSON, a migration test, and the version bumped in docs (`AGENTS.md`).
+- Duplicates: ±3 day window with the same amount; masked or short refs are ignored.
+- Transfers and card payments never count as spend.
