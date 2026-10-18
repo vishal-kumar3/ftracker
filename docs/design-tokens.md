@@ -148,6 +148,7 @@ Names must be identical on both platforms.
 
 Figma has no equivalent, or there is no platform form:
 
+- `c_swipe_approve` / `c_swipe_discard`: defined on both platforms but not wired into `InboxItemTouchCallback` / `InboxReviewCardGestures`, which keep their current swipe colours.
 - `stroke_*`: Figma Dimensions has none. `boxStrokeWidth` 1dp/2dp and `dividerThickness` 1dp stay literal.
 - Android `elevation_*`: Figma elevation is two-layer shadows only, so only web has `--elevation-1..3`.
 - Springs (`spring/card` stiffness 380 / damping 0.8, `spring/settle` 500 / 0.75): no XML form, and `androidx.dynamicanimation` is not installed. Existing `ANIMATION_MS` call sites are unchanged.
