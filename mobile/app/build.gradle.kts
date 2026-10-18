@@ -64,7 +64,7 @@ android {
 }
 
 val dashboardDist: File = rootProject.file("../web/dist")
-val copyDashboardAssets = tasks.register<Copy>("copyDashboardAssets") {
+val copyDashboardAssets = tasks.register<Sync>("copyDashboardAssets") {
     from(dashboardDist)
     into(layout.buildDirectory.dir("generated/dashboardResources/dashboard"))
     onlyIf { dashboardDist.resolve("index.html").exists() }

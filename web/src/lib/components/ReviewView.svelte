@@ -137,8 +137,8 @@
     min-width: 1.4rem;
     padding: 0.1rem 0.4rem;
     border-radius: 999px;
-    background: var(--brand-surface-variant);
-    color: var(--brand-on-surface);
+    background: var(--c-surface-sunken);
+    color: var(--c-text-primary);
     font-size: 0.75rem;
     font-weight: 500;
     text-align: center;

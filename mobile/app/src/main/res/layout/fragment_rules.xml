@@ -13,7 +13,7 @@
         app:navigationContentDescription="@string/edit_cancel"
         app:navigationIcon="?attr/homeAsUpIndicator"
         app:title="@string/rules_title"
-        app:titleTextAppearance="@style/TextAppearance.Material3.TitleLarge" />
+        app:titleTextAppearance="?attr/textAppearanceTitleLarge" />
 
     <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"
@@ -33,7 +33,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/rules_body"
-                android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
+                android:textAppearance="?attr/textAppearanceBodyMedium"
                 android:textColor="?attr/colorOnSurfaceVariant" />
 
             <com.google.android.material.textfield.TextInputLayout
@@ -56,7 +56,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/content_spacing"
                 android:text="@string/edit_category_hint"
-                android:textAppearance="@style/TextAppearance.Material3.LabelLarge"
+                android:textAppearance="?attr/textAppearanceLabelLarge"
                 android:textColor="?attr/colorOnSurfaceVariant" />
 
             <Spinner

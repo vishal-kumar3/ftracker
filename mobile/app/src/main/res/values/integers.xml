@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <integer name="motion_duration_instant">100</integer>
+    <integer name="motion_duration_quick">160</integer>
+    <integer name="motion_duration_standard">240</integer>
+    <integer name="motion_duration_emphasized">360</integer>
+    <integer name="motion_duration_slow">600</integer>
+    <integer name="motion_duration_toast_hold">5000</integer>
+</resources>

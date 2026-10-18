@@ -89,7 +89,7 @@
 
   .brand {
     margin: 0 0 calc(var(--space) * 2);
-    color: var(--brand-primary);
+    color: var(--c-accent-default);
     font-size: 1.75rem;
     font-weight: 600;
     letter-spacing: -0.02em;
@@ -103,7 +103,7 @@
 
   .hint {
     margin: 0 0 calc(var(--space) * 3);
-    color: var(--brand-on-surface-variant);
+    color: var(--c-text-secondary);
   }
 
   form {
@@ -117,6 +117,6 @@
 
   .error {
     margin: 0;
-    color: var(--danger);
+    color: var(--c-status-overdue);
   }
 </style>

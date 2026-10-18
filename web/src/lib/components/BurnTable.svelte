@@ -77,10 +77,10 @@
 
 <style>
   .over {
-    color: var(--danger);
+    color: var(--c-status-overdue);
   }
 
   .at-risk {
-    color: var(--warning);
+    color: var(--c-status-warning);
   }
 </style>

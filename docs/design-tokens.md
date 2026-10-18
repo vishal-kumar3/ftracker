@@ -1,0 +1,160 @@
+# Design tokens
+
+Source of truth: Figma "ftracker — Redesign 2026 Vishal" (variables and styles). The same names are used on both platforms:
+
+| Figma | Android | Web |
+| --- | --- | --- |
+| `surface/canvas` (Theme) | `c_surface_canvas` | `--c-surface-canvas` |
+| `lapis/600` (Primitives) | `p_lapis_600` | `--p-lapis-600` |
+
+Semantic colours alias primitives, exactly like Figma. Android swaps them with `values-night/colors.xml`; web swaps them in the `prefers-color-scheme: dark` block of `web/src/app.css`.
+
+`web/src/designTokens.test.ts` is the guard. It asserts that:
+
+- both platforms define 69 primitives and 51 semantic colours with identical resolved hex, in light and dark;
+- all 16 Figma contrast pairs are at least 4.5:1 and within 0.2 of Figma's ratio.
+
+## Counts
+
+| Group | Count | Android | Web |
+| --- | --- | --- | --- |
+| Primitives | 69 | `p_*` in `values/colors.xml` | `--p-*` |
+| Theme (Light/Dark) | 51 | `c_*` in `values{,-night}/colors.xml` | `--c-*` |
+| Dimensions (space 11, radius 6, size 2) | 19 | `values/dimens.xml` (`space_*`, `radius_*`, `size_*`) | `--space-*`, `--radius-*`, `--size-*` |
+| Motion (6 durations, 5 easings, 2 springs) | 13 | `values/integers.xml`, `res/interpolator/motion_ease_*.xml` | `--motion-duration-*`, `--motion-ease-*` |
+| Text styles | 20 | `TextAppearance.Ftracker.*` in `values/styles.xml` | `.text-*` in `app.css` |
+| Elevation | 3 (web) | none (see Unmapped) | `--elevation-1..3` |
+
+Fonts are bundled for offline use: IBM Plex Sans (400, 500, 600) and Instrument Serif (regular, italic), under SIL OFL. Android has `res/font/*.ttf` and `assets/licenses/`; web has `web/public/fonts/*.woff2` and licenses. Plex covers the rupee sign (U+20B9).
+
+## Type
+
+Display uses Instrument Serif. Money, Title, Body, Label, Eyebrow and Caption use IBM Plex Sans. Money, Title, Body and Label sizes are `.L`, `.M`, `.S` (Money also has `.Hero` and `.Cents`).
+
+Material 3 type roles are mapped in `Theme.Ftracker.Base`, so layouts use `?attr/textAppearance*` and Material widgets (buttons, chips, text fields) pick up the new type through the theme.
+
+| M3 role | Ftracker style |
+| --- | --- |
+| displayLarge / Medium / Small | Display.XL / Display.L / Display.M |
+| headlineLarge / Medium / Small | Display.L / Display.M / Title.L |
+| titleLarge / Medium / Small | Title.L / Title.M / Title.S |
+| bodyLarge / Medium / Small | Body.L / Body.M / Body.S |
+| labelLarge / Medium / Small | Label.L / Label.M / Label.S |
+
+## Material role mapping (`Theme.Ftracker.Base`)
+
+| M3 role | Token |
+| --- | --- |
+| `colorPrimary` / `colorOnPrimary` | `c_accent_default` / `c_text_on_accent` |
+| `colorPrimaryContainer` / `On` | `c_accent_subtle` / `c_accent_on_subtle` |
+| `colorSecondary` | `c_brand_marigold` |
+| `colorSecondaryContainer` / `On` | `c_accent_subtle` / `c_accent_on_subtle` |
+| `colorTertiary` / `Container` | `c_money_credit` / `c_money_credit_subtle` |
+| `colorError` / `Container` | `c_status_overdue` / `c_status_overdue_subtle` |
+| `colorSurface`, `android:colorBackground` | `c_surface_canvas` |
+| `colorSurfaceContainer*` | `c_surface_raised` (High: `c_surface_overlay`, Highest: `c_surface_sunken`) |
+| `colorSurfaceVariant` | `c_surface_sunken` |
+| `colorOnSurface` / `OnSurfaceVariant` | `c_text_primary` / `c_text_secondary` |
+| `colorOutline` | `c_text_tertiary` (keeps 3:1 non-text contrast on text fields) |
+| `colorOutlineVariant` | `c_border_strong` |
+| `colorSurfaceInverse` / `On` | `c_surface_inverse` / `c_text_inverse` |
+
+Money: credit is green (`c_money_credit`). Debit is neutral ink (`c_money_debit`, a design decision). The sign and label carry the meaning, and colour is never the only signal.
+
+## Colours
+
+Primitives (steps per ramp):
+
+| Ramp | Steps |
+| --- | --- |
+| `lapis` | 50, 100, 200, 300, 400, 500, 600, 700, 900, 950 |
+| `marigold` | 100, 300, 400, 500, 700, 900 |
+| `paper` | 0, 25, 50, 100, 200, 300, 400, 500, 600, 800, 900 |
+| `ink` | 50, 100, 200, 300, 500, 600, 700, 750, 800, 850, 900, 950 |
+| `green` | 50, 300, 500, 600, 900 |
+| `red` | 50, 300, 500, 600, 900 |
+| `teal` | 50, 300, 700, 900 |
+| `rose` | 50, 300, 700, 900 |
+| `violet` | 50, 300, 700, 900 |
+| `coral` | 50, 300, 700, 900 |
+| `slate` | 50, 300, 700, 900 |
+
+Theme colours (resolved hex):
+
+| Android | Web | Light | Dark |
+| --- | --- | --- | --- |
+| `c_surface_canvas` | `--c-surface-canvas` | `#F6F4EF` | `#0E1017` |
+| `c_surface_raised` | `--c-surface-raised` | `#FFFFFF` | `#161A24` |
+| `c_surface_sunken` | `--c-surface-sunken` | `#EEEBE4` | `#1D2230` |
+| `c_surface_overlay` | `--c-surface-overlay` | `#FFFFFF` | `#1F2433` |
+| `c_surface_inverse` | `--c-surface-inverse` | `#11141D` | `#ECEEF4` |
+| `c_surface_hero` | `--c-surface-hero` | `#151A3A` | `#151A3A` |
+| `c_border_subtle` | `--c-border-subtle` | `#E2DED5` | `#262C3B` |
+| `c_border_strong` | `--c-border-strong` | `#CCC7BC` | `#353C4F` |
+| `c_text_primary` | `--c-text-primary` | `#1A1A17` | `#ECEEF4` |
+| `c_text_secondary` | `--c-text-secondary` | `#5A574F` | `#A9AFC2` |
+| `c_text_tertiary` | `--c-text-tertiary` | `#6A665D` | `#8A90A5` |
+| `c_text_inverse` | `--c-text-inverse` | `#F6F4EF` | `#11141D` |
+| `c_text_on_accent` | `--c-text-on-accent` | `#FFFFFF` | `#0E1017` |
+| `c_text_on_hero` | `--c-text-on-hero` | `#FFFFFF` | `#ECEEF4` |
+| `c_text_on_hero_muted` | `--c-text-on-hero-muted` | `#BAC3FF` | `#BAC3FF` |
+| `c_accent_default` | `--c-accent-default` | `#3646C7` | `#8E9BFF` |
+| `c_accent_pressed` | `--c-accent-pressed` | `#2A37A3` | `#A9B3FF` |
+| `c_accent_subtle` | `--c-accent-subtle` | `#EEF0FF` | `#1E2450` |
+| `c_accent_on_subtle` | `--c-accent-on-subtle` | `#2A37A3` | `#BAC3FF` |
+| `c_brand_marigold` | `--c-brand-marigold` | `#E29B1F` | `#F5B544` |
+| `c_brand_marigold_subtle` | `--c-brand-marigold-subtle` | `#FFF1D6` | `#2B2212` |
+| `c_money_debit` | `--c-money-debit` | `#1A1A17` | `#ECEEF4` |
+| `c_money_credit` | `--c-money-credit` | `#157A4A` | `#5BCB8C` |
+| `c_money_credit_subtle` | `--c-money-credit-subtle` | `#E7F5EC` | `#12291E` |
+| `c_status_warning` | `--c-status-warning` | `#8F5A00` | `#F5C060` |
+| `c_status_warning_subtle` | `--c-status-warning-subtle` | `#FFF1D6` | `#2B2212` |
+| `c_status_overdue` | `--c-status-overdue` | `#B42318` | `#FF8B80` |
+| `c_status_overdue_subtle` | `--c-status-overdue-subtle` | `#FDECEA` | `#2E1716` |
+| `c_status_duplicate` | `--c-status-duplicate` | `#0E6A80` | `#6CCFE3` |
+| `c_status_duplicate_subtle` | `--c-status-duplicate-subtle` | `#E4F4F8` | `#112A31` |
+| `c_status_success` | `--c-status-success` | `#157A4A` | `#5BCB8C` |
+| `c_swipe_approve` | `--c-swipe-approve` | `#157A4A` | `#157A4A` |
+| `c_swipe_discard` | `--c-swipe-discard` | `#B42318` | `#D2453A` |
+| `c_focus_ring` | `--c-focus-ring` | `#4A5BE0` | `#8E9BFF` |
+| `c_cat_dining` | `--c-cat-dining` | `#8F5A00` | `#F5C060` |
+| `c_cat_dining_bg` | `--c-cat-dining-bg` | `#FFF1D6` | `#2B2212` |
+| `c_cat_groceries` | `--c-cat-groceries` | `#157A4A` | `#5BCB8C` |
+| `c_cat_groceries_bg` | `--c-cat-groceries-bg` | `#E7F5EC` | `#12291E` |
+| `c_cat_transport` | `--c-cat-transport` | `#3646C7` | `#A9B3FF` |
+| `c_cat_transport_bg` | `--c-cat-transport-bg` | `#EEF0FF` | `#1E2450` |
+| `c_cat_shopping` | `--c-cat-shopping` | `#A3285A` | `#F290B4` |
+| `c_cat_shopping_bg` | `--c-cat-shopping-bg` | `#FCEBF1` | `#2D1520` |
+| `c_cat_bills` | `--c-cat-bills` | `#0E6A80` | `#6CCFE3` |
+| `c_cat_bills_bg` | `--c-cat-bills-bg` | `#E4F4F8` | `#112A31` |
+| `c_cat_health` | `--c-cat-health` | `#A8431B` | `#F7A27C` |
+| `c_cat_health_bg` | `--c-cat-health-bg` | `#FDEEE6` | `#2E1A12` |
+| `c_cat_entertainment` | `--c-cat-entertainment` | `#5B3FB5` | `#B9A3F5` |
+| `c_cat_entertainment_bg` | `--c-cat-entertainment-bg` | `#F1ECFD` | `#221A3A` |
+| `c_cat_other` | `--c-cat-other` | `#4A5868` | `#A7B3C2` |
+| `c_cat_other_bg` | `--c-cat-other-bg` | `#EEF1F4` | `#1C222A` |
+| `c_chart_track` | `--c-chart-track` | `#EEEBE4` | `#262C3B` |
+
+## How to add a token
+
+1. Add it in Figma.
+2. Add `p_` / `c_` to `values/colors.xml` and `values-night/colors.xml` (semantic colours only need a night entry if the value differs).
+3. Add `--p-` / `--c-` to `web/src/app.css` (light and dark blocks).
+4. Run `cd web && npm test`. The parity test fails if the names or values differ.
+
+Names must be identical on both platforms.
+
+## Unmapped
+
+Figma has no equivalent, or there is no platform form:
+
+- `c_swipe_approve` / `c_swipe_discard`: defined on both platforms but not wired into `InboxItemTouchCallback` / `InboxReviewCardGestures`, which keep their current swipe colours.
+- `stroke_*`: Figma Dimensions has none. `boxStrokeWidth` 1dp/2dp and `dividerThickness` 1dp stay literal.
+- Android `elevation_*`: Figma elevation is two-layer shadows only, so only web has `--elevation-1..3`.
+- Springs (`spring/card` stiffness 380 / damping 0.8, `spring/settle` 500 / 0.75): no XML form, and `androidx.dynamicanimation` is not installed. Existing `ANIMATION_MS` call sites are unchanged.
+- 12dp card radius (`ShapeAppearance.Ftracker.Section`): no 12dp radius token.
+- Budget row 140dp: no token.
+- `colorOnSecondary` (uses `p_ink_950`) and `colorPrimaryInverse` (`role_primary_inverse`): Material roles with no Figma token.
+- Colour literals: none remain outside `colors.xml` / `app.css`. The old `brand_*`, `finance_*` colours and the `Color.parseColor` / hex gate in Kotlin, drawables, colour selectors, `styles.xml` and layouts are all empty.
+
+Figma page 03 and board E1 exist and agree with the Motion values used here.
