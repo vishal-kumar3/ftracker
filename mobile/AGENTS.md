@@ -1,6 +1,6 @@
 # Mobile (`mobile/`)
 
-Native Android app. One `:app` module. XML + ViewBinding + Fragments. Material 3 DayNight. No Jetpack Compose, no extra modules, no DI framework.
+Native Android app. One `:app` module. XML + ViewBinding + Fragments. Material 3 DayNight, themed by the 2026 design tokens (design-tokens.mdc). No Jetpack Compose, no extra modules, no DI framework.
 
 Package: `com.ftracker.mobile`. JDK 17, minSdk 26, compile/target 35. Kotlin 2.3.21, AGP 8.10.1, Room 2.8.4, Ktor 3.5.1.
 
@@ -69,7 +69,7 @@ Canonical MVI example: `feature/notifications/presentation/NotificationsViewMode
 
 Flow is documented in `docs/transaction_parser.md`. Do not skip the fixture-first loop:
 
-1. Redacted real notification → failing test in `RegexTransactionParserTest.kt`.
+1. Fixture in the real notification format with fake values → failing test in `RegexTransactionParserTest.kt`.
 2. One `BankTransactionPattern` in `IndianBankTransactionPatterns.kt` **above** generic fallbacks.
 3. `./gradlew :app:testDebugUnitTest`.
 

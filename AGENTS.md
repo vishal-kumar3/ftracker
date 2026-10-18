@@ -10,7 +10,7 @@ Cursor: read this file first. Then open the nested `AGENTS.md` in the tree you a
 | --- | --- |
 | This file | Repo map, product constraints, where to look, commands |
 | `mobile/AGENTS.md`, `web/AGENTS.md` | Package conventions; **win on conflict** with this file |
-| `.cursor/skills/ship-task` | Auto-applied for implementation work: test, bug-plan, fix, then update slice docs + living audits, then commit. Skip for Q&A, plan-only, or reviews. |
+| `.cursor/skills/ship-task` | Auto-applied for implementation work: test, bug-plan, fix, then update slice docs + living audits, then commit on a feature branch, push, and open a PR. Skip for Q&A, plan-only, or reviews. |
 | `.cursor/rules/*.mdc` | Rules; see "How agents work here" |
 | `docs/canvases/` | Living audits (git): plan vs code, real-user phone UX. Read before product/UX work. Update after e2e is green and every bug found in testing is fixed (same gate as slice docs). |
 

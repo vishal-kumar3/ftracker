@@ -2,7 +2,7 @@
 
 Svelte 5 + Vite SPA that talks to the phone Sync Mode API. The phone remains the source of truth; this app is a dense local workspace for overview, review, ledger, cards, budgets, and rules.
 
-Design intent lives in [design/web_dashboard.design.md](../design/web_dashboard.design.md). Plan vs shipped (including dashboard-only budgets/rules and import coverage) is [docs/canvases/plan-implementation-gaps.canvas.tsx](../docs/canvases/plan-implementation-gaps.canvas.tsx). This README explains **how the renovated UI is implemented**.
+Design: [docs/design-tokens.md](../docs/design-tokens.md), [.cursor/rules/design-tokens.mdc](../.cursor/rules/design-tokens.mdc), and the [Figma file](https://www.figma.com/design/OCEPKwkGXRPi5mPAiamgTD). Plan vs shipped (including dashboard-only budgets/rules and import coverage) is [docs/canvases/plan-implementation-gaps.canvas.tsx](../docs/canvases/plan-implementation-gaps.canvas.tsx). This README explains **how the renovated UI is implemented**.
 
 ## Dev
 

@@ -2,7 +2,7 @@
 
 Svelte 5 + Vite + TypeScript SPA. It talks only to the phone Sync Mode API. The phone remains the source of truth. This app is a dense local workspace, not a second database.
 
-Human docs: `README.md` (implementation), `../design/web_dashboard.design.md` (intent). Completeness vs plan: `../docs/canvases/plan-implementation-gaps.canvas.tsx` (import coverage, Sync SPA). Phone UX that still forces the laptop: `../docs/canvases/real-user-ux-audit.canvas.tsx`. Open the matching audit before feature work. After e2e is green and every bug found in testing is fixed, update `README.md` / this file plus those canvases.
+Human docs: `README.md` (implementation). Design: `../docs/design-tokens.md`, `../.cursor/rules/design-tokens.mdc`, and the Figma file https://www.figma.com/design/OCEPKwkGXRPi5mPAiamgTD. Completeness vs plan: `../docs/canvases/plan-implementation-gaps.canvas.tsx` (import coverage, Sync SPA). Phone UX that still forces the laptop: `../docs/canvases/real-user-ux-audit.canvas.tsx`. Open the matching audit before feature work. After e2e is green and every bug found in testing is fixed, update `README.md` / this file plus those canvases.
 
 ## Layout
 
@@ -37,7 +37,7 @@ Nav groups in `App.svelte`: **Work** (overview, review, ledger, import) and **Ma
 - Explicit types on variables, parameters, and returns. No `any`.
 - Views render; they do not invent metrics. Put spend/due/utilization/filter math in `lib/analytics/` (or the existing domain helper) and unit-test it with Vitest.
 - Overview spend, category, budget, merchant, and chart totals exclude Sync rows marked `isPossibleDuplicate`; older payloads without the field are treated as not duplicates.
-- Reuse `app.css` classes (`.page`, `.panel`, `.btn-*`, `.chip`, `.data-table`, `.control`). Do not invent a parallel visual system or add a CSS framework.
+- Reuse `app.css` classes (`.page`, `.panel`, `.btn-*`, `.chip`, `.data-table`, `.control`) and the `--p-` / `--c-` tokens. Do not add a CSS framework.
 - Page titles go through `PageHeader.svelte`.
 - Long lists: `lib/ui/paginate.ts` + `PaginationBar` (ledger 25, review 15/group, dues 10/group, rules 20).
 - Money: `formatInrMajor` / `formatInrFromMinor`. Tabular numerals via `.tabular` (IBM Plex Sans, `tabular-nums`).
