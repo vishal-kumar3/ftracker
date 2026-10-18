@@ -35,6 +35,22 @@ interface TransactionInboxDao {
 
     @Query(
         """
+        SELECT transactions.id AS transactionId,
+               COALESCE(twin.isReviewed, 0) AS twinReviewed
+        FROM transactions
+        LEFT JOIN transactions twin
+          ON twin.id = transactions.possibleDuplicateOfId
+         AND twin.deletedAtEpochMs IS NULL
+        WHERE transactions.deletedAtEpochMs IS NULL
+          AND transactions.isReviewed = 0
+          AND transactions.possibleDuplicateOfId IS NOT NULL
+          AND twin.id IS NOT NULL
+        """
+    )
+    fun observeInboxTwinStates(): Flow<List<InboxTwinState>>
+
+    @Query(
+        """
         UPDATE captured_alerts
         SET dismissedAtEpochMs = :dismissedAt
         WHERE id = :alertId AND dismissedAtEpochMs IS NULL
@@ -63,11 +79,33 @@ interface TransactionInboxDao {
     @Query(
         """
         SELECT * FROM transactions
+        WHERE deletedAtEpochMs IS NULL
+          AND id != :excludeId
+          AND (possibleDuplicateOfId IS NULL OR possibleDuplicateOfId != :excludeId)
+          AND reference = :reference
+          AND type = :type
+          AND amountMinor = :amountMinor
+          AND occurredAtEpochMs BETWEEN :fromEpochMs AND :toEpochMs
+        LIMIT 1
+        """
+    )
+    suspend fun findByReference(
+        reference: String,
+        type: String,
+        amountMinor: Long,
+        fromEpochMs: Long,
+        toEpochMs: Long,
+        excludeId: String
+    ): TransactionEntity?
+
+    @Query(
+        """
+        SELECT * FROM transactions
         WHERE deletedAtEpochMs IS NULL AND reference = :reference AND type = :type
         LIMIT 1
         """
     )
-    suspend fun findByReference(reference: String, type: String): TransactionEntity?
+    suspend fun findByReferenceForReconcile(reference: String, type: String): TransactionEntity?
 
     @Query(
         """
@@ -75,16 +113,18 @@ interface TransactionInboxDao {
         WHERE deletedAtEpochMs IS NULL
           AND amountMinor = :amountMinor
           AND type = :type
+          AND id != :excludeId
+          AND (possibleDuplicateOfId IS NULL OR possibleDuplicateOfId != :excludeId)
           AND occurredAtEpochMs BETWEEN :fromEpochMs AND :toEpochMs
         ORDER BY occurredAtEpochMs DESC
-        LIMIT 1
         """
     )
     suspend fun listPossibleDuplicateCandidates(
         amountMinor: Long,
         type: String,
         fromEpochMs: Long,
-        toEpochMs: Long
+        toEpochMs: Long,
+        excludeId: String
     ): List<TransactionEntity>
 
     @Query(
@@ -92,6 +132,7 @@ interface TransactionInboxDao {
         UPDATE transactions
         SET isReviewed = 1,
             categoryId = COALESCE(:categoryId, categoryId),
+            possibleDuplicateOfId = NULL,
             updatedAtEpochMs = :updatedAt
         WHERE id = :id AND deletedAtEpochMs IS NULL
         """
@@ -112,6 +153,7 @@ interface TransactionInboxDao {
             tagsJson = :tagsJson,
             isReviewed = 1,
             categoryId = COALESCE(:categoryId, categoryId),
+            possibleDuplicateOfId = NULL,
             updatedAtEpochMs = :updatedAt
         WHERE id = :id AND deletedAtEpochMs IS NULL
         """
@@ -134,11 +176,22 @@ interface TransactionInboxDao {
     @Query(
         """
         UPDATE transactions
-        SET isReviewed = 0, updatedAtEpochMs = :updatedAt
+        SET isReviewed = 0, possibleDuplicateOfId = :duplicateId, updatedAtEpochMs = :updatedAt
         WHERE id = :id AND deletedAtEpochMs IS NULL AND isReviewed = 1
         """
     )
-    suspend fun unapprove(id: String, updatedAt: Long): Int
+    suspend fun unapproveWithDuplicate(id: String, duplicateId: String?, updatedAt: Long): Int
+
+    // No updatedAtEpochMs bump: only unreviewed Inbox rows carry this link and Sync lists reviewed rows only,
+    // so the web has nothing to LWW against; bumping would also reorder the sync cursor for no visible change.
+    @Query(
+        """
+        UPDATE transactions
+        SET possibleDuplicateOfId = NULL
+        WHERE possibleDuplicateOfId = :id AND deletedAtEpochMs IS NULL
+        """
+    )
+    suspend fun clearDuplicateLinksTo(id: String): Int
 
     @Query(
         """

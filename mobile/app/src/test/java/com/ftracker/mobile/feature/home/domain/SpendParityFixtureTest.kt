@@ -42,7 +42,28 @@ class SpendParityFixtureTest {
                 tagsJson = TransactionTags.encode(row.tags)
             )
         }
-        val summary: PeriodSpendSummary = PeriodSpend.forCurrentMonth(
+        // p9 is synced as isPossibleDuplicate=false (approved). Model its earlier flagged state to prove the flip.
+        val approvedP9: TransactionEntity = transactions.first { row -> row.id == "p9" }
+        assertEquals(null, approvedP9.possibleDuplicateOfId)
+        val flaggedTransactions: List<TransactionEntity> = transactions.map { row ->
+            if (row.id == "p9") row.copy(possibleDuplicateOfId = "twin-p9") else row
+        }
+        val flaggedSpend: Long = spendMinor(flaggedTransactions, fixture)
+        val approvedSpend: Long = spendMinor(transactions, fixture)
+        assertEquals(fixture.expected.monthSpendMinor - fixture.expected.confirmedNewMinor, flaggedSpend)
+        assertEquals(fixture.expected.monthSpendMinor, approvedSpend)
+        assertEquals(fixture.expected.confirmedNewMinor, approvedSpend - flaggedSpend)
+        assertEquals(fixture.expected.confirmedNewMinor, approvedP9.amountMinor)
+        val summary: PeriodSpendSummary = summarize(transactions, fixture)
+        assertEquals(fixture.expected.remainingMinor, summary.remainingMinor)
+    }
+
+    private fun spendMinor(transactions: List<TransactionEntity>, fixture: Fixture): Long {
+        return summarize(transactions, fixture).spendMinor
+    }
+
+    private fun summarize(transactions: List<TransactionEntity>, fixture: Fixture): PeriodSpendSummary {
+        return PeriodSpend.forCurrentMonth(
             transactions = transactions,
             accounts = emptyList(),
             statements = emptyList(),
@@ -50,8 +71,6 @@ class SpendParityFixtureTest {
             nowEpochMs = fixture.nowEpochMs,
             zoneId = ZoneId.of("Asia/Kolkata")
         )
-        assertEquals(fixture.expected.monthSpendMinor, summary.spendMinor)
-        assertEquals(fixture.expected.remainingMinor, summary.remainingMinor)
     }
 
     @Serializable
@@ -89,6 +108,7 @@ class SpendParityFixtureTest {
         val monthSpendMinor: Long,
         val remainingMinor: Long,
         val excludedDuplicateCount: Int,
-        val excludedDuplicateMinor: Long
+        val excludedDuplicateMinor: Long,
+        val confirmedNewMinor: Long
     )
 }

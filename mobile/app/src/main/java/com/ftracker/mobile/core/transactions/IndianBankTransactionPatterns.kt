@@ -39,6 +39,8 @@ object IndianBankTransactionPatterns {
             instrumentGroup = "instrument",
             confidenceBonus = 0.2
         ),
+        // Trailing alternation: with "... on DATE ... Ref No N" capture the reference; otherwise the lookahead
+        // just ends the merchant at "on" / punctuation / end so merchant-only alerts still match with a null reference.
         BankTransactionPattern(
             id = "sbi-credit-card-spent",
             bankCode = "SBI",
@@ -154,23 +156,26 @@ object IndianBankTransactionPatterns {
             merchantGroup = "merchant",
             confidenceBonus = 0.18
         ),
+        // Reference only when the text says "UPI Ref N"; otherwise just require "UPI" or "Ref" before to/at.
         BankTransactionPattern(
             id = "sbi-upi-debit",
             bankCode = "SBI",
             bodyPattern = Regex(
-                """$inr\s*$amount\s+(?:transferred|debited|paid).*?(?:upi|ref).*?(?:to|at)\s*$merchant(?:\.|,|;|$)""",
+                """$inr\s*$amount\s+(?:transferred|debited|paid).*?(?:upi\s+ref\s*$reference|(?:upi|ref)).*?(?:to|at)\s*$merchant(?:\.|,|;|$)""",
                 options
             ),
             type = TransactionType.DEBIT,
             channel = TransactionChannel.UPI,
             merchantGroup = "merchant",
+            referenceGroup = "reference",
             confidenceBonus = 0.18
         ),
+        // ICICI masks UPI Info as "UPI-362xxxxx-2497-PAxxx-SH"; that is not a payee, so merchant stays null (`\s*+` is possessive: no backtracking past the lookahead).
         BankTransactionPattern(
             id = "icici-credit-card-used",
             bankCode = "ICICI",
             bodyPattern = Regex(
-                """(?:icici\s+bank\s+)?credit\s+card\s*$instrument\s+has\s+been\s+used\s+for\s+a\s+transaction\s+of\s+$inr\s*$amount(?:.*?\binfo\s*:\s*$merchant(?:\.|$))?""",
+                """(?:icici\s+bank\s+)?credit\s+card\s*$instrument\s+has\s+been\s+used\s+for\s+a\s+transaction\s+of\s+$inr\s*$amount(?:.*?\binfo\s*:\s*+(?!upi-\S*?x{2})$merchant(?:\.|$))?""",
                 options
             ),
             type = TransactionType.DEBIT,

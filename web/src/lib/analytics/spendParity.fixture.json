@@ -23,6 +23,27 @@
       "transferCounterpartyAccountId": null
     },
     {
+      "id": "p9",
+      "sourceBankCode": "SBI",
+      "type": "DEBIT",
+      "amountMinor": 10000,
+      "currencyCode": "INR",
+      "channel": "UPI",
+      "instrumentType": "ACCOUNT",
+      "instrumentLastDigits": "7310",
+      "merchantName": "CAFE",
+      "reference": "p9",
+      "availableBalanceMinor": null,
+      "occurredAtEpochMs": 1783641600000,
+      "createdAtEpochMs": 1,
+      "updatedAtEpochMs": 1,
+      "deletedAtEpochMs": null,
+      "categoryId": "other",
+      "accountId": "account-1",
+      "isPossibleDuplicate": false,
+      "transferCounterpartyAccountId": null
+    },
+    {
       "id": "p2",
       "sourceBankCode": "SBI",
       "type": "DEBIT",
@@ -167,9 +188,10 @@
     }
   ],
   "expected": {
-    "monthSpendMinor": 83632,
-    "remainingMinor": 16368,
+    "monthSpendMinor": 93632,
+    "remainingMinor": 6368,
     "excludedDuplicateCount": 1,
-    "excludedDuplicateMinor": 50000
+    "excludedDuplicateMinor": 50000,
+    "confirmedNewMinor": 10000
   }
 }

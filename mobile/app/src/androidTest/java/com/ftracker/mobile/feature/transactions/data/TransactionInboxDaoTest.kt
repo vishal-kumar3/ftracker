@@ -14,6 +14,7 @@ import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 import com.ftracker.mobile.feature.accounts.data.local.CardStatementEntity
 import com.ftracker.mobile.feature.rules.domain.InMemoryMerchantRuleStore
 import com.ftracker.mobile.feature.rules.domain.MerchantRuleRow
+import com.ftracker.mobile.feature.home.domain.PeriodSpend
 import com.ftracker.mobile.feature.transactions.data.local.CapturedAlertEntity
 import com.ftracker.mobile.feature.transactions.domain.TransactionCandidateUpdate
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
@@ -33,6 +34,7 @@ import java.io.StringWriter
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
+import java.time.ZoneId
 
 @RunWith(AndroidJUnit4::class)
 class TransactionInboxDaoTest {
@@ -170,9 +172,45 @@ class TransactionInboxDaoTest {
         val items: List<TransactionInboxItem> = repository.observeInbox().first()
         assertEquals(2, items.size)
         assertTrue(items.any { item -> item.isPossibleDuplicate })
+        val duplicate: TransactionInboxItem = items.first { item -> item.isPossibleDuplicate }
+        assertEquals("412345678901", duplicate.reference)
+        assertNull(duplicate.accountId)
         val firstTransactionId: String = items.first { item -> !item.isPossibleDuplicate }.transactionId!!
         assertTrue(repository.approve(firstTransactionId))
         assertTrue(repository.observeInbox().first().any { item -> item.isDuplicateOfReviewed })
+    }
+
+    @Test
+    fun referenceDuplicateRequiresSameAmountAndNearbyDate(): Unit = runTest {
+        val first: TransactionAlertInput = createInput(
+            sourceId = "reference-bound-1",
+            title = "SBIBNK",
+            text = "Rs.500 transferred through UPI Ref 412345678901 to ZOMATO.",
+            postedAtEpochMs = Instant.parse("2026-07-15T12:00:00Z").toEpochMilli()
+        )
+        val differentAmount: TransactionAlertInput = createInput(
+            sourceId = "reference-bound-2",
+            title = "SBIBNK",
+            text = "Rs.600 transferred through UPI Ref 412345678901 to ZOMATO.",
+            postedAtEpochMs = Instant.parse("2026-07-15T12:01:00Z").toEpochMilli()
+        )
+        val oldAmount: TransactionAlertInput = createInput(
+            sourceId = "reference-bound-3",
+            title = "SBIBNK",
+            text = "Rs.500 transferred through UPI Ref 412345678901 to ZOMATO.",
+            postedAtEpochMs = Instant.parse("2026-07-20T12:00:00Z").toEpochMilli()
+        )
+        repository.capture(first, parser.parseResult(first))
+        repository.capture(differentAmount, parser.parseResult(differentAmount))
+        repository.capture(oldAmount, parser.parseResult(oldAmount))
+        assertFalse(repository.observeInbox().first().any { item ->
+            item.amountMinor == 60_000L && item.isPossibleDuplicate
+        })
+        assertFalse(repository.observeInbox().first().any { item ->
+            item.amountMinor == 50_000L &&
+                item.occurredAtEpochMs == oldAmount.postedAtEpochMs &&
+                item.isPossibleDuplicate
+        })
     }
 
     @Test
@@ -208,6 +246,27 @@ class TransactionInboxDaoTest {
     }
 
     @Test
+    fun approveCreditCardWithoutLimitPromptsUntilLimitIsSet(): Unit = runTest {
+        val input: TransactionAlertInput = createInput(
+            sourceId = "credit-card-no-limit",
+            title = "ICICIBK",
+            text = "Dear Customer, Your ICICI Bank Credit Card XX9264 has been used for a transaction of INR 1185.00 on Sep 18, 2026 at 01:46:33. Info: SWIGGY.",
+            postedAtEpochMs = Instant.parse("2026-09-18T12:00:00Z").toEpochMilli()
+        )
+        repository.capture(input, parser.parseResult(input))
+        val item: TransactionInboxItem = repository.observeInbox().first().single()
+        val accountId: String = item.accountId!!
+        assertEquals(accountId, repository.creditCardNeedingLimit(item.transactionId!!))
+        assertTrue(repository.approve(item.transactionId))
+        assertFalse(database.accountDao().findAccountById(accountId)!!.isApproved)
+        assertFalse(repository.setCreditLimit(accountId, 0L))
+        assertTrue(repository.setCreditLimit(accountId, 500_000L))
+        val account = database.accountDao().findAccountById(accountId)!!
+        assertTrue(account.isApproved)
+        assertEquals(500_000L, account.creditLimitMinor)
+    }
+
+    @Test
     fun captureFlagsFuzzyAmountDuplicateWithinWindow(): Unit = runTest {
         val first: TransactionAlertInput = createInput(
             sourceId = "key-5a",
@@ -231,6 +290,35 @@ class TransactionInboxDaoTest {
     }
 
     @Test
+    fun captureFlagsClosestSameAccountMerchantInsteadOfLatestCandidate(): Unit = runTest {
+        val first: TransactionAlertInput = createInput(
+            sourceId = "closest-1",
+            title = "HDFCBK",
+            text = "Rs.450.00 debited from A/c XX1234 on 15-APR at 10:00:00 for UPI/111111-BIGBASKET.",
+            postedAtEpochMs = Instant.parse("2026-07-15T12:00:00Z").toEpochMilli()
+        )
+        val latest: TransactionAlertInput = createInput(
+            sourceId = "closest-2",
+            title = "HDFCBK",
+            text = "Rs.450.00 debited from A/c XX1234 on 15-APR at 18:00:00 for UPI/222222-BIGBASKET.",
+            postedAtEpochMs = Instant.parse("2026-07-15T12:00:00Z").toEpochMilli()
+        )
+        val closest: TransactionAlertInput = createInput(
+            sourceId = "closest-3",
+            title = "HDFCBK",
+            text = "Rs.450.00 debited from A/c XX1234 on 15-APR at 10:01:00 for UPI/333333-BIGBASKET.",
+            postedAtEpochMs = Instant.parse("2026-07-15T12:00:00Z").toEpochMilli()
+        )
+        repository.capture(first, parser.parseResult(first))
+        repository.capture(latest, parser.parseResult(latest))
+        repository.capture(closest, parser.parseResult(closest))
+        val items: List<TransactionInboxItem> = repository.observeInbox().first()
+        val firstId: String = items.first { item -> item.title == "HDFCBK" && item.reference == "111111" }.transactionId!!
+        val closestItem: TransactionInboxItem = items.first { item -> item.reference == "333333" }
+        assertEquals(firstId, database.transactionInboxDao().findTransactionById(closestItem.transactionId!!)?.possibleDuplicateOfId)
+    }
+
+    @Test
     fun approveMarksReviewed(): Unit = runTest {
         val input: TransactionAlertInput = createInput(
             sourceId = "key-6",
@@ -243,6 +331,91 @@ class TransactionInboxDaoTest {
         assertTrue(repository.approve(transactionId!!))
         val item: TransactionInboxItem = repository.observeInbox().first().first()
         assertTrue(item.isReviewed)
+    }
+
+    @Test
+    fun approveClearsPossibleDuplicateAndCountsSpend(): Unit = runTest {
+        val first: TransactionAlertInput = createInput(
+            sourceId = "approve-twin-1",
+            title = "HDFCBK",
+            text = "Rs.500.00 debited from A/c XX1234 on 15-APR at 10:00:00 for UPI/444444-BIGBASKET.",
+            postedAtEpochMs = Instant.parse("2026-07-15T12:00:00Z").toEpochMilli()
+        )
+        val second: TransactionAlertInput = createInput(
+            sourceId = "approve-twin-2",
+            title = "HDFCBK",
+            text = "Rs.500.00 debited from A/c XX1234 on 15-APR at 10:01:00 for UPI/555555-BIGBASKET.",
+            postedAtEpochMs = Instant.parse("2026-07-15T12:00:00Z").toEpochMilli()
+        )
+        repository.capture(first, parser.parseResult(first))
+        repository.capture(second, parser.parseResult(second))
+        val duplicate: TransactionInboxItem = repository.observeInbox().first().first { item -> item.reference == "555555" }
+        assertTrue(repository.approve(duplicate.transactionId!!))
+        val approved = database.transactionInboxDao().findTransactionById(duplicate.transactionId)
+        assertNotNull(approved)
+        assertTrue(approved!!.isReviewed)
+        assertNull(approved.possibleDuplicateOfId)
+        val synced = repository.listTransactionsForSync(
+            cursor = com.ftracker.mobile.feature.transactions.domain.TransactionSyncCursor(),
+            limit = 20
+        ).items.first { item -> item.id == duplicate.transactionId }
+        assertFalse(synced.isPossibleDuplicate)
+        val summary = PeriodSpend.forCurrentMonth(
+            transactions = listOf(approved),
+            accounts = database.accountDao().listActiveAccounts(),
+            statements = emptyList(),
+            budgetTotalMinor = 100_000L,
+            nowEpochMs = Instant.parse("2026-04-20T12:00:00Z").toEpochMilli(),
+            zoneId = ZoneId.of("Asia/Kolkata")
+        )
+        assertEquals(50_000L, summary.spendMinor)
+    }
+
+    @Test
+    fun approveThenUndoRestoresPossibleDuplicateLink(): Unit = runTest {
+        val (firstId: String, secondId: String) = captureFuzzyTwins()
+        assertEquals(firstId, database.transactionInboxDao().findTransactionById(secondId)!!.possibleDuplicateOfId)
+        assertTrue(repository.approve(secondId))
+        assertNull(database.transactionInboxDao().findTransactionById(secondId)!!.possibleDuplicateOfId)
+        assertTrue(repository.unapprove(secondId))
+        val restored = database.transactionInboxDao().findTransactionById(secondId)!!
+        assertFalse(restored.isReviewed)
+        assertEquals(firstId, restored.possibleDuplicateOfId)
+    }
+
+    @Test
+    fun undoSkipsCandidateThatAlreadyPointsBackAtThisRow(): Unit = runTest {
+        val (firstId: String, secondId: String) = captureFuzzyTwins()
+        assertTrue(repository.approve(firstId))
+        assertTrue(repository.unapprove(firstId))
+        val first = database.transactionInboxDao().findTransactionById(firstId)!!
+        assertNull(first.possibleDuplicateOfId)
+        assertEquals(firstId, database.transactionInboxDao().findTransactionById(secondId)!!.possibleDuplicateOfId)
+    }
+
+    @Test
+    fun rejectingTwinClearsLinksAndInboxHint(): Unit = runTest {
+        val (firstId: String, secondId: String) = captureFuzzyTwins()
+        assertTrue(repository.approve(firstId))
+        val hinted: TransactionInboxItem = repository.observeInbox().first().first { item -> item.transactionId == secondId }
+        assertTrue(hinted.isPossibleDuplicate)
+        assertTrue(hinted.isDuplicateOfReviewed)
+        assertTrue(repository.reject(firstId))
+        assertNull(database.transactionInboxDao().findTransactionById(secondId)!!.possibleDuplicateOfId)
+        val cleared: TransactionInboxItem = repository.observeInbox().first().first { item -> item.transactionId == secondId }
+        assertFalse(cleared.isPossibleDuplicate)
+        assertFalse(cleared.isDuplicateOfReviewed)
+    }
+
+    @Test
+    fun twinStateQueryTreatsDeletedTwinAsNoDuplicate(): Unit = runTest {
+        val (firstId: String, secondId: String) = captureFuzzyTwins()
+        assertEquals(listOf(secondId), database.transactionInboxDao().observeInboxTwinStates().first().map { state -> state.transactionId })
+        // Sync soft-delete leaves the link in place; the query must still ignore the tombstoned twin.
+        assertTrue(database.transactionInboxDao().softDeleteIfNewer(firstId, fixedClock.millis() + 1_000L) > 0)
+        assertEquals(firstId, database.transactionInboxDao().findTransactionById(secondId)!!.possibleDuplicateOfId)
+        assertTrue(database.transactionInboxDao().observeInboxTwinStates().first().isEmpty())
+        assertFalse(repository.observeInbox().first().first { item -> item.transactionId == secondId }.isPossibleDuplicate)
     }
 
     @Test
@@ -719,6 +892,27 @@ class TransactionInboxDaoTest {
         val statements = database.accountDao().observeStatements().first()
         assertEquals(1, statements.size)
         assertEquals(45_000_00L, statements[0].totalDueMinor)
+    }
+
+    private suspend fun captureFuzzyTwins(): Pair<String, String> {
+        val first: TransactionAlertInput = createInput(
+            sourceId = "twin-1",
+            title = "HDFCBK",
+            text = "Rs.500.00 debited from A/c XX1234 on 15-APR at 10:00:00 for UPI/444444-BIGBASKET.",
+            postedAtEpochMs = Instant.parse("2026-07-15T12:00:00Z").toEpochMilli()
+        )
+        val second: TransactionAlertInput = createInput(
+            sourceId = "twin-2",
+            title = "HDFCBK",
+            text = "Rs.500.00 debited from A/c XX1234 on 15-APR at 10:01:00 for UPI/555555-BIGBASKET.",
+            postedAtEpochMs = Instant.parse("2026-07-15T12:00:00Z").toEpochMilli()
+        )
+        repository.capture(first, parser.parseResult(first))
+        repository.capture(second, parser.parseResult(second))
+        val items: List<TransactionInboxItem> = repository.observeInbox().first()
+        val firstId: String = items.first { item -> item.reference == "444444" }.transactionId!!
+        val secondId: String = items.first { item -> item.reference == "555555" }.transactionId!!
+        return firstId to secondId
     }
 
     private fun createInput(

@@ -10,8 +10,10 @@ import androidx.lifecycle.viewModelScope
 import com.ftracker.mobile.FtrackerApplication
 import com.ftracker.mobile.R
 import com.ftracker.mobile.core.notifications.CaptureHeartbeat
+import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 import com.ftracker.mobile.feature.notifications.InboxPreferences
 import com.ftracker.mobile.feature.notifications.domain.CategoryLabelMatch
+import com.ftracker.mobile.feature.notifications.domain.InboxCreditLimitCopy
 import com.ftracker.mobile.feature.notifications.domain.InboxFilteredItems
 import com.ftracker.mobile.feature.notifications.domain.InboxListFilter
 import com.ftracker.mobile.feature.notifications.domain.InboxVisibleItems
@@ -92,6 +94,11 @@ class NotificationsViewModel(
             is NotificationsEvent.Approve -> viewModelScope.launch {
                 approveOne(event.transactionId, event.categoryId)
             }
+            is NotificationsEvent.SetCreditLimit -> viewModelScope.launch {
+                if (!repository.setCreditLimit(event.accountId, event.creditLimitMinor)) {
+                    mutableEffects.emit(NotificationsEffect.ShowMessage(R.string.edit_credit_limit_required))
+                }
+            }
             is NotificationsEvent.ApproveMany -> viewModelScope.launch {
                 val succeeded: MutableList<String> = mutableListOf()
                 for (transactionId in event.transactionIds) {
@@ -102,6 +109,7 @@ class NotificationsViewModel(
                     }
                 }
                 if (succeeded.isNotEmpty()) {
+                    promptForCreditLimit(succeeded)
                     mutableUiState.update { currentState ->
                         currentState.copy(selectedAlertIds = emptySet())
                     }
@@ -117,6 +125,7 @@ class NotificationsViewModel(
             }
             is NotificationsEvent.EditAndApprove -> viewModelScope.launch {
                 if (repository.editAndApprove(event.update)) {
+                    promptForCreditLimit(listOf(event.update.transactionId))
                     mutableEffects.emit(
                         NotificationsEffect.OfferUndo(
                             messageResId = R.string.inbox_approved,
@@ -260,10 +269,34 @@ class NotificationsViewModel(
         }
     }
 
+    // Bulk approve prompts only the first card that still needs a limit. The next approve prompts the rest.
+    private suspend fun promptForCreditLimit(transactionIds: List<String>): Unit {
+        for (transactionId: String in transactionIds) {
+            val accountId: String? = repository.creditCardNeedingLimit(transactionId)
+            if (accountId != null) {
+                mutableEffects.emit(
+                    NotificationsEffect.PromptCreditLimit(accountId, creditLimitCardLabel(accountId))
+                )
+                return
+            }
+        }
+    }
+
+    private suspend fun creditLimitCardLabel(accountId: String): String {
+        val account: AccountEntity? = accountRepository.listActiveAccounts()
+            .firstOrNull { candidate -> candidate.id == accountId }
+        val label: String? = InboxCreditLimitCopy.cardLabel(account?.displayName, account?.lastDigits)
+        if (label != null) {
+            return label
+        }
+        return getApplication<Application>().getString(R.string.inbox_credit_limit_this_card)
+    }
+
     private suspend fun approveOne(transactionId: String, categoryId: String?): Unit {
         val resolved: String? = categoryId
             ?: mutableUiState.value.pendingCategoryByTransactionId[transactionId]
         if (repository.approve(transactionId, resolved)) {
+            promptForCreditLimit(listOf(transactionId))
             mutableEffects.emit(
                 NotificationsEffect.OfferUndo(
                     messageResId = R.string.inbox_approved,

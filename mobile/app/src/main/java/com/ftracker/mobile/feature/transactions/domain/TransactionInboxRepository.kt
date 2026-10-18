@@ -10,6 +10,8 @@ interface TransactionInboxRepository {
     suspend fun capture(input: TransactionAlertInput, result: TransactionParseResult): Unit
     suspend fun reparseUnmatchedAlerts(): Int
     suspend fun approve(transactionId: String, categoryId: String? = null): Boolean
+    suspend fun creditCardNeedingLimit(transactionId: String): String?
+    suspend fun setCreditLimit(accountId: String, creditLimitMinor: Long): Boolean
     suspend fun editAndApprove(update: TransactionCandidateUpdate): Boolean
     suspend fun createManual(create: ManualTransactionCreate): TransactionSyncItem
     suspend fun unapprove(transactionId: String): Boolean

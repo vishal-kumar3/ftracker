@@ -7,6 +7,8 @@ import kotlin.math.abs
 
 object PossibleDuplicateMatcher {
     const val WINDOW_MS: Long = 120_000L
+    // Explicit references tolerate late SMS: same IST day ±3 days.
+    const val REFERENCE_WINDOW_MS: Long = 3L * 24L * 60L * 60L * 1000L
     private const val MIN_SUBSTRING_LENGTH: Int = 3
 
     data class Candidate(
@@ -27,11 +29,14 @@ object PossibleDuplicateMatcher {
         if (accountId == null) {
             return null
         }
-        return candidates.firstOrNull { candidate ->
-            candidate.accountId == accountId &&
-                isCloseInTime(occurredAtEpochMs, isTimeUnknown, candidate) &&
-                isSimilarMerchant(merchantName, candidate.merchantName)
-        }?.id
+        return candidates
+            .filter { candidate ->
+                candidate.accountId == accountId &&
+                    isCloseInTime(occurredAtEpochMs, isTimeUnknown, candidate) &&
+                    isSimilarMerchant(merchantName, candidate.merchantName)
+            }
+            .minByOrNull { candidate -> abs(occurredAtEpochMs - candidate.occurredAtEpochMs) }
+            ?.id
     }
 
     private fun isCloseInTime(

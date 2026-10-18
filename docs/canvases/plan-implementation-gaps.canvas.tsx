@@ -553,7 +553,7 @@ function CoverageChart() {
       <H3>Workstream status</H3>
       <Text size="small" tone="secondary">
         Count of audited workstreams (not weighted by user impact). Unit: workstreams. Source:
-        plans/phase_*.plan.md plus Room v13, SyncApi.kt, parser registry, and web router as of{" "}
+        plans/phase_*.plan.md plus Room v14, SyncApi.kt, parser registry, and web router as of{" "}
         {AUDIT_DATE}.
       </Text>
       <BarChart
@@ -785,7 +785,7 @@ export default function PlanImplementationGaps() {
         <H1>Ftracker plan vs implementation</H1>
         <Text tone="secondary">
           Honest gap analysis for a local-first India/INR expense and credit-card tracker. Plans on
-          disk vs Room v13, Sync API, notification parser, Inbox, Home, Accounts, statement import,
+          disk vs Room v14, Sync API, notification parser, Inbox, Home, Accounts, statement import,
           and dashboard routes. Audited {AUDIT_DATE}. ₹ amount gate and reviewed-only Home spend
           shipped the same day.
         </Text>

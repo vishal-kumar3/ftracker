@@ -216,6 +216,28 @@ class RegexTransactionParserTest {
     }
 
     @Test
+    fun parseVpaAsMerchantWithoutCreatingReference(): Unit {
+        val input: TransactionAlertInput = createInput(
+            title = "GPay",
+            text = "Paid ₹120 to 9876543210@ybl using HDFC Bank"
+        )
+        val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
+        assertEquals("9876543210@ybl", actualTransaction.merchantName)
+        assertNull(actualTransaction.reference)
+    }
+
+    @Test
+    fun keepIciciInfoTextAsMerchantWithoutCreatingReference(): Unit {
+        val input: TransactionAlertInput = createInput(
+            title = "ICICIBK",
+            text = "Your ICICI Bank Credit Card XX9264 has been used for a transaction of INR 1185.00. Info: UPI Lite."
+        )
+        val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
+        assertEquals("UPI Lite", actualTransaction.merchantName)
+        assertNull(actualTransaction.reference)
+    }
+
+    @Test
     fun keepRupeeUnmatchedAsFinancialCandidate(): Unit {
         val input: TransactionAlertInput = createInput(
             title = "PhonePe",
@@ -379,8 +401,27 @@ class RegexTransactionParserTest {
         assertEquals("ICICI", actualTransaction.sourceBankCode)
         assertEquals("9264", actualTransaction.instrument.lastDigits)
         assertEquals(PaymentInstrumentType.CREDIT_CARD, actualTransaction.instrument.type)
-        assertEquals("UPI-362xxxxx-2497-PAxxx-SH", actualTransaction.merchantName)
+        assertNull(actualTransaction.merchantName)
+        assertNull(actualTransaction.reference)
+        assertEquals(
+            java.time.ZonedDateTime.of(
+                2023, 9, 18, 1, 46, 33, 0,
+                java.time.ZoneId.of("Asia/Kolkata")
+            ).toInstant().toEpochMilli(),
+            actualTransaction.occurredAtEpochMs
+        )
         assertFalse(actualTransaction.isTimeUnknown)
+    }
+
+    @Test
+    fun parseIciciInfoKeepsRealMerchant(): Unit {
+        val input: TransactionAlertInput = createInput(
+            title = "ICICIBK",
+            text = "Dear Customer, Your ICICI Bank Credit Card XX9264 has been used for a transaction of INR 1185.00 on Sep 18, 2023 at 01:46:33. Info: SWIGGY."
+        )
+        val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
+        assertEquals("SWIGGY", actualTransaction.merchantName)
+        assertNull(actualTransaction.reference)
     }
 
     @Test

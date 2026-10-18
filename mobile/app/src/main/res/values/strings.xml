@@ -138,8 +138,11 @@
     <string name="inbox_confidence_unknown">Confidence: unknown</string>
     <string name="edit_account_title">Edit account</string>
     <string name="edit_account_name_hint">Display name</string>
-    <string name="edit_credit_limit_hint">Credit limit (optional)</string>
+    <string name="edit_credit_limit_hint">Credit limit (credit cards only)</string>
+    <string name="inbox_credit_limit_for_card">Credit limit for %1$s</string>
+    <string name="inbox_credit_limit_this_card">this card</string>
     <string name="edit_credit_limit_required">Credit cards need a limit for available / utilization.</string>
+    <string name="inbox_credit_limit_title">Credit limit</string>
     <string name="edit_reward_bps_hint">Reward rate, optional (%)</string>
     <string name="edit_account_archived">Archived</string>
     <string name="edit_save_account">Save</string>
