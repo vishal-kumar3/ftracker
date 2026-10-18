@@ -132,7 +132,7 @@
   }
 
   a.tile:hover {
-    border-color: color-mix(in srgb, var(--brand-primary) 35%, var(--border));
+    border-color: color-mix(in srgb, var(--c-accent-default) 35%, var(--c-border-subtle));
   }
 
   .identity {
@@ -152,7 +152,7 @@
 
   .digits,
   .kind {
-    color: var(--brand-on-surface-variant);
+    color: var(--c-text-secondary);
     font-size: 0.85rem;
   }
 
@@ -166,7 +166,7 @@
 
   dt {
     margin: 0 0 calc(var(--space) * 0.25);
-    color: var(--brand-on-surface-variant);
+    color: var(--c-text-secondary);
     font-size: 0.75rem;
   }
 
@@ -176,24 +176,24 @@
   }
 
   dd.warn {
-    color: var(--warning);
+    color: var(--c-status-warning);
   }
 
   dd.over {
-    color: var(--danger);
+    color: var(--c-status-overdue);
   }
 
   .status {
     display: inline-block;
     margin-left: calc(var(--space) * 0.5);
-    color: var(--brand-on-surface-variant);
+    color: var(--c-text-secondary);
     font-size: 0.8rem;
     text-transform: capitalize;
   }
 
   .bar {
     height: 6px;
-    background: var(--border);
+    background: var(--c-border-subtle);
     border-radius: 999px;
     overflow: hidden;
   }
@@ -201,14 +201,14 @@
   .bar span {
     display: block;
     height: 100%;
-    background: var(--brand-primary);
+    background: var(--c-accent-default);
   }
 
   .bar.warn span {
-    background: var(--warning);
+    background: var(--c-status-warning);
   }
 
   .bar.over span {
-    background: var(--danger);
+    background: var(--c-status-overdue);
   }
 </style>

@@ -36,9 +36,9 @@ object MoneyFormats {
 
     fun amountColorRes(type: TransactionType?): Int {
         return when (type) {
-            TransactionType.CREDIT -> R.color.finance_income
-            TransactionType.DEBIT -> R.color.finance_expense
-            else -> R.color.brand_on_surface
+            TransactionType.CREDIT -> R.color.c_money_credit
+            TransactionType.DEBIT -> R.color.c_money_debit
+            else -> R.color.c_text_primary
         }
     }
 }

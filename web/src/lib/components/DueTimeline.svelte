@@ -117,7 +117,7 @@
 <style>
   .empty {
     margin: 0;
-    color: var(--brand-on-surface-variant);
+    color: var(--c-text-secondary);
   }
 
   .timeline {
@@ -132,11 +132,11 @@
   }
 
   .group[data-group="overdue"] h3 {
-    color: var(--danger);
+    color: var(--c-status-overdue);
   }
 
   .group[data-group="due_soon"] h3 {
-    color: var(--warning);
+    color: var(--c-status-warning);
   }
 
   ul {
@@ -147,7 +147,7 @@
 
   li {
     padding: calc(var(--space) * 1.25) 0;
-    border-bottom: 1px solid var(--border);
+    border-bottom: 1px solid var(--c-border-subtle);
   }
 
   li:first-child {
@@ -179,7 +179,7 @@
   }
 
   a.card:hover {
-    color: var(--brand-primary);
+    color: var(--c-accent-default);
   }
 
   .amount {
@@ -191,7 +191,7 @@
 
   .meta {
     margin: calc(var(--space) * 0.5) 0 0;
-    color: var(--brand-on-surface-variant);
+    color: var(--c-text-secondary);
     font-size: 0.85rem;
     overflow-wrap: anywhere;
   }

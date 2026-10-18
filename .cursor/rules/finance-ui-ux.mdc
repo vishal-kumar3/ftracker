@@ -1,6 +1,6 @@
 ---
-description: Finance tracker visual, interaction, accessibility, trust standards, and research/plan/design navigation
-globs: "**/*.xml, **/*Activity.kt, **/*Fragment.kt, **/*Adapter.kt, plan.md, plans/**/*.md, research/**/*.md, design/**/*.md, **/*.svelte"
+description: Finance tracker visual, interaction, accessibility, and trust standards
+globs: "**/*.xml, **/*Activity.kt, **/*Fragment.kt, **/*Adapter.kt, **/*.svelte"
 alwaysApply: false
 ---
 
@@ -47,11 +47,7 @@ alwaysApply: false
 - Before shipping UI, verify light/dark themes, large font, TalkBack order, empty/loading/error/success states, long localized text, repeated taps, offline behavior, and destructive recovery.
 - Reject any screen that cannot answer: “What happened?”, “Is my data safe?”, and “What can I do next?” within one glance.
 
-## Research, planning, and design navigation
-- Start with `plan.md`, then open only the active `plans/phase_<number>.plan.md` file.
-- Every phase plan lists the research and design files needed for that phase; open only those files.
-- Do not read all research, plan, or design files unless the task explicitly asks for cross-phase strategy.
-- Treat `research/` as product evidence, `design/` as UI behavior/specification, and `plans/` as implementation sequencing.
+## Living audits
 - Living audits (tracked): `docs/canvases/plan-implementation-gaps.canvas.tsx` for planned-vs-shipped; `docs/canvases/real-user-ux-audit.canvas.tsx` for phone daily-use issues. Open one, not both, unless the task spans completeness and UX. After e2e is green and every bug found in testing is fixed, update slice docs and these canvases (ship-task) rather than leaving stale copy or severity.
-- When changing scope, update the relevant phase plan and any linked design/research file in the same task.
+- When changing scope, update the matching canvas.
 - Competitor patterns from CRED/Axio are inspiration only; do not copy branding, rewards pressure, or cloud-first product surfaces.

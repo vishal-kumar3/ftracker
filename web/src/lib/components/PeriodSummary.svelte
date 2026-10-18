@@ -82,7 +82,7 @@
 
   .label {
     margin: 0 0 var(--space);
-    color: var(--brand-on-surface-variant);
+    color: var(--c-text-secondary);
     font-size: 0.85rem;
   }
 
@@ -93,29 +93,29 @@
   }
 
   .value.pos {
-    color: var(--success);
+    color: var(--c-status-success);
   }
 
   .value.neg {
-    color: var(--danger);
+    color: var(--c-status-overdue);
   }
 
   .meta {
     margin: calc(var(--space) * 0.5) 0 0;
-    color: var(--brand-on-surface-variant);
+    color: var(--c-text-secondary);
     font-size: 0.8rem;
   }
 
   .compare {
     margin: calc(var(--space) * 1.5) 0 0;
-    color: var(--brand-on-surface-variant);
+    color: var(--c-text-secondary);
     font-size: 0.9rem;
   }
 
   .merchants {
     margin-top: calc(var(--space) * 2);
     padding-top: calc(var(--space) * 1.5);
-    border-top: 1px solid var(--border);
+    border-top: 1px solid var(--c-border-subtle);
   }
 
   .merchants .section-title {
@@ -135,7 +135,7 @@
     gap: var(--space);
     align-items: baseline;
     padding: calc(var(--space) * 0.75) 0;
-    border-bottom: 1px solid var(--border);
+    border-bottom: 1px solid var(--c-border-subtle);
     font-size: 0.9rem;
   }
 

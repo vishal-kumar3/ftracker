@@ -64,7 +64,7 @@ class HomeRecentAdapter(
                 amountLabel = binding.root.context.getString(R.string.notification_unparsed_amount)
                 binding.amountText.text = amountLabel
                 binding.amountText.setTextColor(
-                    ContextCompat.getColor(binding.root.context, R.color.brand_on_surface_variant)
+                    ContextCompat.getColor(binding.root.context, R.color.c_text_secondary)
                 )
             } else {
                 val currencyCode: String = item.currencyCode ?: "INR"

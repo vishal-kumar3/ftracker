@@ -173,7 +173,7 @@
 <style>
   .status {
     margin: 0 0 calc(var(--space) * 2);
-    color: var(--muted, #666);
+    color: var(--c-text-secondary);
   }
 
   .add {
@@ -197,7 +197,7 @@
     gap: calc(var(--space) * 2);
     align-items: center;
     padding: calc(var(--space) * 1.5) 0;
-    border-bottom: 1px solid var(--border);
+    border-bottom: 1px solid var(--c-border-subtle);
   }
 
   li:last-child {

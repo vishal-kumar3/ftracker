@@ -40,7 +40,7 @@ Nav groups in `App.svelte`: **Work** (overview, review, ledger, import) and **Ma
 - Reuse `app.css` classes (`.page`, `.panel`, `.btn-*`, `.chip`, `.data-table`, `.control`). Do not invent a parallel visual system or add a CSS framework.
 - Page titles go through `PageHeader.svelte`.
 - Long lists: `lib/ui/paginate.ts` + `PaginationBar` (ledger 25, review 15/group, dues 10/group, rules 20).
-- Money: `formatInrMajor` / `formatInrFromMinor`. Tabular numerals via `.tabular`.
+- Money: `formatInrMajor` / `formatInrFromMinor`. Tabular numerals via `.tabular` (IBM Plex Sans, `tabular-nums`).
 
 Canonical store: `src/lib/store/ledger.svelte.ts`. Canonical API types: `src/lib/api/types.ts` — keep in lockstep with `mobile/.../SyncApiModels.kt`.
 
@@ -85,5 +85,5 @@ Do not add snapshot tests for layout. Shared CSS + component reuse is the UI con
 - Introduce React, a CSS framework, or a client-side database as SoT.
 - Persist PINs or raw PDF bytes on the phone.
 - Encode income/expense/usage with color alone.
-- Ignore `prefers-reduced-motion` (tokens already cap motion at `--ease`).
+- Ignore `prefers-reduced-motion` (motion uses `--motion-duration-*` / `--motion-ease-*` / `--ease`; reduced motion zeroes the durations).
 - Change Sync JSON here without the matching Kotlin DTO and unit test.

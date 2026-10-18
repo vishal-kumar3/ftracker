@@ -10,3 +10,5 @@ alwaysApply: false
 - Use tokens for color, type, spacing, radius, and motion: `res/values` + `res/values-night` on Android, `web/src/app.css` custom properties on web. Never raw hex or dp/px literals in layouts.
 - Light and dark are both required.
 - Motion is 150–250ms and honors reduce-motion. A balance may animate once on change, never loop.
+- Names are identical on both platforms: Android `p_` / `c_` (`c_surface_canvas`), web `--p-` / `--c-` (`--c-surface-canvas`). `web/src/designTokens.test.ts` enforces parity and contrast.
+- Token list, role mapping, how to add a token, and what is unmapped: `docs/design-tokens.md`.

@@ -303,7 +303,7 @@
 
   .label {
     margin: 0 0 var(--space);
-    color: var(--brand-on-surface-variant);
+    color: var(--c-text-secondary);
     font-size: 0.9rem;
   }
 
@@ -318,11 +318,11 @@
   .pace,
   .cta {
     margin: var(--space) 0 0;
-    color: var(--brand-on-surface-variant);
+    color: var(--c-text-secondary);
   }
 
   .link {
-    color: var(--brand-primary);
+    color: var(--c-accent-default);
     text-decoration: underline;
   }
 
@@ -331,7 +331,7 @@
   }
 
   .setup-cta a {
-    color: var(--brand-primary);
+    color: var(--c-accent-default);
     text-decoration: none;
     font-weight: 500;
   }
@@ -348,7 +348,7 @@
 
   .exceptions li {
     padding: calc(var(--space) * 1.25) 0;
-    border-bottom: 1px solid var(--border);
+    border-bottom: 1px solid var(--c-border-subtle);
   }
 
   .exceptions li:last-child {
@@ -361,11 +361,11 @@
   }
 
   .exceptions li.over {
-    color: var(--danger);
+    color: var(--c-status-overdue);
   }
 
   .exceptions li.at-risk {
-    color: var(--warning);
+    color: var(--c-status-warning);
   }
 
   .exceptions a {

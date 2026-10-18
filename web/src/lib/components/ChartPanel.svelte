@@ -21,11 +21,8 @@
   let chartEl: HTMLDivElement | undefined = $state();
   let chart: echarts.ECharts | null = null;
 
-  function themeColor(name: string, fallback: string): string {
-    const value: string = getComputedStyle(document.documentElement)
-      .getPropertyValue(name)
-      .trim();
-    return value.length > 0 ? value : fallback;
+  function themeColor(name: string): string {
+    return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
   }
 
   function renderChart(): void {
@@ -35,13 +32,14 @@
     if (chart === null) {
       chart = echarts.init(chartEl);
     }
-    const primary: string = themeColor("--brand-primary", "#315c72");
-    const secondary: string = themeColor("--brand-secondary", "#52616a");
-    // ponytail: calm brand-adjacent hexes; echarts canvas cannot resolve CSS color-mix
-    const isDark: boolean = window.matchMedia("(prefers-color-scheme: dark)").matches;
-    const palette: string[] = isDark
-      ? [primary, secondary, "#8fb4c4", "#6f8f9c", "#c5d8e2", "#9aaeb8"]
-      : [primary, secondary, "#4a7388", "#6d8793", "#8aa0ab", "#b7c5cc"];
+    const palette: string[] = [
+      "--c-accent-default",
+      "--c-brand-marigold",
+      "--c-cat-groceries",
+      "--c-cat-shopping",
+      "--c-cat-bills",
+      "--c-cat-entertainment",
+    ].map(themeColor);
     chart.setOption({
       color: palette,
       tooltip: {
@@ -56,7 +54,7 @@
           avoidLabelOverlap: true,
           label: { show: false },
           itemStyle: {
-            borderColor: themeColor("--brand-surface-elevated", "#ffffff"),
+            borderColor: themeColor("--c-surface-raised"),
             borderWidth: 2,
           },
           data: spends.map((item) => ({
@@ -116,7 +114,7 @@
 <style>
   .takeaway {
     margin: 0 0 calc(var(--space) * 2);
-    color: var(--brand-on-surface-variant);
+    color: var(--c-text-secondary);
   }
 
   .chart {
