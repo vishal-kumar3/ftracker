@@ -35,10 +35,10 @@
   }
 
   .amount[data-kind="credit"] {
-    color: var(--success);
+    color: var(--c-money-credit);
   }
 
   .amount[data-kind="debit"] {
-    color: var(--brand-on-surface);
+    color: var(--c-money-debit);
   }
 </style>

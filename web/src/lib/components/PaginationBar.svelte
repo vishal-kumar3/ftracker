@@ -56,13 +56,13 @@
     justify-content: space-between;
     margin-top: calc(var(--space) * 1.5);
     padding-top: calc(var(--space) * 1.5);
-    border-top: 1px solid var(--border);
+    border-top: 1px solid var(--c-border-subtle);
   }
 
   .summary,
   .page {
     margin: 0;
-    color: var(--brand-on-surface-variant);
+    color: var(--c-text-secondary);
     font-size: 0.85rem;
   }
 

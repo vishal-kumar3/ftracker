@@ -262,8 +262,8 @@
     background: linear-gradient(
       90deg,
       transparent 0%,
-      var(--brand-primary) 40%,
-      var(--brand-primary) 60%,
+      var(--c-accent-default) 40%,
+      var(--c-accent-default) 60%,
       transparent 100%
     );
     background-size: 40% 100%;
@@ -295,13 +295,13 @@
     gap: calc(var(--space) * 2);
     height: 100vh;
     padding: calc(var(--space) * 3) calc(var(--space) * 2);
-    border-right: 1px solid var(--border);
-    background: var(--brand-surface-elevated);
+    border-right: 1px solid var(--c-border-subtle);
+    background: var(--c-surface-raised);
   }
 
   .brand {
     margin: 0;
-    color: var(--brand-primary);
+    color: var(--c-accent-default);
     font-size: 1.25rem;
     font-weight: 600;
     letter-spacing: -0.02em;
@@ -325,7 +325,7 @@
   .nav-label {
     margin: 0;
     padding: 0 calc(var(--space) * 1.25);
-    color: var(--brand-on-surface-variant);
+    color: var(--c-text-secondary);
     font-size: 0.7rem;
     font-weight: 600;
     letter-spacing: 0.06em;
@@ -340,20 +340,20 @@
     min-height: 40px;
     padding: calc(var(--space) * 1) calc(var(--space) * 1.25);
     border-left: 2px solid transparent;
-    border-radius: var(--radius);
+    border-radius: var(--radius-xs);
     color: inherit;
     text-decoration: none;
     transition: background-color var(--ease), color var(--ease), border-color var(--ease);
   }
 
   nav a:hover {
-    background: color-mix(in srgb, var(--brand-primary) 8%, transparent);
+    background: color-mix(in srgb, var(--c-accent-default) 8%, transparent);
   }
 
   nav a.active {
-    border-left-color: var(--brand-primary);
-    background: color-mix(in srgb, var(--brand-primary) 14%, transparent);
-    color: var(--brand-primary);
+    border-left-color: var(--c-accent-default);
+    background: color-mix(in srgb, var(--c-accent-default) 14%, transparent);
+    color: var(--c-accent-default);
     font-weight: 500;
   }
 
@@ -361,16 +361,16 @@
     min-width: 1.4rem;
     padding: 0.1rem 0.4rem;
     border-radius: 999px;
-    background: var(--brand-surface-variant);
-    color: var(--brand-on-surface);
+    background: var(--c-surface-sunken);
+    color: var(--c-text-primary);
     font-size: 0.75rem;
     font-weight: 500;
     text-align: center;
   }
 
   nav a.active .count {
-    background: color-mix(in srgb, var(--brand-primary) 22%, transparent);
-    color: var(--brand-primary);
+    background: color-mix(in srgb, var(--c-accent-default) 22%, transparent);
+    color: var(--c-accent-default);
   }
 
   .session {
@@ -378,13 +378,13 @@
     display: grid;
     gap: calc(var(--space) * 0.25);
     padding-top: calc(var(--space) * 2);
-    border-top: 1px solid var(--border);
+    border-top: 1px solid var(--c-border-subtle);
   }
 
   .synced {
     margin: 0 0 calc(var(--space) * 0.5);
     padding: 0 calc(var(--space) * 0.75);
-    color: var(--brand-on-surface-variant);
+    color: var(--c-text-secondary);
     font-size: 0.75rem;
   }
 
@@ -402,16 +402,16 @@
   .banner {
     margin: 0 0 calc(var(--space) * 2);
     padding: calc(var(--space) * 1.5);
-    border: 1px solid color-mix(in srgb, var(--danger) 35%, transparent);
-    border-radius: var(--radius);
-    background: color-mix(in srgb, var(--danger) 8%, var(--brand-surface-elevated));
-    color: var(--danger);
+    border: 1px solid color-mix(in srgb, var(--c-status-overdue) 35%, transparent);
+    border-radius: var(--radius-xs);
+    background: color-mix(in srgb, var(--c-status-overdue) 8%, var(--c-surface-raised));
+    color: var(--c-status-overdue);
   }
 
   @media (prefers-reduced-motion: reduce) {
     .shell.is-loading .progress {
       animation: none;
-      background: var(--brand-primary);
+      background: var(--c-accent-default);
       background-size: 100% 100%;
     }
   }
@@ -431,8 +431,8 @@
       gap: var(--space);
       align-items: center;
       padding: calc(var(--space) * 1.25) var(--page-pad-x);
-      border-bottom: 1px solid var(--border);
-      background: color-mix(in srgb, var(--brand-surface-elevated) 92%, transparent);
+      border-bottom: 1px solid var(--c-border-subtle);
+      background: color-mix(in srgb, var(--c-surface-raised) 92%, transparent);
       backdrop-filter: blur(8px);
     }
 
@@ -460,7 +460,7 @@
       inset: 0;
       z-index: 40;
       border: none;
-      background: color-mix(in srgb, var(--brand-on-surface) 35%, transparent);
+      background: color-mix(in srgb, var(--c-text-primary) 35%, transparent);
       min-height: unset;
     }
 
@@ -478,7 +478,7 @@
 
     .shell.nav-open aside {
       transform: translateX(0);
-      box-shadow: 8px 0 24px color-mix(in srgb, var(--brand-on-surface) 18%, transparent);
+      box-shadow: 8px 0 24px color-mix(in srgb, var(--c-text-primary) 18%, transparent);
     }
 
     aside .session {

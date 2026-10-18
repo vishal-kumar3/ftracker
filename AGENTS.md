@@ -63,7 +63,7 @@ There is no root Gradle or npm workspace. `mobile/` and `web/` are sibling proje
 | Phone Inbox (card + compact, categories) | `mobile/docs/inbox.md` |
 | CSV export contract | `mobile/docs/csv_export.md` |
 | Dashboard implementation | `web/README.md` |
-| Design tokens / Figma target | `.cursor/rules/design-tokens.mdc` |
+| Design tokens (names, roles, unmapped) | `docs/design-tokens.md` (rule: `.cursor/rules/design-tokens.mdc`) |
 | Plan vs implementation gaps | `docs/canvases/plan-implementation-gaps.canvas.tsx` |
 | Real-user phone UX audit | `docs/canvases/real-user-ux-audit.canvas.tsx` |
 

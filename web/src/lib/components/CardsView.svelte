@@ -191,8 +191,8 @@
 
   .needs {
     margin-bottom: calc(var(--space) * 3);
-    border-color: color-mix(in srgb, var(--warning) 35%, transparent);
-    background: color-mix(in srgb, var(--warning) 8%, var(--brand-surface-elevated));
+    border-color: color-mix(in srgb, var(--c-status-warning) 35%, transparent);
+    background: color-mix(in srgb, var(--c-status-warning) 8%, var(--c-surface-raised));
   }
 
   .needs ul {
@@ -213,7 +213,7 @@
 
   .meta {
     display: block;
-    color: var(--brand-on-surface-variant);
+    color: var(--c-text-secondary);
     font-size: 0.85rem;
   }
 

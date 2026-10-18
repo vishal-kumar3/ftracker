@@ -104,9 +104,7 @@ The UI follows a minimalist, information-first direction:
 - Add shared dimensions, strings, and colors to resources.
 - Keep light and dark palettes intentionally related while maintaining sufficient contrast.
 
-Light colors live in `app/src/main/res/values/colors.xml` and `themes.xml`. Dark colors and system-bar behavior live in the matching `values-night/` resources. Future screens should use attributes such as `?attr/colorOnSurface` and `?attr/colorOnSurfaceVariant` rather than direct palette references where possible.
-
-The initial palette uses a muted blue foundation: light mode uses a bright neutral surface and dark mode uses a near-black surface with a lighter primary accent. The palette can be refined after the first real screens exist and accessibility contrast can be checked.
+Colours, type, spacing, radius and motion tokens (`p_*` primitives, `c_*` theme colours, `TextAppearance.Ftracker.*`) live in `app/src/main/res/values/` with dark colours in `values-night/`. `themes.xml` maps them to Material roles; system-bar flags are in `bools.xml`. Layouts use `?attr/colorOnSurface`, `?attr/textAppearanceBodyMedium` and similar attributes. See `docs/design-tokens.md` for the full list.
 
 ## Naming and coding conventions
 

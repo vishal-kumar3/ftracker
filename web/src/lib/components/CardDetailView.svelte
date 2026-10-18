@@ -254,8 +254,8 @@
 
   .banner {
     margin: 0 0 calc(var(--space) * 3);
-    border-color: color-mix(in srgb, var(--warning) 40%, transparent);
-    background: color-mix(in srgb, var(--warning) 8%, var(--brand-surface-elevated));
+    border-color: color-mix(in srgb, var(--c-status-warning) 40%, transparent);
+    background: color-mix(in srgb, var(--c-status-warning) 8%, var(--c-surface-raised));
   }
 
   .banner p {
@@ -277,7 +277,7 @@
 
   .aside {
     margin: calc(var(--space) * 1.25) 0 0;
-    color: var(--brand-on-surface-variant);
+    color: var(--c-text-secondary);
     font-size: 0.9rem;
   }
 

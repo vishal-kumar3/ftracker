@@ -293,10 +293,10 @@
     gap: calc(var(--space) * 1.5);
     margin-bottom: calc(var(--space) * 2.5);
     padding: calc(var(--space) * 2);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    background: color-mix(in srgb, var(--brand-surface-elevated) 94%, transparent);
-    box-shadow: var(--shadow-soft);
+    border: 1px solid var(--c-border-subtle);
+    border-radius: var(--radius-xs);
+    background: color-mix(in srgb, var(--c-surface-raised) 94%, transparent);
+    box-shadow: var(--elevation-1);
     backdrop-filter: blur(8px);
   }
 
@@ -317,7 +317,7 @@
     gap: calc(var(--space) * 0.75);
     align-items: center;
     margin: 0;
-    color: var(--brand-on-surface-variant);
+    color: var(--c-text-secondary);
     font-size: 0.85rem;
     white-space: nowrap;
   }
@@ -328,10 +328,9 @@
     justify-content: center;
     min-width: 1.35rem;
     height: 1.35rem;
-    border: 1px solid var(--border);
+    border: 1px solid var(--c-border-subtle);
     border-radius: 4px;
-    color: var(--brand-on-surface-variant);
-    font-family: var(--font-mono);
+    color: var(--c-text-secondary);
     font-size: 0.75rem;
   }
 
@@ -341,14 +340,14 @@
     gap: var(--space);
     min-height: 44px;
     font-size: 0.9rem;
-    color: var(--brand-on-surface-variant);
+    color: var(--c-text-secondary);
   }
 
   .picker {
     position: relative;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    background: var(--brand-surface);
+    border: 1px solid var(--c-border-subtle);
+    border-radius: var(--radius-xs);
+    background: var(--c-surface-canvas);
   }
 
   .picker summary {
@@ -375,14 +374,14 @@
     height: 1.4rem;
     padding: 0 0.35rem;
     border-radius: 999px;
-    background: var(--brand-primary);
-    color: var(--brand-on-primary);
+    background: var(--c-accent-default);
+    color: var(--c-text-on-accent);
     font-size: 0.75rem;
     font-weight: 600;
   }
 
   .hint {
-    color: var(--brand-on-surface-variant);
+    color: var(--c-text-secondary);
     font-size: 0.8rem;
   }
 
@@ -392,7 +391,7 @@
     max-height: 14rem;
     overflow: auto;
     padding: var(--space);
-    border-top: 1px solid var(--border);
+    border-top: 1px solid var(--c-border-subtle);
   }
 
   .option {
@@ -405,13 +404,13 @@
   }
 
   .option:hover {
-    background: color-mix(in srgb, var(--brand-primary) 8%, transparent);
+    background: color-mix(in srgb, var(--c-accent-default) 8%, transparent);
   }
 
   .empty {
     margin: 0;
     padding: var(--space);
-    color: var(--brand-on-surface-variant);
+    color: var(--c-text-secondary);
     font-size: 0.85rem;
   }
 
@@ -421,7 +420,7 @@
     gap: var(--space);
     align-items: center;
     padding-top: calc(var(--space) * 0.5);
-    border-top: 1px solid var(--border);
+    border-top: 1px solid var(--c-border-subtle);
   }
 
   .clear {
@@ -453,7 +452,7 @@
   @media (prefers-reduced-motion: reduce) {
     .filters {
       backdrop-filter: none;
-      background: var(--brand-surface-elevated);
+      background: var(--c-surface-raised);
     }
   }
 </style>
