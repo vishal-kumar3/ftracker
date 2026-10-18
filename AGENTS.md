@@ -2,7 +2,7 @@
 
 Local-first India/INR expense and credit-card tracker. The **Android phone is the source of truth**. The Svelte dashboard is a temporary LAN client of the phone’s Sync Mode HTTP server. There is no cloud backend.
 
-Cursor: read this file first. Then open the nested `AGENTS.md` in the tree you are editing (`mobile/` or `web/`). Open human docs only for the slice you are changing. Do not dump `research/`, `design/`, or every phase plan into context. For product completeness or phone UX work, open one living audit in `docs/canvases/` (see table below) — not both unless the task spans gaps and daily-use UX.
+Cursor: read this file first. Then open the nested `AGENTS.md` in the tree you are editing (`mobile/` or `web/`). Open human docs only for the slice you are changing. For product completeness or phone UX work, open one living audit in `docs/canvases/` (see table below) — not both unless the task spans gaps and daily-use UX.
 
 ## Instruction stack
 
@@ -11,11 +11,16 @@ Cursor: read this file first. Then open the nested `AGENTS.md` in the tree you a
 | This file | Repo map, product constraints, where to look, commands |
 | `mobile/AGENTS.md`, `web/AGENTS.md` | Package conventions; **win on conflict** with this file |
 | `.cursor/skills/ship-task` | Auto-applied for implementation work: test, bug-plan, fix, then update slice docs + living audits, then commit. Skip for Q&A, plan-only, or reviews. |
-| `.cursor/rules/*.mdc` | Glob-scoped style (Kotlin XML, Svelte, finance UI) |
+| `.cursor/rules/*.mdc` | Rules; see "How agents work here" |
 | `docs/canvases/` | Living audits (git): plan vs code, real-user phone UX. Read before product/UX work. Update after e2e is green and every bug found in testing is fixed (same gate as slice docs). |
-| `plan.md` → one `plans/phase_*.plan.md` | Product sequencing; gitignored locally |
 
-Do not invent a cloud API, SMS inbox reader, Jetpack Compose UI, extra Gradle modules, or a new design system.
+Do not invent a cloud API, SMS inbox reader, Jetpack Compose UI, extra Gradle modules. The design system is the 2026 Figma redesign, via `design-tokens.mdc`.
+
+## How agents work here
+
+- Rules (`.cursor/rules/`): [`ponytail`](.cursor/rules/ponytail.mdc) (simplicity), [`privacy-fixtures`](.cursor/rules/privacy-fixtures.mdc) (no real data), [`ledger-invariants`](.cursor/rules/ledger-invariants.mdc) (money/sync/Room), [`design-tokens`](.cursor/rules/design-tokens.mdc) (UI), plus [`android`](.cursor/rules/android.mdc), [`web`](.cursor/rules/web.mdc), [`finance-ui-ux`](.cursor/rules/finance-ui-ux.mdc).
+- Flow: work on a `fix/<slug>` or `feat/<slug>` branch, never `main`. Test, update docs, commit, push the branch, open a PR with `gh` ([`ship-task`](.cursor/skills/ship-task/SKILL.md)).
+- CI ([`ci.yml`](.github/workflows/ci.yml)) runs on PRs and pushes to `main`: mobile unit tests + lint, web test/check/build. Keep it green.
 
 ## Product constraints (do not regress)
 
@@ -39,7 +44,8 @@ ftracker/
   mobile/                 # Android app (Kotlin, one `:app` module)
   web/                    # Svelte 5 + Vite SPA (packaged into the APK)
   statement_examples/     # Redacted PDF/text fixtures for statement parsers
-  plan.md, plans/, design/, research/   # Product docs (gitignored)
+  .github/workflows/      # CI (mobile + web)
+  .cursor/rules/          # Agent rules
   docs/canvases/          # Living plan-gap + phone UX audits (tracked)
   AGENTS.md               # This file
 ```
@@ -57,7 +63,7 @@ There is no root Gradle or npm workspace. `mobile/` and `web/` are sibling proje
 | Phone Inbox (card + compact, categories) | `mobile/docs/inbox.md` |
 | CSV export contract | `mobile/docs/csv_export.md` |
 | Dashboard implementation | `web/README.md` |
-| Dashboard visual spec | `design/web_dashboard.design.md` |
+| Design tokens / Figma target | `.cursor/rules/design-tokens.mdc` |
 | Plan vs implementation gaps | `docs/canvases/plan-implementation-gaps.canvas.tsx` |
 | Real-user phone UX audit | `docs/canvases/real-user-ux-audit.canvas.tsx` |
 

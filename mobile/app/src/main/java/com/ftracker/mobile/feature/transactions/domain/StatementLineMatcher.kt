@@ -23,8 +23,10 @@ object StatementLineMatcher {
         data object Miss : Outcome
     }
 
+    private fun epochMsToIstDate(ms: Long): LocalDate = Instant.ofEpochMilli(ms).atZone(IST).toLocalDate()
+
     fun istDayBounds(occurredAtEpochMs: Long): Pair<Long, Long> {
-        val day: LocalDate = LocalDate.ofInstant(Instant.ofEpochMilli(occurredAtEpochMs), IST)
+        val day: LocalDate = epochMsToIstDate(occurredAtEpochMs)
         val startMs: Long = day.atStartOfDay(IST).toInstant().toEpochMilli()
         val endMs: Long = day.plusDays(1).atStartOfDay(IST).toInstant().toEpochMilli() - 1L
         return startMs to endMs
@@ -53,12 +55,12 @@ object StatementLineMatcher {
                 return Outcome.Miss
             }
         }
-        val day: LocalDate = LocalDate.ofInstant(Instant.ofEpochMilli(occurredAtEpochMs), IST)
+        val day: LocalDate = epochMsToIstDate(occurredAtEpochMs)
         val byDay: List<Candidate> = live.filter { candidate ->
             candidate.type == type &&
                 candidate.amountMinor == amountMinor &&
                 candidate.accountId == accountId &&
-                LocalDate.ofInstant(Instant.ofEpochMilli(candidate.occurredAtEpochMs), IST) == day
+                epochMsToIstDate(candidate.occurredAtEpochMs) == day
         }
         return when (byDay.size) {
             1 -> Outcome.Matched(byDay[0].id)

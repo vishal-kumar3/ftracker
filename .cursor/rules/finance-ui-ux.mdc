@@ -13,8 +13,7 @@ alwaysApply: false
 - Never use shame, confetti, streak pressure, ads, upsells, fake urgency, or unsolicited financial advice.
 
 ## Visual system
-- Use Material 3 XML components, ViewBinding, ConstraintLayout, and the existing blue-gray DayNight theme; do not introduce a parallel design system.
-- Use semantic theme attributes and resource tokens only—no inline colors, dimensions, strings, or arbitrary gradients.
+- Use Material 3 XML components, ViewBinding, and ConstraintLayout. Colors, type, spacing, radius, and motion follow `design-tokens.mdc`; no inline strings or arbitrary gradients.
 - Keep one dominant metric/action per screen, then summary, then detail. Reveal advanced filters and metadata progressively.
 - Use an 8dp spacing rhythm; default to 24dp screen edges, 16–24dp sections, and 8–12dp related-item gaps.
 - Use Material typography with tabular, locale-formatted money. Make amount, currency, sign, date range, and account unambiguous.
@@ -35,7 +34,7 @@ alwaysApply: false
 - Keep routine transitions subtle and 150–250ms; animate opacity/position only when it explains hierarchy or causality. Honor system animation settings.
 - On successful capture/save, update the value/row in place and use a brief snackbar only if confirmation adds value.
 - Prefer undo for reversible deletion or recategorization. Require explicit confirmation for irreversible bulk deletion, reset, export sharing, or permission-sensitive actions.
-- Never animate balances counting up, loop decorative motion, auto-advance critical content, or move controls while the user can tap.
+- Never loop decorative motion, auto-advance critical content, or move controls while the user can tap.
 
 ## Trust, accessibility, and copy
 - Explain notification access before opening Settings: what is read, why, what stays on-device, and how to revoke it. Never imply permission is required if a limited mode exists.
