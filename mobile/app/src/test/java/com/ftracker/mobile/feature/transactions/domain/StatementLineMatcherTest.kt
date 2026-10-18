@@ -122,9 +122,9 @@ class StatementLineMatcherTest {
     fun istDayBoundsSpansIstMidnight(): Unit {
         val (startMs: Long, endMs: Long) = StatementLineMatcher.istDayBounds(istNoonEpochMs)
         val startDay: LocalDate =
-            LocalDate.ofInstant(java.time.Instant.ofEpochMilli(startMs), StatementLineMatcher.IST)
+            java.time.Instant.ofEpochMilli(startMs).atZone(StatementLineMatcher.IST).toLocalDate()
         val endDay: LocalDate =
-            LocalDate.ofInstant(java.time.Instant.ofEpochMilli(endMs), StatementLineMatcher.IST)
+            java.time.Instant.ofEpochMilli(endMs).atZone(StatementLineMatcher.IST).toLocalDate()
         assertEquals(LocalDate.of(2026, 3, 15), startDay)
         assertEquals(LocalDate.of(2026, 3, 15), endDay)
         assertTrue(startMs < istNoonEpochMs)
