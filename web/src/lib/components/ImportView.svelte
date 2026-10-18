@@ -397,21 +397,21 @@
 
   .meta {
     margin: 0;
-    color: var(--brand-on-surface-variant);
+    color: var(--c-text-secondary);
     font-size: 0.9rem;
   }
 
   .banner {
     margin: 0;
     padding: calc(var(--space) * 1.5);
-    border-radius: var(--radius);
-    background: color-mix(in srgb, var(--danger) 12%, var(--brand-surface-elevated));
-    color: var(--danger);
+    border-radius: var(--radius-xs);
+    background: color-mix(in srgb, var(--c-status-overdue) 12%, var(--c-surface-raised));
+    color: var(--c-status-overdue);
   }
 
   .banner.info {
-    background: color-mix(in srgb, var(--warning) 14%, var(--brand-surface-elevated));
-    color: var(--warning);
+    background: color-mix(in srgb, var(--c-status-warning) 14%, var(--c-surface-raised));
+    color: var(--c-status-warning);
   }
 
   .facts {
@@ -428,7 +428,7 @@
 
   .facts dt {
     margin: 0;
-    color: var(--brand-on-surface-variant);
+    color: var(--c-text-secondary);
     font-size: 0.8rem;
   }
 
@@ -440,7 +440,7 @@
   .warnings {
     margin: 0;
     padding-left: 1.25rem;
-    color: var(--warning);
+    color: var(--c-status-warning);
   }
 
   .table-panel {
@@ -456,12 +456,12 @@
   td {
     padding: 0.5rem 0.6rem;
     text-align: left;
-    border-bottom: 1px solid var(--border);
+    border-bottom: 1px solid var(--c-border-subtle);
     font-size: 0.9rem;
   }
 
   th {
-    color: var(--brand-on-surface-variant);
+    color: var(--c-text-secondary);
     font-weight: 600;
   }
 </style>

@@ -27,10 +27,9 @@
       chart = echarts.init(chartEl);
     }
     const styles = getComputedStyle(document.documentElement);
-    const primary: string = styles.getPropertyValue("--brand-primary").trim() || "#315c72";
-    const muted: string =
-      styles.getPropertyValue("--brand-on-surface-variant").trim() || "#40484d";
-    const border: string = styles.getPropertyValue("--border").trim() || "#dce4e8";
+    const primary: string = styles.getPropertyValue("--c-accent-default").trim();
+    const muted: string = styles.getPropertyValue("--c-text-secondary").trim();
+    const border: string = styles.getPropertyValue("--c-border-subtle").trim();
     chart.setOption({
       grid: { left: 56, right: 8, top: 16, bottom: 32 },
       tooltip: {
@@ -117,7 +116,7 @@
 <style>
   .takeaway {
     margin: 0 0 calc(var(--space) * 2);
-    color: var(--brand-on-surface-variant);
+    color: var(--c-text-secondary);
   }
 
   .chart {

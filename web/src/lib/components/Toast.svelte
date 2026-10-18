@@ -59,12 +59,12 @@
   }
 
   .action {
-    color: var(--brand-primary);
+    color: var(--c-accent-default);
     font-weight: 500;
   }
 
   .dismiss {
-    color: var(--brand-on-surface-variant);
+    color: var(--c-text-secondary);
     font-size: 1.2rem;
     line-height: 1;
   }

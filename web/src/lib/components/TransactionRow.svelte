@@ -163,7 +163,7 @@
     gap: calc(var(--space) * 1.5) calc(var(--space) * 2);
     align-items: center;
     padding: calc(var(--space) * 1.25) 0;
-    border-bottom: 1px solid var(--border);
+    border-bottom: 1px solid var(--c-border-subtle);
   }
 
   .row:last-child {
@@ -187,19 +187,19 @@
   }
 
   .category {
-    color: var(--brand-on-surface-variant);
+    color: var(--c-text-secondary);
     font-size: 0.85rem;
   }
 
   .meta {
     margin-top: calc(var(--space) * 0.25);
-    color: var(--brand-on-surface-variant);
+    color: var(--c-text-secondary);
     font-size: 0.8rem;
     overflow-wrap: anywhere;
   }
 
   .meta a {
-    color: var(--brand-primary);
+    color: var(--c-accent-default);
     text-decoration: none;
   }
 
@@ -216,15 +216,15 @@
 
   .tag {
     font-size: 0.75rem;
-    color: var(--brand-on-surface-variant);
-    border: 1px solid var(--border);
+    color: var(--c-text-secondary);
+    border: 1px solid var(--c-border-subtle);
     padding: 0.1rem 0.4rem;
   }
 
   .note {
     margin: calc(var(--space) * 0.5) 0 0;
     font-size: 0.85rem;
-    color: var(--brand-on-surface);
+    color: var(--c-text-primary);
   }
 
   .annotate {
@@ -233,7 +233,7 @@
 
   .annotate summary {
     cursor: pointer;
-    color: var(--brand-on-surface-variant);
+    color: var(--c-text-secondary);
     font-size: 0.8rem;
   }
 
@@ -247,16 +247,16 @@
     display: grid;
     gap: calc(var(--space) * 0.35);
     font-size: 0.8rem;
-    color: var(--brand-on-surface-variant);
+    color: var(--c-text-secondary);
   }
 
   .annotate-fields input {
     min-height: 2rem;
     padding: 0.35rem 0.5rem;
-    border: 1px solid var(--border);
+    border: 1px solid var(--c-border-subtle);
     border-radius: 4px;
-    background: var(--brand-surface);
-    color: var(--brand-on-surface);
+    background: var(--c-surface-canvas);
+    color: var(--c-text-primary);
     font: inherit;
   }
 
@@ -266,18 +266,17 @@
 
   .raw summary {
     cursor: pointer;
-    color: var(--brand-on-surface-variant);
+    color: var(--c-text-secondary);
     font-size: 0.8rem;
   }
 
   .raw pre {
     margin: calc(var(--space) * 0.75) 0 0;
     padding: calc(var(--space) * 1);
-    border: 1px solid var(--border);
+    border: 1px solid var(--c-border-subtle);
     border-radius: 4px;
-    background: var(--brand-surface);
-    color: var(--brand-on-surface-variant);
-    font-family: var(--font-mono);
+    background: var(--c-surface-canvas);
+    color: var(--c-text-secondary);
     font-size: 0.75rem;
     white-space: pre-wrap;
     overflow-wrap: anywhere;

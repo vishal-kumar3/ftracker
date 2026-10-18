@@ -86,7 +86,7 @@ class NotificationsAdapter(
                 binding.amountText.setTextColor(
                     ContextCompat.getColor(
                         binding.root.context,
-                        R.color.brand_on_surface_variant
+                        R.color.c_text_secondary
                     )
                 )
             } else {

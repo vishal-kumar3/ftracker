@@ -106,7 +106,7 @@
     align-items: center;
     gap: var(--space);
     min-height: 44px;
-    color: var(--brand-on-surface-variant);
+    color: var(--c-text-secondary);
     font-size: 0.9rem;
   }
 

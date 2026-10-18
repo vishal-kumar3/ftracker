@@ -1,14 +1,159 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="TextAppearance.Ftracker.Money" parent="TextAppearance.Material3.TitleLarge">
-        <item name="android:fontFamily">sans-serif-medium</item>
+    <style name="TextAppearance.Ftracker" parent="">
+        <item name="android:fontFamily">@font/ibm_plex_sans_regular</item>
+        <item name="fontFamily">@font/ibm_plex_sans_regular</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
         <item name="android:fontFeatureSettings">tnum</item>
-    </style>
-    <style name="TextAppearance.Ftracker.SectionTitle" parent="TextAppearance.Material3.TitleSmall">
         <item name="android:textAllCaps">false</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+    <style name="TextAppearance.Ftracker.Display.XL" parent="TextAppearance.Ftracker">
+        <item name="android:fontFamily">@font/instrument_serif_regular</item>
+        <item name="fontFamily">@font/instrument_serif_regular</item>
+        <item name="android:textSize">44sp</item>
+        <item name="lineHeight">48sp</item>
+        <item name="android:letterSpacing">-0.01</item>
+    </style>
+    <style name="TextAppearance.Ftracker.Display.L" parent="TextAppearance.Ftracker">
+        <item name="android:fontFamily">@font/instrument_serif_regular</item>
+        <item name="fontFamily">@font/instrument_serif_regular</item>
+        <item name="android:textSize">34sp</item>
+        <item name="lineHeight">38sp</item>
+        <item name="android:letterSpacing">-0.005</item>
+    </style>
+    <style name="TextAppearance.Ftracker.Display.M" parent="TextAppearance.Ftracker">
+        <item name="android:fontFamily">@font/instrument_serif_regular</item>
+        <item name="fontFamily">@font/instrument_serif_regular</item>
+        <item name="android:textSize">28sp</item>
+        <item name="lineHeight">32sp</item>
+        <item name="android:letterSpacing">-0.0025</item>
+    </style>
+    <style name="TextAppearance.Ftracker.Display.Italic" parent="TextAppearance.Ftracker">
+        <item name="android:fontFamily">@font/instrument_serif_italic</item>
+        <item name="fontFamily">@font/instrument_serif_italic</item>
+        <item name="android:textSize">28sp</item>
+        <item name="lineHeight">32sp</item>
+        <item name="android:letterSpacing">-0.0025</item>
+    </style>
+    <style name="TextAppearance.Ftracker.Money.Hero" parent="TextAppearance.Ftracker">
+        <item name="android:fontFamily">@font/ibm_plex_sans_semibold</item>
+        <item name="fontFamily">@font/ibm_plex_sans_semibold</item>
+        <item name="android:textSize">44sp</item>
+        <item name="lineHeight">52sp</item>
+        <item name="android:letterSpacing">-0.02</item>
+    </style>
+    <style name="TextAppearance.Ftracker.Money.L" parent="TextAppearance.Ftracker">
+        <item name="android:fontFamily">@font/ibm_plex_sans_semibold</item>
+        <item name="fontFamily">@font/ibm_plex_sans_semibold</item>
+        <item name="android:textSize">28sp</item>
+        <item name="lineHeight">34sp</item>
+        <item name="android:letterSpacing">-0.01</item>
+    </style>
+    <style name="TextAppearance.Ftracker.Money.M" parent="TextAppearance.Ftracker">
+        <item name="android:fontFamily">@font/ibm_plex_sans_semibold</item>
+        <item name="fontFamily">@font/ibm_plex_sans_semibold</item>
+        <item name="android:textSize">20sp</item>
+        <item name="lineHeight">26sp</item>
+        <item name="android:letterSpacing">-0.005</item>
+    </style>
+    <style name="TextAppearance.Ftracker.Money.S" parent="TextAppearance.Ftracker">
+        <item name="android:fontFamily">@font/ibm_plex_sans_medium</item>
+        <item name="fontFamily">@font/ibm_plex_sans_medium</item>
+        <item name="android:textSize">15sp</item>
+        <item name="lineHeight">20sp</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+    <style name="TextAppearance.Ftracker.Money.Cents" parent="TextAppearance.Ftracker">
+        <item name="android:fontFamily">@font/ibm_plex_sans_medium</item>
+        <item name="fontFamily">@font/ibm_plex_sans_medium</item>
+        <item name="android:textSize">20sp</item>
+        <item name="lineHeight">26sp</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+    <style name="TextAppearance.Ftracker.Title.L" parent="TextAppearance.Ftracker">
+        <item name="android:fontFamily">@font/ibm_plex_sans_semibold</item>
+        <item name="fontFamily">@font/ibm_plex_sans_semibold</item>
+        <item name="android:textSize">20sp</item>
+        <item name="lineHeight">26sp</item>
+        <item name="android:letterSpacing">-0.003</item>
+    </style>
+    <style name="TextAppearance.Ftracker.Title.M" parent="TextAppearance.Ftracker">
+        <item name="android:fontFamily">@font/ibm_plex_sans_semibold</item>
+        <item name="fontFamily">@font/ibm_plex_sans_semibold</item>
+        <item name="android:textSize">17sp</item>
+        <item name="lineHeight">22sp</item>
+        <item name="android:letterSpacing">-0.002</item>
+    </style>
+    <style name="TextAppearance.Ftracker.Title.S" parent="TextAppearance.Ftracker">
+        <item name="android:fontFamily">@font/ibm_plex_sans_semibold</item>
+        <item name="fontFamily">@font/ibm_plex_sans_semibold</item>
+        <item name="android:textSize">15sp</item>
+        <item name="lineHeight">20sp</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+    <style name="TextAppearance.Ftracker.Body.L" parent="TextAppearance.Ftracker">
+        <item name="android:fontFamily">@font/ibm_plex_sans_regular</item>
+        <item name="fontFamily">@font/ibm_plex_sans_regular</item>
+        <item name="android:textSize">16sp</item>
+        <item name="lineHeight">24sp</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+    <style name="TextAppearance.Ftracker.Body.M" parent="TextAppearance.Ftracker">
+        <item name="android:fontFamily">@font/ibm_plex_sans_regular</item>
+        <item name="fontFamily">@font/ibm_plex_sans_regular</item>
+        <item name="android:textSize">14sp</item>
+        <item name="lineHeight">20sp</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+    <style name="TextAppearance.Ftracker.Body.S" parent="TextAppearance.Ftracker">
+        <item name="android:fontFamily">@font/ibm_plex_sans_regular</item>
+        <item name="fontFamily">@font/ibm_plex_sans_regular</item>
+        <item name="android:textSize">13sp</item>
+        <item name="lineHeight">18sp</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+    <style name="TextAppearance.Ftracker.Label.L" parent="TextAppearance.Ftracker">
+        <item name="android:fontFamily">@font/ibm_plex_sans_medium</item>
+        <item name="fontFamily">@font/ibm_plex_sans_medium</item>
+        <item name="android:textSize">15sp</item>
+        <item name="lineHeight">20sp</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+    <style name="TextAppearance.Ftracker.Label.M" parent="TextAppearance.Ftracker">
+        <item name="android:fontFamily">@font/ibm_plex_sans_medium</item>
+        <item name="fontFamily">@font/ibm_plex_sans_medium</item>
+        <item name="android:textSize">13sp</item>
+        <item name="lineHeight">16sp</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+    <style name="TextAppearance.Ftracker.Label.S" parent="TextAppearance.Ftracker">
+        <item name="android:fontFamily">@font/ibm_plex_sans_medium</item>
+        <item name="fontFamily">@font/ibm_plex_sans_medium</item>
+        <item name="android:textSize">12sp</item>
+        <item name="lineHeight">16sp</item>
+        <item name="android:letterSpacing">0.002</item>
+    </style>
+    <style name="TextAppearance.Ftracker.Eyebrow" parent="TextAppearance.Ftracker">
+        <item name="android:fontFamily">@font/ibm_plex_sans_semibold</item>
+        <item name="fontFamily">@font/ibm_plex_sans_semibold</item>
+        <item name="android:textSize">11sp</item>
+        <item name="lineHeight">14sp</item>
+        <item name="android:letterSpacing">0.06</item>
+        <item name="android:textAllCaps">true</item>
+    </style>
+    <style name="TextAppearance.Ftracker.Caption" parent="TextAppearance.Ftracker">
+        <item name="android:fontFamily">@font/ibm_plex_sans_regular</item>
+        <item name="fontFamily">@font/ibm_plex_sans_regular</item>
+        <item name="android:textSize">12sp</item>
+        <item name="lineHeight">16sp</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+    <style name="TextAppearance.Ftracker.Money" parent="TextAppearance.Ftracker.Money.M" />
+    <style name="TextAppearance.Ftracker.SectionTitle" parent="TextAppearance.Ftracker.Title.S">
         <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
     </style>
-    <style name="TextAppearance.Ftracker.ScreenTitle" parent="TextAppearance.Material3.HeadlineMedium">
+    <style name="TextAppearance.Ftracker.ScreenTitle" parent="TextAppearance.Ftracker.Display.M">
         <item name="android:textColor">?attr/colorOnSurface</item>
     </style>
     <style name="Widget.Ftracker.Card.Section" parent="Widget.Material3.CardView.Filled">

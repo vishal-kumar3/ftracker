@@ -335,7 +335,7 @@ class NotificationsFragment : Fragment() {
         if (amountMinor == null) {
             card.amountText.text = getString(R.string.notification_unparsed_amount)
             card.amountText.setTextColor(
-                ContextCompat.getColor(requireContext(), R.color.brand_on_surface)
+                ContextCompat.getColor(requireContext(), R.color.c_text_primary)
             )
         } else {
             card.amountText.text = MoneyFormats.formatSignedAmount(
