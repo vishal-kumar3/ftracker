@@ -16,7 +16,10 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      # Runner image already ships the SDK; skip the default 'tools' package install, which no longer exists.
       - uses: android-actions/setup-android@v3
+        with:
+          packages: ''
       - uses: gradle/actions/setup-gradle@v4
       - run: ./gradlew :app:testDebugUnitTest :app:lintDebug
 
