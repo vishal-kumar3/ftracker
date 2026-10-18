@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.Ftracker" parent="Theme.Material3.DayNight.NoActionBar">
+    <style name="Theme.Ftracker.Base" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="android:fontFamily">sans</item>
         <item name="android:colorAccent">@color/brand_primary</item>
         <item name="colorPrimary">@color/brand_primary</item>
@@ -16,7 +16,7 @@
         <item name="colorOutline">@color/brand_outline</item>
         <item name="android:navigationBarColor">@color/brand_surface</item>
         <item name="android:statusBarColor">@color/brand_surface</item>
-        <item name="android:windowLightNavigationBar">true</item>
         <item name="android:windowLightStatusBar">true</item>
     </style>
+    <style name="Theme.Ftracker" parent="Theme.Ftracker.Base" />
 </resources>
