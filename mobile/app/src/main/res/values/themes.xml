@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.Ftracker.Base" parent="Theme.Material3.DayNight.NoActionBar">
-        <item name="android:fontFamily">@font/ibm_plex_sans</item>
-        <item name="fontFamily">@font/ibm_plex_sans</item>
+        <item name="android:textAppearance">@style/TextAppearance.Ftracker.Body.M</item>
         <item name="android:colorBackground">@color/c_surface_canvas</item>
         <item name="android:colorAccent">@color/c_accent_default</item>
         <item name="colorPrimary">@color/c_accent_default</item>
