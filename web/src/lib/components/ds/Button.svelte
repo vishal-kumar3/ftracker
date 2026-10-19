@@ -89,7 +89,7 @@
     transform: translateY(-50%);
   }
   .primary { background: var(--c-accent-default); color: var(--c-text-on-accent); }
-  .primary:hover:not(:disabled) { background: var(--c-accent-pressed); }
+  .primary:hover:not(:disabled):not([aria-busy="true"]) { background: var(--c-accent-pressed); }
   .secondary { background: var(--c-surface-raised); border-color: var(--c-border-strong); }
   .tonal { background: var(--c-accent-subtle); color: var(--c-accent-on-subtle); }
   .ghost { color: var(--c-accent-default); }
@@ -98,6 +98,7 @@
   .ghost:disabled, .tonal:disabled { background: transparent; }
   .label { display: inline-flex; }
   .btn :global(.icon) { animation: none; }
+  .btn[aria-busy="true"] { cursor: progress; }
   .btn[aria-busy="true"] :global(.icon) {
     animation: spin var(--motion-duration-slow) var(--motion-ease-linear) infinite;
   }

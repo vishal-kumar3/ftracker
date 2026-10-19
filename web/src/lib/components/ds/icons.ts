@@ -1,4 +1,4 @@
-// Path data mirrors unmerged PR #6 (`feat/redesign-components-android` `ic_<name>.xml`).
+// Path data mirrors mobile/app/src/main/res/drawable/ic_<name>.xml.
 // `loader-circle` is Lucide's arc path; that drawable is not in the PR.
 export const ICONS = {
   'check': [
