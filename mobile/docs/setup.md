@@ -157,6 +157,12 @@ cd mobile
 adb shell am start -n com.ftracker.mobile.debug/com.ftracker.mobile.MainActivity
 ```
 
+The component gallery is debug-only and is not linked from Settings. After `installDebug`:
+
+```shell
+adb shell am start -n com.ftracker.mobile.debug/com.ftracker.mobile.gallery.ComponentGalleryActivity
+```
+
 `installDebug` builds the debug APK and installs it beside the daily app. Launcher label: **Ftracker Dev**.
 
 Enable notification access for **Ftracker Dev** (separate from daily Ftracker). For ADB-only testing without capturing into the daily app:
