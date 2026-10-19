@@ -18,6 +18,7 @@ app/src/main/java/com/ftracker/mobile/
     transactions/             # parser (framework-free)
     network/                  # Ktor Sync Mode
     ui/                       # money format, insets, haptics
+      components/             # 2026 compound views (not wired into screens)
   feature/
     home/                     # period spend + attention
     notifications/            # Inbox UI (card review + compact list)
@@ -93,8 +94,9 @@ When you change a route or DTO, update `web/src/lib/api/` in the same change.
 
 | Kind | Command | What belongs there |
 | --- | --- | --- |
-| Unit | `./gradlew :app:testDebugUnitTest` | Parser, PIN, LWW API, money, metrics, tags, matcher |
-| Instrumented | `./gradlew :app:connectedDebugAndroidTest` | Room DAO, migrations, inbox/account/budgets/rules layout inflate |
+| Unit | `./gradlew :app:testDebugUnitTest` | Parser, PIN, LWW API, money, metrics, tags, matcher, `AmountText` / `BudgetProgress` / `CategoryVisuals` |
+| Instrumented | `./gradlew :app:connectedDebugAndroidTest` | Room DAO, migrations, inbox/account/budgets/rules layout inflate, `ComponentGalleryTest` (light and dark, font scale 1.3) |
+| Debug gallery | `adb shell am start -n com.ftracker.mobile.debug/com.ftracker.mobile.gallery.ComponentGalleryActivity` | Every 2026 component with synthetic data. Not a Settings row. |
 | Device UI | `docs/inbox_review_e2e.sh` | Inbox card hero/raw/chips/filters + approve-card last digits |
 
 Arrange-Act-Assert. Names: `inputX`, `actualX`, `expectedX`. Parser tests are the regression corpus — do not “clean up” fixtures.
