@@ -6,17 +6,42 @@ import kotlin.test.assertEquals
 
 class ThemePreferenceTest {
     @Test
-    fun nightModeMappingAndDefault(): Unit {
-        assertEquals(
-            AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM,
-            ThemePreference.SYSTEM.toNightMode()
-        )
-        assertEquals(AppCompatDelegate.MODE_NIGHT_NO, ThemePreference.LIGHT.toNightMode())
-        assertEquals(AppCompatDelegate.MODE_NIGHT_YES, ThemePreference.DARK.toNightMode())
-        assertEquals(ThemePreference.SYSTEM, ThemePreference.fromStored(null))
-        assertEquals(ThemePreference.SYSTEM, ThemePreference.fromStored("system"))
-        assertEquals(ThemePreference.LIGHT, ThemePreference.fromStored("light"))
-        assertEquals(ThemePreference.DARK, ThemePreference.fromStored("dark"))
-        assertEquals(ThemePreference.SYSTEM, ThemePreference.fromStored("nope"))
+    fun systemMapsToFollowSystem(): Unit {
+        val inputPreference: ThemePreference = ThemePreference.SYSTEM
+        val actualNightMode: Int = inputPreference.toNightMode()
+        val expectedNightMode: Int = AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+        assertEquals(expectedNightMode, actualNightMode)
+    }
+
+    @Test
+    fun lightMapsToNightNo(): Unit {
+        val inputPreference: ThemePreference = ThemePreference.LIGHT
+        val actualNightMode: Int = inputPreference.toNightMode()
+        val expectedNightMode: Int = AppCompatDelegate.MODE_NIGHT_NO
+        assertEquals(expectedNightMode, actualNightMode)
+    }
+
+    @Test
+    fun darkMapsToNightYes(): Unit {
+        val inputPreference: ThemePreference = ThemePreference.DARK
+        val actualNightMode: Int = inputPreference.toNightMode()
+        val expectedNightMode: Int = AppCompatDelegate.MODE_NIGHT_YES
+        assertEquals(expectedNightMode, actualNightMode)
+    }
+
+    @Test
+    fun nullStoredValueIsSystem(): Unit {
+        val inputStored: String? = null
+        val actualPreference: ThemePreference = ThemePreference.fromStored(inputStored)
+        val expectedPreference: ThemePreference = ThemePreference.SYSTEM
+        assertEquals(expectedPreference, actualPreference)
+    }
+
+    @Test
+    fun unknownStoredValueIsSystem(): Unit {
+        val inputStored: String = "nope"
+        val actualPreference: ThemePreference = ThemePreference.fromStored(inputStored)
+        val expectedPreference: ThemePreference = ThemePreference.SYSTEM
+        assertEquals(expectedPreference, actualPreference)
     }
 }

@@ -76,9 +76,7 @@ class SettingsViewModel(
                 }
             }
             is SettingsEvent.SetTheme -> {
-                if (!themePreferences.set(event.preference)) {
-                    return
-                }
+                themePreferences.set(event.preference)
                 mutableUiState.update { current ->
                     current.copy(themePreference = event.preference)
                 }
