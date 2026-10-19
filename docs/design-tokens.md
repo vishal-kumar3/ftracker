@@ -146,7 +146,7 @@ Names must be identical on both platforms.
 
 ## Components
 
-The 2026 component set is in `mobile/` and is not wired into screens yet. Styles are `Widget.Ftracker.*` in `values/styles_components.xml`. Compound views are `com.ftracker.mobile.core.ui.components`. A debug gallery (`ComponentGalleryActivity`) shows every component; launch it with adb (see `mobile/docs/setup.md`). Open sheet uses `Widget.Ftracker.BottomSheet` (`bottomSheetStyle` on the gallery theme).
+The 2026 component set is in `mobile/` and is not wired into screens yet. Styles are `Widget.Ftracker.*` in `values/styles_components.xml`. Compound views are `com.ftracker.mobile.core.ui.components`. A debug gallery (`ComponentGalleryActivity`) shows every component; launch it with adb (see `mobile/docs/setup.md`). Open sheet uses `Widget.Ftracker.BottomSheet` via `ThemeOverlay.Ftracker.BottomSheetDialog` (`bottomSheetDialogTheme` on the gallery theme).
 
 Structural sizes that are not space/radius/size tokens live only in `values/dimens_components.xml` as `comp_*`.
 

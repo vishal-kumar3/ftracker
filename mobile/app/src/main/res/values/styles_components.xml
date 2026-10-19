@@ -260,9 +260,12 @@
         <item name="cornerSizeBottomRight">0dp</item>
     </style>
 
+    <style name="ThemeOverlay.Ftracker.BottomSheetDialog" parent="ThemeOverlay.Material3.BottomSheetDialog">
+        <item name="bottomSheetStyle">@style/Widget.Ftracker.BottomSheet</item>
+    </style>
     <style name="Theme.Ftracker.Gallery" parent="Theme.Ftracker">
         <item name="badgeStyle">@style/Widget.Ftracker.Badge</item>
-        <item name="bottomSheetStyle">@style/Widget.Ftracker.BottomSheet</item>
+        <item name="bottomSheetDialogTheme">@style/ThemeOverlay.Ftracker.BottomSheetDialog</item>
     </style>
 
     <style name="Widget.Ftracker.Button.Toast" parent="Widget.Material3.Button.OutlinedButton">
