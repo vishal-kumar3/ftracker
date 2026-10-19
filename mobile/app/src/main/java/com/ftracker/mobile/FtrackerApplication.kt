@@ -18,6 +18,7 @@ import com.ftracker.mobile.feature.budgets.data.RoomCategoryBudgetStore
 import com.ftracker.mobile.feature.budgets.domain.CategoryBudgetStore
 import com.ftracker.mobile.feature.rules.data.RoomMerchantRuleStore
 import com.ftracker.mobile.feature.rules.domain.MerchantRuleStore
+import com.ftracker.mobile.feature.settings.ThemePreferences
 import com.ftracker.mobile.feature.transactions.data.RoomCategoryStore
 import com.ftracker.mobile.feature.transactions.data.RoomTransactionInboxRepository
 import com.ftracker.mobile.feature.transactions.domain.CategoryStore
@@ -89,6 +90,7 @@ class FtrackerApplication : Application() {
 
     override fun onCreate(): Unit {
         super.onCreate()
+        ThemePreferences(this).get().applyTo(this)
         applicationScope.launch {
             accountRepository.backfillAccountsFromTransactions()
             accountRepository.refreshOverdueStatuses()

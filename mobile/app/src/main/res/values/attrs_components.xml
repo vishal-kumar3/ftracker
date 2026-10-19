@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <declare-styleable name="AmountView">
+        <attr name="amountSize" format="enum">
+            <enum name="hero" value="0" />
+            <enum name="l" value="1" />
+            <enum name="m" value="2" />
+            <enum name="s" value="3" />
+        </attr>
+    </declare-styleable>
+    <declare-styleable name="BankMarkView">
+        <attr name="bankMarkSize" format="enum">
+            <enum name="small" value="0" />
+            <enum name="medium" value="1" />
+            <enum name="large" value="2" />
+        </attr>
+    </declare-styleable>
+    <declare-styleable name="ListRowView">
+        <attr name="listRowIcon" format="reference" />
+        <attr name="listRowTitle" format="string" />
+        <attr name="listRowSubtitle" format="string" />
+        <attr name="listRowTrailing" format="enum">
+            <enum name="chevron" value="0" />
+            <enum name="switchToggle" value="1" />
+            <enum name="value" value="2" />
+        </attr>
+    </declare-styleable>
+</resources>

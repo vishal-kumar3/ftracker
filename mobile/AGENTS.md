@@ -10,7 +10,7 @@ Human docs: `docs/setup.md`, `docs/inbox.md`, `docs/transaction_parser.md`, `doc
 
 ```text
 app/src/main/java/com/ftracker/mobile/
-  FtrackerApplication.kt      # composition root
+  FtrackerApplication.kt      # composition root; applies Appearance before the first activity
   MainActivity.kt             # bottom nav host
   core/
     database/                 # Room + migrations
@@ -18,6 +18,7 @@ app/src/main/java/com/ftracker/mobile/
     transactions/             # parser (framework-free)
     network/                  # Ktor Sync Mode
     ui/                       # money format, insets, haptics
+      components/             # 2026 compound views (not wired into screens)
   feature/
     home/                     # period spend + attention
     notifications/            # Inbox UI (card review + compact list)
@@ -25,12 +26,12 @@ app/src/main/java/com/ftracker/mobile/
     transactions/             # inbox repo, CSV, statement import
     budgets/                  # category caps (Settings → Budgets)
     rules/                    # merchant → category (Settings → Merchant rules)
-    settings/                 # Sync Mode, capture help, Spending → Budgets/Rules
+    settings/                 # Sync Mode, capture help, Spending → Budgets/Rules, Appearance
 app/src/main/res/             # layouts, values, values-night, navigation
 schemas/                      # Room export (keep in lockstep with version)
 ```
 
-Bottom nav: Home, Inbox, Accounts, Settings (`res/menu/main_bottom_navigation.xml`, `res/navigation/main_navigation.xml`). Card detail is nested from Accounts. Budgets and Merchant rules are nested from Settings (no fifth tab).
+Bottom nav: Home, Inbox, Accounts, Settings (`res/menu/main_bottom_navigation.xml`, `res/navigation/main_navigation.xml`). Card detail is nested from Accounts. Budgets and Merchant rules are nested from Settings (no fifth tab). Settings → Appearance stores System default, Light, or Dark in `ftracker_prefs` and `FtrackerApplication.onCreate` applies it with `AppCompatDelegate.setDefaultNightMode` before the first activity draws. Night mode selects `values` or `values-night`, including `ftracker_light_system_bars`.
 
 ## Layers
 
@@ -41,7 +42,7 @@ Feature packages use `presentation` / `domain` / `data`:
 - **data:** Room entities/DAOs, repository implementations, exporters.
 - **core:** shared by more than one feature. Do not park feature-only logic here.
 
-ViewModels take `Application` and cast to `FtrackerApplication` for repositories. Match that, do not introduce a ViewModel factory graph.
+ViewModels take `Application` and cast to `FtrackerApplication` for repositories. Match that, do not introduce a ViewModel factory graph. Settings is the exception: `SettingsViewModel` is a `ViewModel` whose public constructor still takes `Application` and wires Sync start/stop as lambdas, and `SettingsFragment` passes that constructor through `viewModels { }`, so unit tests never build an `Application`.
 
 Canonical MVI example: `feature/notifications/presentation/NotificationsViewModel.kt`.
 
@@ -93,8 +94,9 @@ When you change a route or DTO, update `web/src/lib/api/` in the same change.
 
 | Kind | Command | What belongs there |
 | --- | --- | --- |
-| Unit | `./gradlew :app:testDebugUnitTest` | Parser, PIN, LWW API, money, metrics, tags, matcher |
-| Instrumented | `./gradlew :app:connectedDebugAndroidTest` | Room DAO, migrations, inbox/account/budgets/rules layout inflate |
+| Unit | `./gradlew :app:testDebugUnitTest` | Parser, PIN, LWW API, money, metrics, tags, matcher, `AmountText` / `BudgetProgress` / `CategoryVisuals` |
+| Instrumented | `./gradlew :app:connectedDebugAndroidTest` | Room DAO, migrations, inbox/account/budgets/rules layout inflate, `ComponentGalleryTest` (light and dark, font scale 1.3) |
+| Debug gallery | `adb shell am start -n com.ftracker.mobile.debug/com.ftracker.mobile.gallery.ComponentGalleryActivity` | Every 2026 component with synthetic data. Not a Settings row. |
 | Device UI | `docs/inbox_review_e2e.sh` | Inbox card hero/raw/chips/filters + approve-card last digits |
 
 Arrange-Act-Assert. Names: `inputX`, `actualX`, `expectedX`. Parser tests are the regression corpus — do not “clean up” fixtures.

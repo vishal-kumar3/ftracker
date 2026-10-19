@@ -1,0 +1,531 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:clipToPadding="false"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="@dimen/screen_padding">
+
+        <com.google.android.material.button.MaterialButtonToggleGroup
+            android:id="@+id/galleryThemeToggle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            app:selectionRequired="true"
+            app:singleSelection="true">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/galleryThemeLight"
+                style="@style/Widget.Ftracker.Button.Secondary.M"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/gallery_theme_light" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/galleryThemeDark"
+                style="@style/Widget.Ftracker.Button.Secondary.M"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/gallery_theme_dark" />
+        </com.google.android.material.button.MaterialButtonToggleGroup>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_24"
+            android:text="@string/gallery_section_buttons"
+            android:textAppearance="@style/TextAppearance.Ftracker.Title.M"
+            android:textColor="@color/c_text_primary" />
+
+        <com.google.android.material.button.MaterialButton
+            style="@style/Widget.Ftracker.Button.Primary.L"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_12"
+            android:text="@string/component_approve"
+            app:icon="@drawable/ic_check" />
+
+        <com.google.android.material.button.MaterialButton
+            style="@style/Widget.Ftracker.Button.Primary.M"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_8"
+            android:text="@string/component_approve"
+            app:icon="@drawable/ic_check" />
+
+        <com.google.android.material.button.MaterialButton
+            style="@style/Widget.Ftracker.Button.Primary.L"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_8"
+            android:enabled="false"
+            android:text="@string/component_approve"
+            app:icon="@drawable/ic_check" />
+
+        <com.google.android.material.button.MaterialButton
+            style="@style/Widget.Ftracker.Button.Secondary.L"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_12"
+            android:text="@string/gallery_save"
+            app:icon="@drawable/ic_check" />
+
+        <com.google.android.material.button.MaterialButton
+            style="@style/Widget.Ftracker.Button.Secondary.M"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_8"
+            android:text="@string/gallery_save"
+            app:icon="@drawable/ic_check" />
+
+        <com.google.android.material.button.MaterialButton
+            style="@style/Widget.Ftracker.Button.Secondary.L"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_8"
+            android:enabled="false"
+            android:text="@string/gallery_save" />
+
+        <com.google.android.material.button.MaterialButton
+            style="@style/Widget.Ftracker.Button.Tonal.L"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_12"
+            android:text="@string/component_mark_paid"
+            app:icon="@drawable/ic_check" />
+
+        <com.google.android.material.button.MaterialButton
+            style="@style/Widget.Ftracker.Button.Tonal.M"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_8"
+            android:text="@string/component_mark_paid"
+            app:icon="@drawable/ic_check" />
+
+        <com.google.android.material.button.MaterialButton
+            style="@style/Widget.Ftracker.Button.Tonal.L"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_8"
+            android:enabled="false"
+            android:text="@string/component_mark_paid" />
+
+        <com.google.android.material.button.MaterialButton
+            style="@style/Widget.Ftracker.Button.Ghost.L"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_12"
+            android:text="@string/gallery_cancel"
+            app:icon="@drawable/ic_x" />
+
+        <com.google.android.material.button.MaterialButton
+            style="@style/Widget.Ftracker.Button.Ghost.M"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_8"
+            android:text="@string/gallery_cancel"
+            app:icon="@drawable/ic_x" />
+
+        <com.google.android.material.button.MaterialButton
+            style="@style/Widget.Ftracker.Button.Ghost.L"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_8"
+            android:enabled="false"
+            android:text="@string/gallery_cancel" />
+
+        <com.google.android.material.button.MaterialButton
+            style="@style/Widget.Ftracker.Button.Danger.L"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_12"
+            android:text="@string/gallery_delete"
+            app:icon="@drawable/ic_x" />
+
+        <com.google.android.material.button.MaterialButton
+            style="@style/Widget.Ftracker.Button.Danger.M"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_8"
+            android:text="@string/gallery_delete"
+            app:icon="@drawable/ic_x" />
+
+        <com.google.android.material.button.MaterialButton
+            style="@style/Widget.Ftracker.Button.Danger.L"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_8"
+            android:enabled="false"
+            android:text="@string/gallery_delete" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/galleryLoadingButton"
+            style="@style/Widget.Ftracker.Button.Primary.L"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_12"
+            android:text="@string/component_approve"
+            app:icon="@drawable/ic_check" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/galleryLoadingToggle"
+            style="@style/Widget.Ftracker.Button.Ghost.M"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_8"
+            android:text="@string/gallery_toggle_loading" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_24"
+            android:text="@string/gallery_section_status"
+            android:textAppearance="@style/TextAppearance.Ftracker.Title.M"
+            android:textColor="@color/c_text_primary" />
+
+        <com.google.android.material.chip.ChipGroup
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_12"
+            app:chipSpacing="@dimen/space_8">
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/galleryStatusNeutral"
+                style="@style/Widget.Ftracker.Chip.Status"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/gallery_status_paid" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/galleryStatusAccent"
+                style="@style/Widget.Ftracker.Chip.Status"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/gallery_status_review" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/galleryStatusCredit"
+                style="@style/Widget.Ftracker.Chip.Status"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/gallery_status_money_in" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/galleryStatusWarning"
+                style="@style/Widget.Ftracker.Chip.Status"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/gallery_status_due" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/galleryStatusOverdue"
+                style="@style/Widget.Ftracker.Chip.Status"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/gallery_status_overdue" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/galleryStatusDuplicate"
+                style="@style/Widget.Ftracker.Chip.Status"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/gallery_status_duplicate" />
+        </com.google.android.material.chip.ChipGroup>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_24"
+            android:text="@string/gallery_section_categories"
+            android:textAppearance="@style/TextAppearance.Ftracker.Title.M"
+            android:textColor="@color/c_text_primary" />
+
+        <com.google.android.material.chip.ChipGroup
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_12"
+            app:chipSpacing="@dimen/space_8">
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/galleryCategoryDining"
+                style="@style/Widget.Ftracker.Chip.Category"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/galleryCategoryGroceries"
+                style="@style/Widget.Ftracker.Chip.Category"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/galleryCategoryTransport"
+                style="@style/Widget.Ftracker.Chip.Category"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/galleryCategoryShopping"
+                style="@style/Widget.Ftracker.Chip.Category"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/galleryCategoryBills"
+                style="@style/Widget.Ftracker.Chip.Category"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/galleryCategoryHealth"
+                style="@style/Widget.Ftracker.Chip.Category"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/galleryCategoryEntertainment"
+                style="@style/Widget.Ftracker.Chip.Category"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/galleryCategoryOther"
+                style="@style/Widget.Ftracker.Chip.Category"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/galleryCategoryIncome"
+                style="@style/Widget.Ftracker.Chip.Category"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/galleryCategoryTransfer"
+                style="@style/Widget.Ftracker.Chip.Category"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/galleryCategoryRefund"
+                style="@style/Widget.Ftracker.Chip.Category"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/galleryCategoryCashback"
+                style="@style/Widget.Ftracker.Chip.Category"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/galleryCategoryRepayment"
+                style="@style/Widget.Ftracker.Chip.Category"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/galleryCategoryNone"
+                style="@style/Widget.Ftracker.Chip.Category"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+        </com.google.android.material.chip.ChipGroup>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_24"
+            android:text="@string/gallery_section_filters"
+            android:textAppearance="@style/TextAppearance.Ftracker.Title.M"
+            android:textColor="@color/c_text_primary" />
+
+        <com.google.android.material.chip.ChipGroup
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_12"
+            app:chipSpacing="@dimen/space_8"
+            app:selectionRequired="false"
+            app:singleSelection="true">
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/galleryFilterAll"
+                style="@style/Widget.Ftracker.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:checked="true"
+                android:text="@string/gallery_filter_all" />
+
+            <com.google.android.material.chip.Chip
+                style="@style/Widget.Ftracker.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/gallery_filter_month" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/galleryFilterAccount"
+                style="@style/Widget.Ftracker.Chip.Filter.Dropdown"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/gallery_filter_account" />
+        </com.google.android.material.chip.ChipGroup>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_24"
+            android:text="@string/gallery_section_inputs"
+            android:textAppearance="@style/TextAppearance.Ftracker.Title.M"
+            android:textColor="@color/c_text_primary" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_12"
+            android:text="@string/gallery_amount_label"
+            android:textAppearance="@style/TextAppearance.Ftracker.Label.M"
+            android:textColor="@color/c_text_secondary" />
+
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/galleryFieldAmount"
+            style="@style/Widget.Ftracker.TextInputLayout.Field"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_4"
+            app:helperText="@string/gallery_amount_helper"
+            app:prefixText="@string/component_currency_prefix">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="numberDecimal"
+                android:textAppearance="@style/TextAppearance.Ftracker.Body.L" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_16"
+            android:text="@string/gallery_note_label"
+            android:textAppearance="@style/TextAppearance.Ftracker.Label.M"
+            android:textColor="@color/c_text_secondary" />
+
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/galleryFieldNote"
+            style="@style/Widget.Ftracker.TextInputLayout.Field"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_4"
+            app:helperText="@string/gallery_note_helper">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/galleryFieldNoteInput"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textAppearance="@style/TextAppearance.Ftracker.Body.L" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_16"
+            android:text="@string/gallery_error_label"
+            android:textAppearance="@style/TextAppearance.Ftracker.Label.M"
+            android:textColor="@color/c_text_secondary" />
+
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/galleryFieldError"
+            style="@style/Widget.Ftracker.TextInputLayout.Field"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_4"
+            app:prefixText="@string/component_currency_prefix">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="numberDecimal"
+                android:textAppearance="@style/TextAppearance.Ftracker.Body.L" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_24"
+            android:text="@string/gallery_section_switches"
+            android:textAppearance="@style/TextAppearance.Ftracker.Title.M"
+            android:textColor="@color/c_text_primary" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            style="@style/Widget.Ftracker.Switch"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_12"
+            android:checked="true"
+            android:text="@string/gallery_switch_on" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            style="@style/Widget.Ftracker.Switch"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_8"
+            android:text="@string/gallery_switch_off" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            style="@style/Widget.Ftracker.Switch"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_8"
+            android:enabled="false"
+            android:text="@string/gallery_switch_disabled" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_24"
+            android:text="@string/gallery_section_nav"
+            android:textAppearance="@style/TextAppearance.Ftracker.Title.M"
+            android:textColor="@color/c_text_primary" />
+
+        <com.google.android.material.divider.MaterialDivider
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_12"
+            app:dividerColor="@color/c_border_subtle"
+            app:dividerThickness="@dimen/comp_stroke" />
+
+        <com.google.android.material.bottomnavigation.BottomNavigationView
+            android:id="@+id/galleryBottomNav"
+            style="@style/Widget.Ftracker.BottomNavigation.Pill"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            app:menu="@menu/gallery_bottom_nav" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_24"
+            android:text="@string/gallery_section_sheet"
+            android:textAppearance="@style/TextAppearance.Ftracker.Title.M"
+            android:textColor="@color/c_text_primary" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/galleryOpenSheet"
+            style="@style/Widget.Ftracker.Button.Secondary.M"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_12"
+            android:text="@string/gallery_open_sheet" />
+
+        <LinearLayout
+            android:id="@+id/galleryContent"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_24"
+            android:orientation="vertical" />
+    </LinearLayout>
+</ScrollView>

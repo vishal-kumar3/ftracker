@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+        <!-- Debug only; launched via adb for design review. -->
+        <activity
+            android:name="com.ftracker.mobile.gallery.ComponentGalleryActivity"
+            android:exported="true"
+            android:label="@string/gallery_title"
+            android:theme="@style/Theme.Ftracker.Gallery" />
+    </application>
+</manifest>
