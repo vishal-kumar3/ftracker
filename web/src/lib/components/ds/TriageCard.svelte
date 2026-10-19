@@ -75,8 +75,8 @@
     </div>
   {/if}
 
-  {#if kind === "credit"}
-    <Pill tone="credit" label={creditPillText ?? "Income · not spend"} />
+  {#if kind === "credit" && creditPillText?.trim()}
+    <Pill tone="credit" label={creditPillText} />
   {/if}
 
   {#if rawAlert}
