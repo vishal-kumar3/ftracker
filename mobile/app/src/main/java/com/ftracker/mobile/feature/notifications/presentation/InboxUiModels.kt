@@ -117,9 +117,11 @@ object InboxUiModels {
             }
     }
 
-    // ponytail: fragment-local session total; a new alert after filing reads as an undo.
-    // A true "filed this session" count needs ViewModel state.
+    // ponytail: fragment-local session. A finished batch starts over; undo still lowers filed.
     fun progress(previous: InboxProgress?, remaining: Int): InboxProgress {
+        if (previous != null && previous.total > 0 && previous.filed >= previous.total && remaining > 0) {
+            return InboxProgress(total = remaining, filed = 0)
+        }
         val total: Int = maxOf(previous?.total ?: 0, remaining)
         return InboxProgress(total = total, filed = total - remaining)
     }

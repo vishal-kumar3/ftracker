@@ -111,6 +111,10 @@
   --c-status-success: var(--p-green-600);
   --c-swipe-approve: var(--p-green-600);
   --c-swipe-discard: var(--p-red-600);
+  --c-hero-track: #bac3ff3d;
+  --c-hero-divider: #ffffff33;
+  --c-hero-pill-bg: #ffffff1f;
+  --c-hero-over: var(--p-red-300);
   --c-focus-ring: var(--p-lapis-500);
   --c-cat-dining: var(--p-marigold-700);
   --c-cat-dining-bg: var(--p-marigold-100);
@@ -193,8 +197,10 @@
     --c-status-duplicate: var(--p-teal-300);
     --c-status-duplicate-subtle: var(--p-teal-900);
     --c-status-success: var(--p-green-300);
-    --c-swipe-approve: var(--p-green-600);
-    --c-swipe-discard: var(--p-red-500);
+    --c-swipe-approve: var(--p-green-500);
+    --c-swipe-discard: var(--p-red-300);
+    --c-hero-divider: #eceef433;
+    --c-hero-pill-bg: #eceef41f;
     --c-focus-ring: var(--p-lapis-400);
     --c-cat-dining: var(--p-marigold-300);
     --c-cat-dining-bg: var(--p-marigold-900);

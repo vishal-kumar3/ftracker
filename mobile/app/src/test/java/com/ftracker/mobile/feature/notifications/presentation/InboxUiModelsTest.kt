@@ -92,6 +92,9 @@ class InboxUiModelsTest {
         val filed: InboxProgress = InboxUiModels.progress(start, 2)
         assertEquals(InboxProgress(3, 1), filed)
         assertEquals(InboxProgress(3, 0), InboxUiModels.progress(filed, 3))
+        val cleared: InboxProgress = InboxUiModels.progress(start, 0)
+        assertEquals(InboxProgress(3, 3), cleared)
+        assertEquals(InboxProgress(1, 0), InboxUiModels.progress(cleared, 1))
     }
 
     private fun state(categories: List<LedgerCategory>): NotificationsUiState {
