@@ -4,10 +4,10 @@
     <string name="component_amount_debit">Debit %1$s</string>
     <string name="component_amount_credit">Credit %1$s</string>
     <string name="component_amount_neutral">%1$s</string>
-    <string name="component_transaction_row_a11y">%1$s, %2$s, %3$s, %4$s</string>
     <string name="component_close">Close</string>
     <string name="component_expand">Show options</string>
     <string name="component_likely">Likely</string>
+    <string name="component_shortcut">shortcut %1$d</string>
     <string name="component_selected">Selected</string>
     <string name="component_approve">Approve</string>
     <string name="component_discard">Discard</string>

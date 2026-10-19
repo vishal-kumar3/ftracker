@@ -1,19 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Figma component values with no token; see docs/design-tokens.md Unmapped. -->
-    <dimen name="comp_zero">0dp</dimen>
     <dimen name="comp_stroke">1dp</dimen>
     <dimen name="comp_stroke_alert">1.5dp</dimen>
     <dimen name="comp_stroke_focus">2dp</dimen>
     <dimen name="comp_icon_badge">10dp</dimen>
     <dimen name="comp_icon_xs">14dp</dimen>
-    <dimen name="comp_icon_sm">16dp</dimen>
     <dimen name="comp_icon_md">18dp</dimen>
     <dimen name="comp_icon_lg">@dimen/size_icon</dimen>
     <dimen name="comp_icon_nav">22dp</dimen>
     <dimen name="comp_icon_xl">@dimen/space_32</dimen>
     <dimen name="comp_button_height_l">52dp</dimen>
-    <dimen name="comp_button_height_m">@dimen/space_40</dimen>
     <dimen name="comp_radius_control_l">16dp</dimen>
     <dimen name="comp_radius_control_m">12dp</dimen>
     <dimen name="comp_radius_card">24dp</dimen>

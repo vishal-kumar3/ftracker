@@ -10,6 +10,8 @@
     <string name="gallery_section_inputs">Inputs</string>
     <string name="gallery_section_switches">Switches</string>
     <string name="gallery_section_nav">Bottom nav</string>
+    <string name="gallery_section_sheet">Sheet</string>
+    <string name="gallery_open_sheet">Open sheet</string>
     <string name="gallery_nav_home">Home</string>
     <string name="gallery_nav_inbox">Inbox</string>
     <string name="gallery_nav_accounts">Accounts</string>
@@ -38,7 +40,6 @@
     <string name="gallery_switch_off">Reminders</string>
     <string name="gallery_switch_disabled">Sync</string>
     <string name="gallery_sample_merchant">Zomato</string>
-    <string name="gallery_sample_merchant_alt">Swiggy</string>
     <string name="gallery_sample_axis">AXIS ••1234</string>
     <string name="gallery_sample_hdfc">HDFC ••4417</string>
     <string name="gallery_sample_time">19 Oct, 10:04</string>

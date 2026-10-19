@@ -80,6 +80,13 @@ class ToastView @JvmOverloads constructor(
         }
     }
 
+    override fun onDetachedFromWindow(): Unit {
+        removeCallbacks(dismissRunnable)
+        animate().cancel()
+        binding.toastCountdown.animate().cancel()
+        super.onDetachedFromWindow()
+    }
+
     fun dismiss(): Unit {
         removeCallbacks(dismissRunnable)
         binding.toastCountdown.animate().cancel()

@@ -87,12 +87,13 @@ class TransactionRowView @JvmOverloads constructor(
             else -> R.color.c_text_tertiary
         }
         binding.transactionCaption.setTextColor(ContextCompat.getColor(context, captionColor))
-        contentDescription = context.getString(
-            R.string.component_transaction_row_a11y,
-            model.title,
-            binding.transactionAmount.contentDescription,
-            caption,
-            model.subtitle
+        contentDescription = joinContentDescription(
+            listOf(
+                model.title,
+                binding.transactionAmount.contentDescription?.toString(),
+                caption,
+                model.subtitle
+            )
         )
     }
 }

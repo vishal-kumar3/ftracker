@@ -107,11 +107,11 @@ class AccountTileView @JvmOverloads constructor(
         )
         binding.accountMinLine.isVisible = !model.minLine.isNullOrBlank()
         binding.accountMinLine.text = model.minLine.orEmpty()
-        val needsLimit: Boolean = model.state == AccountTileState.NEEDS_LIMIT || model.limitMinor == null
+        val limit: Long? = model.limitMinor?.takeIf { value: Long -> value > 0L }
+        val needsLimit: Boolean = model.state == AccountTileState.NEEDS_LIMIT || limit == null
         binding.accountUtilisation.isVisible = !needsLimit
         binding.accountLimitPrompt.isVisible = model.state == AccountTileState.NEEDS_LIMIT
-        if (!needsLimit) {
-            val limit: Long = model.limitMinor
+        if (limit != null && !needsLimit) {
             val progress: BudgetProgress = BudgetProgress.of(model.usedMinor, limit)
             val shown: Int = progress.percent.coerceAtMost(100)
             binding.accountTrack.setIndicatorColor(
