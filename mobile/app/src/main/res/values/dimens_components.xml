@@ -33,4 +33,6 @@
     <dimen name="comp_empty_body_max_width">280dp</dimen>
     <dimen name="comp_nav_indicator_width">56dp</dimen>
     <dimen name="comp_nav_indicator_height">@dimen/space_32</dimen>
+    <dimen name="comp_fab_clearance">96dp</dimen>
+    <dimen name="comp_swipe_rotate_distance">120dp</dimen>
 </resources>

@@ -10,42 +10,43 @@ Default is **card review**. Toolbar title is **Inbox** (same as the nav tab). Th
 
 ### Card review (parsed only)
 
-The review card fills the space above bottom navigation. Swipe the hero and empty card body; chips and Approve/Discard stay tappable.
+The review card is a `TriageCardView` in an `InboxSwipeFrameLayout`, above a category tray. A session line shows **Filed n/n**. **N left** still counts the card on screen.
 
-Hero, left: signed amount (debit red / credit green), account display name, last digits labeled **Card** or **Account** from the parsed instrument type, date/time (date only when the alert did not provide a time), payee (merchant or title), confidence percent. Duplicate rows show a status chip. If the twin is approved the hint says **Already in your ledger**; otherwise it says the item matches another item waiting in the Inbox.
+Hero: signed amount, account, last digits labeled **Card** or **Account**, time (date only when the alert had no time), payee, confidence when below 70%. Duplicate rows show a status chip and the duplicate sentence. Money-in rows show a pill. The card’s content description includes the duplicate sentence and the money-in pill. If the twin is approved the hint says **Already in your ledger**; otherwise it matches another waiting Inbox item.
 
 Listener copy matches Home: access off, paused (heartbeat disconnected), or on. Empty Inbox does not repeat **Turn on capture** on the empty-state button — only `enableListenerButton` opens the privacy rationale.
 
-The raw notification (package, title, body) is collapsed behind **Show alert**. **Discard**, **Edit**, and **Approve** sit on a full-width bar at the bottom of the card.
+The raw notification (package, title, body) is collapsed behind the alert toggle. **Discard**, **Edit**, and **Approve** sit on the tray. A tap on the toggle still expands the alert. A swipe that starts on the toggle or **Keep both** commits without activating that control.
 
-- Swipe **right**, or tap **Approve**, moves the row to the ledger (`isReviewed = true`) and treats a flagged possible duplicate as a confirmed new spend by clearing its duplicate flag.
-- Swipe **left**, or tap **Discard**, rejects the candidate (Room tombstone, not a hard DELETE). Snackbar **Undo** restores it.
+- Swipe **right** past 30% of the card width (or fling), or tap **Approve**, moves the row to the ledger (`isReviewed = true`) and treats a flagged possible duplicate as a confirmed new spend by clearing its duplicate flag.
+- Swipe **left**, or tap **Discard**, rejects the candidate (Room tombstone, not a hard DELETE). A toast **Undo** restores it.
+- The drag crosses the commit point once per crossing (`GESTURE_THRESHOLD_ACTIVATE`, else confirm). Approve uses confirm haptic; discard uses reject. The card rotates up to ±4° across 120dp, and not at all when animators are off. After a commit the card stays off-screen until the next transaction id or an empty queue, with a 1s fallback. Approve, Discard, Edit, and the accessibility actions do nothing while that animation or hold is in progress. The action uses the id captured at commit and is dropped if the visible card has changed.
 - **Edit** opens amount/merchant/category first, with type and channel dropdowns. The raw alert (title + body, no package) sits below the fold. Save still approves.
-- Every **budgetable** catalog category is a scrollable chip (income / refund / cashback / repayment stay off a grocery unless already selected). Confidence percent shows only when below 70%. One category per transaction. The selected chip is stored on approve. If none is selected, a matching merchant rule may still apply; otherwise the row stays uncategorized.
-- **Add** opens a search: type to filter existing labels; tap a match to select it; if nothing matches, Create adds a catalog row and selects it.
+- Budgetable catalog categories are keys, four per row (income / refund / cashback / repayment stay off unless already selected). One category per transaction. The selected key is stored on approve. If none is selected, a matching merchant rule may still apply; otherwise the row stays uncategorized.
+- **More** opens a search: type to filter existing labels; tap a match to select it; if nothing matches, Create adds a catalog row and selects it.
 - Unsupported alerts stay in compact view (hint under the toolbar only when unmatched rows exist).
 
-Long-press a category chip to rename or delete it. The card shows a short hint under the chips.
+Long-press a category key to rename or delete it. The tray shows a short hint under the keys.
 
 ### Compact view (all unreviewed)
 
 List of parsed candidates and unmatched (“Unsupported”) alerts.
 
 - **Right swipe** or **Approve** reviews a parsed row.
-- **Left swipe** rejects a parsed row, or dismisses an unmatched alert. Snackbar **Undo** restores it.
+- **Left swipe** rejects a parsed row, or dismisses an unmatched alert. The reveal uses `c_swipe_approve` / `c_swipe_discard` with `c_text_on_accent` labels. A toast **Undo** restores it. Night approve is `p_green_500`; night discard is `p_red_300` so the label stays at least 4.5:1.
 - Parsed rows show **Approve / Edit / Discard**. Unmatched rows show **Remove** only (dismiss the alert). Possible-duplicate rows keep the chip until approval; approval clears the flag. Credit-card approval prompts for a positive limit when the card has none. The hint names that card from the account record (display name, else last digits), so the name still shows after the approved row leaves the Inbox. Bulk approve asks for the first card that still needs a limit; the next approve asks for the rest.
 - The compact “unsupported stay as raw text” hint shows only when unmatched alerts exist.
 - Long-press enters selection; **Approve selected** bulk-approves parsed rows (unmatched in the selection are skipped). Undo unapproves all successes.
 - Filter icon reveals **quick chips**: Supported, Today, This month, More, and Clear when a filter is active. **More** opens a sheet with All / Supported / Unsupported, Any time / Today / 7 days / This month / custom range, and accounts in the current inbox. Close sits in the sheet header (not under the bottom nav). Date windows use the device timezone (`ZoneId.systemDefault()`), not IST. Filters apply to both views. Compact meta uses the parsed spend date when the body had `on <date>`; it omits channel `UNKNOWN` and does not prefix “Account guess:”.
 - Overflow still has **Clear inbox** (dismiss all, no undo) and **Export CSV**.
 
-TalkBack: card review has Approve and Discard buttons; compact keeps row action buttons so swipe is not the only path.
+TalkBack: card review has Approve and Discard actions plus the buttons; compact keeps row action buttons so swipe is not the only path.
 
-Device UI check: [`inbox_review_e2e.sh`](./inbox_review_e2e.sh) (ADB uiautomator; needs notification access and a debug install).
+Device UI checks (ADB uiautomator; notification access and a debug install): [`inbox_review_e2e.sh`](./inbox_review_e2e.sh). Home totals: `THEME=light` or `THEME=dark` [`home_totals_e2e.sh`](./home_totals_e2e.sh) reads `periodSpendAmount`, approves a known amount, checks Undo, and checks that discard or a possible duplicate does not change the total.
 
 ## Cash and parser-miss spends
 
-Those are not Inbox work. Home **Add a spend** types a reviewed ledger row (`TransactionInboxRepository.createManual`, synthetic `manual.entry` alert). It never appears in the card queue. Sync clients can `POST /api/v1/transactions` (see [`local_sync.md`](./local_sync.md)). Approved spends (notification or manual) show on Home **This month**: search merchant or category, tap a row to recategorize. Prior months stay on the dashboard Ledger.
+Those are not Inbox work. Home **Add a spend** types a reviewed ledger row (`TransactionInboxRepository.createManual`, synthetic `manual.entry` alert). It never appears in the card queue. Sync clients can `POST /api/v1/transactions` (see [`local_sync.md`](./local_sync.md)). Approved spends (notification or manual) show on Home **This month**: search merchant or category, tap a row to recategorize. A row with no parsed amount says **Unparsed amount**. The hero uses the same `nowEpochMs` as period spend, shows pace and per-day figures in whole rupees, and stays off the welcome / all-clear / Needs you states until that spend has loaded. Prior months stay on the dashboard Ledger.
 
 ## Categories
 

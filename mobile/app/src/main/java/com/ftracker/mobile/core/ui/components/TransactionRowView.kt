@@ -10,7 +10,7 @@ import androidx.core.view.isVisible
 import com.ftracker.mobile.R
 import com.ftracker.mobile.databinding.ComponentTransactionRowBinding
 
-enum class TransactionKind { DEFAULT, CREDIT, REFUND, DUPLICATE, UNKNOWN, PENDING }
+enum class TransactionKind { DEFAULT, CREDIT, REFUND, DUPLICATE, UNKNOWN, PENDING, TRANSFER }
 
 data class TransactionRowModel(
     val title: String,
@@ -18,7 +18,8 @@ data class TransactionRowModel(
     val amountMinor: Long,
     val kind: TransactionKind,
     val categoryId: String?,
-    val caption: String? = null
+    val caption: String? = null,
+    val isAmountMissing: Boolean = false
 )
 
 class TransactionRowView @JvmOverloads constructor(
@@ -62,17 +63,21 @@ class TransactionRowView @JvmOverloads constructor(
         binding.transactionSubtitle.text = model.subtitle
         val tone: AmountTone = when (model.kind) {
             TransactionKind.CREDIT, TransactionKind.REFUND -> AmountTone.CREDIT
+            TransactionKind.TRANSFER -> AmountTone.NEUTRAL
             else -> AmountTone.DEBIT
         }
-        binding.transactionAmount.size = AmountSize.S
-        binding.transactionAmount.bind(
-            AmountModel(
-                amountMinor = model.amountMinor,
-                tone = tone,
-                isSigned = true,
-                isStruck = model.kind == TransactionKind.DUPLICATE
+        binding.transactionAmount.isVisible = !model.isAmountMissing
+        if (!model.isAmountMissing) {
+            binding.transactionAmount.size = AmountSize.S
+            binding.transactionAmount.bind(
+                AmountModel(
+                    amountMinor = model.amountMinor,
+                    tone = tone,
+                    isSigned = true,
+                    isStruck = model.kind == TransactionKind.DUPLICATE
+                )
             )
-        )
+        }
         val caption: String = model.caption ?: when (model.kind) {
             TransactionKind.DUPLICATE -> context.getString(R.string.component_not_counted)
             TransactionKind.UNKNOWN -> context.getString(R.string.component_add_merchant)
@@ -90,7 +95,7 @@ class TransactionRowView @JvmOverloads constructor(
         contentDescription = joinContentDescription(
             listOf(
                 model.title,
-                binding.transactionAmount.contentDescription?.toString(),
+                if (model.isAmountMissing) model.caption else binding.transactionAmount.contentDescription?.toString(),
                 caption,
                 model.subtitle
             )

@@ -31,8 +31,10 @@
     <color name="c_status_duplicate">@color/p_teal_300</color>
     <color name="c_status_duplicate_subtle">@color/p_teal_900</color>
     <color name="c_status_success">@color/p_green_300</color>
-    <color name="c_swipe_approve">@color/p_green_600</color>
-    <color name="c_swipe_discard">@color/p_red_500</color>
+    <color name="c_swipe_approve">@color/p_green_500</color>
+    <color name="c_swipe_discard">@color/p_red_300</color>
+    <color name="c_hero_divider">#33ECEEF4</color>
+    <color name="c_hero_pill_bg">#1FECEEF4</color>
     <color name="c_focus_ring">@color/p_lapis_400</color>
     <color name="c_cat_dining">@color/p_marigold_300</color>
     <color name="c_cat_dining_bg">@color/p_marigold_900</color>
