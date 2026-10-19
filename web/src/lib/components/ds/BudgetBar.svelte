@@ -36,7 +36,7 @@
     </span>
   </header>
   <div class="track">
-    <span class="fill {progress.state}" style:width="{shownPercent}%"></span>
+    <span class="fill fill-{progress.state}" style:width="{shownPercent}%"></span>
     {#if pacePercent !== null}
       <span class="pace" style:left="{Math.min(100, Math.max(0, pacePercent))}%" aria-hidden="true"></span>
     {/if}
@@ -82,9 +82,9 @@
     transform-origin: left center;
     animation: grow var(--motion-duration-slow) var(--motion-ease-emphasized);
   }
-  .under { background: var(--c-accent-default); }
-  .near { background: var(--c-status-warning); }
-  .over { background: var(--c-status-overdue); }
+  .fill-under { background: var(--c-accent-default); }
+  .fill-near { background: var(--c-status-warning); }
+  .fill-over { background: var(--c-status-overdue); }
   .pace {
     position: absolute;
     top: 50%;

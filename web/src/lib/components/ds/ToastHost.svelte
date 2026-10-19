@@ -7,11 +7,16 @@
 
 <div class="host" aria-live="polite">
   {#if toast}
+    {#key toast.id}
     <div
       class="toast"
       role="status"
       onmouseenter={() => toasts.pause()}
-      onmouseleave={() => toasts.resume()}
+      onmouseleave={(event) => {
+        const node = event.currentTarget;
+        if (node instanceof HTMLElement && node.contains(document.activeElement)) return;
+        toasts.resume();
+      }}
       onfocusin={() => toasts.pause()}
       onfocusout={() => toasts.resume()}
     >
@@ -31,6 +36,7 @@
       {/if}
       {#if toast.kind !== "error"}<span class="count" aria-hidden="true"></span>{/if}
     </div>
+    {/key}
   {/if}
 </div>
 

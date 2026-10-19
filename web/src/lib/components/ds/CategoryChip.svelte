@@ -12,7 +12,7 @@
   let { categoryId, label, selected = false, onclick }: Props = $props();
 
   const visual = $derived(categoryVisual(categoryId));
-  const uncategorised: boolean = $derived(categoryId === null || categoryId === "");
+  const uncategorised: boolean = $derived(categoryId === null);
 </script>
 
 {#if onclick}
@@ -22,7 +22,7 @@
     class:dashed={uncategorised}
     class:selected
     aria-pressed={selected}
-    style:color={visual.fg}
+    style:color={selected ? "var(--c-accent-on-subtle)" : visual.fg}
     style:background={selected ? "var(--c-accent-subtle)" : visual.bg}
     {onclick}
   >

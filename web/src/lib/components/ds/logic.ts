@@ -77,9 +77,7 @@ export const CATEGORY_VISUALS: ReadonlyMap<string, Visual> = new Map<string, Vis
 ]);
 
 export function categoryVisual(categoryId: string | null): Visual {
-  if (categoryId === null || categoryId === "") {
-    return UNCATEGORISED;
-  }
+  if (categoryId === null) return UNCATEGORISED;
   return CATEGORY_VISUALS.get(categoryId) ?? OTHER;
 }
 

@@ -40,7 +40,7 @@ describe("categoryVisual", () => {
   });
   it("falls back for uncategorised and custom ids", () => {
     expect(categoryVisual(null)).toBe(UNCATEGORISED);
-    expect(categoryVisual("")).toBe(UNCATEGORISED);
+    expect(categoryVisual("")).toBe(categoryVisual("other"));
     expect(categoryVisual("constructor").icon).toBe("circle-dashed");
   });
 });

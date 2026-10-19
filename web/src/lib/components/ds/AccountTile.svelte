@@ -49,7 +49,7 @@
   );
   const width: number = $derived(progress === null ? 0 : Math.min(100, progress.percent));
   const usedText: string = $derived(
-    progress === null ? "" : `${formatInrMajor(usedMinor)} used / of ${formatInrMajor(limitMinor ?? 0)} limit`,
+    progress === null ? "" : `${formatInrMajor(usedMinor)} used of ${formatInrMajor(limitMinor ?? 0)} limit`,
   );
 </script>
 
