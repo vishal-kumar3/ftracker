@@ -21,17 +21,31 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-class SettingsViewModel(
-    application: Application
+class SettingsViewModel internal constructor(
+    application: Application,
+    private val sessionStore: SyncSessionStore,
+    initialAreDueRemindersEnabled: Boolean,
+    initialTheme: ThemePreference,
+    private val persistDueReminders: (Boolean) -> Unit,
+    private val persistTheme: (ThemePreference) -> Unit,
 ) : AndroidViewModel(application) {
-    private val sessionStore: SyncSessionStore =
-        (application as FtrackerApplication).syncSessionStore
-    private val reminderPreferences: ReminderPreferences = ReminderPreferences(application)
-    private val themePreferences: ThemePreferences = ThemePreferences(application)
+    constructor(application: Application) : this(
+        application = application,
+        sessionStore = (application as FtrackerApplication).syncSessionStore,
+        initialAreDueRemindersEnabled = ReminderPreferences(application).areDueRemindersEnabled(),
+        initialTheme = ThemePreferences(application).get(),
+        persistDueReminders = { isEnabled: Boolean ->
+            ReminderPreferences(application).setDueRemindersEnabled(isEnabled)
+        },
+        persistTheme = { preference: ThemePreference ->
+            ThemePreferences(application).set(preference)
+        },
+    )
+
     private val mutableUiState: MutableStateFlow<SettingsUiState> = MutableStateFlow(
         SettingsUiState(
-            areDueRemindersEnabled = reminderPreferences.areDueRemindersEnabled(),
-            themePreference = themePreferences.get()
+            areDueRemindersEnabled = initialAreDueRemindersEnabled,
+            themePreference = initialTheme
         )
     )
     val uiState: StateFlow<SettingsUiState> = mutableUiState.asStateFlow()
@@ -76,13 +90,13 @@ class SettingsViewModel(
                 }
             }
             is SettingsEvent.SetTheme -> {
-                themePreferences.set(event.preference)
+                persistTheme(event.preference)
                 mutableUiState.update { current ->
                     current.copy(themePreference = event.preference)
                 }
             }
             is SettingsEvent.SetDueRemindersEnabled -> {
-                reminderPreferences.setDueRemindersEnabled(event.isEnabled)
+                persistDueReminders(event.isEnabled)
                 mutableUiState.update { current ->
                     current.copy(areDueRemindersEnabled = event.isEnabled)
                 }
