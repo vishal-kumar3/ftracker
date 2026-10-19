@@ -104,7 +104,9 @@ The UI follows a minimalist, information-first direction:
 - Add shared dimensions, strings, and colors to resources.
 - Keep light and dark palettes intentionally related while maintaining sufficient contrast.
 
-Colours, type, spacing, radius and motion tokens (`p_*` primitives, `c_*` theme colours, `TextAppearance.Ftracker.*`) live in `app/src/main/res/values/` with dark colours in `values-night/`. `themes.xml` maps them to Material roles; system-bar flags are in `bools.xml`. Layouts use `?attr/colorOnSurface`, `?attr/textAppearanceBodyMedium` and similar attributes. See `docs/design-tokens.md` for the full list.
+Colours, type, spacing, radius and motion tokens (`p_*` primitives, `c_*` theme colours, `TextAppearance.Ftracker.*`) live in `app/src/main/res/values/` with dark colours in `values-night/`. `themes.xml` maps them to Material roles; system-bar flags are in `bools.xml` (`ftracker_light_system_bars` is true in light and false at night). Layouts use `?attr/colorOnSurface`, `?attr/textAppearanceBodyMedium` and similar attributes. See `docs/design-tokens.md` for the full list.
+
+Settings → Appearance lets the user pick System default, Light, or Dark. The choice is stored in the existing `ftracker_prefs` store. `FtrackerApplication.onCreate` applies it with `AppCompatDelegate.setDefaultNightMode` before the first activity, so status and navigation bar icons follow the same light or dark resources.
 
 ## Naming and coding conventions
 

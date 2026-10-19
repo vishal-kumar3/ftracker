@@ -2,6 +2,7 @@ package com.ftracker.mobile
 
 import android.app.Application
 import android.util.Log
+import androidx.appcompat.app.AppCompatDelegate
 import com.ftracker.mobile.core.database.FtrackerDatabase
 import com.ftracker.mobile.core.network.AndroidNsdServiceRegistrar
 import com.ftracker.mobile.core.network.ConnectivityWifiAddressResolver
@@ -18,6 +19,7 @@ import com.ftracker.mobile.feature.budgets.data.RoomCategoryBudgetStore
 import com.ftracker.mobile.feature.budgets.domain.CategoryBudgetStore
 import com.ftracker.mobile.feature.rules.data.RoomMerchantRuleStore
 import com.ftracker.mobile.feature.rules.domain.MerchantRuleStore
+import com.ftracker.mobile.feature.settings.ThemePreferences
 import com.ftracker.mobile.feature.transactions.data.RoomCategoryStore
 import com.ftracker.mobile.feature.transactions.data.RoomTransactionInboxRepository
 import com.ftracker.mobile.feature.transactions.domain.CategoryStore
@@ -89,6 +91,7 @@ class FtrackerApplication : Application() {
 
     override fun onCreate(): Unit {
         super.onCreate()
+        AppCompatDelegate.setDefaultNightMode(ThemePreferences(this).get().toNightMode())
         applicationScope.launch {
             accountRepository.backfillAccountsFromTransactions()
             accountRepository.refreshOverdueStatuses()

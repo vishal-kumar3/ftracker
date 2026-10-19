@@ -10,8 +10,14 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Button
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.view.AccessibilityDelegateCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
@@ -25,6 +31,8 @@ import com.ftracker.mobile.core.ui.HapticFeedbacks
 import com.ftracker.mobile.core.ui.PermissionPrompts
 import com.ftracker.mobile.core.ui.showAnchoredSnackbar
 import com.ftracker.mobile.databinding.FragmentSettingsBinding
+import com.ftracker.mobile.feature.settings.ThemePreference
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.launch
 
 class SettingsFragment : Fragment() {
@@ -73,6 +81,22 @@ class SettingsFragment : Fragment() {
             HapticFeedbacks.performClick(button)
             viewModel.onEvent(SettingsEvent.OpenDashboard)
         }
+        viewBinding.appearanceRow.setOnClickListener { row ->
+            HapticFeedbacks.performClick(row)
+            showThemeDialog(viewModel.uiState.value.themePreference)
+        }
+        ViewCompat.setAccessibilityDelegate(
+            viewBinding.appearanceRow,
+            object : AccessibilityDelegateCompat() {
+                override fun onInitializeAccessibilityNodeInfo(
+                    host: View,
+                    info: AccessibilityNodeInfoCompat
+                ): Unit {
+                    super.onInitializeAccessibilityNodeInfo(host, info)
+                    info.className = Button::class.java.name
+                }
+            }
+        )
         viewBinding.openBudgetsButton.setOnClickListener { button ->
             HapticFeedbacks.performClick(button)
             findNavController().navigate(R.id.action_settings_to_budgets)
@@ -152,6 +176,39 @@ class SettingsFragment : Fragment() {
         }
         viewBinding.errorText.isVisible = !state.errorMessage.isNullOrBlank()
         viewBinding.errorText.text = state.errorMessage.orEmpty()
+        val themeLabel: String = getString(themeLabelRes(state.themePreference))
+        viewBinding.appearanceValue.text = themeLabel
+        viewBinding.appearanceRow.contentDescription = getString(
+            R.string.settings_appearance_row_cd,
+            themeLabel
+        )
+    }
+
+    private fun showThemeDialog(current: ThemePreference): Unit {
+        val options: Array<ThemePreference> = ThemePreference.entries.toTypedArray()
+        val labels: Array<String> = Array(options.size) { index ->
+            getString(themeLabelRes(options[index]))
+        }
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.settings_appearance_title)
+            .setSingleChoiceItems(labels, options.indexOf(current)) { dialog, which ->
+                val selected: ThemePreference = options[which]
+                dialog.dismiss()
+                viewModel.onEvent(SettingsEvent.SetTheme(preference = selected))
+                if (viewModel.uiState.value.themePreference == selected) {
+                    AppCompatDelegate.setDefaultNightMode(selected.toNightMode())
+                }
+            }
+            .show()
+    }
+
+    @StringRes
+    private fun themeLabelRes(preference: ThemePreference): Int {
+        return when (preference) {
+            ThemePreference.SYSTEM -> R.string.settings_theme_system
+            ThemePreference.LIGHT -> R.string.settings_theme_light
+            ThemePreference.DARK -> R.string.settings_theme_dark
+        }
     }
 
     private fun handleEffect(effect: SettingsEffect): Unit {
