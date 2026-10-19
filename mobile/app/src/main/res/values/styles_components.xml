@@ -1,0 +1,281 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="ShapeAppearance.Ftracker.Control.L" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">@dimen/comp_radius_control_l</item>
+    </style>
+    <style name="ShapeAppearance.Ftracker.Control.M" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">@dimen/comp_radius_control_m</item>
+    </style>
+
+    <style name="Widget.Ftracker.Button.Primary.L" parent="Widget.Material3.Button">
+        <item name="android:minHeight">@dimen/comp_button_height_l</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:paddingStart">@dimen/space_24</item>
+        <item name="android:paddingEnd">@dimen/space_24</item>
+        <item name="android:textAppearance">@style/TextAppearance.Ftracker.Label.L</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:stateListAnimator">@null</item>
+        <item name="elevation">0dp</item>
+        <item name="iconSize">@dimen/comp_icon_lg</item>
+        <item name="iconPadding">@dimen/space_8</item>
+        <item name="iconGravity">textStart</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.Ftracker.Control.L</item>
+        <item name="backgroundTint">@color/component_button_primary_bg</item>
+        <item name="android:textColor">@color/component_button_primary_fg</item>
+        <item name="iconTint">@color/component_button_primary_fg</item>
+    </style>
+    <style name="Widget.Ftracker.Button.Primary.M" parent="Widget.Ftracker.Button.Primary.L">
+        <!-- 40dp visual inside a 48dp touch target. -->
+        <item name="android:minHeight">@dimen/size_touch_min</item>
+        <item name="android:insetTop">@dimen/space_4</item>
+        <item name="android:insetBottom">@dimen/space_4</item>
+        <item name="android:paddingStart">@dimen/space_16</item>
+        <item name="android:paddingEnd">@dimen/space_16</item>
+        <item name="android:textAppearance">@style/TextAppearance.Ftracker.Label.M</item>
+        <item name="iconSize">@dimen/comp_icon_md</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.Ftracker.Control.M</item>
+    </style>
+
+    <style name="Widget.Ftracker.Button.Secondary.L" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="android:minHeight">@dimen/comp_button_height_l</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:paddingStart">@dimen/space_24</item>
+        <item name="android:paddingEnd">@dimen/space_24</item>
+        <item name="android:textAppearance">@style/TextAppearance.Ftracker.Label.L</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:stateListAnimator">@null</item>
+        <item name="elevation">0dp</item>
+        <item name="iconSize">@dimen/comp_icon_lg</item>
+        <item name="iconPadding">@dimen/space_8</item>
+        <item name="iconGravity">textStart</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.Ftracker.Control.L</item>
+        <item name="strokeColor">@color/c_border_strong</item>
+        <item name="strokeWidth">@dimen/comp_stroke</item>
+        <item name="backgroundTint">@color/component_button_secondary_bg</item>
+        <item name="android:textColor">@color/component_button_secondary_fg</item>
+        <item name="iconTint">@color/component_button_secondary_fg</item>
+    </style>
+    <style name="Widget.Ftracker.Button.Secondary.M" parent="Widget.Ftracker.Button.Secondary.L">
+        <item name="android:minHeight">@dimen/size_touch_min</item>
+        <item name="android:insetTop">@dimen/space_4</item>
+        <item name="android:insetBottom">@dimen/space_4</item>
+        <item name="android:paddingStart">@dimen/space_16</item>
+        <item name="android:paddingEnd">@dimen/space_16</item>
+        <item name="android:textAppearance">@style/TextAppearance.Ftracker.Label.M</item>
+        <item name="iconSize">@dimen/comp_icon_md</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.Ftracker.Control.M</item>
+    </style>
+
+    <style name="Widget.Ftracker.Button.Tonal.L" parent="Widget.Material3.Button.TonalButton">
+        <item name="android:minHeight">@dimen/comp_button_height_l</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:paddingStart">@dimen/space_24</item>
+        <item name="android:paddingEnd">@dimen/space_24</item>
+        <item name="android:textAppearance">@style/TextAppearance.Ftracker.Label.L</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:stateListAnimator">@null</item>
+        <item name="elevation">0dp</item>
+        <item name="iconSize">@dimen/comp_icon_lg</item>
+        <item name="iconPadding">@dimen/space_8</item>
+        <item name="iconGravity">textStart</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.Ftracker.Control.L</item>
+        <item name="backgroundTint">@color/component_button_tonal_bg</item>
+        <item name="android:textColor">@color/component_button_tonal_fg</item>
+        <item name="iconTint">@color/component_button_tonal_fg</item>
+    </style>
+    <style name="Widget.Ftracker.Button.Tonal.M" parent="Widget.Ftracker.Button.Tonal.L">
+        <item name="android:minHeight">@dimen/size_touch_min</item>
+        <item name="android:insetTop">@dimen/space_4</item>
+        <item name="android:insetBottom">@dimen/space_4</item>
+        <item name="android:paddingStart">@dimen/space_16</item>
+        <item name="android:paddingEnd">@dimen/space_16</item>
+        <item name="android:textAppearance">@style/TextAppearance.Ftracker.Label.M</item>
+        <item name="iconSize">@dimen/comp_icon_md</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.Ftracker.Control.M</item>
+    </style>
+
+    <style name="Widget.Ftracker.Button.Ghost.L" parent="Widget.Material3.Button.TextButton">
+        <item name="android:minHeight">@dimen/comp_button_height_l</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:paddingStart">@dimen/space_24</item>
+        <item name="android:paddingEnd">@dimen/space_24</item>
+        <item name="android:textAppearance">@style/TextAppearance.Ftracker.Label.L</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:stateListAnimator">@null</item>
+        <item name="elevation">0dp</item>
+        <item name="iconSize">@dimen/comp_icon_lg</item>
+        <item name="iconPadding">@dimen/space_8</item>
+        <item name="iconGravity">textStart</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.Ftracker.Control.L</item>
+        <item name="backgroundTint">@color/component_button_ghost_bg</item>
+        <item name="android:textColor">@color/component_button_ghost_fg</item>
+        <item name="iconTint">@color/component_button_ghost_fg</item>
+    </style>
+    <style name="Widget.Ftracker.Button.Ghost.M" parent="Widget.Ftracker.Button.Ghost.L">
+        <item name="android:minHeight">@dimen/size_touch_min</item>
+        <item name="android:insetTop">@dimen/space_4</item>
+        <item name="android:insetBottom">@dimen/space_4</item>
+        <item name="android:paddingStart">@dimen/space_16</item>
+        <item name="android:paddingEnd">@dimen/space_16</item>
+        <item name="android:textAppearance">@style/TextAppearance.Ftracker.Label.M</item>
+        <item name="iconSize">@dimen/comp_icon_md</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.Ftracker.Control.M</item>
+    </style>
+
+    <style name="Widget.Ftracker.Button.Danger.L" parent="Widget.Material3.Button">
+        <item name="android:minHeight">@dimen/comp_button_height_l</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:paddingStart">@dimen/space_24</item>
+        <item name="android:paddingEnd">@dimen/space_24</item>
+        <item name="android:textAppearance">@style/TextAppearance.Ftracker.Label.L</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:stateListAnimator">@null</item>
+        <item name="elevation">0dp</item>
+        <item name="iconSize">@dimen/comp_icon_lg</item>
+        <item name="iconPadding">@dimen/space_8</item>
+        <item name="iconGravity">textStart</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.Ftracker.Control.L</item>
+        <item name="backgroundTint">@color/component_button_danger_bg</item>
+        <item name="android:textColor">@color/component_button_danger_fg</item>
+        <item name="iconTint">@color/component_button_danger_fg</item>
+    </style>
+    <style name="Widget.Ftracker.Button.Danger.M" parent="Widget.Ftracker.Button.Danger.L">
+        <item name="android:minHeight">@dimen/size_touch_min</item>
+        <item name="android:insetTop">@dimen/space_4</item>
+        <item name="android:insetBottom">@dimen/space_4</item>
+        <item name="android:paddingStart">@dimen/space_16</item>
+        <item name="android:paddingEnd">@dimen/space_16</item>
+        <item name="android:textAppearance">@style/TextAppearance.Ftracker.Label.M</item>
+        <item name="iconSize">@dimen/comp_icon_md</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.Ftracker.Control.M</item>
+    </style>
+
+    <style name="Widget.Ftracker.Chip.Pill" parent="Widget.Material3.Chip.Assist">
+        <item name="android:clickable">false</item>
+        <item name="android:focusable">false</item>
+        <item name="ensureMinTouchTargetSize">false</item>
+        <item name="chipMinHeight">@dimen/comp_pill_height</item>
+        <item name="chipCornerRadius">@dimen/radius_full</item>
+        <item name="chipStrokeWidth">0dp</item>
+        <item name="chipIconSize">@dimen/comp_icon_xs</item>
+        <item name="chipIconVisible">true</item>
+        <item name="chipStartPadding">@dimen/space_8</item>
+        <item name="iconStartPadding">0dp</item>
+        <item name="iconEndPadding">@dimen/space_4</item>
+        <item name="textStartPadding">0dp</item>
+        <item name="textEndPadding">@dimen/space_8</item>
+        <item name="chipEndPadding">0dp</item>
+        <item name="android:textAppearance">@style/TextAppearance.Ftracker.Label.S</item>
+    </style>
+    <style name="Widget.Ftracker.Chip.Status" parent="Widget.Ftracker.Chip.Pill" />
+    <style name="Widget.Ftracker.Chip.Category" parent="Widget.Ftracker.Chip.Pill" />
+    <style name="Widget.Ftracker.Chip.Filter" parent="Widget.Material3.Chip.Filter">
+        <item name="checkedIconVisible">false</item>
+        <item name="chipMinHeight">@dimen/space_32</item>
+        <item name="chipCornerRadius">@dimen/radius_full</item>
+        <item name="chipBackgroundColor">@color/component_filter_chip_bg</item>
+        <item name="chipStrokeColor">@color/component_filter_chip_stroke</item>
+        <item name="chipStrokeWidth">@dimen/comp_stroke</item>
+        <item name="android:textColor">@color/component_filter_chip_fg</item>
+        <item name="android:textAppearance">@style/TextAppearance.Ftracker.Label.M</item>
+        <item name="chipStartPadding">@dimen/space_12</item>
+        <item name="chipEndPadding">@dimen/space_12</item>
+    </style>
+    <style name="Widget.Ftracker.Chip.Filter.Dropdown" parent="Widget.Ftracker.Chip.Filter">
+        <item name="closeIconVisible">true</item>
+        <item name="closeIcon">@drawable/ic_chevron_down</item>
+        <item name="closeIconSize">@dimen/comp_icon_xs</item>
+        <item name="closeIconTint">@color/component_filter_chip_fg</item>
+    </style>
+
+    <style name="Widget.Ftracker.TextInputLayout.Field" parent="Widget.Material3.TextInputLayout.OutlinedBox">
+        <item name="hintEnabled">false</item>
+        <item name="boxBackgroundColor">@color/c_surface_sunken</item>
+        <item name="boxStrokeColor">@color/component_input_stroke</item>
+        <item name="boxStrokeWidth">@dimen/comp_stroke</item>
+        <item name="boxStrokeWidthFocused">@dimen/comp_stroke_focus</item>
+        <item name="boxStrokeErrorColor">@color/c_status_overdue</item>
+        <item name="boxCornerRadiusTopStart">@dimen/radius_md</item>
+        <item name="boxCornerRadiusTopEnd">@dimen/radius_md</item>
+        <item name="boxCornerRadiusBottomStart">@dimen/radius_md</item>
+        <item name="boxCornerRadiusBottomEnd">@dimen/radius_md</item>
+        <item name="prefixTextColor">@color/c_text_tertiary</item>
+        <item name="helperTextTextAppearance">@style/TextAppearance.Ftracker.Body.S</item>
+        <item name="helperTextTextColor">@color/c_text_tertiary</item>
+        <item name="errorTextAppearance">@style/TextAppearance.Ftracker.Body.S</item>
+        <item name="errorTextColor">@color/c_status_overdue</item>
+        <item name="errorIconDrawable">@drawable/ic_circle_alert</item>
+        <item name="errorIconTint">@color/c_status_overdue</item>
+    </style>
+
+    <style name="Widget.Ftracker.Switch" parent="Widget.Material3.CompoundButton.MaterialSwitch">
+        <item name="thumbTint">@color/component_switch_thumb</item>
+        <item name="trackTint">@color/component_switch_track</item>
+        <item name="trackDecorationTint">@android:color/transparent</item>
+    </style>
+
+    <style name="Widget.Ftracker.BottomNavigation.Pill" parent="Widget.Material3.BottomNavigationView">
+        <item name="android:background">@color/c_surface_raised</item>
+        <item name="elevation">0dp</item>
+        <item name="itemIconSize">@dimen/comp_icon_nav</item>
+        <item name="itemIconTint">@color/component_nav_item</item>
+        <item name="itemTextColor">@color/component_nav_item</item>
+        <item name="itemTextAppearanceActive">@style/TextAppearance.Ftracker.Label.S</item>
+        <item name="itemTextAppearanceInactive">@style/TextAppearance.Ftracker.Label.S</item>
+        <item name="itemActiveIndicatorStyle">@style/Widget.Ftracker.BottomNavigation.Indicator</item>
+        <item name="labelVisibilityMode">labeled</item>
+    </style>
+    <style name="Widget.Ftracker.BottomNavigation.Indicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
+        <item name="android:color">@color/c_accent_subtle</item>
+        <item name="android:width">@dimen/comp_nav_indicator_width</item>
+        <item name="android:height">@dimen/comp_nav_indicator_height</item>
+    </style>
+    <style name="Widget.Ftracker.Badge" parent="Widget.Material3.Badge">
+        <item name="backgroundColor">@color/c_brand_marigold</item>
+        <item name="badgeTextColor">?attr/colorOnSecondary</item>
+        <item name="badgeTextAppearance">@style/TextAppearance.Ftracker.Label.S</item>
+    </style>
+
+    <style name="Widget.Ftracker.BottomSheet" parent="Widget.Material3.BottomSheet">
+        <item name="backgroundTint">@color/c_surface_overlay</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.Ftracker.Sheet</item>
+    </style>
+    <style name="ShapeAppearance.Ftracker.Sheet" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSizeTopLeft">@dimen/radius_xl</item>
+        <item name="cornerSizeTopRight">@dimen/radius_xl</item>
+        <item name="cornerSizeBottomLeft">0dp</item>
+        <item name="cornerSizeBottomRight">0dp</item>
+    </style>
+
+    <style name="ThemeOverlay.Ftracker.BottomSheetDialog" parent="ThemeOverlay.Material3.BottomSheetDialog">
+        <item name="bottomSheetStyle">@style/Widget.Ftracker.BottomSheet</item>
+    </style>
+    <style name="Theme.Ftracker.Gallery" parent="Theme.Ftracker">
+        <item name="badgeStyle">@style/Widget.Ftracker.Badge</item>
+        <item name="bottomSheetDialogTheme">@style/ThemeOverlay.Ftracker.BottomSheetDialog</item>
+    </style>
+
+    <style name="Widget.Ftracker.Button.Toast" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="android:minHeight">@dimen/size_touch_min</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="strokeColor">@color/c_text_inverse</item>
+        <item name="android:textColor">@color/c_text_inverse</item>
+        <item name="android:textAppearance">@style/TextAppearance.Ftracker.Label.M</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.Material3.Corner.Full</item>
+    </style>
+</resources>
