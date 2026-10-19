@@ -10,6 +10,8 @@ import com.ftracker.mobile.core.network.SyncForegroundService
 import com.ftracker.mobile.core.network.SyncSessionState
 import com.ftracker.mobile.core.network.SyncSessionStore
 import com.ftracker.mobile.feature.accounts.reminders.ReminderPreferences
+import com.ftracker.mobile.feature.settings.ThemePreference
+import com.ftracker.mobile.feature.settings.ThemePreferences
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -25,8 +27,12 @@ class SettingsViewModel(
     private val sessionStore: SyncSessionStore =
         (application as FtrackerApplication).syncSessionStore
     private val reminderPreferences: ReminderPreferences = ReminderPreferences(application)
+    private val themePreferences: ThemePreferences = ThemePreferences(application)
     private val mutableUiState: MutableStateFlow<SettingsUiState> = MutableStateFlow(
-        SettingsUiState(areDueRemindersEnabled = reminderPreferences.areDueRemindersEnabled())
+        SettingsUiState(
+            areDueRemindersEnabled = reminderPreferences.areDueRemindersEnabled(),
+            themePreference = themePreferences.get()
+        )
     )
     val uiState: StateFlow<SettingsUiState> = mutableUiState.asStateFlow()
     private val mutableEffects: MutableSharedFlow<SettingsEffect> = MutableSharedFlow()
@@ -36,7 +42,13 @@ class SettingsViewModel(
     init {
         viewModelScope.launch {
             sessionStore.state.collect { state ->
-                mutableUiState.update { current -> mapState(state, current.areDueRemindersEnabled) }
+                mutableUiState.update { current ->
+                    mapState(
+                        state = state,
+                        areDueRemindersEnabled = current.areDueRemindersEnabled,
+                        themePreference = current.themePreference
+                    )
+                }
             }
         }
     }
@@ -61,6 +73,14 @@ class SettingsViewModel(
                 val url: String = mutableUiState.value.baseUrl ?: "http://127.0.0.1:8080/"
                 viewModelScope.launch {
                     mutableEffects.emit(SettingsEffect.OpenUrl(url))
+                }
+            }
+            is SettingsEvent.SetTheme -> {
+                if (!themePreferences.set(event.preference)) {
+                    return
+                }
+                mutableUiState.update { current ->
+                    current.copy(themePreference = event.preference)
                 }
             }
             is SettingsEvent.SetDueRemindersEnabled -> {
@@ -107,20 +127,23 @@ class SettingsViewModel(
 
     private fun mapState(
         state: SyncSessionState,
-        areDueRemindersEnabled: Boolean
+        areDueRemindersEnabled: Boolean,
+        themePreference: ThemePreference
     ): SettingsUiState {
         return when (state) {
             SyncSessionState.Off -> SettingsUiState(
                 statusLabelResId = R.string.sync_status_off,
                 isStartEnabled = true,
                 isStopEnabled = false,
-                areDueRemindersEnabled = areDueRemindersEnabled
+                areDueRemindersEnabled = areDueRemindersEnabled,
+                themePreference = themePreference
             )
             SyncSessionState.Starting -> SettingsUiState(
                 statusLabelResId = R.string.sync_status_starting,
                 isStartEnabled = false,
                 isStopEnabled = false,
-                areDueRemindersEnabled = areDueRemindersEnabled
+                areDueRemindersEnabled = areDueRemindersEnabled,
+                themePreference = themePreference
             )
             is SyncSessionState.Active -> SettingsUiState(
                 statusLabelResId = R.string.sync_status_active,
@@ -129,20 +152,23 @@ class SettingsViewModel(
                 pin = state.pin,
                 baseUrl = state.baseUrl,
                 serviceName = state.serviceName,
-                areDueRemindersEnabled = areDueRemindersEnabled
+                areDueRemindersEnabled = areDueRemindersEnabled,
+                themePreference = themePreference
             )
             SyncSessionState.Stopping -> SettingsUiState(
                 statusLabelResId = R.string.sync_status_stopping,
                 isStartEnabled = false,
                 isStopEnabled = false,
-                areDueRemindersEnabled = areDueRemindersEnabled
+                areDueRemindersEnabled = areDueRemindersEnabled,
+                themePreference = themePreference
             )
             is SyncSessionState.Error -> SettingsUiState(
                 statusLabelResId = R.string.sync_status_error,
                 isStartEnabled = true,
                 isStopEnabled = false,
                 errorMessage = state.message,
-                areDueRemindersEnabled = areDueRemindersEnabled
+                areDueRemindersEnabled = areDueRemindersEnabled,
+                themePreference = themePreference
             )
         }
     }

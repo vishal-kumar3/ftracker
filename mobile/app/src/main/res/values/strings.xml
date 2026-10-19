@@ -217,6 +217,11 @@
         <item quantity="other">CSV export complete: %d rows.</item>
     </plurals>
     <string name="settings_title">Settings</string>
+    <string name="settings_appearance_title">Appearance</string>
+    <string name="settings_theme_system">System default</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_appearance_row_cd">Appearance, %1$s</string>
     <string name="settings_spending_section">Spending</string>
     <string name="settings_spending_body">Set category caps and merchant rules on this phone. They apply when you approve Inbox items.</string>
     <string name="budgets_title">Budgets</string>

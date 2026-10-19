@@ -10,7 +10,7 @@ Human docs: `docs/setup.md`, `docs/inbox.md`, `docs/transaction_parser.md`, `doc
 
 ```text
 app/src/main/java/com/ftracker/mobile/
-  FtrackerApplication.kt      # composition root
+  FtrackerApplication.kt      # composition root; applies Appearance before the first activity
   MainActivity.kt             # bottom nav host
   core/
     database/                 # Room + migrations
@@ -25,12 +25,12 @@ app/src/main/java/com/ftracker/mobile/
     transactions/             # inbox repo, CSV, statement import
     budgets/                  # category caps (Settings → Budgets)
     rules/                    # merchant → category (Settings → Merchant rules)
-    settings/                 # Sync Mode, capture help, Spending → Budgets/Rules
+    settings/                 # Sync Mode, capture help, Spending → Budgets/Rules, Appearance
 app/src/main/res/             # layouts, values, values-night, navigation
 schemas/                      # Room export (keep in lockstep with version)
 ```
 
-Bottom nav: Home, Inbox, Accounts, Settings (`res/menu/main_bottom_navigation.xml`, `res/navigation/main_navigation.xml`). Card detail is nested from Accounts. Budgets and Merchant rules are nested from Settings (no fifth tab).
+Bottom nav: Home, Inbox, Accounts, Settings (`res/menu/main_bottom_navigation.xml`, `res/navigation/main_navigation.xml`). Card detail is nested from Accounts. Budgets and Merchant rules are nested from Settings (no fifth tab). Settings → Appearance stores System default, Light, or Dark in `ftracker_prefs` and `FtrackerApplication.onCreate` applies it with `AppCompatDelegate.setDefaultNightMode` before the first activity draws. Night mode selects `values` or `values-night`, including `ftracker_light_system_bars`.
 
 ## Layers
 
