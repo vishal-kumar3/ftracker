@@ -2,12 +2,15 @@ package com.ftracker.mobile.gallery
 
 import android.content.res.Configuration
 import android.os.Bundle
+import android.view.ViewGroup
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import com.ftracker.mobile.R
 import com.ftracker.mobile.core.ui.applySystemBarInsets
+import com.ftracker.mobile.core.ui.components.SheetHeaderView
 import com.ftracker.mobile.core.ui.components.setLoading
 import com.ftracker.mobile.databinding.ActivityComponentGalleryBinding
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.progressindicator.IndeterminateDrawable
 
 class ComponentGalleryActivity : AppCompatActivity() {
@@ -45,7 +48,21 @@ class ComponentGalleryActivity : AppCompatActivity() {
         }
         binding.galleryBottomNav.selectedItemId = R.id.galleryNavHome
         binding.galleryBottomNav.getOrCreateBadge(R.id.galleryNavInbox).number = 7
+        binding.galleryOpenSheet.setOnClickListener { showSampleSheet() }
         binding.galleryFieldNoteInput.requestFocus()
         binding.galleryFieldError.error = getString(R.string.gallery_amount_error)
+    }
+
+    private fun showSampleSheet(): Unit {
+        val dialog: BottomSheetDialog = BottomSheetDialog(this)
+        val header: SheetHeaderView = SheetHeaderView(this)
+        header.layoutParams = ViewGroup.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        )
+        header.bind(getString(R.string.gallery_sheet_title))
+        header.setOnCloseClick { dialog.dismiss() }
+        dialog.setContentView(header)
+        dialog.show()
     }
 }

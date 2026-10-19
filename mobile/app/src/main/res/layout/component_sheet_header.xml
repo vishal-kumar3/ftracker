@@ -21,7 +21,7 @@
 
         <TextView
             android:id="@+id/sheetTitle"
-            android:layout_width="@dimen/comp_zero"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:textAppearance="@style/TextAppearance.Ftracker.Title.L"

@@ -43,7 +43,42 @@ class ComponentGalleryTest {
             scenario.onActivity { activity: ComponentGalleryActivity ->
                 activity.delegate.localNightMode = AppCompatDelegate.MODE_NIGHT_YES
             }
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+            scenario.onActivity { activity: ComponentGalleryActivity ->
+                val nightMode: Int = activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+                assertEquals(Configuration.UI_MODE_NIGHT_YES, nightMode)
+            }
             assertEquals(Lifecycle.State.RESUMED, scenario.state)
+        }
+    }
+
+    @Test
+    fun valueRowAndSuggestedCategory_describeState(): Unit {
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            val context: Context = themed(isNight = false, fontScale = 1f)
+            val row: ListRowView = ListRowView(context)
+            row.bind(
+                ListRowModel(
+                    title = "Language",
+                    subtitle = null,
+                    iconRes = R.drawable.ic_bell,
+                    trailing = ListRowTrailing.VALUE,
+                    value = "English"
+                )
+            )
+            val rowDescription: String = row.contentDescription?.toString().orEmpty()
+            assertTrue(rowDescription, rowDescription.contains("English"))
+            val key: CategoryKeyView = CategoryKeyView(context)
+            key.bind(
+                CategoryKeyModel(
+                    categoryId = "dining",
+                    label = "Dining",
+                    shortcut = null,
+                    state = CategoryKeyState.SUGGESTED
+                )
+            )
+            val keyDescription: String = key.contentDescription?.toString().orEmpty()
+            assertTrue(keyDescription, keyDescription.contains("Likely"))
         }
     }
 

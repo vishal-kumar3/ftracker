@@ -27,7 +27,7 @@
 
         <TextView
             android:id="@+id/budgetName"
-            android:layout_width="@dimen/comp_zero"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="@dimen/space_12"
             android:layout_weight="1"
@@ -99,7 +99,7 @@
 
         <TextView
             android:id="@+id/budgetFooter"
-            android:layout_width="@dimen/comp_zero"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:textAppearance="@style/TextAppearance.Ftracker.Body.S"

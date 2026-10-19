@@ -505,6 +505,22 @@
             android:layout_height="wrap_content"
             app:menu="@menu/gallery_bottom_nav" />
 
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_24"
+            android:text="@string/gallery_section_sheet"
+            android:textAppearance="@style/TextAppearance.Ftracker.Title.M"
+            android:textColor="@color/c_text_primary" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/galleryOpenSheet"
+            style="@style/Widget.Ftracker.Button.Secondary.M"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_12"
+            android:text="@string/gallery_open_sheet" />
+
         <LinearLayout
             android:id="@+id/galleryContent"
             android:layout_width="match_parent"

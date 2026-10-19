@@ -73,7 +73,7 @@ class BudgetBarView @JvmOverloads constructor(
         val pace: Float? = model.paceFraction
         binding.budgetPaceMarker.isVisible = pace != null
         if (pace != null) {
-            binding.budgetTrack.doOnLayout {
+            binding.budgetPaceMarker.doOnLayout {
                 placePaceMarker(pace)
             }
         }

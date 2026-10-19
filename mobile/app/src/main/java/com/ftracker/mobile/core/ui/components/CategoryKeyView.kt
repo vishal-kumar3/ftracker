@@ -87,6 +87,14 @@ class CategoryKeyView @JvmOverloads constructor(
             this,
             if (isSelected) context.getString(R.string.component_selected) else null
         )
-        contentDescription = model.label
+        val likely: String? = if (model.state == CategoryKeyState.SUGGESTED) {
+            context.getString(R.string.component_likely)
+        } else {
+            null
+        }
+        val shortcut: String? = model.shortcut?.let { number: Int ->
+            context.getString(R.string.component_shortcut, number)
+        }
+        contentDescription = joinContentDescription(listOf(model.label, likely, shortcut))
     }
 }

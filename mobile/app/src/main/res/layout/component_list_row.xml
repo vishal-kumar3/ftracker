@@ -25,7 +25,7 @@
 
     <LinearLayout
         android:id="@+id/listRowText"
-        android:layout_width="@dimen/comp_zero"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="@dimen/space_12"
         android:layout_marginEnd="@dimen/space_8"

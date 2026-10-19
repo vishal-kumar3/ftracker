@@ -61,7 +61,7 @@
         android:layout_height="wrap_content"
         app:cardBackgroundColor="@color/c_surface_raised"
         app:cardCornerRadius="@dimen/comp_radius_card"
-        app:cardElevation="@dimen/comp_zero"
+        app:cardElevation="0dp"
         app:strokeColor="@color/c_border_subtle"
         app:strokeWidth="@dimen/comp_stroke">
 
@@ -85,7 +85,7 @@
 
                 <TextView
                     android:id="@+id/triageAccount"
-                    android:layout_width="@dimen/comp_zero"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="@dimen/space_8"
                     android:layout_weight="1"
@@ -232,7 +232,7 @@
                     app:tint="@color/c_text_secondary" />
 
                 <TextView
-                    android:layout_width="@dimen/comp_zero"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="@dimen/space_8"
                     android:layout_weight="1"

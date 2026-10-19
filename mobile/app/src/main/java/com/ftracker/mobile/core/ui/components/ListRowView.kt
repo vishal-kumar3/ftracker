@@ -3,9 +3,12 @@ package com.ftracker.mobile.core.ui.components
 import android.content.Context
 import android.util.AttributeSet
 import android.view.LayoutInflater
+import android.view.View
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.content.withStyledAttributes
+import androidx.core.view.AccessibilityDelegateCompat
 import androidx.core.view.ViewCompat
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.core.view.isVisible
 import com.ftracker.mobile.R
 import com.ftracker.mobile.databinding.ComponentListRowBinding
@@ -30,6 +33,14 @@ class ListRowView @JvmOverloads constructor(
         this
     )
     private var onCheckedChange: ((Boolean) -> Unit)? = null
+    private val switchDelegate: AccessibilityDelegateCompat = object : AccessibilityDelegateCompat() {
+        override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfoCompat): Unit {
+            super.onInitializeAccessibilityNodeInfo(host, info)
+            info.className = android.widget.Switch::class.java.name
+            info.isCheckable = true
+            info.isChecked = binding.listRowSwitch.isChecked
+        }
+    }
 
     init {
         val horizontal: Int = resources.getDimensionPixelSize(R.dimen.space_16)
@@ -93,10 +104,13 @@ class ListRowView @JvmOverloads constructor(
                 applySwitchState(isChecked)
                 onCheckedChange?.invoke(isChecked)
             }
+            ViewCompat.setAccessibilityDelegate(this, switchDelegate)
         } else {
             ViewCompat.setStateDescription(this, null)
+            ViewCompat.setAccessibilityDelegate(this, null)
         }
-        contentDescription = model.title
+        val value: String? = if (model.trailing == ListRowTrailing.VALUE) model.value else null
+        contentDescription = joinContentDescription(listOf(model.title, model.subtitle, value))
     }
 
     private fun applySwitchState(isChecked: Boolean): Unit {
