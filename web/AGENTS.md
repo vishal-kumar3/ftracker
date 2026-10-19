@@ -17,10 +17,12 @@ src/
     store/dashboardFilters.svelte.ts
     analytics/               # pure spend / card / filter / search helpers
     statements/              # in-browser PDF/text parsers (no bytes to phone)
+    components/ds/           # 2026 redesign components; tokens and --comp-* only
     components/*View.svelte  # one screen each
     format/money.ts
     categories.ts            # built-in ids; catalogOptions() prefers phone GET /categories
     budgets/  rules/         # localStorage cache; persist to phone when connected
+  gallery/                   # dev-only gallery; web/gallery.html, not in vite build
 ```
 
 ## Routes
@@ -41,6 +43,7 @@ Nav groups in `App.svelte`: **Work** (overview, review, ledger, import) and **Ma
 - Page titles go through `PageHeader.svelte`.
 - Long lists: `lib/ui/paginate.ts` + `PaginationBar` (ledger 25, review 15/group, dues 10/group, rules 20).
 - Money: `formatInrMajor` / `formatInrFromMinor`. Tabular numerals via `.tabular` (IBM Plex Sans, `tabular-nums`).
+- New UI uses `components/ds/`. Style with tokens and `--comp-*` only. The gallery is dev-only at `/gallery.html` and is not part of `npm run build`. `ds/ds.test.ts` smoke-renders Amount and Switch with `svelte/server`. The BudgetBar over-state test compiles that component (`svelte/compiler`, `css: "external"`) and rejects a background rule on a bare `.over` selector; the rendered fill span must use `fill-over`.
 
 Canonical store: `src/lib/store/ledger.svelte.ts`. Canonical API types: `src/lib/api/types.ts` — keep in lockstep with `mobile/.../SyncApiModels.kt`.
 

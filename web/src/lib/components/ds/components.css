@@ -1,0 +1,34 @@
+/* Figma component sizes with no token, built from tokens. Mirrors Android dimens_components.xml. */
+:root {
+  --comp-stroke-alert: calc(var(--space-2) * 0.75);
+  --comp-stroke-focus: var(--space-2);
+  --comp-icon-badge: calc(var(--space-8) + var(--space-2));
+  --comp-icon-xs: calc(var(--space-12) + var(--space-2));
+  --comp-icon-sm: var(--space-16);
+  --comp-icon-md: calc(var(--space-16) + var(--space-2));
+  --comp-icon-lg: var(--size-icon);
+  --comp-button-height-l: calc(var(--space-48) + var(--space-4));
+  --comp-button-height-m: var(--space-40);
+  --comp-radius-control-l: calc(var(--radius-md) + var(--space-2));
+  --comp-radius-control-m: calc(var(--radius-sm) + var(--space-2));
+  --comp-radius-card: calc(var(--radius-lg) + var(--space-4));
+  --comp-tile-xs: calc(var(--space-24) + var(--space-4));
+  --comp-tile-sm: var(--space-32);
+  --comp-tile-md: calc(var(--space-32) + var(--space-4));
+  --comp-tile-lg: var(--space-40);
+  --comp-tile-xl: calc(var(--space-40) + var(--space-4));
+  --comp-pill-height: var(--space-24);
+  --comp-category-key-width: calc(var(--space-64) + var(--space-16));
+  --comp-switch-width: calc(var(--space-40) + var(--space-4) + var(--space-2));
+  --comp-switch-height: calc(var(--space-24) + var(--space-4));
+  --comp-bar-thin: calc(var(--space-4) + var(--space-2));
+  --comp-bar: var(--space-8);
+  --comp-pace-marker-height: calc(var(--space-12) + var(--space-2));
+  --comp-pace-marker-width: var(--space-2);
+  --comp-countdown-height: calc(var(--space-2) * 1.5);
+  --comp-handle-width: calc(var(--space-32) + var(--space-4));
+  --comp-handle-height: var(--space-4);
+  --comp-ring-outer: calc(var(--space-64) + var(--space-48));
+  --comp-ring-inner: calc(var(--space-64) + var(--space-8));
+  --comp-empty-body-max: calc(var(--space-64) * 4 + var(--space-24));
+}
