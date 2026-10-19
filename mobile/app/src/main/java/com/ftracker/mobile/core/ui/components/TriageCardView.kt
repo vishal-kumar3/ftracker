@@ -1,0 +1,130 @@
+package com.ftracker.mobile.core.ui.components
+
+import android.content.Context
+import android.util.AttributeSet
+import android.view.LayoutInflater
+import android.widget.FrameLayout
+import androidx.core.view.isVisible
+import androidx.core.widget.TextViewCompat
+import com.ftracker.mobile.R
+import com.ftracker.mobile.databinding.ComponentTriageCardBinding
+
+enum class TriageKind { DEFAULT, DUPLICATE, CREDIT, UNKNOWN }
+
+data class TriageCardModel(
+    val bankCode: String?,
+    val accountLabel: String,
+    val timeLabel: String,
+    val amount: AmountModel,
+    val merchant: String,
+    val isMerchantUnknown: Boolean,
+    val meta: String,
+    val kind: TriageKind,
+    val duplicateBody: String? = null,
+    val creditPillText: String? = null,
+    val rawAlert: String? = null,
+    val alertSource: String? = null
+)
+
+class TriageCardView @JvmOverloads constructor(
+    context: Context,
+    attrs: AttributeSet? = null
+) : FrameLayout(context, attrs) {
+    private val binding: ComponentTriageCardBinding = ComponentTriageCardBinding.inflate(
+        LayoutInflater.from(context),
+        this
+    )
+    private var isAlertExpanded: Boolean = false
+    private var swipeProgress: Float = 0f
+    private var onKeepBothClick: (() -> Unit)? = null
+    private var onDiscardDuplicateClick: (() -> Unit)? = null
+    private var onAddMerchantClick: (() -> Unit)? = null
+
+    init {
+        binding.triageKeepBoth.setOnClickListener { onKeepBothClick?.invoke() }
+        binding.triageDiscardDuplicate.setOnClickListener { onDiscardDuplicateClick?.invoke() }
+        binding.triageUnknown.setOnClickListener { onAddMerchantClick?.invoke() }
+        binding.triageAlertToggle.setOnClickListener {
+            isAlertExpanded = !isAlertExpanded
+            applyAlert()
+        }
+    }
+
+    fun setOnKeepBothClick(listener: (() -> Unit)?): Unit {
+        onKeepBothClick = listener
+    }
+
+    fun setOnDiscardDuplicateClick(listener: (() -> Unit)?): Unit {
+        onDiscardDuplicateClick = listener
+    }
+
+    fun setOnAddMerchantClick(listener: (() -> Unit)?): Unit {
+        onAddMerchantClick = listener
+    }
+
+    fun bind(model: TriageCardModel): Unit {
+        isAlertExpanded = false
+        binding.triageBank.bind(model.bankCode)
+        binding.triageAccount.text = model.accountLabel
+        binding.triageTime.text = model.timeLabel
+        binding.triageAmount.size = AmountSize.HERO
+        binding.triageAmount.bind(model.amount)
+        binding.triageMerchant.text = if (model.isMerchantUnknown) {
+            context.getString(R.string.component_unknown_merchant)
+        } else {
+            model.merchant
+        }
+        TextViewCompat.setTextAppearance(
+            binding.triageMerchant,
+            if (model.isMerchantUnknown) {
+                R.style.TextAppearance_Ftracker_Display_Italic
+            } else {
+                R.style.TextAppearance_Ftracker_Display_M
+            }
+        )
+        binding.triageMeta.text = model.meta
+        binding.triageDuplicate.isVisible = model.kind == TriageKind.DUPLICATE
+        binding.triageDuplicateBody.text = model.duplicateBody.orEmpty()
+        binding.triageCreditPill.isVisible = model.kind == TriageKind.CREDIT && !model.creditPillText.isNullOrBlank()
+        if (binding.triageCreditPill.isVisible) {
+            binding.triageCreditPill.bindStatus(StatusTone.CREDIT, model.creditPillText.orEmpty())
+        }
+        binding.triageUnknown.isVisible = model.kind == TriageKind.UNKNOWN || model.isMerchantUnknown
+        val hasAlert: Boolean = !model.rawAlert.isNullOrBlank()
+        binding.triageAlertToggle.isVisible = hasAlert
+        binding.triageAlertText.text = model.rawAlert.orEmpty()
+        binding.triageAlertCollapsed.text = model.rawAlert.orEmpty()
+        binding.triageAlertSource.text = model.alertSource.orEmpty()
+        binding.triageAlertSource.isVisible = !model.alertSource.isNullOrBlank()
+        applyAlert()
+    }
+
+    fun setSwipeProgress(progress: Float): Unit {
+        swipeProgress = progress.coerceIn(-1f, 1f)
+        applySwipe()
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int): Unit {
+        super.onSizeChanged(w, h, oldw, oldh)
+        applySwipe()
+    }
+
+    private fun applySwipe(): Unit {
+        val clamped: Float = swipeProgress
+        binding.triageCard.translationX = clamped * width
+        binding.revealStart.isVisible = clamped > 0f
+        binding.revealEnd.isVisible = clamped < 0f
+        binding.revealStart.alpha = clamped.coerceAtLeast(0f)
+        binding.revealEnd.alpha = (-clamped).coerceAtLeast(0f)
+    }
+
+    private fun applyAlert(): Unit {
+        val hasAlert: Boolean = binding.triageAlertToggle.isVisible
+        binding.triageAlertCollapsed.isVisible = hasAlert && !isAlertExpanded
+        binding.triageAlertExpanded.isVisible = hasAlert && isAlertExpanded
+        binding.triageAlertChevron.setImageResource(
+            if (isAlertExpanded) R.drawable.ic_chevron_down else R.drawable.ic_chevron_right
+        )
+        binding.triageAlertToggle.contentDescription = context.getString(R.string.component_original_alert)
+    }
+}

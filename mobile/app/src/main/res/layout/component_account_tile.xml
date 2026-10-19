@@ -1,0 +1,175 @@
+<?xml version="1.0" encoding="utf-8"?>
+<merge xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:parentTag="com.google.android.material.card.MaterialCardView">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <com.ftracker.mobile.core.ui.components.BankMarkView
+                android:id="@+id/accountBank"
+                android:layout_width="@dimen/comp_tile_md"
+                android:layout_height="@dimen/comp_tile_md"
+                app:bankMarkSize="medium" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/space_12"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/accountName"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textAppearance="@style/TextAppearance.Ftracker.Title.S"
+                    android:textColor="@color/c_text_primary"
+                    tools:text="AXIS ••1234" />
+
+                <TextView
+                    android:id="@+id/accountSubtitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textAppearance="@style/TextAppearance.Ftracker.Body.S"
+                    android:textColor="@color/c_text_tertiary"
+                    tools:text="Credit card" />
+            </LinearLayout>
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/accountStatus"
+                style="@style/Widget.Ftracker.Chip.Status"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                tools:text="Due soon" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/accountDueLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_16"
+            android:text="@string/component_statement_due"
+            android:textAppearance="@style/TextAppearance.Ftracker.Eyebrow"
+            android:textColor="@color/c_text_tertiary" />
+
+        <com.ftracker.mobile.core.ui.components.AmountView
+            android:id="@+id/accountDue"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_4"
+            app:amountSize="l" />
+
+        <TextView
+            android:id="@+id/accountMinLine"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_4"
+            android:textAppearance="@style/TextAppearance.Ftracker.Body.S"
+            android:textColor="@color/c_text_secondary"
+            tools:text="Minimum ₹500" />
+
+        <LinearLayout
+            android:id="@+id/accountUtilisation"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_16"
+            android:orientation="vertical">
+
+            <com.google.android.material.progressindicator.LinearProgressIndicator
+                android:id="@+id/accountTrack"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:indeterminate="false"
+                android:max="100"
+                app:trackColor="@color/c_chart_track"
+                app:trackCornerRadius="@dimen/radius_full"
+                app:trackThickness="@dimen/comp_bar_thin" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_4"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/accountUsed"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:textAppearance="@style/TextAppearance.Ftracker.Caption"
+                    android:textColor="@color/c_text_secondary"
+                    tools:text="₹12,000 used" />
+
+                <TextView
+                    android:id="@+id/accountLimit"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textAppearance="@style/TextAppearance.Ftracker.Caption"
+                    android:textColor="@color/c_text_tertiary"
+                    tools:text="of ₹85,000 limit" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/accountLimitPrompt"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_16"
+            android:background="@drawable/bg_component_prompt"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="@dimen/space_12"
+            android:visibility="gone">
+
+            <ImageView
+                android:layout_width="@dimen/comp_icon_md"
+                android:layout_height="@dimen/comp_icon_md"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_info"
+                app:tint="@color/c_accent_on_subtle" />
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/space_8"
+                android:layout_weight="1"
+                android:text="@string/component_limit_prompt"
+                android:textAppearance="@style/TextAppearance.Ftracker.Body.S"
+                android:textColor="@color/c_accent_on_subtle" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_16"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/accountPrimaryAction"
+                style="@style/Widget.Ftracker.Button.Tonal.M"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/component_mark_paid" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/accountSecondaryAction"
+                style="@style/Widget.Ftracker.Button.Ghost.M"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/space_8"
+                android:text="@string/component_details" />
+        </LinearLayout>
+    </LinearLayout>
+</merge>
