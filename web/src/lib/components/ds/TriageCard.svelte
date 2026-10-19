@@ -58,10 +58,6 @@
     <AmountText {amountMinor} {tone} size="m" signed />
   </header>
 
-  {#if kind === "credit"}
-    <Pill tone="credit" label={creditPillText ?? "Income · not spend"} />
-  {/if}
-
   {#if kind === "unknown"}
     <p class="prompt text-display-italic">Who was this?</p>
     <Field label="Merchant name" bind:value={merchantName} placeholder="Merchant" />
@@ -77,6 +73,10 @@
       <Button variant="secondary" size="m" onclick={onkeepboth}>Keep both</Button>
       <Button variant="danger" size="m" onclick={ondiscardduplicate}>Discard this one</Button>
     </div>
+  {/if}
+
+  {#if kind === "credit"}
+    <Pill tone="credit" label={creditPillText ?? "Income · not spend"} />
   {/if}
 
   {#if rawAlert}
