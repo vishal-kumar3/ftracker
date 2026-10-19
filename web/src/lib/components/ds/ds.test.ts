@@ -5,6 +5,7 @@ import { expect, it } from "vitest";
 import AmountText from "./AmountText.svelte";
 import BudgetBar from "./BudgetBar.svelte";
 import Switch from "./Switch.svelte";
+import TriageCard from "./TriageCard.svelte";
 
 function backgroundSelectors(css: string): string[] {
   const found: string[] = [];
@@ -76,6 +77,25 @@ it("BudgetBar over state keeps the fill background off the footer", () => {
   expect(classes).not.toContain("fill-over");
   expect(classes).not.toContain("fill-near");
   expect(classes).not.toContain("fill-under");
+});
+
+it("TriageCard credit pill follows the merchant heading", () => {
+  const { body } = render(TriageCard, {
+    props: {
+      kind: "credit",
+      bankCode: "HDFC",
+      accountLabel: "HDFC ••4417",
+      timeLabel: "2 Apr, 9:00 am",
+      amountMinor: 240040,
+      merchant: "Salary",
+      meta: "Credit",
+      creditPillText: "Income · not spend",
+    },
+  });
+  const merchantAt: number = body.indexOf(">Salary<");
+  const pillAt: number = body.indexOf("Income · not spend");
+  expect(merchantAt).toBeGreaterThan(-1);
+  expect(pillAt).toBeGreaterThan(merchantAt);
 });
 
 it("Switch is a real switch", () => {
