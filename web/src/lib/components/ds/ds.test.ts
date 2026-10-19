@@ -98,6 +98,21 @@ it("TriageCard credit pill follows the merchant heading", () => {
   expect(pillAt).toBeGreaterThan(merchantAt);
 });
 
+it("TriageCard credit with no pill text renders no pill", () => {
+  const { body } = render(TriageCard, {
+    props: {
+      kind: "credit",
+      bankCode: "HDFC",
+      accountLabel: "HDFC ••4417",
+      timeLabel: "2 Apr, 9:00 am",
+      amountMinor: 240040,
+      merchant: "Salary",
+      meta: "Credit",
+    },
+  });
+  expect(body).not.toContain('class="pill');
+});
+
 it("Switch is a real switch", () => {
   const { body } = render(Switch, { props: { checked: true, label: "Due reminders" } });
   expect(body).toContain('role="switch"');
