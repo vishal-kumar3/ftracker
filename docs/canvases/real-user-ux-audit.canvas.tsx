@@ -205,7 +205,7 @@ export default function RealUserUxAudit() {
           title="August spend used to count the Inbox queue"
           screen="Home hero — shipped 14 Aug 2026"
           expected="₹450 approved groceries, refunds already netted, pending items clearly separate."
-          got="Was ₹3,512 with pending + duplicate. PeriodSpend now skips !isReviewed and possibleDuplicateOfId. Pending-only Home hides the spend figure (ADB recheck)."
+          got="Was ₹3,512 with pending + duplicate. PeriodSpend skips !isReviewed and possibleDuplicateOfId. The redesigned hero shows that reviewed total, pace in whole rupees, and stays blank until the first load. Still no category breakdown on the phone."
           why="The first thing you look at after a UPI ping is this hero. Counting queue items made the product feel wrong on day one — that arithmetic is fixed; still no category breakdown on the phone."
         />
         <WorstIssue
@@ -284,14 +284,14 @@ export default function RealUserUxAudit() {
             "Shipped",
             "Inbox toolbar",
             "Title is Inbox and fully readable",
-            "Was “Transaction in…” under HeadlineMedium + three icons. notifications_title=Inbox, TitleLarge toolbar. ADB 14 Aug 1080px: title bounds fit, screencap shows Inbox.",
+            "Was “Transaction in…” under HeadlineMedium + three icons. notifications_title=Inbox, Display.L on the toolbar. ADB 14 Aug 1080px: title bounds fit.",
           ],
           [
             "Low",
             "Shipped",
             "Inbox card vs compact",
             "Swipe map matches in both views",
-            "Right = Approve, left = Discard/Reject. InboxSwipe.commit. ADB 14 Aug: left → Removed from inbox, Undo, right → Moved to ledger.",
+            "Right = Approve, left = Discard/Reject. InboxSwipe.commit. Card holds off-screen until the next id; buttons and a11y actions wait. ADB 14 Aug: left → Removed from inbox, Undo, right → Moved to ledger.",
           ],
           [
             "Low",

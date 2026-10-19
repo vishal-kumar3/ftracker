@@ -112,6 +112,13 @@ class TriageCardView @JvmOverloads constructor(
     private fun applySwipe(): Unit {
         val clamped: Float = swipeProgress
         binding.triageCard.translationX = clamped * width
+        val distancePx: Float = resources.getDimension(R.dimen.comp_swipe_rotate_distance)
+        val dragPx: Float = clamped * width
+        binding.triageCard.rotation = if (!android.animation.ValueAnimator.areAnimatorsEnabled() || distancePx <= 0f) {
+            0f
+        } else {
+            (dragPx / distancePx).coerceIn(-1f, 1f) * MAX_CARD_ROTATION_DEGREES
+        }
         binding.revealStart.isVisible = clamped > 0f
         binding.revealEnd.isVisible = clamped < 0f
         binding.revealStart.alpha = clamped.coerceAtLeast(0f)
@@ -126,5 +133,9 @@ class TriageCardView @JvmOverloads constructor(
             if (isAlertExpanded) R.drawable.ic_chevron_down else R.drawable.ic_chevron_right
         )
         binding.triageAlertToggle.contentDescription = context.getString(R.string.component_original_alert)
+    }
+
+    private companion object {
+        private const val MAX_CARD_ROTATION_DEGREES: Float = 4f
     }
 }
