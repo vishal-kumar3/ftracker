@@ -18,7 +18,11 @@
         toasts.resume();
       }}
       onfocusin={() => toasts.pause()}
-      onfocusout={() => toasts.resume()}
+      onfocusout={(event) => {
+        const node = event.currentTarget;
+        if (node instanceof HTMLElement && node.matches(":hover")) return;
+        toasts.resume();
+      }}
     >
       {#if toast.kind === "success"}<Icon name="circle-check" size="sm" />{/if}
       {#if toast.kind === "error"}<Icon name="circle-alert" size="sm" />{/if}

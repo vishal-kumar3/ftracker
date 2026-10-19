@@ -1,8 +1,52 @@
+import { readFileSync } from "node:fs";
+import { compile } from "svelte/compiler";
 import { render } from "svelte/server";
 import { expect, it } from "vitest";
 import AmountText from "./AmountText.svelte";
 import BudgetBar from "./BudgetBar.svelte";
 import Switch from "./Switch.svelte";
+
+function backgroundSelectors(css: string): string[] {
+  const found: string[] = [];
+  scan(css, found);
+  return found;
+}
+
+function scan(source: string, into: string[]): void {
+  let i = 0;
+  while (i < source.length) {
+    while (i < source.length && /\s/.test(source[i] ?? "")) i += 1;
+    if (i >= source.length) return;
+    const open = source.indexOf("{", i);
+    if (open < 0) return;
+    const head = source.slice(i, open).trim();
+    const close = matchingBrace(source, open);
+    const body = source.slice(open + 1, close);
+    if (head.startsWith("@keyframes")) {
+      i = close + 1;
+      continue;
+    }
+    if (head.startsWith("@") || body.includes("{")) scan(body, into);
+    else if (/background\s*:/.test(body)) into.push(head);
+    i = close + 1;
+  }
+}
+
+function matchingBrace(source: string, open: number): number {
+  let depth = 0;
+  for (let i = open; i < source.length; i += 1) {
+    if (source[i] === "{") depth += 1;
+    else if (source[i] === "}") {
+      depth -= 1;
+      if (depth === 0) return i;
+    }
+  }
+  throw new Error("unbalanced CSS");
+}
+
+function classNames(selector: string): string[] {
+  return [...selector.matchAll(/\.([A-Za-z0-9_-]+)/g)].map((match) => match[1] ?? "");
+}
 
 it("AmountText exposes the spoken amount", () => {
   const { body } = render(AmountText, { props: { amountMinor: 124950, tone: "debit", size: "m", signed: true } });
@@ -11,9 +55,19 @@ it("AmountText exposes the spoken amount", () => {
 });
 
 it("BudgetBar over state keeps the fill background off the footer", () => {
+  const source = readFileSync(new URL("./BudgetBar.svelte", import.meta.url), "utf8");
+  const compiled = compile(source, { filename: "BudgetBar.svelte", css: "external" });
+  const selectors = backgroundSelectors(compiled.css?.code ?? "");
+  const bareOver = selectors.filter((selector) => classNames(selector).includes("over"));
+  expect(bareOver).toEqual([]);
+  expect(selectors.some((selector) => classNames(selector).includes("fill-over"))).toBe(true);
+
   const { body } = render(BudgetBar, {
     props: { categoryId: "transport", label: "Transport", spentMinor: 368500, capMinor: 300000 },
   });
+  const spans = [...body.matchAll(/<span class="([^"]*)"/g)].map((match) => match[1].split(/\s+/));
+  const fill = spans.find((classes) => classes.includes("fill"));
+  expect(fill).toContain("fill-over");
   const foot = body.match(/<p class="([^"]*)"/);
   expect(foot).not.toBeNull();
   const classes: string[] = foot![1].split(/\s+/);
