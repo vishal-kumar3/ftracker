@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<merge xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:parentTag="android.widget.LinearLayout">
+
+    <FrameLayout
+        android:id="@+id/emptyOuter"
+        android:layout_width="@dimen/comp_ring_outer"
+        android:layout_height="@dimen/comp_ring_outer"
+        android:background="@drawable/bg_component_oval"
+        android:backgroundTint="@color/c_brand_marigold_subtle">
+
+        <FrameLayout
+            android:layout_width="@dimen/comp_ring_inner"
+            android:layout_height="@dimen/comp_ring_inner"
+            android:layout_gravity="center"
+            android:background="@drawable/bg_component_oval"
+            android:backgroundTint="@color/c_surface_raised">
+
+            <ImageView
+                android:id="@+id/emptyIcon"
+                android:layout_width="@dimen/comp_icon_xl"
+                android:layout_height="@dimen/comp_icon_xl"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                tools:src="@drawable/ic_party_popper"
+                tools:tint="@color/c_brand_marigold" />
+        </FrameLayout>
+    </FrameLayout>
+
+    <TextView
+        android:id="@+id/emptyTitle"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_12"
+        android:gravity="center_horizontal"
+        android:textAppearance="@style/TextAppearance.Ftracker.Display.M"
+        android:textColor="@color/c_text_primary"
+        tools:text="Inbox zero." />
+
+    <TextView
+        android:id="@+id/emptyBody"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_8"
+        android:gravity="center_horizontal"
+        android:maxWidth="@dimen/comp_empty_body_max_width"
+        android:textAppearance="@style/TextAppearance.Ftracker.Body.M"
+        android:textColor="@color/c_text_secondary"
+        tools:text="New alerts land here as they arrive." />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/emptyAction"
+        style="@style/Widget.Ftracker.Button.Tonal.M"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_16"
+        tools:text="See October" />
+</merge>

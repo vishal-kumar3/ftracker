@@ -1,0 +1,289 @@
+<?xml version="1.0" encoding="utf-8"?>
+<merge xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:parentTag="android.widget.FrameLayout">
+
+    <LinearLayout
+        android:id="@+id/revealStart"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/c_swipe_approve"
+        android:gravity="center_vertical"
+        android:padding="@dimen/space_20"
+        android:visibility="gone"
+        tools:visibility="visible">
+
+        <ImageView
+            android:layout_width="@dimen/comp_icon_lg"
+            android:layout_height="@dimen/comp_icon_lg"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_check"
+            app:tint="@color/c_text_on_accent" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/space_8"
+            android:text="@string/component_approve"
+            android:textAppearance="@style/TextAppearance.Ftracker.Label.L"
+            android:textColor="@color/c_text_on_accent" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/revealEnd"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/c_swipe_discard"
+        android:gravity="center_vertical|end"
+        android:padding="@dimen/space_20"
+        android:visibility="gone">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="@dimen/space_8"
+            android:text="@string/component_discard"
+            android:textAppearance="@style/TextAppearance.Ftracker.Label.L"
+            android:textColor="@color/c_text_on_accent" />
+
+        <ImageView
+            android:layout_width="@dimen/comp_icon_lg"
+            android:layout_height="@dimen/comp_icon_lg"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_x"
+            app:tint="@color/c_text_on_accent" />
+    </LinearLayout>
+
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/triageCard"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        app:cardBackgroundColor="@color/c_surface_raised"
+        app:cardCornerRadius="@dimen/comp_radius_card"
+        app:cardElevation="@dimen/comp_zero"
+        app:strokeColor="@color/c_border_subtle"
+        app:strokeWidth="@dimen/comp_stroke">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="@dimen/space_20">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <com.ftracker.mobile.core.ui.components.BankMarkView
+                    android:id="@+id/triageBank"
+                    android:layout_width="@dimen/comp_tile_xs"
+                    android:layout_height="@dimen/comp_tile_xs"
+                    app:bankMarkSize="small" />
+
+                <TextView
+                    android:id="@+id/triageAccount"
+                    android:layout_width="@dimen/comp_zero"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/space_8"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textAppearance="@style/TextAppearance.Ftracker.Label.M"
+                    android:textColor="@color/c_text_primary"
+                    tools:text="AXIS ••1234" />
+
+                <TextView
+                    android:id="@+id/triageTime"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/space_8"
+                    android:textAppearance="@style/TextAppearance.Ftracker.Caption"
+                    android:textColor="@color/c_text_tertiary"
+                    tools:text="19 Oct, 10:04" />
+            </LinearLayout>
+
+            <com.ftracker.mobile.core.ui.components.AmountView
+                android:id="@+id/triageAmount"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_16"
+                app:amountSize="hero" />
+
+            <TextView
+                android:id="@+id/triageMerchant"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_4"
+                android:textAppearance="@style/TextAppearance.Ftracker.Display.M"
+                android:textColor="@color/c_text_primary"
+                tools:text="Zomato" />
+
+            <TextView
+                android:id="@+id/triageMeta"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_4"
+                android:textAppearance="@style/TextAppearance.Ftracker.Body.M"
+                android:textColor="@color/c_text_secondary"
+                tools:text="Dining · UPI" />
+
+            <LinearLayout
+                android:id="@+id/triageDuplicate"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_16"
+                android:background="@drawable/bg_component_duplicate"
+                android:orientation="vertical"
+                android:padding="@dimen/space_12"
+                android:visibility="gone"
+                tools:visibility="visible">
+
+                <TextView
+                    android:id="@+id/triageDuplicateBody"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textAppearance="@style/TextAppearance.Ftracker.Body.S"
+                    android:textColor="@color/c_status_duplicate"
+                    tools:text="Same amount and reference as another row." />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_8"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/triageKeepBoth"
+                        style="@style/Widget.Ftracker.Button.Secondary.M"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/component_keep_both" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/triageDiscardDuplicate"
+                        style="@style/Widget.Ftracker.Button.Ghost.M"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/space_8"
+                        android:text="@string/component_discard_this" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/triageCreditPill"
+                style="@style/Widget.Ftracker.Chip.Status"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_12"
+                android:visibility="gone"
+                tools:text="Money in"
+                tools:visibility="visible" />
+
+            <LinearLayout
+                android:id="@+id/triageUnknown"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_12"
+                android:background="@drawable/bg_component_field"
+                android:gravity="center_vertical"
+                android:minHeight="@dimen/size_touch_min"
+                android:orientation="horizontal"
+                android:paddingStart="@dimen/space_12"
+                android:paddingEnd="@dimen/space_12"
+                android:visibility="gone"
+                tools:visibility="visible">
+
+                <ImageView
+                    android:layout_width="@dimen/comp_icon_md"
+                    android:layout_height="@dimen/comp_icon_md"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_pencil"
+                    app:tint="@color/c_accent_default" />
+
+                <TextView
+                    android:id="@+id/triageUnknownLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/space_8"
+                    android:text="@string/component_add_merchant"
+                    android:textAppearance="@style/TextAppearance.Ftracker.Label.M"
+                    android:textColor="@color/c_accent_default" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/triageAlertToggle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_8"
+                android:gravity="center_vertical"
+                android:minHeight="@dimen/size_touch_min"
+                android:orientation="horizontal"
+                android:visibility="gone"
+                tools:visibility="visible">
+
+                <ImageView
+                    android:layout_width="@dimen/comp_icon_md"
+                    android:layout_height="@dimen/comp_icon_md"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_file_text"
+                    app:tint="@color/c_text_secondary" />
+
+                <TextView
+                    android:layout_width="@dimen/comp_zero"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/space_8"
+                    android:layout_weight="1"
+                    android:text="@string/component_original_alert"
+                    android:textAppearance="@style/TextAppearance.Ftracker.Label.M"
+                    android:textColor="@color/c_text_primary" />
+
+                <ImageView
+                    android:id="@+id/triageAlertChevron"
+                    android:layout_width="@dimen/comp_icon_md"
+                    android:layout_height="@dimen/comp_icon_md"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_chevron_right"
+                    app:tint="@color/c_text_tertiary" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/triageAlertCollapsed"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="2"
+                android:textAppearance="@style/TextAppearance.Ftracker.Body.S"
+                android:textColor="@color/c_text_secondary"
+                android:visibility="gone"
+                tools:text="Alert text" />
+
+            <LinearLayout
+                android:id="@+id/triageAlertExpanded"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_component_field"
+                android:orientation="vertical"
+                android:padding="@dimen/space_12"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/triageAlertText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textAppearance="@style/TextAppearance.Ftracker.Body.S"
+                    android:textColor="@color/c_text_primary" />
+
+                <TextView
+                    android:id="@+id/triageAlertSource"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_4"
+                    android:textAppearance="@style/TextAppearance.Ftracker.Caption"
+                    android:textColor="@color/c_text_tertiary" />
+            </LinearLayout>
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+</merge>
