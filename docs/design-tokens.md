@@ -144,6 +144,12 @@ Theme colours (resolved hex):
 
 Names must be identical on both platforms.
 
+## Web components
+
+Reusable 2026 components live in `web/src/lib/components/ds/`. They use `app.css` tokens plus `--comp-*` sizes in `ds/components.css` (`calc()` of `--space-*` / `--radius-*` / `--size-icon`). Those sizes mirror Android `dimens_components.xml` and are not new colour tokens, so they are not in the parity table.
+
+Screens still use the older `app.css` primitives. A dev-only gallery at `web/gallery.html` (`/gallery.html` on the Vite server) renders every component state with synthetic data. `vite build` does not bundle it.
+
 ## Unmapped
 
 Figma has no equivalent, or there is no platform form:
@@ -158,3 +164,12 @@ Figma has no equivalent, or there is no platform form:
 - Colour literals: none remain outside `colors.xml` / `app.css`. The old `brand_*`, `finance_*` colours and the `Color.parseColor` / hex gate in Kotlin, drawables, colour selectors, `styles.xml` and layouts are all empty.
 
 Figma page 03 and board E1 exist and agree with the Motion values used here.
+
+### Web (component layer)
+
+Kept separate from the Android list so the two PRs can edit Unmapped without colliding.
+
+- `--comp-*` (12/16/24 radii, 10–112 control sizes, 1.5px alert stroke, 3px countdown) are component sizes, not tokens. Web writes them as `calc()` in `ds/components.css`.
+- Web draws the dashed Uncategorised border, elevation 2/3, and the 46×28 switch directly. Android approximates those.
+- Number roll and springs are still unmapped. Toast hold stays `TOAST_HOLD_MS = 5000` in JS, matching `--motion-duration-toast-hold`.
+- Figma page 02 (web boards) was not readable via MCP. Components fill their container; desktop layout is left to the screen PRs.

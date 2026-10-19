@@ -61,6 +61,12 @@ ConnectForm ──connect──► App shell
 
 ---
 
+## Redesign components (`ds/`)
+
+`src/lib/components/ds/` is the 2026 component set (button, amount, transaction row, triage card, account tile, budget bar, toast, and the rest). It uses `app.css` tokens and `--comp-*` sizes only. Existing screens do not import it yet.
+
+`gallery.html` is a Vite-only page (`npm run dev`, then `/gallery.html`) with synthetic rows such as Zomato and AXIS ••1234. It is not emitted into `dist/`, so the phone never serves it.
+
 ## Shared design system
 
 All screens share tokens and primitives from `app.css` so headers, panels, buttons, and tables do not invent one-off styling.
