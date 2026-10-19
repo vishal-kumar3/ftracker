@@ -104,7 +104,9 @@ The UI follows a minimalist, information-first direction:
 - Add shared dimensions, strings, and colors to resources.
 - Keep light and dark palettes intentionally related while maintaining sufficient contrast.
 
-Colours, type, spacing, radius and motion tokens (`p_*` primitives, `c_*` theme colours, `TextAppearance.Ftracker.*`) live in `app/src/main/res/values/` with dark colours in `values-night/`. `themes.xml` maps them to Material roles; system-bar flags are in `bools.xml`. Layouts use `?attr/colorOnSurface`, `?attr/textAppearanceBodyMedium` and similar attributes. See `docs/design-tokens.md` for the full list.
+Colours, type, spacing, radius and motion tokens (`p_*` primitives, `c_*` theme colours, `TextAppearance.Ftracker.*`) live in `app/src/main/res/values/` with dark colours in `values-night/`. `themes.xml` maps them to Material roles; system-bar flags are in `bools.xml` (`ftracker_light_system_bars` is true in light and false at night). Layouts use `?attr/colorOnSurface`, `?attr/textAppearanceBodyMedium` and similar attributes. See `docs/design-tokens.md` for the full list.
+
+Settings → Appearance lets the user pick System default, Light, or Dark. The choice is stored in the existing `ftracker_prefs` store. `FtrackerApplication.onCreate` applies it with `ThemePreference.applyTo` before the first activity: AppCompat night mode, and on Android 12+ `UiModeManager.setApplicationNightMode`, so the splash and the status and navigation bar icons follow the app theme. The Appearance row sits below Reminders; Spending and Sync Mode stay at the top of Settings.
 
 ## Naming and coding conventions
 
@@ -155,6 +157,12 @@ Debug installs as **Ftracker Dev** with application id `com.ftracker.mobile.debu
 cd mobile
 ./gradlew :app:installDebug
 adb shell am start -n com.ftracker.mobile.debug/com.ftracker.mobile.MainActivity
+```
+
+The component gallery is debug-only and is not linked from Settings. After `installDebug`:
+
+```shell
+adb shell am start -n com.ftracker.mobile.debug/com.ftracker.mobile.gallery.ComponentGalleryActivity
 ```
 
 `installDebug` builds the debug APK and installs it beside the daily app. Launcher label: **Ftracker Dev**.

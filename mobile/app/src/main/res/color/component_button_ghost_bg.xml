@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:alpha="0.12" android:state_enabled="false" android:color="@color/c_text_primary" />
+    <item android:state_pressed="true" android:color="@color/c_accent_subtle" />
+    <item android:color="@android:color/transparent" />
+</selector>
