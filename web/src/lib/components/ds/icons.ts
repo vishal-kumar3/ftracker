@@ -1,5 +1,5 @@
 // Path data mirrors mobile/app/src/main/res/drawable/ic_<name>.xml.
-// `loader-circle` is Lucide's arc path; that drawable is not in the PR.
+// `loader-circle` is Lucide's arc path; there is no matching mobile drawable.
 export const ICONS = {
   'check': [
     'M20 6 9 17l-5-5',
