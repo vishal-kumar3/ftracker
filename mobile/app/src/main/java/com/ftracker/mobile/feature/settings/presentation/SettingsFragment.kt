@@ -194,9 +194,7 @@ class SettingsFragment : Fragment() {
                 val selected: ThemePreference = options[which]
                 dialog.dismiss()
                 viewModel.onEvent(SettingsEvent.SetTheme(preference = selected))
-                if (viewModel.uiState.value.themePreference == selected) {
-                    selected.applyTo(requireContext())
-                }
+                selected.applyTo(requireContext())
             }
             .show()
     }
