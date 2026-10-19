@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<merge xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:parentTag="android.widget.FrameLayout">
+
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/categoryKeyCard"
+        android:layout_width="@dimen/comp_category_key_width"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_12"
+        app:cardBackgroundColor="@color/c_surface_raised"
+        app:cardCornerRadius="@dimen/comp_radius_control_l"
+        app:cardElevation="@dimen/comp_zero"
+        app:strokeColor="@color/c_border_subtle"
+        app:strokeWidth="@dimen/comp_stroke">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:padding="@dimen/space_8">
+
+            <FrameLayout
+                android:id="@+id/categoryKeyTile"
+                android:layout_width="@dimen/comp_tile_lg"
+                android:layout_height="@dimen/comp_tile_lg"
+                android:background="@drawable/bg_component_tile">
+
+                <ImageView
+                    android:id="@+id/categoryKeyIcon"
+                    android:layout_width="@dimen/comp_icon_lg"
+                    android:layout_height="@dimen/comp_icon_lg"
+                    android:layout_gravity="center"
+                    android:importantForAccessibility="no"
+                    tools:src="@drawable/ic_utensils" />
+            </FrameLayout>
+
+            <TextView
+                android:id="@+id/categoryKeyShortcut"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_4"
+                android:textAppearance="@style/TextAppearance.Ftracker.Label.S"
+                android:textColor="@color/c_text_tertiary"
+                tools:text="1" />
+
+            <TextView
+                android:id="@+id/categoryKeyLabel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_4"
+                android:ellipsize="end"
+                android:gravity="center_horizontal"
+                android:maxLines="1"
+                android:textAppearance="@style/TextAppearance.Ftracker.Label.M"
+                android:textColor="@color/c_text_primary"
+                tools:text="Dining" />
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+
+    <com.google.android.material.chip.Chip
+        android:id="@+id/categoryKeyBadge"
+        style="@style/Widget.Ftracker.Chip.Pill"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|end"
+        android:text="@string/component_likely"
+        android:visibility="gone"
+        app:chipIcon="@drawable/ic_sparkles"
+        app:chipIconSize="@dimen/comp_icon_badge"
+        tools:visibility="visible" />
+</merge>

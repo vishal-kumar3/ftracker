@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<merge xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:parentTag="android.widget.LinearLayout">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <FrameLayout
+            android:id="@+id/budgetTile"
+            android:layout_width="@dimen/comp_tile_sm"
+            android:layout_height="@dimen/comp_tile_sm"
+            android:background="@drawable/bg_component_tile">
+
+            <ImageView
+                android:id="@+id/budgetIcon"
+                android:layout_width="@dimen/comp_icon_md"
+                android:layout_height="@dimen/comp_icon_md"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                tools:src="@drawable/ic_utensils" />
+        </FrameLayout>
+
+        <TextView
+            android:id="@+id/budgetName"
+            android:layout_width="@dimen/comp_zero"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/space_12"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textAppearance="@style/TextAppearance.Ftracker.Title.S"
+            android:textColor="@color/c_text_primary"
+            tools:text="Dining" />
+
+        <TextView
+            android:id="@+id/budgetSpent"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.Ftracker.Money.S"
+            android:textColor="@color/c_text_primary"
+            tools:text="₹4,120" />
+
+        <TextView
+            android:id="@+id/budgetCap"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/space_4"
+            android:textAppearance="@style/TextAppearance.Ftracker.Label.S"
+            android:textColor="@color/c_text_tertiary"
+            tools:text="/ ₹6,000" />
+    </LinearLayout>
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/comp_pace_marker_height"
+        android:layout_marginTop="@dimen/space_12">
+
+        <com.google.android.material.progressindicator.LinearProgressIndicator
+            android:id="@+id/budgetTrack"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_vertical"
+            android:indeterminate="false"
+            android:max="100"
+            app:trackColor="@color/c_chart_track"
+            app:trackCornerRadius="@dimen/radius_full"
+            app:trackThickness="@dimen/comp_bar" />
+
+        <View
+            android:id="@+id/budgetPaceMarker"
+            android:layout_width="@dimen/comp_pace_marker_width"
+            android:layout_height="@dimen/comp_pace_marker_height"
+            android:background="@color/c_text_primary"
+            android:importantForAccessibility="no"
+            android:visibility="gone" />
+    </FrameLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_8"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ImageView
+            android:id="@+id/budgetOverIcon"
+            android:layout_width="@dimen/comp_icon_xs"
+            android:layout_height="@dimen/comp_icon_xs"
+            android:importantForAccessibility="no"
+            android:layout_marginEnd="@dimen/space_4"
+            android:src="@drawable/ic_triangle_alert"
+            android:visibility="gone"
+            app:tint="@color/c_status_overdue" />
+
+        <TextView
+            android:id="@+id/budgetFooter"
+            android:layout_width="@dimen/comp_zero"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:textAppearance="@style/TextAppearance.Ftracker.Body.S"
+            android:textColor="@color/c_text_secondary"
+            tools:text="₹1,880 left" />
+
+        <TextView
+            android:id="@+id/budgetPercent"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.Ftracker.Label.S"
+            android:textColor="@color/c_text_primary"
+            tools:text="69%" />
+    </LinearLayout>
+</merge>

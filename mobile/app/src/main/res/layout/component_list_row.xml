@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<merge xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:parentTag="androidx.constraintlayout.widget.ConstraintLayout">
+
+    <FrameLayout
+        android:id="@+id/listRowTile"
+        android:layout_width="@dimen/comp_tile_md"
+        android:layout_height="@dimen/comp_tile_md"
+        android:background="@drawable/bg_component_sunken_sm"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <ImageView
+            android:id="@+id/listRowIconView"
+            android:layout_width="@dimen/comp_icon_md"
+            android:layout_height="@dimen/comp_icon_md"
+            android:layout_gravity="center"
+            android:importantForAccessibility="no"
+            app:tint="@color/c_text_secondary"
+            tools:src="@drawable/ic_bell" />
+    </FrameLayout>
+
+    <LinearLayout
+        android:id="@+id/listRowText"
+        android:layout_width="@dimen/comp_zero"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/space_12"
+        android:layout_marginEnd="@dimen/space_8"
+        android:orientation="vertical"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toStartOf="@id/listRowTrailing"
+        app:layout_constraintStart_toEndOf="@id/listRowTile"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <TextView
+            android:id="@+id/listRowTitleView"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textAppearance="@style/TextAppearance.Ftracker.Title.S"
+            android:textColor="@color/c_text_primary"
+            tools:text="Capture" />
+
+        <TextView
+            android:id="@+id/listRowSubtitleView"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_2"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textAppearance="@style/TextAppearance.Ftracker.Body.S"
+            android:textColor="@color/c_text_tertiary"
+            tools:text="Notifications stay on this phone" />
+    </LinearLayout>
+
+    <FrameLayout
+        android:id="@+id/listRowTrailing"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <ImageView
+            android:id="@+id/listRowChevron"
+            android:layout_width="@dimen/comp_icon_md"
+            android:layout_height="@dimen/comp_icon_md"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_chevron_right"
+            app:tint="@color/c_text_tertiary" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/listRowSwitch"
+            style="@style/Widget.Ftracker.Switch"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:importantForAccessibility="no"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/listRowValue"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.Ftracker.Body.M"
+            android:textColor="@color/c_text_tertiary"
+            android:visibility="gone"
+            tools:text="English" />
+    </FrameLayout>
+</merge>

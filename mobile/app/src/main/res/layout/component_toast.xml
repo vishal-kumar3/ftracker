@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<merge xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:parentTag="com.google.android.material.card.MaterialCardView">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="@dimen/space_16"
+            android:paddingTop="@dimen/space_12"
+            android:paddingEnd="@dimen/space_12"
+            android:paddingBottom="@dimen/space_12">
+
+            <ImageView
+                android:id="@+id/toastIcon"
+                android:layout_width="@dimen/comp_icon_lg"
+                android:layout_height="@dimen/comp_icon_lg"
+                android:importantForAccessibility="no"
+                app:tint="@color/c_text_inverse"
+                tools:src="@drawable/ic_circle_check" />
+
+            <TextView
+                android:id="@+id/toastMessage"
+                android:layout_width="@dimen/comp_zero"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/space_12"
+                android:layout_weight="1"
+                android:accessibilityLiveRegion="polite"
+                android:textAppearance="@style/TextAppearance.Ftracker.Body.M"
+                android:textColor="@color/c_text_inverse"
+                tools:text="Spend removed" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/toastAction"
+                style="@style/Widget.Ftracker.Button.Toast"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/space_8"
+                tools:text="Undo" />
+        </LinearLayout>
+
+        <View
+            android:id="@+id/toastCountdown"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/comp_countdown_height"
+            android:background="@color/c_text_inverse"
+            android:importantForAccessibility="no"
+            android:visibility="gone" />
+    </LinearLayout>
+</merge>

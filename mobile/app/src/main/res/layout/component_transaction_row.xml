@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<merge xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:parentTag="androidx.constraintlayout.widget.ConstraintLayout">
+
+    <FrameLayout
+        android:id="@+id/transactionTile"
+        android:layout_width="@dimen/comp_tile_lg"
+        android:layout_height="@dimen/comp_tile_lg"
+        android:background="@drawable/bg_component_tile"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <ImageView
+            android:id="@+id/transactionIcon"
+            android:layout_width="@dimen/comp_icon_lg"
+            android:layout_height="@dimen/comp_icon_lg"
+            android:layout_gravity="center"
+            android:importantForAccessibility="no"
+            tools:src="@drawable/ic_utensils" />
+    </FrameLayout>
+
+    <TextView
+        android:id="@+id/transactionTitle"
+        android:layout_width="@dimen/comp_zero"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/space_12"
+        android:layout_marginEnd="@dimen/space_8"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:textAppearance="@style/TextAppearance.Ftracker.Title.S"
+        android:textColor="@color/c_text_primary"
+        app:layout_constraintBottom_toTopOf="@id/transactionSubtitle"
+        app:layout_constraintEnd_toStartOf="@id/transactionAmount"
+        app:layout_constraintStart_toEndOf="@id/transactionTile"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintVertical_chainStyle="packed"
+        tools:text="Zomato" />
+
+    <TextView
+        android:id="@+id/transactionSubtitle"
+        android:layout_width="@dimen/comp_zero"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/space_12"
+        android:layout_marginTop="@dimen/space_2"
+        android:layout_marginEnd="@dimen/space_8"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:textAppearance="@style/TextAppearance.Ftracker.Body.S"
+        android:textColor="@color/c_text_tertiary"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toStartOf="@id/transactionCaption"
+        app:layout_constraintStart_toEndOf="@id/transactionTile"
+        app:layout_constraintTop_toBottomOf="@id/transactionTitle"
+        tools:text="AXIS ••1234" />
+
+    <com.ftracker.mobile.core.ui.components.AmountView
+        android:id="@+id/transactionAmount"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        app:amountSize="s"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="@id/transactionTitle" />
+
+    <TextView
+        android:id="@+id/transactionCaption"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_2"
+        android:textAppearance="@style/TextAppearance.Ftracker.Label.S"
+        android:textColor="@color/c_text_tertiary"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/transactionAmount"
+        tools:text="Dining" />
+</merge>
