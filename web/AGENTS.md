@@ -43,7 +43,7 @@ Nav groups in `App.svelte`: **Work** (overview, review, ledger, import) and **Ma
 - Page titles go through `PageHeader.svelte`.
 - Long lists: `lib/ui/paginate.ts` + `PaginationBar` (ledger 25, review 15/group, dues 10/group, rules 20).
 - Money: `formatInrMajor` / `formatInrFromMinor`. Tabular numerals via `.tabular` (IBM Plex Sans, `tabular-nums`).
-- New UI uses `components/ds/`. Style with tokens and `--comp-*` only. The gallery is dev-only at `/gallery.html` and is not part of `npm run build`. `ds/ds.test.ts` smoke-renders Amount and Switch with `svelte/server`.
+- New UI uses `components/ds/`. Style with tokens and `--comp-*` only. The gallery is dev-only at `/gallery.html` and is not part of `npm run build`. `ds/ds.test.ts` smoke-renders Amount, Switch, and the BudgetBar over state with `svelte/server`.
 
 Canonical store: `src/lib/store/ledger.svelte.ts`. Canonical API types: `src/lib/api/types.ts` — keep in lockstep with `mobile/.../SyncApiModels.kt`.
 

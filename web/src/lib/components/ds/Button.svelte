@@ -27,16 +27,23 @@
     ...rest
   }: Props = $props();
 
-  const busy: boolean = $derived(loading || disabled);
+  function onClick(event: MouseEvent): void {
+    if (!loading) {
+      onclick?.(event);
+      return;
+    }
+    event.preventDefault();
+  }
 </script>
 
 <button
   class="btn {variant} {size}"
-  {type}
-  disabled={busy}
-  aria-busy={loading ? "true" : undefined}
-  {onclick}
   {...rest}
+  {type}
+  disabled={!loading && disabled}
+  aria-disabled={loading ? "true" : undefined}
+  aria-busy={loading ? "true" : undefined}
+  onclick={onClick}
 >
   {#if loading}
     <Icon name="loader-circle" size="sm" />

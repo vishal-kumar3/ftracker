@@ -71,13 +71,22 @@
     applyTheme(next);
   }
 
+  function selectKey(id: string): void {
+    const next: Record<string, "default" | "suggested" | "selected"> = { ...keyState };
+    for (const key of Object.keys(next)) {
+      if (key !== id && next[key] === "selected") next[key] = "default";
+    }
+    next[id] = "selected";
+    keyState = next;
+  }
+
   function onKeys(event: KeyboardEvent): void {
     const index: number = Number(event.key) - 1;
     const row = keys[index];
     if (row === undefined) return;
     event.preventDefault();
     lastKey = event.key;
-    keyState = { ...keyState, [row[0]]: "selected" };
+    selectKey(row[0]);
   }
 </script>
 
@@ -127,7 +136,7 @@
           {label}
           shortcut={index + 1}
           state={keyState[id] ?? "default"}
-          onselect={() => (keyState = { ...keyState, [id]: "selected" })}
+          onselect={() => selectKey(id)}
         />
       {/each}
     </div>
