@@ -11,7 +11,7 @@ Semantic colours alias primitives, exactly like Figma. Android swaps them with `
 
 `web/src/designTokens.test.ts` is the guard. It asserts that:
 
-- both platforms define 69 primitives and 51 semantic colours with identical resolved hex, in light and dark;
+- both platforms define 69 primitives and 55 semantic colours with identical resolved hex, in light and dark;
 - all 16 Figma contrast pairs are at least 4.5:1 and within 0.2 of Figma's ratio.
 
 ## Counts
@@ -19,7 +19,7 @@ Semantic colours alias primitives, exactly like Figma. Android swaps them with `
 | Group | Count | Android | Web |
 | --- | --- | --- | --- |
 | Primitives | 69 | `p_*` in `values/colors.xml` | `--p-*` |
-| Theme (Light/Dark) | 51 | `c_*` in `values{,-night}/colors.xml` | `--c-*` |
+| Theme (Light/Dark) | 55 | `c_*` in `values{,-night}/colors.xml` | `--c-*` |
 | Dimensions (space 11, radius 6, size 2) | 19 | `values/dimens.xml` (`space_*`, `radius_*`, `size_*`) | `--space-*`, `--radius-*`, `--size-*` |
 | Motion (6 durations, 5 easings, 2 springs) | 13 | `values/integers.xml`, `res/interpolator/motion_ease_*.xml` | `--motion-duration-*`, `--motion-ease-*` |
 | Text styles | 20 | `TextAppearance.Ftracker.*` in `values/styles.xml` | `.text-*` in `app.css` |
@@ -114,8 +114,12 @@ Theme colours (resolved hex):
 | `c_status_duplicate` | `--c-status-duplicate` | `#0E6A80` | `#6CCFE3` |
 | `c_status_duplicate_subtle` | `--c-status-duplicate-subtle` | `#E4F4F8` | `#112A31` |
 | `c_status_success` | `--c-status-success` | `#157A4A` | `#5BCB8C` |
-| `c_swipe_approve` | `--c-swipe-approve` | `#157A4A` | `#2E9E68` (`p_green_500`; web dark is still `#157A4A`) |
-| `c_swipe_discard` | `--c-swipe-discard` | `#B42318` | `#FF8B80` (`p_red_300`; web dark is still `#D2453A`) |
+| `c_swipe_approve` | `--c-swipe-approve` | `#157A4A` | `#2E9E68` (`p_green_500`) |
+| `c_swipe_discard` | `--c-swipe-discard` | `#B42318` | `#FF8B80` (`p_red_300`) |
+| `c_hero_track` | `--c-hero-track` | `#BAC3FF3D` | `#BAC3FF3D` |
+| `c_hero_divider` | `--c-hero-divider` | `#FFFFFF33` | `#ECEEF433` |
+| `c_hero_pill_bg` | `--c-hero-pill-bg` | `#FFFFFF1F` | `#ECEEF41F` |
+| `c_hero_over` | `--c-hero-over` | `#FF8B80` | `#FF8B80` |
 | `c_focus_ring` | `--c-focus-ring` | `#4A5BE0` | `#8E9BFF` |
 | `c_cat_dining` | `--c-cat-dining` | `#8F5A00` | `#F5C060` |
 | `c_cat_dining_bg` | `--c-cat-dining-bg` | `#FFF1D6` | `#2B2212` |
@@ -154,7 +158,7 @@ Structural sizes that are not space/radius/size tokens live only in `values/dime
 
 Figma has no equivalent, or there is no platform form:
 
-- Android night swipe and the Home hero use colours the web dark block does not have yet. `values-night` sets `c_swipe_approve` to `p_green_500` (`#2E9E68`, about 5.6:1 for `c_text_on_accent` `#0E1017`) and `c_swipe_discard` to `p_red_300` (`#FF8B80`, about 8.4:1). `p_red_500` is about 4.2:1 on that ink, so it is not the night discard. Compact swipe paint reads those tokens. Hero-only Android colours, not in `app.css`: `c_hero_track` `#3DBAC3FF` (about 24% of `c_text_on_hero_muted`), `c_hero_divider` (`#33FFFFFF` light, `#33ECEEF4` night), `c_hero_pill_bg` (`#1FFFFFFF` light, `#1FECEEF4` night, about 12% of on-hero text), `c_hero_over` = `p_red_300` (about 7.5:1 on `c_surface_hero` `#151A3A`). The parity test still expects the previous shared night hex and 51 semantic names, so it will fail until web catches up. Do not add these to `app.css` in a mobile-only change.
+- Night `c_swipe_approve` is `p_green_500` (`#2E9E68`, about 5.6:1 for `c_text_on_accent` `#0E1017`) and `c_swipe_discard` is `p_red_300` (`#FF8B80`, about 8.4:1). `p_red_500` is about 4.2:1 on that ink, so it is not the night discard. Android stores the hero alphas as `#AARRGGBB`; CSS and this table use `#RRGGBBAA`. `c_hero_over` is about 7.5:1 on `c_surface_hero`.
 - `stroke_*`: Figma Dimensions has none. `boxStrokeWidth` 1dp/2dp and `dividerThickness` 1dp stay literal.
 - Android `elevation_*`: Figma elevation is two-layer shadows only, so only web has `--elevation-1..3`.
 - Springs (`spring/card` stiffness 380 / damping 0.8, `spring/settle` 500 / 0.75): no XML form, and `androidx.dynamicanimation` is not installed. Card swipe uses `motion_duration_quick` / `motion_duration_standard` and the motion interpolators.

@@ -46,6 +46,24 @@ sys.exit(1)
 PY
 }
 
+tap_text() {
+  dump_ui
+  python3 - "$DUMP" "$1" <<'PY'
+import sys, re, xml.etree.ElementTree as ET, subprocess
+path, needle = sys.argv[1], sys.argv[2]
+root = ET.parse(path).getroot()
+for node in root.iter():
+    if node.attrib.get("text") == needle or node.attrib.get("content-desc") == needle:
+        m = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.attrib.get("bounds", ""))
+        if not m:
+            continue
+        l, t, r, b = map(int, m.groups())
+        subprocess.check_call(["adb", "shell", "input", "tap", str((l + r) // 2), str((t + b) // 2)])
+        sys.exit(0)
+sys.exit(1)
+PY
+}
+
 tap_id() {
   local bounds
   dump_ui
@@ -100,7 +118,7 @@ adb shell am start --user 0 -n "${PKG}/${ACTIVITY}" >/dev/null
 sleep 2
 dump_ui
 if has_text "Allow notification access?"; then
-  tap_id android:id/button1 || true
+  tap_text "Continue" || true
   sleep 1
 fi
 tap_id homeFragment || die "could not open Home"
@@ -147,13 +165,11 @@ else
 fi
 DISCARD_RS="$((UNIQ % 20 + 61))"
 post_spend "$DISCARD_RS" "home_discard_${UNIQ}" "${UNIQ}2"
-tap_id notificationsFragment || die "could not open Inbox to discard"
+tap_id homeFragment || die "could not open Home before discard"
 sleep 1
 BEFORE_DISCARD="$(read_total)"
-tap_id homeFragment || true
-sleep 0.3
-tap_id notificationsFragment || true
-sleep 0.5
+tap_id notificationsFragment || die "could not open Inbox to discard"
+sleep 1
 tap_id discardButton || die "could not discard"
 sleep 1
 tap_id homeFragment || die "could not open Home after discard"
@@ -167,6 +183,7 @@ tap_id notificationsFragment || true
 sleep 1
 tap_id approveButton || die "could not approve first of duplicate pair"
 sleep 1
+dump_ui
 if has_text "Possible duplicate"; then
   tap_id discardButton || true
   sleep 1

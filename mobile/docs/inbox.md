@@ -10,7 +10,7 @@ Default is **card review**. Toolbar title is **Inbox** (same as the nav tab). Th
 
 ### Card review (parsed only)
 
-The review card is a `TriageCardView` in an `InboxSwipeFrameLayout`, above a category tray. A session line shows **Filed n/n**. **N left** still counts the card on screen.
+The review card is a `TriageCardView` in an `InboxSwipeFrameLayout`, above a category tray. A session line shows **Filed n/n**. After the queue reaches zero, the next alert starts a new session at 0 filed. **N left** still counts the card on screen. The empty **See {month}** label uses the device timezone, the same zone as the Home month.
 
 Hero: signed amount, account, last digits labeled **Card** or **Account**, time (date only when the alert had no time), payee, confidence when below 70%. Duplicate rows show a status chip and the duplicate sentence. Money-in rows show a pill. The card’s content description includes the duplicate sentence and the money-in pill. If the twin is approved the hint says **Already in your ledger**; otherwise it matches another waiting Inbox item.
 

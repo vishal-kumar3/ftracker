@@ -522,7 +522,7 @@ class NotificationsFragment : Fragment() {
             return
         }
         val month: String = java.time.format.DateTimeFormatter.ofPattern("MMMM", java.util.Locale.getDefault())
-            .format(LocalDate.now(ZoneId.of("Asia/Kolkata")))
+            .format(LocalDate.now(ZoneId.systemDefault()))
         val model: EmptyStateModel = when {
             showGlobalEmpty && !state.isListenerEnabled -> {
                 emptyAction = { showListenerTrustDialog() }
