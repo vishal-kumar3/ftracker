@@ -2,7 +2,6 @@ package com.ftracker.mobile
 
 import android.app.Application
 import android.util.Log
-import androidx.appcompat.app.AppCompatDelegate
 import com.ftracker.mobile.core.database.FtrackerDatabase
 import com.ftracker.mobile.core.network.AndroidNsdServiceRegistrar
 import com.ftracker.mobile.core.network.ConnectivityWifiAddressResolver
@@ -91,7 +90,7 @@ class FtrackerApplication : Application() {
 
     override fun onCreate(): Unit {
         super.onCreate()
-        AppCompatDelegate.setDefaultNightMode(ThemePreferences(this).get().toNightMode())
+        ThemePreferences(this).get().applyTo(this)
         applicationScope.launch {
             accountRepository.backfillAccountsFromTransactions()
             accountRepository.refreshOverdueStatuses()

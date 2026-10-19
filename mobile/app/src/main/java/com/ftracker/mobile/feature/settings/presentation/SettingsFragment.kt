@@ -14,7 +14,6 @@ import android.widget.Button
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
-import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.view.AccessibilityDelegateCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
@@ -196,7 +195,7 @@ class SettingsFragment : Fragment() {
                 dialog.dismiss()
                 viewModel.onEvent(SettingsEvent.SetTheme(preference = selected))
                 if (viewModel.uiState.value.themePreference == selected) {
-                    AppCompatDelegate.setDefaultNightMode(selected.toNightMode())
+                    selected.applyTo(requireContext())
                 }
             }
             .show()

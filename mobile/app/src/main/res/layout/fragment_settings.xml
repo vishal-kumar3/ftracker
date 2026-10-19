@@ -29,7 +29,7 @@
             android:layout_marginTop="@dimen/section_spacing"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/titleText">
+            app:layout_constraintTop_toBottomOf="@id/remindersCard">
 
             <LinearLayout
                 android:id="@+id/appearanceRow"
@@ -72,7 +72,7 @@
             android:layout_marginTop="@dimen/section_spacing"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/appearanceCard">
+            app:layout_constraintTop_toBottomOf="@id/titleText">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -328,7 +328,7 @@
             android:layout_marginTop="@dimen/section_spacing"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/remindersCard">
+            app:layout_constraintTop_toBottomOf="@id/appearanceCard">
 
             <LinearLayout
                 android:layout_width="match_parent"
