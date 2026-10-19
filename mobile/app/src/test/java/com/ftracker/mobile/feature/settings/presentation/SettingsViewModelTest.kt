@@ -1,6 +1,5 @@
 package com.ftracker.mobile.feature.settings.presentation
 
-import android.app.Application
 import com.ftracker.mobile.core.network.InMemorySyncSessionStore
 import com.ftracker.mobile.core.network.SyncSessionState
 import com.ftracker.mobile.feature.settings.ThemePreference
@@ -9,8 +8,6 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
-import java.lang.reflect.Field
-import java.lang.reflect.Method
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -25,8 +22,9 @@ class SettingsViewModelTest {
     @BeforeTest
     fun setUp(): Unit {
         Dispatchers.setMain(UnconfinedTestDispatcher())
+        // StateFlow drops an update equal to the current value. Start on Starting so Off is a real change.
+        sessionStore.update(SyncSessionState.Starting)
         viewModel = SettingsViewModel(
-            application = applicationWithoutAndroidRuntime(),
             sessionStore = sessionStore,
             initialAreDueRemindersEnabled = false,
             initialTheme = ThemePreference.SYSTEM,
@@ -34,6 +32,8 @@ class SettingsViewModelTest {
             persistTheme = { preference: ThemePreference ->
                 storedThemes.add(preference)
             },
+            startSync = {},
+            stopSync = {},
         )
     }
 
@@ -43,34 +43,58 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun setThemeDarkSurvivesSyncStart(): Unit {
-        val inputPreference: ThemePreference = ThemePreference.DARK
-        viewModel.onEvent(SettingsEvent.SetTheme(preference = inputPreference))
-        val actualTheme: ThemePreference = viewModel.uiState.value.themePreference
-        val expectedTheme: ThemePreference = ThemePreference.DARK
-        assertEquals(expectedTheme, actualTheme)
-        sessionStore.update(
-            SyncSessionState.Active(
-                pin = "1234",
-                baseUrl = "http://127.0.0.1:8080/",
-                serviceName = "Ftracker"
-            )
+    fun darkThemeSurvivesActiveSession(): Unit {
+        viewModel.onEvent(SettingsEvent.SetTheme(preference = ThemePreference.DARK))
+        val inputState: SyncSessionState = SyncSessionState.Active(
+            pin = "1234",
+            baseUrl = "http://127.0.0.1:8080/",
+            serviceName = "Ftracker"
         )
-        val actualAfterStart: ThemePreference = viewModel.uiState.value.themePreference
-        assertEquals(expectedTheme, actualAfterStart)
+        sessionStore.update(inputState)
+        val actualState: SettingsUiState = viewModel.uiState.value
+        val expectedTheme: ThemePreference = ThemePreference.DARK
+        assertEquals(expectedTheme, actualState.themePreference)
         assertEquals(expectedTheme, storedThemes.single())
-        assertEquals(true, viewModel.uiState.value.isStopEnabled)
+        assertEquals(false, actualState.isStartEnabled)
+        assertEquals(true, actualState.isStopEnabled)
     }
 
-    private companion object {
-        /** Unit tests link android.jar, whose Application() throws Stub!. */
-        fun applicationWithoutAndroidRuntime(): Application {
-            val unsafeClass: Class<*> = Class.forName("sun.misc.Unsafe")
-            val field: Field = unsafeClass.getDeclaredField("theUnsafe")
-            field.isAccessible = true
-            val unsafe: Any = checkNotNull(field.get(null))
-            val allocate: Method = unsafeClass.getMethod("allocateInstance", Class::class.java)
-            return allocate.invoke(unsafe, Application::class.java) as Application
-        }
+    @Test
+    fun darkThemeSurvivesStoppingSession(): Unit {
+        viewModel.onEvent(SettingsEvent.SetTheme(preference = ThemePreference.DARK))
+        val inputState: SyncSessionState = SyncSessionState.Stopping
+        sessionStore.update(inputState)
+        val actualState: SettingsUiState = viewModel.uiState.value
+        val expectedTheme: ThemePreference = ThemePreference.DARK
+        assertEquals(expectedTheme, actualState.themePreference)
+        assertEquals(expectedTheme, storedThemes.single())
+        assertEquals(false, actualState.isStartEnabled)
+        assertEquals(false, actualState.isStopEnabled)
+    }
+
+    @Test
+    fun darkThemeSurvivesOffSession(): Unit {
+        viewModel.onEvent(SettingsEvent.SetTheme(preference = ThemePreference.DARK))
+        val inputState: SyncSessionState = SyncSessionState.Off
+        sessionStore.update(inputState)
+        val actualState: SettingsUiState = viewModel.uiState.value
+        val expectedTheme: ThemePreference = ThemePreference.DARK
+        assertEquals(expectedTheme, actualState.themePreference)
+        assertEquals(expectedTheme, storedThemes.single())
+        assertEquals(true, actualState.isStartEnabled)
+        assertEquals(false, actualState.isStopEnabled)
+    }
+
+    @Test
+    fun darkThemeSurvivesErrorSession(): Unit {
+        viewModel.onEvent(SettingsEvent.SetTheme(preference = ThemePreference.DARK))
+        val inputState: SyncSessionState = SyncSessionState.Error(message = "port in use")
+        sessionStore.update(inputState)
+        val actualState: SettingsUiState = viewModel.uiState.value
+        val expectedTheme: ThemePreference = ThemePreference.DARK
+        assertEquals(expectedTheme, actualState.themePreference)
+        assertEquals(expectedTheme, storedThemes.single())
+        assertEquals(true, actualState.isStartEnabled)
+        assertEquals(false, actualState.isStopEnabled)
     }
 }

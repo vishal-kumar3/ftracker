@@ -41,7 +41,7 @@ Feature packages use `presentation` / `domain` / `data`:
 - **data:** Room entities/DAOs, repository implementations, exporters.
 - **core:** shared by more than one feature. Do not park feature-only logic here.
 
-ViewModels take `Application` and cast to `FtrackerApplication` for repositories. Match that, do not introduce a ViewModel factory graph.
+ViewModels take `Application` and cast to `FtrackerApplication` for repositories. Match that, do not introduce a ViewModel factory graph. Settings is the exception: `SettingsViewModel` is a `ViewModel` whose public constructor still takes `Application` and wires Sync start/stop as lambdas, and `SettingsFragment` passes that constructor through `viewModels { }`, so unit tests never build an `Application`.
 
 Canonical MVI example: `feature/notifications/presentation/NotificationsViewModel.kt`.
 

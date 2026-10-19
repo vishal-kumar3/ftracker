@@ -2,7 +2,7 @@ package com.ftracker.mobile.feature.settings.presentation
 
 import android.app.Application
 import android.os.Build
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ftracker.mobile.FtrackerApplication
 import com.ftracker.mobile.R
@@ -22,15 +22,15 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 class SettingsViewModel internal constructor(
-    application: Application,
     private val sessionStore: SyncSessionStore,
     initialAreDueRemindersEnabled: Boolean,
     initialTheme: ThemePreference,
     private val persistDueReminders: (Boolean) -> Unit,
     private val persistTheme: (ThemePreference) -> Unit,
-) : AndroidViewModel(application) {
+    private val startSync: () -> Unit,
+    private val stopSync: () -> Unit,
+) : ViewModel() {
     constructor(application: Application) : this(
-        application = application,
         sessionStore = (application as FtrackerApplication).syncSessionStore,
         initialAreDueRemindersEnabled = ReminderPreferences(application).areDueRemindersEnabled(),
         initialTheme = ThemePreferences(application).get(),
@@ -40,6 +40,8 @@ class SettingsViewModel internal constructor(
         persistTheme = { preference: ThemePreference ->
             ThemePreferences(application).set(preference)
         },
+        startSync = { SyncForegroundService.start(application) },
+        stopSync = { SyncForegroundService.stop(application) },
     )
 
     private val mutableUiState: MutableStateFlow<SettingsUiState> = MutableStateFlow(
@@ -70,7 +72,7 @@ class SettingsViewModel internal constructor(
     fun onEvent(event: SettingsEvent): Unit {
         when (event) {
             SettingsEvent.StartSync -> requestStartSync()
-            SettingsEvent.StopSync -> SyncForegroundService.stop(getApplication())
+            SettingsEvent.StopSync -> stopSync()
             SettingsEvent.CopyAddress -> {
                 val baseUrl: String = mutableUiState.value.baseUrl ?: return
                 viewModelScope.launch {
@@ -121,7 +123,7 @@ class SettingsViewModel internal constructor(
                         )
                     }
                 }
-                SyncForegroundService.start(getApplication())
+                startSync()
             }
         }
     }
@@ -134,7 +136,7 @@ class SettingsViewModel internal constructor(
             }
             return
         }
-        SyncForegroundService.start(getApplication())
+        startSync()
     }
 
     private fun mapState(
