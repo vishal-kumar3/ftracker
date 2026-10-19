@@ -58,15 +58,6 @@
     <AmountText {amountMinor} {tone} size="m" signed />
   </header>
 
-  {#if kind === "duplicate"}
-    <Pill tone="duplicate" label="Possible duplicate" />
-    {#if duplicateBody}<p class="body text-body-m">{duplicateBody}</p>{/if}
-    <div class="pair">
-      <Button variant="secondary" size="m" onclick={onkeepboth}>Keep both</Button>
-      <Button variant="danger" size="m" onclick={ondiscardduplicate}>Discard this one</Button>
-    </div>
-  {/if}
-
   {#if kind === "credit"}
     <Pill tone="credit" label={creditPillText ?? "Income · not spend"} />
   {/if}
@@ -77,6 +68,15 @@
   {:else}
     <h3 class="merchant text-title-m">{merchant}</h3>
     <p class="body text-body-s">{meta}</p>
+  {/if}
+
+  {#if kind === "duplicate"}
+    <Pill tone="duplicate" label="Possible duplicate" />
+    {#if duplicateBody}<p class="body text-body-m">{duplicateBody}</p>{/if}
+    <div class="pair">
+      <Button variant="secondary" size="m" onclick={onkeepboth}>Keep both</Button>
+      <Button variant="danger" size="m" onclick={ondiscardduplicate}>Discard this one</Button>
+    </div>
   {/if}
 
   {#if rawAlert}
