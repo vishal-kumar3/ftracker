@@ -39,15 +39,23 @@ class ComponentGalleryTest {
 
     @Test
     fun gallery_launchesAndTogglesDark(): Unit {
-        ActivityScenario.launch(ComponentGalleryActivity::class.java).use { scenario ->
+        ActivityScenario.launch(ComponentGalleryActivity::class.java).use { scenario: ActivityScenario<ComponentGalleryActivity> ->
             scenario.onActivity { activity: ComponentGalleryActivity ->
                 activity.delegate.localNightMode = AppCompatDelegate.MODE_NIGHT_YES
             }
-            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
-            scenario.onActivity { activity: ComponentGalleryActivity ->
-                val nightMode: Int = activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
-                assertEquals(Configuration.UI_MODE_NIGHT_YES, nightMode)
+            val deadlineMs: Long = android.os.SystemClock.uptimeMillis() + 5_000L
+            var nightMode: Int = Configuration.UI_MODE_NIGHT_UNDEFINED
+            while (android.os.SystemClock.uptimeMillis() < deadlineMs && nightMode != Configuration.UI_MODE_NIGHT_YES) {
+                InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+                try {
+                    scenario.onActivity { activity: ComponentGalleryActivity ->
+                        nightMode = activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+                    }
+                } catch (_: IllegalStateException) {
+                    nightMode = Configuration.UI_MODE_NIGHT_UNDEFINED
+                }
             }
+            assertEquals(Configuration.UI_MODE_NIGHT_YES, nightMode)
             assertEquals(Lifecycle.State.RESUMED, scenario.state)
         }
     }
