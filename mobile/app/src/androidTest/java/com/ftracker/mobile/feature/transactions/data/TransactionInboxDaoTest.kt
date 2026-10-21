@@ -293,7 +293,7 @@ class TransactionInboxDaoTest {
         val revived = database.accountDao().findAccountById(accountId)!!
         assertEquals(null, revived.deletedAtEpochMs)
         assertEquals(100_000_00L, revived.creditLimitMinor)
-        assertFalse(revived.isApproved)
+        assertTrue(revived.isApproved)
     }
 
     @Test

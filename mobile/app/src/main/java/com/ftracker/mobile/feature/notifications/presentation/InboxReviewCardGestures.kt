@@ -71,14 +71,15 @@ class InboxReviewCardGestures(
         return isAnimating || isHeldOffScreen
     }
 
-    fun snapBack(): Unit {
+    fun snapBack(onSettled: (() -> Unit)? = null): Unit {
         card.removeCallbacks(fallbackReset)
         isDragging = false
         val finish: () -> Unit = {
             isAnimating = false
             isHeldOffScreen = false
+            onSettled?.invoke()
         }
-        if (!ValueAnimator.areAnimatorsEnabled()) {
+        if (!ValueAnimator.areAnimatorsEnabled() || progress == 0f) {
             animator?.cancel()
             animator = null
             setProgress(0f)

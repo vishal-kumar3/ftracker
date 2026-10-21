@@ -13,8 +13,10 @@ sealed interface NotificationsEvent {
         val accountId: String,
         val limitMinor: Long,
         val transactionId: String,
-        val categoryId: String?
+        val categoryId: String?,
+        val edit: TransactionCandidateUpdate? = null
     ) : NotificationsEvent
+    data object CancelCreditLimit : NotificationsEvent
     data class ApproveMany(val transactionIds: List<String>) : NotificationsEvent
     data class EditAndApprove(val update: TransactionCandidateUpdate) : NotificationsEvent
     data class Reject(val transactionId: String) : NotificationsEvent

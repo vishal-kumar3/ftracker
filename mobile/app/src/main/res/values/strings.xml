@@ -132,6 +132,7 @@
     <string name="inbox_credit_limit_invalid">Enter a limit above ₹0.</string>
     <string name="inbox_credit_limit_saving">Saving…</string>
     <string name="inbox_credit_limit_failed">Couldn\'t save the limit. Nothing was approved — check and try again.</string>
+    <string name="inbox_credit_limit_saved_not_filed">Limit saved. This spend was not filed.</string>
     <string name="inbox_credit_limit_try_again">Try again</string>
     <string name="inbox_limit_saved_approved">Limit saved · Approved as %1$s %2$s</string>
     <string name="edit_reward_bps_hint">Reward rate, optional (%)</string>
@@ -291,14 +292,14 @@
     <string name="inbox_category_name_help">Up to 24 characters.</string>
     <string name="inbox_category_search_hint">Search categories</string>
     <string name="inbox_category_search_clear">Clear search</string>
-    <string name="inbox_category_sheet_subtitle">%1$s %2$s · picked category files and approves</string>
-    <string name="inbox_category_sheet_subtitle_plain">Picked category files and approves</string>
+    <string name="inbox_category_sheet_subtitle">%1$s %2$s · the choice is used when you approve</string>
+    <string name="inbox_category_sheet_subtitle_plain">The choice is used when you approve</string>
     <string name="inbox_category_no_match">No category called “%1$s”</string>
-    <string name="inbox_category_no_match_body">Create it, then this spend files under that name.</string>
+    <string name="inbox_category_no_match_body">Create it once — it shows in File as.</string>
     <string name="inbox_category_create_named">Create “%1$s”</string>
     <string name="inbox_category_create_row">Create a category</string>
     <string name="inbox_category_create_body">It shows on File as and on Home.</string>
-    <string name="inbox_category_create_and_file">Create &amp; file</string>
+    <string name="inbox_category_create_and_file">Create</string>
     <string name="inbox_category_create_title">New category</string>
     <string name="inbox_category_rename_title">Rename category</string>
     <string name="inbox_category_delete_title">Delete category?</string>
@@ -306,7 +307,7 @@
     <string name="inbox_category_delete">Delete</string>
     <string name="inbox_category_rename">Rename</string>
     <string name="inbox_category_create">Create</string>
-    <string name="inbox_category_invalid">Enter a category name of 1 to 64 characters.</string>
+    <string name="inbox_category_invalid">Enter a category name of 1 to 24 characters.</string>
     <string name="inbox_approve_selected">Approve selected</string>
     <string name="inbox_select_all">Select all</string>
     <string name="inbox_review_empty_title">No parsed payments to review</string>

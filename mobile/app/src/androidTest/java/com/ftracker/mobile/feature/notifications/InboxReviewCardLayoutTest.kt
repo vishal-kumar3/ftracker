@@ -5,10 +5,12 @@ import android.view.LayoutInflater
 import android.view.View
 import android.widget.GridLayout
 import androidx.appcompat.view.ContextThemeWrapper
+import androidx.core.view.isVisible
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.ftracker.mobile.R
+import com.google.android.material.R as MaterialR
 import com.ftracker.mobile.core.ui.components.AmountModel
 import com.ftracker.mobile.core.ui.components.AmountTone
 import com.ftracker.mobile.core.ui.components.CategoryKeyModel
@@ -78,6 +80,22 @@ class InboxReviewCardLayoutTest {
 
     @Test
     fun reviewCard_fitsAmountMetaAndActionsAtPhoneHeight(): Unit {
+        assertReviewCardFits(widthDp = 393f, heightDp = 851f, isCompact = false, keyCount = 8)
+    }
+
+    @Test
+    fun reviewCard_fitsActionRowAtShortHeight(): Unit {
+        assertReviewCardFits(widthDp = 360f, heightDp = 640f, isCompact = true, keyCount = 4)
+    }
+
+    @Test
+    fun exportDialog_exposesMessageAndUnmatchedCheckbox(): Unit {
+        val view: View = inflate(R.layout.dialog_export_csv)
+        assertNotNull(view.findViewById(R.id.exportMessage))
+        assertNotNull(view.findViewById(R.id.includeUnmatchedCheck))
+    }
+
+    private fun assertReviewCardFits(widthDp: Float, heightDp: Float, isCompact: Boolean, keyCount: Int): Unit {
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
             val view: View = inflate(R.layout.item_inbox_review_card)
             val triage: TriageCardView = view.findViewById(R.id.reviewTriageCard)
@@ -94,11 +112,15 @@ class InboxReviewCardLayoutTest {
                     rawAlert = "Rs.349.00 spent on your SBI Credit Card ending with 6402."
                 )
             )
+            triage.isCompact = isCompact
+            view.findViewById<View>(R.id.reviewCountRow).isVisible = !isCompact
+            view.findViewById<View>(R.id.categoryRenameHint).isVisible = !isCompact
             val grid: GridLayout = view.findViewById(R.id.categoryKeyGrid)
             val gap: Int = view.resources.getDimensionPixelSize(R.dimen.space_8)
-            repeat(8) { index: Int ->
+            repeat(keyCount) { index: Int ->
                 val key: CategoryKeyView = CategoryKeyView(view.context)
-                key.bind(CategoryKeyModel("id$index", "Key $index", index + 1, CategoryKeyState.DEFAULT))
+                val label: String = if (index == keyCount - 1) "More" else "Key $index"
+                key.bind(CategoryKeyModel("id$index", label, index + 1, CategoryKeyState.DEFAULT))
                 val params: GridLayout.LayoutParams = GridLayout.LayoutParams()
                 params.width = 0
                 params.columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
@@ -107,8 +129,10 @@ class InboxReviewCardLayoutTest {
                 grid.addView(key)
             }
             val density: Float = view.resources.displayMetrics.density
-            val width: Int = (393f * density).toInt()
-            val height: Int = (851f * density).toInt()
+            val width: Int = (widthDp * density).toInt()
+            val chrome: Int = view.resources.getDimensionPixelSize(R.dimen.min_touch_target) +
+                view.resources.getDimensionPixelSize(MaterialR.dimen.m3_bottom_nav_min_height)
+            val height: Int = (heightDp * density).toInt() - chrome
             view.measure(
                 View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY)
@@ -122,15 +146,14 @@ class InboxReviewCardLayoutTest {
             val actionRect: Rect = Rect()
             action.getDrawingRect(actionRect)
             (view as android.view.ViewGroup).offsetDescendantRectToMyCoords(action, actionRect)
-            assertTrue(actionRect.bottom <= view.height)
+            assertTrue(actionRect.top >= 0 && actionRect.bottom <= view.height)
+            if (isCompact) {
+                assertTrue(grid.childCount == 4)
+                assertTrue(!view.findViewById<View>(R.id.reviewCountRow).isVisible)
+                assertTrue(!view.findViewById<View>(R.id.categoryRenameHint).isVisible)
+                assertTrue(!triage.findViewById<View>(R.id.triageAlertCollapsed).isVisible)
+            }
         }
-    }
-
-    @Test
-    fun exportDialog_exposesMessageAndUnmatchedCheckbox(): Unit {
-        val view: View = inflate(R.layout.dialog_export_csv)
-        assertNotNull(view.findViewById(R.id.exportMessage))
-        assertNotNull(view.findViewById(R.id.includeUnmatchedCheck))
     }
 
     private fun fullyInside(child: View, parent: View): Boolean {
