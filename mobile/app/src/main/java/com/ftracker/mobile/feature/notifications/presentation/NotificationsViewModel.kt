@@ -20,6 +20,7 @@ import com.ftracker.mobile.feature.notifications.domain.InboxListFilter
 import com.ftracker.mobile.feature.notifications.domain.InboxVisibleItems
 import com.ftracker.mobile.feature.transactions.domain.CategoryStore
 import com.ftracker.mobile.feature.transactions.domain.LedgerCategory
+import com.ftracker.mobile.feature.transactions.domain.TransactionCandidateUpdate
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxRepository
 import kotlinx.coroutines.Dispatchers
@@ -52,6 +53,7 @@ class NotificationsViewModel(
     val uiState: StateFlow<NotificationsUiState> = mutableUiState.asStateFlow()
     private val mutableEffects: MutableSharedFlow<NotificationsEffect> = MutableSharedFlow()
     val effects: SharedFlow<NotificationsEffect> = mutableEffects.asSharedFlow()
+    private var fileAfterLimitIds: List<String>? = null
 
     init {
         refreshListenerStatus()
@@ -98,33 +100,35 @@ class NotificationsViewModel(
             is NotificationsEvent.SaveLimitAndApprove -> viewModelScope.launch {
                 saveLimitAndApprove(event)
             }
+            NotificationsEvent.CancelCreditLimit -> fileAfterLimitIds = null
             is NotificationsEvent.ApproveMany -> viewModelScope.launch {
-                val succeeded: MutableList<String> = mutableListOf()
-                for (transactionId in event.transactionIds) {
-                    val categoryId: String? =
-                        mutableUiState.value.pendingCategoryByTransactionId[transactionId]
-                    if (repository.approve(transactionId, categoryId)) {
-                        succeeded.add(transactionId)
+                val ready: MutableList<String> = mutableListOf()
+                val needing: MutableList<String> = mutableListOf()
+                for (transactionId: String in event.transactionIds) {
+                    if (repository.creditCardNeedingLimit(transactionId) != null) {
+                        needing.add(transactionId)
+                    } else {
+                        ready.add(transactionId)
                     }
                 }
-                if (succeeded.isNotEmpty()) {
-                    promptForCreditLimit(succeeded)
-                    mutableUiState.update { currentState ->
-                        currentState.copy(selectedAlertIds = emptySet())
-                    }
-                    mutableEffects.emit(
-                        NotificationsEffect.OfferUndo(
-                            messageResId = R.string.inbox_approved,
-                            undo = InboxUndo.Approve(succeeded)
-                        )
-                    )
-                } else {
-                    mutableEffects.emit(NotificationsEffect.ShowMessage(R.string.notification_action_failed))
+                if (needing.isEmpty()) {
+                    fileAfterLimitIds = null
+                    publishApproved(approveIds(ready))
+                    return@launch
+                }
+                fileAfterLimitIds = ready
+                if (!promptForCreditLimit(listOf(needing.first()))) {
+                    val deferred: List<String> = fileAfterLimitIds.orEmpty()
+                    fileAfterLimitIds = null
+                    publishApproved(approveIds(deferred))
                 }
             }
             is NotificationsEvent.EditAndApprove -> viewModelScope.launch {
+                fileAfterLimitIds = null
+                if (promptForCreditLimit(listOf(event.update.transactionId), event.update)) {
+                    return@launch
+                }
                 if (repository.editAndApprove(event.update)) {
-                    promptForCreditLimit(listOf(event.update.transactionId))
                     mutableEffects.emit(
                         NotificationsEffect.OfferUndo(
                             messageResId = R.string.inbox_approved,
@@ -268,24 +272,29 @@ class NotificationsViewModel(
         }
     }
 
-    // Bulk approve prompts only the first card that still needs a limit. The next approve prompts the rest.
-    private suspend fun promptForCreditLimit(transactionIds: List<String>): Unit {
+    private suspend fun promptForCreditLimit(
+        transactionIds: List<String>,
+        edit: TransactionCandidateUpdate? = null
+    ): Boolean {
         for (transactionId: String in transactionIds) {
             val accountId: String? = repository.creditCardNeedingLimit(transactionId)
             if (accountId != null) {
-                val categoryId: String? = mutableUiState.value.pendingCategoryByTransactionId[transactionId]
+                val categoryId: String? = edit?.categoryId
+                    ?: mutableUiState.value.pendingCategoryByTransactionId[transactionId]
                     ?: mutableUiState.value.items.firstOrNull { item -> item.transactionId == transactionId }?.categoryId
                 mutableEffects.emit(
                     NotificationsEffect.PromptCreditLimit(
                         accountId = accountId,
                         cardLabel = creditLimitCardLabel(accountId),
                         transactionId = transactionId,
-                        categoryId = categoryId
+                        categoryId = categoryId,
+                        edit = edit
                     )
                 )
-                return
+                return true
             }
         }
+        return false
     }
 
     private suspend fun creditLimitCardLabel(accountId: String): String {
@@ -338,24 +347,65 @@ class NotificationsViewModel(
             waiting?.currencyCode ?: "INR"
         )
         if (!repository.setCreditLimit(event.accountId, event.limitMinor)) {
-            mutableEffects.emit(NotificationsEffect.CreditLimitFailed)
+            mutableEffects.emit(NotificationsEffect.CreditLimitFailed(R.string.inbox_credit_limit_failed))
             return
         }
-        val approved: Boolean = repository.approve(event.transactionId, event.categoryId)
-        mutableEffects.emit(NotificationsEffect.CreditLimitSaved)
-        if (approved && waiting != null) {
+        val deferred: List<String>? = fileAfterLimitIds
+        fileAfterLimitIds = null
+        val approved: Boolean = if (event.edit != null) {
+            repository.editAndApprove(event.edit)
+        } else {
+            repository.approve(event.transactionId, event.categoryId)
+        }
+        if (!approved) {
+            fileAfterLimitIds = deferred
             mutableEffects.emit(
-                NotificationsEffect.OfferUndo(
-                    messageResId = R.string.inbox_limit_saved_approved,
-                    undo = InboxUndo.Approve(listOf(event.transactionId)),
-                    message = getApplication<Application>().getString(
-                        R.string.inbox_limit_saved_approved,
-                        label,
-                        amountText
-                    )
+                NotificationsEffect.CreditLimitFailed(R.string.inbox_credit_limit_saved_not_filed)
+            )
+            return
+        }
+        val filed: MutableList<String> = mutableListOf(event.transactionId)
+        if (event.edit == null && deferred != null) {
+            filed.addAll(approveIds(deferred))
+            mutableUiState.update { currentState -> currentState.copy(selectedAlertIds = emptySet()) }
+        }
+        mutableEffects.emit(NotificationsEffect.CreditLimitSaved)
+        mutableEffects.emit(
+            NotificationsEffect.OfferUndo(
+                messageResId = R.string.inbox_limit_saved_approved,
+                undo = InboxUndo.Approve(filed),
+                message = getApplication<Application>().getString(
+                    R.string.inbox_limit_saved_approved,
+                    label,
+                    amountText
                 )
             )
+        )
+    }
+
+    private suspend fun approveIds(transactionIds: List<String>): List<String> {
+        val succeeded: MutableList<String> = mutableListOf()
+        for (transactionId: String in transactionIds) {
+            val categoryId: String? = mutableUiState.value.pendingCategoryByTransactionId[transactionId]
+            if (repository.approve(transactionId, categoryId)) {
+                succeeded.add(transactionId)
+            }
         }
+        return succeeded
+    }
+
+    private suspend fun publishApproved(succeeded: List<String>): Unit {
+        if (succeeded.isEmpty()) {
+            mutableEffects.emit(NotificationsEffect.ShowMessage(R.string.notification_action_failed))
+            return
+        }
+        mutableUiState.update { currentState -> currentState.copy(selectedAlertIds = emptySet()) }
+        mutableEffects.emit(
+            NotificationsEffect.OfferUndo(
+                messageResId = R.string.inbox_approved,
+                undo = InboxUndo.Approve(succeeded)
+            )
+        )
     }
 
     private fun updateFilter(transform: (InboxListFilter) -> InboxListFilter): Unit {

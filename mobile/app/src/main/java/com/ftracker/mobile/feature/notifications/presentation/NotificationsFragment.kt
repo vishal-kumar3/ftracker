@@ -75,6 +75,7 @@ class NotificationsFragment : Fragment() {
     private var reviewGestures: InboxReviewCardGestures? = null
     private var creditLimitDialog: AlertDialog? = null
     private var creditLimitBinding: DialogCreditLimitBinding? = null
+    private var creditLimitCommitted: Boolean = false
     private var boundReviewTransactionId: String? = null
     private var boundTriageModel: TriageCardModel? = null
     private var progress: InboxProgress? = null
@@ -438,6 +439,7 @@ class NotificationsFragment : Fragment() {
         bindCategoryKeys(item, state)
         val isCompactReview: Boolean = resources.getBoolean(R.bool.inbox_review_compact)
         card.reviewCountRow.isVisible = !isCompactReview
+        card.categoryRenameHint.isVisible = !isCompactReview
         card.reviewTriageCard.isCompact = isCompactReview
         card.reviewTriageCard.setRevealCategory(categoryLabel)
     }
@@ -946,11 +948,12 @@ class NotificationsFragment : Fragment() {
             is NotificationsEffect.OpenIntent -> startActivity(effect.intent)
             is NotificationsEffect.PromptCreditLimit -> showCreditLimitDialog(effect)
             is NotificationsEffect.CreditLimitSaved -> {
+                creditLimitCommitted = true
                 creditLimitDialog?.dismiss()
                 creditLimitDialog = null
                 creditLimitBinding = null
             }
-            is NotificationsEffect.CreditLimitFailed -> showCreditLimitFailure()
+            is NotificationsEffect.CreditLimitFailed -> showCreditLimitFailure(effect.messageResId)
             is NotificationsEffect.ShowMessage -> showSnackbar(getString(effect.messageResId))
             is NotificationsEffect.ShowQuantityMessage -> showSnackbar(
                 resources.getQuantityString(effect.messageResId, effect.quantity, effect.quantity)
@@ -960,10 +963,19 @@ class NotificationsFragment : Fragment() {
     }
 
     private fun showCreditLimitDialog(effect: NotificationsEffect.PromptCreditLimit): Unit {
-        reviewGestures?.snapBack()
+        val gestures: InboxReviewCardGestures? = reviewGestures
+        if (gestures == null) {
+            presentCreditLimitDialog(effect)
+            return
+        }
+        gestures.snapBack { presentCreditLimitDialog(effect) }
+    }
+
+    private fun presentCreditLimitDialog(effect: NotificationsEffect.PromptCreditLimit): Unit {
         if (creditLimitDialog?.isShowing == true) {
             return
         }
+        creditLimitCommitted = false
         val dialogBinding: DialogCreditLimitBinding = DialogCreditLimitBinding.inflate(layoutInflater)
         creditLimitBinding = dialogBinding
         dialogBinding.creditLimitBody.text = getString(R.string.inbox_credit_limit_body, effect.cardLabel)
@@ -977,6 +989,10 @@ class NotificationsFragment : Fragment() {
             if (creditLimitDialog === dialog) {
                 creditLimitDialog = null
                 creditLimitBinding = null
+                if (!creditLimitCommitted) {
+                    viewModel.onEvent(NotificationsEvent.CancelCreditLimit)
+                }
+                creditLimitCommitted = false
             }
         }
         dialog.setOnShowListener {
@@ -999,7 +1015,8 @@ class NotificationsFragment : Fragment() {
                         accountId = effect.accountId,
                         limitMinor = creditLimitMinor,
                         transactionId = effect.transactionId,
-                        categoryId = effect.categoryId
+                        categoryId = effect.categoryId,
+                        edit = effect.edit
                     )
                 )
             }
@@ -1008,12 +1025,12 @@ class NotificationsFragment : Fragment() {
         dialog.show()
     }
 
-    private fun showCreditLimitFailure(): Unit {
+    private fun showCreditLimitFailure(messageResId: Int): Unit {
         val dialog: AlertDialog = creditLimitDialog ?: return
         val dialogBinding: DialogCreditLimitBinding = creditLimitBinding ?: return
         dialog.setCancelable(true)
         dialogBinding.creditLimitInput.isEnabled = true
-        dialogBinding.creditLimitInput.error = getString(R.string.inbox_credit_limit_failed)
+        dialogBinding.creditLimitInput.error = getString(messageResId)
         dialog.getButton(AlertDialog.BUTTON_NEGATIVE).isEnabled = true
         val retry: android.widget.Button = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
         retry.isEnabled = true

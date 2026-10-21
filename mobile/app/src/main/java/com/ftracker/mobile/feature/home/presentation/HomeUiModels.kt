@@ -2,6 +2,7 @@ package com.ftracker.mobile.feature.home.presentation
 
 import com.ftracker.mobile.R
 import com.ftracker.mobile.core.transactions.MoneyInSignals
+import com.ftracker.mobile.core.transactions.PaymentInstrumentType
 import com.ftracker.mobile.core.transactions.TransactionType
 import com.ftracker.mobile.core.ui.components.AmountModel
 import com.ftracker.mobile.core.ui.components.AmountTone
@@ -82,13 +83,12 @@ object HomeUiModels {
         )
     }
 
-    fun kindTitleRes(type: TransactionType?, tags: List<String>): Int {
-        val isRepayment: Boolean = type == TransactionType.TRANSFER ||
-            tags.any { tag: String ->
-                tag == MoneyInSignals.TAG_REPAYMENT || tag == MoneyInSignals.TAG_BILL_PAYMENT
-            }
+    fun kindTitleRes(type: TransactionType?, tags: List<String>, instrumentType: String?): Int {
+        val isCardRepayment: Boolean = tags.any { tag: String ->
+            tag == MoneyInSignals.TAG_REPAYMENT || tag == MoneyInSignals.TAG_BILL_PAYMENT
+        } || (type == TransactionType.TRANSFER && instrumentType == PaymentInstrumentType.CREDIT_CARD.name)
         return when {
-            isRepayment -> R.string.home_kind_card_repayment
+            isCardRepayment -> R.string.home_kind_card_repayment
             type == TransactionType.CREDIT -> R.string.inbox_meta_money_in
             else -> R.string.home_kind_spend
         }
@@ -110,15 +110,12 @@ object HomeUiModels {
             item.type == TransactionType.TRANSFER -> TransactionKind.TRANSFER
             else -> TransactionKind.DEFAULT
         }
-        val kindTitle: String = when (kindTitleRes(item.type, item.tags)) {
+        val kindTitle: String = when (kindTitleRes(item.type, item.tags, item.instrumentType)) {
             R.string.home_kind_card_repayment -> cardRepaymentTitle
             R.string.inbox_meta_money_in -> moneyInTitle
             else -> spendTitle
         }
-        val title: String = item.merchantName?.takeIf { name: String -> name.isNotBlank() }
-            ?: item.title.takeIf { name: String -> name.isNotBlank() }
-            ?: item.accountDisplayName?.takeIf { name: String -> name.isNotBlank() }
-            ?: kindTitle
+        val title: String = titled(item.merchantName) ?: titled(item.accountDisplayName) ?: kindTitle
         return TransactionRowModel(
             title = title,
             subtitle = listOfNotNull(categoryLabel, dateLabel).joinToString(" · "),
@@ -129,4 +126,14 @@ object HomeUiModels {
             isAmountMissing = isAmountMissing
         )
     }
+
+    private fun titled(value: String?): String? {
+        val trimmed: String = value?.trim().orEmpty()
+        if (trimmed.isEmpty() || trimmed == UNKNOWN_TITLE) {
+            return null
+        }
+        return trimmed
+    }
+
+    private const val UNKNOWN_TITLE: String = "—"
 }

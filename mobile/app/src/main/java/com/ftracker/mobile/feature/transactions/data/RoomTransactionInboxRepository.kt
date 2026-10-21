@@ -757,9 +757,10 @@ class RoomTransactionInboxRepository(
                 ) ?: return resolved.account
                 if (existing.deletedAtEpochMs != null) {
                     accountDao.reviveAccount(id = existing.id, updatedAt = nowEpochMs)
+                    val keepsLimit: Boolean = (existing.creditLimitMinor ?: 0L) > 0L
                     return existing.copy(
                         deletedAtEpochMs = null,
-                        isApproved = false,
+                        isApproved = keepsLimit,
                         updatedAtEpochMs = nowEpochMs
                     )
                 }

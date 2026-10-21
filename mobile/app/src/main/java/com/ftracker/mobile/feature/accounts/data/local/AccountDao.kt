@@ -62,7 +62,7 @@ interface AccountDao {
         """
         UPDATE accounts
         SET deletedAtEpochMs = NULL,
-            isApproved = 0,
+            isApproved = CASE WHEN creditLimitMinor > 0 THEN 1 ELSE 0 END,
             updatedAtEpochMs = :updatedAt
         WHERE id = :id
         """

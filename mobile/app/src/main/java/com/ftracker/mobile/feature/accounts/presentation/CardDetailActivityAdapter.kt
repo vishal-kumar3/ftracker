@@ -42,7 +42,7 @@ class CardDetailActivityAdapter :
             val tags: List<String> = TransactionTags.decode(row.tagsJson)
             val title: String = row.merchantName?.takeIf { name: String -> name.isNotBlank() }
                 ?: row.categoryId?.let { id: String -> LedgerCategories.label(id) }
-                ?: binding.root.context.getString(HomeUiModels.kindTitleRes(type, tags))
+                ?: binding.root.context.getString(HomeUiModels.kindTitleRes(type, tags, row.instrumentType))
             val whenLabel: String = DateFormat.getDateInstance(DateFormat.MEDIUM)
                 .format(Date(row.occurredAtEpochMs))
             val kind: TransactionKind = when (type) {

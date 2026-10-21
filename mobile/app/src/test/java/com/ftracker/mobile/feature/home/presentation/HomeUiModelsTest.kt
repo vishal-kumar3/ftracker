@@ -87,6 +87,44 @@ class HomeUiModelsTest {
         assertEquals("Card repayment", row(bare).title)
     }
 
+    @Test
+    fun recentRow_usesAccountNameAndLimitsCardRepayment(): Unit {
+        val titled: TransactionInboxItem = item(
+            type = TransactionType.DEBIT,
+            merchant = null,
+            title = "SBICARD",
+            accountName = "SBI ••••6402"
+        )
+        assertEquals("SBI ••••6402", row(titled).title)
+        val dashed: TransactionInboxItem = item(
+            type = TransactionType.DEBIT,
+            merchant = "—",
+            title = "—",
+            accountName = "—"
+        )
+        assertEquals("Spend", row(dashed).title)
+        val bankTransfer: TransactionInboxItem = item(
+            type = TransactionType.TRANSFER,
+            merchant = null,
+            title = "SBICARD",
+            instrument = "ACCOUNT"
+        )
+        assertEquals("Spend", row(bankTransfer).title)
+        val cardTransfer: TransactionInboxItem = item(
+            type = TransactionType.TRANSFER,
+            merchant = null,
+            title = "",
+            instrument = "CREDIT_CARD"
+        )
+        assertEquals("Card repayment", row(cardTransfer).title)
+        val moneyIn: TransactionInboxItem = item(
+            type = TransactionType.CREDIT,
+            merchant = null,
+            title = "NEFT"
+        )
+        assertEquals("Money in", row(moneyIn).title)
+    }
+
     private fun row(item: TransactionInboxItem, category: String? = null) = HomeUiModels.recentRow(
         item = item,
         categoryLabel = category,
@@ -113,7 +151,8 @@ class HomeUiModelsTest {
         isDuplicate: Boolean = false,
         amount: Long? = 100L,
         accountName: String? = null,
-        tags: List<String> = emptyList()
+        tags: List<String> = emptyList(),
+        instrument: String? = null
     ): TransactionInboxItem {
         return TransactionInboxItem(
             alertId = "a",
@@ -127,6 +166,7 @@ class HomeUiModelsTest {
             amountMinor = amount,
             currencyCode = "INR",
             channel = null,
+            instrumentType = instrument,
             instrumentLastDigits = "1234",
             merchantName = merchant,
             reference = null,
