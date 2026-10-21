@@ -10,6 +10,7 @@ import androidx.lifecycle.viewModelScope
 import com.ftracker.mobile.FtrackerApplication
 import com.ftracker.mobile.R
 import com.ftracker.mobile.core.notifications.CaptureHeartbeat
+import com.ftracker.mobile.core.ui.MoneyFormats
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 import com.ftracker.mobile.feature.notifications.InboxPreferences
 import com.ftracker.mobile.feature.notifications.domain.CategoryLabelMatch
@@ -94,10 +95,8 @@ class NotificationsViewModel(
             is NotificationsEvent.Approve -> viewModelScope.launch {
                 approveOne(event.transactionId, event.categoryId)
             }
-            is NotificationsEvent.SetCreditLimit -> viewModelScope.launch {
-                if (!repository.setCreditLimit(event.accountId, event.creditLimitMinor)) {
-                    mutableEffects.emit(NotificationsEffect.ShowMessage(R.string.edit_credit_limit_required))
-                }
+            is NotificationsEvent.SaveLimitAndApprove -> viewModelScope.launch {
+                saveLimitAndApprove(event)
             }
             is NotificationsEvent.ApproveMany -> viewModelScope.launch {
                 val succeeded: MutableList<String> = mutableListOf()
@@ -274,8 +273,15 @@ class NotificationsViewModel(
         for (transactionId: String in transactionIds) {
             val accountId: String? = repository.creditCardNeedingLimit(transactionId)
             if (accountId != null) {
+                val categoryId: String? = mutableUiState.value.pendingCategoryByTransactionId[transactionId]
+                    ?: mutableUiState.value.items.firstOrNull { item -> item.transactionId == transactionId }?.categoryId
                 mutableEffects.emit(
-                    NotificationsEffect.PromptCreditLimit(accountId, creditLimitCardLabel(accountId))
+                    NotificationsEffect.PromptCreditLimit(
+                        accountId = accountId,
+                        cardLabel = creditLimitCardLabel(accountId),
+                        transactionId = transactionId,
+                        categoryId = categoryId
+                    )
                 )
                 return
             }
@@ -295,8 +301,19 @@ class NotificationsViewModel(
     private suspend fun approveOne(transactionId: String, categoryId: String?): Unit {
         val resolved: String? = categoryId
             ?: mutableUiState.value.pendingCategoryByTransactionId[transactionId]
+        val accountId: String? = repository.creditCardNeedingLimit(transactionId)
+        if (accountId != null) {
+            mutableEffects.emit(
+                NotificationsEffect.PromptCreditLimit(
+                    accountId = accountId,
+                    cardLabel = creditLimitCardLabel(accountId),
+                    transactionId = transactionId,
+                    categoryId = resolved
+                )
+            )
+            return
+        }
         if (repository.approve(transactionId, resolved)) {
-            promptForCreditLimit(listOf(transactionId))
             mutableEffects.emit(
                 NotificationsEffect.OfferUndo(
                     messageResId = R.string.inbox_approved,
@@ -305,6 +322,39 @@ class NotificationsViewModel(
             )
         } else {
             mutableEffects.emit(NotificationsEffect.ShowMessage(R.string.notification_action_failed))
+        }
+    }
+
+    private suspend fun saveLimitAndApprove(event: NotificationsEvent.SaveLimitAndApprove): Unit {
+        val waiting: TransactionInboxItem? = mutableUiState.value.items.firstOrNull { item ->
+            item.transactionId == event.transactionId && !item.isReviewed
+        }
+        val label: String = mutableUiState.value.categories
+            .firstOrNull { category -> category.id == event.categoryId }
+            ?.label
+            ?: getApplication<Application>().getString(R.string.home_kind_spend)
+        val amountText: String = MoneyFormats.formatAbsolute(
+            waiting?.amountMinor ?: 0L,
+            waiting?.currencyCode ?: "INR"
+        )
+        if (!repository.setCreditLimit(event.accountId, event.limitMinor)) {
+            mutableEffects.emit(NotificationsEffect.CreditLimitFailed)
+            return
+        }
+        val approved: Boolean = repository.approve(event.transactionId, event.categoryId)
+        mutableEffects.emit(NotificationsEffect.CreditLimitSaved)
+        if (approved && waiting != null) {
+            mutableEffects.emit(
+                NotificationsEffect.OfferUndo(
+                    messageResId = R.string.inbox_limit_saved_approved,
+                    undo = InboxUndo.Approve(listOf(event.transactionId)),
+                    message = getApplication<Application>().getString(
+                        R.string.inbox_limit_saved_approved,
+                        label,
+                        amountText
+                    )
+                )
+            )
         }
     }
 

@@ -14,6 +14,7 @@
         android:orientation="horizontal" />
 
     <LinearLayout
+        android:id="@+id/reviewCountRow"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/space_8"
@@ -49,17 +50,12 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_marginTop="@dimen/space_12"
-        android:layout_weight="1">
+        android:layout_weight="1"
+        android:minHeight="@dimen/comp_review_swipe_min_height">
 
-        <androidx.core.widget.NestedScrollView
-            android:id="@+id/reviewScroll"
+        <FrameLayout
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:overScrollMode="ifContentScrolls">
-
-            <FrameLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content">
+            android:layout_height="wrap_content">
 
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/reviewStack2"
@@ -97,8 +93,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="@dimen/space_16" />
-            </FrameLayout>
-        </androidx.core.widget.NestedScrollView>
+        </FrameLayout>
     </com.ftracker.mobile.feature.notifications.presentation.InboxSwipeFrameLayout>
 
     <com.google.android.material.card.MaterialCardView
@@ -162,6 +157,7 @@
                 android:textColor="@color/c_text_tertiary" />
 
             <LinearLayout
+                android:id="@+id/actionRow"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/space_12"

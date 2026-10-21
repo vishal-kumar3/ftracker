@@ -1,15 +1,17 @@
 package com.ftracker.mobile.feature.notifications.presentation
 
+import android.content.res.ColorStateList
+import android.graphics.Rect
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ArrayAdapter
 import android.widget.GridLayout
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
+import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
@@ -23,10 +25,13 @@ import com.ftracker.mobile.MainActivity
 import com.ftracker.mobile.R
 import com.ftracker.mobile.core.notifications.CaptureHeartbeat
 import com.ftracker.mobile.core.ui.HapticFeedbacks
+import com.ftracker.mobile.core.ui.MoneyFormats
 import com.ftracker.mobile.core.ui.PermissionPrompts
 import com.ftracker.mobile.core.ui.components.CategoryKeyModel
 import com.ftracker.mobile.core.ui.components.CategoryKeyState
 import com.ftracker.mobile.core.ui.components.CategoryKeyView
+import com.ftracker.mobile.core.ui.components.CategoryVisual
+import com.ftracker.mobile.core.ui.components.CategoryVisuals
 import com.ftracker.mobile.core.ui.components.EmptyStateKind
 import com.ftracker.mobile.core.ui.components.EmptyStateModel
 import com.ftracker.mobile.core.ui.components.StatusTone
@@ -38,6 +43,7 @@ import com.ftracker.mobile.core.ui.components.bindStatus
 import com.ftracker.mobile.core.ui.showAnchoredSnackbar
 import com.ftracker.mobile.databinding.DialogCategoryLabelBinding
 import com.ftracker.mobile.databinding.DialogCategoryPickBinding
+import com.ftracker.mobile.databinding.ItemCategoryPickRowBinding
 import com.ftracker.mobile.databinding.DialogCreditLimitBinding
 import com.ftracker.mobile.databinding.DialogExportCsvBinding
 import com.ftracker.mobile.databinding.DialogInboxFiltersBinding
@@ -67,6 +73,8 @@ class NotificationsFragment : Fragment() {
     private val viewModel: NotificationsViewModel by viewModels()
     private var pendingExportIncludesUnmatchedAlerts: Boolean = false
     private var reviewGestures: InboxReviewCardGestures? = null
+    private var creditLimitDialog: AlertDialog? = null
+    private var creditLimitBinding: DialogCreditLimitBinding? = null
     private var boundReviewTransactionId: String? = null
     private var boundTriageModel: TriageCardModel? = null
     private var progress: InboxProgress? = null
@@ -259,6 +267,9 @@ class NotificationsFragment : Fragment() {
     override fun onDestroyView(): Unit {
         reviewGestures?.reset()
         reviewGestures = null
+        creditLimitDialog?.dismiss()
+        creditLimitDialog = null
+        creditLimitBinding = null
         binding = null
         super.onDestroyView()
     }
@@ -425,6 +436,10 @@ class NotificationsFragment : Fragment() {
             getString(R.string.action_approve)
         }
         bindCategoryKeys(item, state)
+        val isCompactReview: Boolean = resources.getBoolean(R.bool.inbox_review_compact)
+        card.reviewCountRow.isVisible = !isCompactReview
+        card.reviewTriageCard.isCompact = isCompactReview
+        card.reviewTriageCard.setRevealCategory(categoryLabel)
     }
 
     private fun formatTime(item: TransactionInboxItem): String {
@@ -467,27 +482,51 @@ class NotificationsFragment : Fragment() {
     private fun bindCategoryKeys(item: TransactionInboxItem, state: NotificationsUiState): Unit {
         val group: GridLayout = binding?.reviewCard?.categoryKeyGrid ?: return
         val transactionId: String = item.transactionId ?: return
+        val maxKeys: Int = resources.getInteger(R.integer.inbox_category_key_max)
+        val ordered: List<CategoryKeyModel> = InboxUiModels.categoryKeys(item, state).sortedWith(
+            compareBy { key: CategoryKeyModel ->
+                when (key.state) {
+                    CategoryKeyState.SELECTED -> 0
+                    CategoryKeyState.SUGGESTED -> 1
+                    CategoryKeyState.DEFAULT -> 2
+                }
+            }
+        )
+        val visible: List<CategoryKeyModel> = ordered.take((maxKeys - 1).coerceAtLeast(0))
+        val sameKeys: Boolean = group.childCount == visible.size + 1 &&
+            visible.indices.all { index: Int -> group.getChildAt(index).tag == visible[index].categoryId } &&
+            group.getChildAt(visible.size).id == R.id.inbox_add_category_chip
+        if (sameKeys) {
+            visible.forEachIndexed { index: Int, key: CategoryKeyModel ->
+                (group.getChildAt(index) as CategoryKeyView).bind(key)
+            }
+            return
+        }
         group.removeAllViews()
         val gap: Int = resources.getDimensionPixelSize(R.dimen.space_8)
-        InboxUiModels.categoryKeys(item, state).forEach { key: CategoryKeyModel ->
-            group.addView(categoryKey(key, gap).also { view: CategoryKeyView ->
-                view.setOnClickListener { button: View ->
-                    HapticFeedbacks.performClick(button)
-                    val next: String? = if (key.state == CategoryKeyState.SELECTED) null else key.categoryId
-                    viewModel.onEvent(NotificationsEvent.SelectCategory(transactionId, next))
-                }
-                view.setOnLongClickListener {
-                    state.categories.firstOrNull { category -> category.id == key.categoryId }
-                        ?.let { category -> showCategoryEditDialog(category) }
-                    true
-                }
-            })
+        visible.forEach { key: CategoryKeyModel ->
+            val view: CategoryKeyView = categoryKey(key, gap)
+            view.tag = key.categoryId
+            view.setOnClickListener { button: View ->
+                HapticFeedbacks.performClick(button)
+                val current: CategoryKeyModel = view.boundModel() ?: return@setOnClickListener
+                val next: String? = if (current.state == CategoryKeyState.SELECTED) null else current.categoryId
+                viewModel.onEvent(NotificationsEvent.SelectCategory(transactionId, next))
+            }
+            view.setOnLongClickListener {
+                val currentId: String = view.boundModel()?.categoryId ?: return@setOnLongClickListener true
+                viewModel.uiState.value.categories.firstOrNull { category -> category.id == currentId }
+                    ?.let { category -> showCategoryEditDialog(category) }
+                true
+            }
+            group.addView(view)
         }
         val more: CategoryKeyView = categoryKey(
             CategoryKeyModel(null, getString(R.string.inbox_more_categories), null, CategoryKeyState.DEFAULT),
             gap
         )
         more.id = R.id.inbox_add_category_chip
+        more.tag = null
         more.contentDescription = getString(R.string.inbox_more_categories_description)
         more.setOnClickListener { showCategoryCreateDialog() }
         group.addView(more)
@@ -732,46 +771,131 @@ class NotificationsFragment : Fragment() {
     }
 
     private fun showCategoryCreateDialog(): Unit {
+        val sheet: BottomSheetDialog = BottomSheetDialog(
+            requireContext(),
+            R.style.ThemeOverlay_Ftracker_BottomSheetDialog
+        )
         val dialogBinding: DialogCategoryPickBinding = DialogCategoryPickBinding.inflate(layoutInflater)
-        val categories: List<LedgerCategory> = viewModel.uiState.value.categories
-        val transactionId: String? = viewModel.uiState.value.currentReviewItem?.transactionId
-        val visibleMatches: MutableList<LedgerCategory> = categories.toMutableList()
+        sheet.setContentView(dialogBinding.root)
+        val state: NotificationsUiState = viewModel.uiState.value
+        val item: TransactionInboxItem? = state.currentReviewItem
+        val transactionId: String? = item?.transactionId
+        val merchant: String? = item?.merchantName?.takeIf { name: String -> name.isNotBlank() }
+        val amount: String? = item?.amountMinor?.let { minor: Long ->
+            MoneyFormats.formatAbsolute(minor, item.currencyCode ?: "INR")
+        }
+        dialogBinding.categorySheetSubtitle.text = if (merchant != null && amount != null) {
+            getString(R.string.inbox_category_sheet_subtitle, merchant, amount)
+        } else {
+            getString(R.string.inbox_category_sheet_subtitle_plain)
+        }
+        val selectedId: String? = item?.let { row: TransactionInboxItem -> state.categoryIdFor(row) }
         fun refreshMatches(): Unit {
             val query: String = dialogBinding.categoryNameInput.text?.toString().orEmpty()
-            val matches: List<LedgerCategory> = CategoryLabelMatch.containing(categories, query)
-            visibleMatches.clear()
-            visibleMatches.addAll(matches)
-            dialogBinding.categoryMatchList.adapter = ArrayAdapter(
-                requireContext(),
-                android.R.layout.simple_list_item_1,
-                matches.map { category -> category.label }
-            )
             val trimmed: String = query.trim()
-            val showCreate: Boolean = trimmed.isNotEmpty() && matches.isEmpty()
-            dialogBinding.categoryCreateHint.isVisible = showCreate
-            if (showCreate) {
-                dialogBinding.categoryCreateHint.text = getString(R.string.inbox_category_create_hint, trimmed)
+            dialogBinding.categorySearchClear.isVisible = query.isNotEmpty()
+            val matches: List<LedgerCategory> = CategoryLabelMatch.containing(state.categories, query)
+            val showEmpty: Boolean = trimmed.isNotEmpty() && matches.isEmpty()
+            dialogBinding.categoryPickScroll.isVisible = !showEmpty
+            dialogBinding.categoryPickEmpty.isVisible = showEmpty
+            if (showEmpty) {
+                dialogBinding.categoryPickEmptyTitle.text = getString(R.string.inbox_category_no_match, trimmed)
+                dialogBinding.categoryPickCreateMatch.text = getString(R.string.inbox_category_create_named, trimmed)
+                dialogBinding.categoryPickCreateMatch.setOnClickListener {
+                    viewModel.onEvent(NotificationsEvent.CreateCategory(trimmed))
+                    sheet.dismiss()
+                }
+            }
+            // ponytail: categories stay a short catalog, so rows are built in a LinearLayout. Upgrade path is a RecyclerView if the catalog grows past a screen.
+            dialogBinding.categoryMatchList.removeAllViews()
+            if (!showEmpty) {
+                matches.forEach { category: LedgerCategory ->
+                    dialogBinding.categoryMatchList.addView(
+                        categoryPickRow(category, category.id == selectedId) {
+                            if (transactionId != null) {
+                                viewModel.onEvent(NotificationsEvent.SelectCategory(transactionId, category.id))
+                            }
+                            sheet.dismiss()
+                        }
+                    )
+                }
+                dialogBinding.categoryMatchList.addView(categoryCreateRow {
+                    showCategoryLabelDialog(prefill = trimmed, onSave = { label: String ->
+                        viewModel.onEvent(NotificationsEvent.CreateCategory(label))
+                    })
+                })
             }
         }
         refreshMatches()
         dialogBinding.categoryNameInput.doAfterTextChanged { refreshMatches() }
-        val dialog: AlertDialog = MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.inbox_category_pick_title)
+        dialogBinding.categorySearchClear.setOnClickListener {
+            dialogBinding.categoryNameInput.text?.clear()
+        }
+        dialogBinding.categorySheetClose.setOnClickListener { sheet.dismiss() }
+        sheet.setOnShowListener { dialogBinding.categoryNameInput.requestFocus() }
+        sheet.show()
+    }
+
+    private fun categoryPickRow(
+        category: LedgerCategory,
+        isSelected: Boolean,
+        onClick: () -> Unit
+    ): View {
+        val row: ItemCategoryPickRowBinding = ItemCategoryPickRowBinding.inflate(layoutInflater)
+        val visual: CategoryVisual = CategoryVisuals.forId(category.id)
+        row.categoryPickIcon.setImageResource(visual.iconRes)
+        row.categoryPickIcon.imageTintList = ColorStateList.valueOf(
+            ContextCompat.getColor(requireContext(), visual.fgRes)
+        )
+        row.categoryPickTile.backgroundTintList = ColorStateList.valueOf(
+            ContextCompat.getColor(requireContext(), visual.bgRes)
+        )
+        row.categoryPickLabel.text = category.label
+        val accent: Int = ContextCompat.getColor(requireContext(), R.color.c_accent_default)
+        if (isSelected) {
+            row.categoryPickCard.setCardBackgroundColor(
+                ContextCompat.getColor(requireContext(), R.color.c_accent_subtle)
+            )
+            row.categoryPickCard.strokeWidth = resources.getDimensionPixelSize(R.dimen.comp_stroke_focus)
+            row.categoryPickCard.strokeColor = accent
+            row.categoryPickLabel.setTextColor(
+                ContextCompat.getColor(requireContext(), R.color.c_accent_on_subtle)
+            )
+            row.categoryPickMark.setImageResource(R.drawable.ic_check)
+            row.categoryPickMark.imageTintList = ColorStateList.valueOf(accent)
+        }
+        row.categoryPickCard.setOnClickListener { onClick() }
+        return row.root
+    }
+
+    private fun categoryCreateRow(onClick: () -> Unit): View {
+        val row: ItemCategoryPickRowBinding = ItemCategoryPickRowBinding.inflate(layoutInflater)
+        row.categoryPickIcon.setImageResource(R.drawable.ic_plus)
+        val accent: Int = ContextCompat.getColor(requireContext(), R.color.c_accent_default)
+        row.categoryPickIcon.imageTintList = ColorStateList.valueOf(accent)
+        row.categoryPickTile.backgroundTintList = ColorStateList.valueOf(
+            ContextCompat.getColor(requireContext(), R.color.c_accent_subtle)
+        )
+        row.categoryPickLabel.setText(R.string.inbox_category_create_row)
+        row.categoryPickLabel.setTextColor(accent)
+        row.categoryPickMark.isVisible = false
+        row.categoryPickCard.setOnClickListener { onClick() }
+        return row.root
+    }
+
+    private fun showCategoryLabelDialog(prefill: String, onSave: (String) -> Unit): Unit {
+        val dialogBinding: DialogCategoryLabelBinding = DialogCategoryLabelBinding.inflate(layoutInflater)
+        dialogBinding.categoryLabelBody.isVisible = true
+        dialogBinding.categoryNameLayout.helperText = getString(R.string.inbox_category_name_help)
+        dialogBinding.categoryNameInput.setText(prefill)
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.inbox_category_create_title)
             .setView(dialogBinding.root)
             .setNegativeButton(R.string.edit_cancel, null)
-            .setPositiveButton(R.string.inbox_category_create) { _, _ ->
-                val label: String = dialogBinding.categoryNameInput.text?.toString().orEmpty()
-                viewModel.onEvent(NotificationsEvent.CreateCategory(label))
+            .setPositiveButton(R.string.inbox_category_create_and_file) { _, _ ->
+                onSave(dialogBinding.categoryNameInput.text?.toString().orEmpty())
             }
-            .create()
-        dialogBinding.categoryMatchList.setOnItemClickListener { _, _, position, _ ->
-            val category: LedgerCategory = visibleMatches.getOrNull(position) ?: return@setOnItemClickListener
-            if (transactionId != null) {
-                viewModel.onEvent(NotificationsEvent.SelectCategory(transactionId, category.id))
-            }
-            dialog.dismiss()
-        }
-        dialog.show()
+            .show()
     }
 
     private fun showCategoryEditDialog(category: LedgerCategory): Unit {
@@ -792,6 +916,8 @@ class NotificationsFragment : Fragment() {
 
     private fun showCategoryRenameDialog(category: LedgerCategory): Unit {
         val dialogBinding: DialogCategoryLabelBinding = DialogCategoryLabelBinding.inflate(layoutInflater)
+        dialogBinding.categoryLabelBody.isVisible = false
+        dialogBinding.categoryNameLayout.helperText = getString(R.string.inbox_category_name_help)
         dialogBinding.categoryNameInput.setText(category.label)
         MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.inbox_category_rename_title)
@@ -818,7 +944,13 @@ class NotificationsFragment : Fragment() {
     private fun handleEffect(effect: NotificationsEffect): Unit {
         when (effect) {
             is NotificationsEffect.OpenIntent -> startActivity(effect.intent)
-            is NotificationsEffect.PromptCreditLimit -> showCreditLimitDialog(effect.accountId, effect.cardLabel)
+            is NotificationsEffect.PromptCreditLimit -> showCreditLimitDialog(effect)
+            is NotificationsEffect.CreditLimitSaved -> {
+                creditLimitDialog?.dismiss()
+                creditLimitDialog = null
+                creditLimitBinding = null
+            }
+            is NotificationsEffect.CreditLimitFailed -> showCreditLimitFailure()
             is NotificationsEffect.ShowMessage -> showSnackbar(getString(effect.messageResId))
             is NotificationsEffect.ShowQuantityMessage -> showSnackbar(
                 resources.getQuantityString(effect.messageResId, effect.quantity, effect.quantity)
@@ -827,29 +959,65 @@ class NotificationsFragment : Fragment() {
         }
     }
 
-    private fun showCreditLimitDialog(accountId: String, cardLabel: String): Unit {
+    private fun showCreditLimitDialog(effect: NotificationsEffect.PromptCreditLimit): Unit {
+        reviewGestures?.snapBack()
+        if (creditLimitDialog?.isShowing == true) {
+            return
+        }
         val dialogBinding: DialogCreditLimitBinding = DialogCreditLimitBinding.inflate(layoutInflater)
-        dialogBinding.root.hint = getString(R.string.inbox_credit_limit_for_card, cardLabel)
+        creditLimitBinding = dialogBinding
+        dialogBinding.creditLimitBody.text = getString(R.string.inbox_credit_limit_body, effect.cardLabel)
         val dialog: AlertDialog = MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.inbox_credit_limit_title)
             .setView(dialogBinding.root)
             .setNegativeButton(R.string.edit_cancel, null)
             .setPositiveButton(R.string.edit_save, null)
             .create()
+        dialog.setOnDismissListener {
+            if (creditLimitDialog === dialog) {
+                creditLimitDialog = null
+                creditLimitBinding = null
+            }
+        }
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 val creditLimitMinor: Long? = parseCreditLimitMinor(
                     dialogBinding.creditLimitInput.text?.toString().orEmpty()
                 )
                 if (creditLimitMinor == null || !AccountApproval.canApprove("CREDIT_CARD", creditLimitMinor)) {
-                    dialogBinding.creditLimitInput.error = getString(R.string.edit_credit_limit_required)
+                    dialogBinding.creditLimitInput.error = getString(R.string.inbox_credit_limit_invalid)
                     return@setOnClickListener
                 }
-                viewModel.onEvent(NotificationsEvent.SetCreditLimit(accountId, creditLimitMinor))
-                dialog.dismiss()
+                dialogBinding.creditLimitInput.error = null
+                dialogBinding.creditLimitInput.isEnabled = false
+                dialog.getButton(AlertDialog.BUTTON_NEGATIVE).isEnabled = false
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = false
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).text = getString(R.string.inbox_credit_limit_saving)
+                dialog.setCancelable(false)
+                viewModel.onEvent(
+                    NotificationsEvent.SaveLimitAndApprove(
+                        accountId = effect.accountId,
+                        limitMinor = creditLimitMinor,
+                        transactionId = effect.transactionId,
+                        categoryId = effect.categoryId
+                    )
+                )
             }
         }
+        creditLimitDialog = dialog
         dialog.show()
+    }
+
+    private fun showCreditLimitFailure(): Unit {
+        val dialog: AlertDialog = creditLimitDialog ?: return
+        val dialogBinding: DialogCreditLimitBinding = creditLimitBinding ?: return
+        dialog.setCancelable(true)
+        dialogBinding.creditLimitInput.isEnabled = true
+        dialogBinding.creditLimitInput.error = getString(R.string.inbox_credit_limit_failed)
+        dialog.getButton(AlertDialog.BUTTON_NEGATIVE).isEnabled = true
+        val retry: android.widget.Button = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+        retry.isEnabled = true
+        retry.text = getString(R.string.inbox_credit_limit_try_again)
     }
 
     private fun parseCreditLimitMinor(value: String): Long? {
@@ -927,14 +1095,21 @@ class NotificationsFragment : Fragment() {
     private fun showUndoToast(effect: NotificationsEffect.OfferUndo): Unit {
         val viewBinding: FragmentNotificationsBinding = binding ?: return
         val params: ViewGroup.MarginLayoutParams = viewBinding.inboxToast.layoutParams as ViewGroup.MarginLayoutParams
-        params.bottomMargin = if (viewBinding.reviewContainer.isVisible) {
-            viewBinding.reviewCard.reviewTray.height + resources.getDimensionPixelSize(R.dimen.space_8)
+        val gap: Int = resources.getDimensionPixelSize(R.dimen.space_8)
+        val fallback: Int = resources.getDimensionPixelSize(R.dimen.space_16)
+        if (viewBinding.reviewContainer.isVisible) {
+            val actionRow: View = viewBinding.reviewCard.actionRow
+            val rect: Rect = Rect()
+            actionRow.getDrawingRect(rect)
+            viewBinding.root.offsetDescendantRectToMyCoords(actionRow, rect)
+            params.bottomMargin = viewBinding.root.height - rect.top + gap
         } else {
-            resources.getDimensionPixelSize(R.dimen.space_16)
+            params.bottomMargin = fallback
         }
         viewBinding.inboxToast.layoutParams = params
+        val message: String = effect.message ?: getString(effect.messageResId)
         viewBinding.inboxToast.show(
-            ToastModel(ToastType.UNDO, getString(effect.messageResId), getString(R.string.action_undo))
+            ToastModel(ToastType.UNDO, message, getString(R.string.action_undo))
         ) { viewModel.onEvent(NotificationsEvent.Undo(effect.undo)) }
     }
 

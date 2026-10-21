@@ -6,4 +6,5 @@
     <integer name="motion_duration_emphasized">360</integer>
     <integer name="motion_duration_slow">600</integer>
     <integer name="motion_duration_toast_hold">5000</integer>
+    <integer name="inbox_category_key_max">4</integer>
 </resources>

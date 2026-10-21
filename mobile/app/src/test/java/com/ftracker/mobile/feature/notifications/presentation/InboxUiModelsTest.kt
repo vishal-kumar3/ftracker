@@ -1,6 +1,7 @@
 package com.ftracker.mobile.feature.notifications.presentation
 
 import com.ftracker.mobile.R
+import com.ftracker.mobile.core.transactions.TransactionChannel
 import com.ftracker.mobile.core.transactions.TransactionType
 import com.ftracker.mobile.core.ui.components.AmountTone
 import com.ftracker.mobile.core.ui.components.CategoryKeyState
@@ -86,6 +87,25 @@ class InboxUiModelsTest {
     }
 
     @Test
+    fun triage_channelLabelAndAccountDigitsAreNotRepeated(): Unit {
+        val labels: Map<Int, String> = mapOf(
+            R.string.inbox_meta_money_out to "Money out",
+            R.string.inbox_channel_card to "Card",
+            R.string.inbox_channel_upi to "UPI"
+        )
+        val labeled: InboxText = InboxText { id, _ -> labels[id] ?: "$id" }
+        val card = InboxUiModels.triage(
+            item(channel = TransactionChannel.CARD, accountName = "SBI Card 6402", digits = "6402"),
+            "time",
+            labeled
+        )
+        assertEquals("SBI Card 6402", card.accountLabel)
+        assertTrue(card.meta.contains("Card"))
+        val upi = InboxUiModels.triage(item(channel = TransactionChannel.UPI), "time", labeled)
+        assertTrue(upi.meta.contains("UPI"))
+    }
+
+    @Test
     fun progress_countsFiledAndUndoLowersFiled(): Unit {
         val start: InboxProgress = InboxUiModels.progress(null, 3)
         assertEquals(InboxProgress(3, 0), start)
@@ -111,7 +131,10 @@ class InboxUiModelsTest {
         instrumentType: String? = "BANK",
         isDuplicate: Boolean = false,
         isReviewedDuplicate: Boolean = false,
-        confidence: Double? = 1.0
+        confidence: Double? = 1.0,
+        channel: TransactionChannel? = null,
+        accountName: String? = null,
+        digits: String? = "1234"
     ): TransactionInboxItem {
         return TransactionInboxItem(
             alertId = "a",
@@ -124,9 +147,10 @@ class InboxUiModelsTest {
             type = type,
             amountMinor = 34900L,
             currencyCode = "INR",
-            channel = null,
+            channel = channel,
             instrumentType = instrumentType,
-            instrumentLastDigits = "1234",
+            instrumentLastDigits = digits,
+            accountDisplayName = accountName,
             merchantName = merchant,
             reference = "REF",
             confidence = confidence,

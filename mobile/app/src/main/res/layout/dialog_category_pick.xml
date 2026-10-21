@@ -1,41 +1,155 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:paddingStart="@dimen/section_spacing"
-    android:paddingTop="@dimen/content_spacing"
-    android:paddingEnd="@dimen/section_spacing">
+    android:paddingStart="@dimen/screen_padding"
+    android:paddingTop="@dimen/space_8"
+    android:paddingEnd="@dimen/screen_padding"
+    android:paddingBottom="@dimen/space_24">
 
-    <com.google.android.material.textfield.TextInputLayout
-        style="@style/Widget.Ftracker.TextInputLayout"
+    <View
+        android:layout_width="@dimen/comp_handle_width"
+        android:layout_height="@dimen/comp_handle_height"
+        android:layout_gravity="center_horizontal"
+        android:background="@drawable/bg_component_handle"
+        android:backgroundTint="@color/c_border_strong"
+        android:importantForAccessibility="no" />
+
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:hint="@string/inbox_category_name_hint">
+        android:layout_marginTop="@dimen/space_12"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
 
-        <com.google.android.material.textfield.TextInputEditText
-            android:id="@+id/categoryNameInput"
-            android:layout_width="match_parent"
+        <TextView
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:inputType="textCapWords"
-            android:maxLength="64"
-            android:minHeight="@dimen/min_touch_target" />
-    </com.google.android.material.textfield.TextInputLayout>
+            android:layout_weight="1"
+            android:text="@string/inbox_file_as"
+            android:textAppearance="@style/TextAppearance.Ftracker.Title.L"
+            android:textColor="@color/c_text_primary" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/categorySheetClose"
+            style="@style/Widget.Ftracker.Button.Icon"
+            android:layout_width="@dimen/size_touch_min"
+            android:layout_height="@dimen/size_touch_min"
+            android:contentDescription="@string/component_close"
+            app:icon="@drawable/ic_x" />
+    </LinearLayout>
 
     <TextView
-        android:id="@+id/categoryCreateHint"
+        android:id="@+id/categorySheetSubtitle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/content_spacing"
-        android:textAppearance="?attr/textAppearanceBodySmall"
-        android:textColor="?attr/colorOnSurfaceVariant"
-        android:visibility="gone" />
+        android:layout_marginTop="@dimen/space_4"
+        android:textAppearance="@style/TextAppearance.Ftracker.Body.S"
+        android:textColor="@color/c_text_secondary" />
 
-    <ListView
-        android:id="@+id/categoryMatchList"
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_16"
+        android:background="@drawable/bg_component_field"
+        android:gravity="center_vertical"
+        android:minHeight="@dimen/size_touch_min"
+        android:orientation="horizontal"
+        android:paddingStart="@dimen/space_12"
+        android:paddingEnd="@dimen/space_4">
+
+        <ImageView
+            android:layout_width="@dimen/comp_icon_md"
+            android:layout_height="@dimen/comp_icon_md"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_search"
+            app:tint="@color/c_text_tertiary" />
+
+        <EditText
+            android:id="@+id/categoryNameInput"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/space_8"
+            android:layout_weight="1"
+            android:background="@android:color/transparent"
+            android:hint="@string/inbox_category_search_hint"
+            android:imeOptions="actionDone"
+            android:importantForAutofill="no"
+            android:inputType="textCapWords"
+            android:maxLength="24"
+            android:minHeight="@dimen/size_touch_min"
+            android:textAppearance="@style/TextAppearance.Ftracker.Body.M"
+            android:textColor="@color/c_text_primary"
+            android:textColorHint="@color/c_text_tertiary" />
+
+        <ImageButton
+            android:id="@+id/categorySearchClear"
+            android:layout_width="@dimen/size_touch_min"
+            android:layout_height="@dimen/size_touch_min"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/inbox_category_search_clear"
+            android:src="@drawable/ic_x"
+            android:visibility="gone"
+            app:tint="@color/c_text_secondary" />
+    </LinearLayout>
+
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/categoryPickScroll"
         android:layout_width="match_parent"
         android:layout_height="@dimen/inbox_category_match_list_height"
-        android:layout_marginTop="@dimen/content_spacing"
-        android:divider="?attr/colorOutlineVariant"
-        android:nestedScrollingEnabled="true" />
+        android:layout_marginTop="@dimen/space_8"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:id="@+id/categoryMatchList"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+    </androidx.core.widget.NestedScrollView>
+
+    <LinearLayout
+        android:id="@+id/categoryPickEmpty"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:paddingTop="@dimen/space_24"
+        android:paddingBottom="@dimen/space_16"
+        android:visibility="gone">
+
+        <ImageView
+            android:layout_width="@dimen/comp_icon_lg"
+            android:layout_height="@dimen/comp_icon_lg"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_search"
+            app:tint="@color/c_text_tertiary" />
+
+        <TextView
+            android:id="@+id/categoryPickEmptyTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_12"
+            android:gravity="center_horizontal"
+            android:textAppearance="@style/TextAppearance.Ftracker.Title.S"
+            android:textColor="@color/c_text_primary" />
+
+        <TextView
+            android:id="@+id/categoryPickEmptyBody"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_4"
+            android:gravity="center_horizontal"
+            android:text="@string/inbox_category_no_match_body"
+            android:textAppearance="@style/TextAppearance.Ftracker.Body.S"
+            android:textColor="@color/c_text_secondary" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/categoryPickCreateMatch"
+            style="@style/Widget.Ftracker.Button.Tonal.M"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_16" />
+    </LinearLayout>
 </LinearLayout>

@@ -55,18 +55,47 @@ class HomeUiModelsTest {
     @Test
     fun recentRow_mapsCreditTransferDuplicateAndFallbackTitle(): Unit {
         val credit: TransactionInboxItem = item(type = TransactionType.CREDIT, merchant = "Salary")
-        assertEquals(TransactionKind.CREDIT, HomeUiModels.recentRow(credit, null, "9 Oct", "—", "Unparsed amount").kind)
+        assertEquals(TransactionKind.CREDIT, row(credit).kind)
         val transfer: TransactionInboxItem = item(type = TransactionType.TRANSFER, merchant = "Self")
-        assertEquals(TransactionKind.TRANSFER, HomeUiModels.recentRow(transfer, null, "9 Oct", "—", "Unparsed amount").kind)
+        assertEquals(TransactionKind.TRANSFER, row(transfer).kind)
         val duplicate: TransactionInboxItem = item(type = TransactionType.DEBIT, merchant = "Cafe", isDuplicate = true)
-        assertEquals(TransactionKind.DUPLICATE, HomeUiModels.recentRow(duplicate, "Dining", "9 Oct", "—", "Unparsed amount").kind)
+        assertEquals(TransactionKind.DUPLICATE, row(duplicate, "Dining").kind)
         val blank: TransactionInboxItem = item(type = TransactionType.DEBIT, merchant = null, title = "")
-        assertEquals("—", HomeUiModels.recentRow(blank, null, "9 Oct", "—", "Unparsed amount").title)
+        assertEquals("Spend", row(blank).title)
         val missing: TransactionInboxItem = item(type = TransactionType.DEBIT, merchant = "Cafe", amount = null)
-        val row = HomeUiModels.recentRow(missing, null, "9 Oct", "—", "Unparsed amount")
-        assertTrue(row.isAmountMissing)
-        assertEquals("Unparsed amount", row.caption)
+        val missingRow = row(missing)
+        assertTrue(missingRow.isAmountMissing)
+        assertEquals("Unparsed amount", missingRow.caption)
     }
+
+    @Test
+    fun recentRow_repaymentWithoutMerchantUsesAccountThenKind(): Unit {
+        val named: TransactionInboxItem = item(
+            type = TransactionType.TRANSFER,
+            merchant = null,
+            title = "",
+            accountName = "SBI ••••6402",
+            tags = listOf("repayment")
+        )
+        assertEquals("SBI ••••6402", row(named).title)
+        val bare: TransactionInboxItem = item(
+            type = TransactionType.DEBIT,
+            merchant = null,
+            title = "",
+            tags = listOf("bill_payment")
+        )
+        assertEquals("Card repayment", row(bare).title)
+    }
+
+    private fun row(item: TransactionInboxItem, category: String? = null) = HomeUiModels.recentRow(
+        item = item,
+        categoryLabel = category,
+        dateLabel = "9 Oct",
+        cardRepaymentTitle = "Card repayment",
+        moneyInTitle = "Money in",
+        spendTitle = "Spend",
+        unparsedAmountLabel = "Unparsed amount"
+    )
 
     private fun summary(spendMinor: Long, comparison: PeriodSpendComparison, comparisonMinor: Long?): PeriodSpendSummary {
         return PeriodSpendSummary(
@@ -82,7 +111,9 @@ class HomeUiModelsTest {
         merchant: String?,
         title: String = merchant.orEmpty(),
         isDuplicate: Boolean = false,
-        amount: Long? = 100L
+        amount: Long? = 100L,
+        accountName: String? = null,
+        tags: List<String> = emptyList()
     ): TransactionInboxItem {
         return TransactionInboxItem(
             alertId = "a",
@@ -102,7 +133,9 @@ class HomeUiModelsTest {
             confidence = 1.0,
             isReviewed = true,
             isPossibleDuplicate = isDuplicate,
-            hasParsedTransaction = amount != null
+            hasParsedTransaction = amount != null,
+            accountDisplayName = accountName,
+            tags = tags
         )
     }
 }

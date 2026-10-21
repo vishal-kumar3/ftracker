@@ -71,6 +71,24 @@ class InboxReviewCardGestures(
         return isAnimating || isHeldOffScreen
     }
 
+    fun snapBack(): Unit {
+        card.removeCallbacks(fallbackReset)
+        isDragging = false
+        val finish: () -> Unit = {
+            isAnimating = false
+            isHeldOffScreen = false
+        }
+        if (!ValueAnimator.areAnimatorsEnabled()) {
+            animator?.cancel()
+            animator = null
+            setProgress(0f)
+            finish()
+            return
+        }
+        isAnimating = true
+        animateTo(0f, R.integer.motion_duration_standard, R.interpolator.motion_ease_standard, finish)
+    }
+
     fun reset(): Unit {
         card.removeCallbacks(fallbackReset)
         val running: ValueAnimator? = animator

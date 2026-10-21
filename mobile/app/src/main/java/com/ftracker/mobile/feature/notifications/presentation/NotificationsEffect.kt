@@ -12,7 +12,14 @@ sealed interface InboxUndo {
 
 sealed interface NotificationsEffect {
     data class OpenIntent(val intent: Intent) : NotificationsEffect
-    data class PromptCreditLimit(val accountId: String, val cardLabel: String) : NotificationsEffect
+    data class PromptCreditLimit(
+        val accountId: String,
+        val cardLabel: String,
+        val transactionId: String,
+        val categoryId: String?
+    ) : NotificationsEffect
+    data object CreditLimitSaved : NotificationsEffect
+    data object CreditLimitFailed : NotificationsEffect
     data class ShowMessage(@StringRes val messageResId: Int) : NotificationsEffect
     data class ShowQuantityMessage(
         @PluralsRes val messageResId: Int,
@@ -20,6 +27,7 @@ sealed interface NotificationsEffect {
     ) : NotificationsEffect
     data class OfferUndo(
         @StringRes val messageResId: Int,
-        val undo: InboxUndo
+        val undo: InboxUndo,
+        val message: String? = null
     ) : NotificationsEffect
 }

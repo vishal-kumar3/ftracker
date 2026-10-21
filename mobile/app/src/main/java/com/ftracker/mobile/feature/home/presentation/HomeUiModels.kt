@@ -1,5 +1,7 @@
 package com.ftracker.mobile.feature.home.presentation
 
+import com.ftracker.mobile.R
+import com.ftracker.mobile.core.transactions.MoneyInSignals
 import com.ftracker.mobile.core.transactions.TransactionType
 import com.ftracker.mobile.core.ui.components.AmountModel
 import com.ftracker.mobile.core.ui.components.AmountTone
@@ -80,11 +82,25 @@ object HomeUiModels {
         )
     }
 
+    fun kindTitleRes(type: TransactionType?, tags: List<String>): Int {
+        val isRepayment: Boolean = type == TransactionType.TRANSFER ||
+            tags.any { tag: String ->
+                tag == MoneyInSignals.TAG_REPAYMENT || tag == MoneyInSignals.TAG_BILL_PAYMENT
+            }
+        return when {
+            isRepayment -> R.string.home_kind_card_repayment
+            type == TransactionType.CREDIT -> R.string.inbox_meta_money_in
+            else -> R.string.home_kind_spend
+        }
+    }
+
     fun recentRow(
         item: TransactionInboxItem,
         categoryLabel: String?,
         dateLabel: String,
-        fallbackTitle: String,
+        cardRepaymentTitle: String,
+        moneyInTitle: String,
+        spendTitle: String,
         unparsedAmountLabel: String
     ): TransactionRowModel {
         val isAmountMissing: Boolean = item.amountMinor == null || !item.hasParsedTransaction
@@ -94,9 +110,17 @@ object HomeUiModels {
             item.type == TransactionType.TRANSFER -> TransactionKind.TRANSFER
             else -> TransactionKind.DEFAULT
         }
+        val kindTitle: String = when (kindTitleRes(item.type, item.tags)) {
+            R.string.home_kind_card_repayment -> cardRepaymentTitle
+            R.string.inbox_meta_money_in -> moneyInTitle
+            else -> spendTitle
+        }
+        val title: String = item.merchantName?.takeIf { name: String -> name.isNotBlank() }
+            ?: item.title.takeIf { name: String -> name.isNotBlank() }
+            ?: item.accountDisplayName?.takeIf { name: String -> name.isNotBlank() }
+            ?: kindTitle
         return TransactionRowModel(
-            title = item.merchantName?.takeIf { name: String -> name.isNotBlank() }
-                ?: item.title.ifBlank { fallbackTitle },
+            title = title,
             subtitle = listOfNotNull(categoryLabel, dateLabel).joinToString(" · "),
             amountMinor = item.amountMinor ?: 0L,
             kind = kind,
