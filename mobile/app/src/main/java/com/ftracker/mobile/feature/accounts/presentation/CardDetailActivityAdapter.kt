@@ -9,8 +9,10 @@ import com.ftracker.mobile.core.transactions.TransactionType
 import com.ftracker.mobile.core.ui.components.TransactionKind
 import com.ftracker.mobile.core.ui.components.TransactionRowModel
 import com.ftracker.mobile.databinding.ItemHomeRecentBinding
+import com.ftracker.mobile.feature.home.presentation.HomeUiModels
 import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
 import com.ftracker.mobile.feature.transactions.domain.LedgerCategories
+import com.ftracker.mobile.feature.transactions.domain.TransactionTags
 import java.text.DateFormat
 import java.util.Date
 
@@ -37,9 +39,10 @@ class CardDetailActivityAdapter :
     ) : RecyclerView.ViewHolder(binding.root) {
         fun bind(row: TransactionEntity): Unit {
             val type: TransactionType? = runCatching { TransactionType.valueOf(row.type) }.getOrNull()
-            val title: String = row.merchantName
-                ?: row.categoryId?.let { id -> LedgerCategories.label(id) }
-                ?: binding.root.context.getString(com.ftracker.mobile.R.string.accounts_digits_unknown)
+            val tags: List<String> = TransactionTags.decode(row.tagsJson)
+            val title: String = row.merchantName?.takeIf { name: String -> name.isNotBlank() }
+                ?: row.categoryId?.let { id: String -> LedgerCategories.label(id) }
+                ?: binding.root.context.getString(HomeUiModels.kindTitleRes(type, tags))
             val whenLabel: String = DateFormat.getDateInstance(DateFormat.MEDIUM)
                 .format(Date(row.occurredAtEpochMs))
             val kind: TransactionKind = when (type) {

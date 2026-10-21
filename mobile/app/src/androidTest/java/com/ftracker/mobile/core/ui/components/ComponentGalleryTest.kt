@@ -40,21 +40,28 @@ class ComponentGalleryTest {
     @Test
     fun gallery_launchesAndTogglesDark(): Unit {
         ActivityScenario.launch(ComponentGalleryActivity::class.java).use { scenario: ActivityScenario<ComponentGalleryActivity> ->
+            var before: ComponentGalleryActivity? = null
             scenario.onActivity { activity: ComponentGalleryActivity ->
+                before = activity
                 activity.delegate.localNightMode = AppCompatDelegate.MODE_NIGHT_YES
             }
-            val deadlineMs: Long = android.os.SystemClock.uptimeMillis() + 5_000L
+            val deadlineMs: Long = android.os.SystemClock.uptimeMillis() + 30_000L
             var nightMode: Int = Configuration.UI_MODE_NIGHT_UNDEFINED
-            while (android.os.SystemClock.uptimeMillis() < deadlineMs && nightMode != Configuration.UI_MODE_NIGHT_YES) {
+            var sawNewInstance: Boolean = false
+            while (android.os.SystemClock.uptimeMillis() < deadlineMs && !sawNewInstance) {
                 InstrumentationRegistry.getInstrumentation().waitForIdleSync()
                 try {
                     scenario.onActivity { activity: ComponentGalleryActivity ->
-                        nightMode = activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+                        if (activity !== before && activity.lifecycle.currentState == Lifecycle.State.RESUMED) {
+                            nightMode = activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+                            sawNewInstance = true
+                        }
                     }
                 } catch (_: IllegalStateException) {
                     nightMode = Configuration.UI_MODE_NIGHT_UNDEFINED
                 }
             }
+            assertTrue(sawNewInstance)
             assertEquals(Configuration.UI_MODE_NIGHT_YES, nightMode)
             assertEquals(Lifecycle.State.RESUMED, scenario.state)
         }

@@ -403,7 +403,7 @@ export default function RealUserUxAudit() {
             "Shipped",
             "Card detail",
             "Cashback falls back to category; statements list date/total/min/paid; back chevron",
-            "ADB 14 Aug HDFC ••••0384: merchant Cashback not —. statementMeta total ₹8,900 min ₹890 paid ₹8,900. Toolbar Cancel chevron pops Accounts.",
+            "ADB 14 Aug HDFC ••••0384: merchant Cashback not —. A row with no merchant or category uses Card repayment, Money in, or Spend (HomeUiModels.kindTitleRes), and Home prefers the account name before that. statementMeta total ₹8,900 min ₹890 paid ₹8,900. Toolbar Cancel chevron pops Accounts.",
           ],
           [
             "Low",
@@ -417,7 +417,7 @@ export default function RealUserUxAudit() {
             "Shipped",
             "Add / edit account",
             "Credit cards require a limit; rewards are percent; Add is a header button",
-            "ADB 14 Aug: addAccountHeaderButton Add [800,1040]–[1020,1160]; no FAB. edit_credit_limit_required on CREDIT_CARD. 1 → 100 bps. BANK/DEBIT limit still optional.",
+            "ADB 14 Aug: addAccountHeaderButton Add [800,1040]–[1020,1160]; no FAB. edit_credit_limit_required on CREDIT_CARD. 1 → 100 bps. BANK/DEBIT limit still optional. Inbox approve asks for a missing card limit before filing; a deleted card with the same bank, digits, and kind is revived so the saved limit stays on that row.",
           ],
           [
             "Low",

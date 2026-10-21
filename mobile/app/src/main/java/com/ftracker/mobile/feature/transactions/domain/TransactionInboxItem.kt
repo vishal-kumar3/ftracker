@@ -56,5 +56,6 @@ data class TransactionInboxItem(
     val accountDisplayName: String? = null,
     val transferCounterpartyAccountId: String? = null,
     val isTimeUnknown: Boolean = false,
-    val isDuplicateOfReviewed: Boolean = false
+    val isDuplicateOfReviewed: Boolean = false,
+    val tags: List<String> = emptyList()
 )

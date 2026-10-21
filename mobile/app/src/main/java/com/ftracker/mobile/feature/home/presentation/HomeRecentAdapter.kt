@@ -61,7 +61,9 @@ class HomeRecentAdapter(
                     item = item,
                     categoryLabel = category,
                     dateLabel = date,
-                    fallbackTitle = context.getString(R.string.accounts_digits_unknown),
+                    cardRepaymentTitle = context.getString(R.string.home_kind_card_repayment),
+                    moneyInTitle = context.getString(R.string.inbox_meta_money_in),
+                    spendTitle = context.getString(R.string.home_kind_spend),
                     unparsedAmountLabel = context.getString(R.string.home_unparsed_amount)
                 )
             )

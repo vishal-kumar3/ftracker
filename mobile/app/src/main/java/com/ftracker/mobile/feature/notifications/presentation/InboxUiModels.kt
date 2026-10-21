@@ -56,9 +56,8 @@ object InboxUiModels {
                 else -> R.string.inbox_meta_money_out
             }
         )
-        val channel: String? = item.channel
-            ?.takeIf { value: TransactionChannel -> value != TransactionChannel.UNKNOWN }
-            ?.name
+        val channel: String? = item.channel?.let { value: TransactionChannel -> channelLabelRes(value) }
+            ?.let { resId: Int -> text.get(resId) }
         val confidence: String? = item.confidence
             ?.takeIf { value: Double -> value < LOW_CONFIDENCE_THRESHOLD }
             ?.let { value: Double ->
@@ -76,11 +75,20 @@ object InboxUiModels {
             null
         }
         val unknown: String = text.get(R.string.accounts_digits_unknown)
+        val accountName: String? = item.accountDisplayName?.takeIf { name: String -> name.isNotBlank() }
+        val accountLabel: String = if (accountName != null &&
+            item.instrumentLastDigits != null &&
+            accountName.endsWith(item.instrumentLastDigits)
+        ) {
+            accountName
+        } else if (accountName != null) {
+            text.get(R.string.inbox_triage_account, accountName, digitsLabel)
+        } else {
+            digitsLabel
+        }
         return TriageCardModel(
             bankCode = item.sourceBankCode,
-            accountLabel = item.accountDisplayName
-                ?.let { name: String -> text.get(R.string.inbox_triage_account, name, digitsLabel) }
-                ?: digitsLabel,
+            accountLabel = accountLabel,
             timeLabel = timeLabel,
             amount = AmountModel(amountMinor = item.amountMinor ?: 0L, tone = tone, isSigned = true),
             merchant = merchant.orEmpty(),
@@ -115,6 +123,19 @@ object InboxUiModels {
                     }
                 )
             }
+    }
+
+    private fun channelLabelRes(channel: TransactionChannel): Int? {
+        return when (channel) {
+            TransactionChannel.UPI -> R.string.inbox_channel_upi
+            TransactionChannel.IMPS -> R.string.inbox_channel_imps
+            TransactionChannel.NEFT -> R.string.inbox_channel_neft
+            TransactionChannel.RTGS -> R.string.inbox_channel_rtgs
+            TransactionChannel.ATM -> R.string.inbox_channel_atm
+            TransactionChannel.POS, TransactionChannel.CARD -> R.string.inbox_channel_card
+            TransactionChannel.ONLINE -> R.string.inbox_channel_online
+            TransactionChannel.WALLET, TransactionChannel.UNKNOWN -> null
+        }
     }
 
     // ponytail: fragment-local session. A finished batch starts over; undo still lowers filed.

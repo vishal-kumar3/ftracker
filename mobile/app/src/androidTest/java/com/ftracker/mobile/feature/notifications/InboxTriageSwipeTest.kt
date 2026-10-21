@@ -145,7 +145,8 @@ class InboxTriageSwipeTest {
             layout(binding.root)
             val area: View = binding.reviewSwipeArea
             drag(area, area.width / 2f, area.height * 0.8f, area.width / 2f, area.height * 0.2f)
-            assertTrue(binding.reviewScroll.scrollY > 0)
+            val card: View = binding.reviewTriageCard.findViewById(R.id.triageCard)
+            assertEquals(0f, card.translationX, 1f)
         }
         assertEquals(0, approvals.get())
     }

@@ -101,6 +101,19 @@ read_total() {
   fi
 }
 
+approve_or_limit() {
+  tap_id approveButton || return 1
+  sleep 1
+  dump_ui
+  if has_text "Add a limit to approve"; then
+    tap_id creditLimitInput || return 1
+    adb shell input text 100000
+    tap_text "Save and approve" || return 1
+    sleep 1
+    dump_ui
+  fi
+}
+
 post_spend() {
   local rupees="$1" tag="$2" ref="$3"
   adb shell "cmd notification post -t SBICARD ${tag} \"Rs.${rupees}.00 spent on your SBI Credit Card ending with 6402 at SAMPLEMERCHANTSONAME on 12-07-26 via UPI (Ref No. ${ref}).\""
@@ -131,7 +144,7 @@ SPEND_PAISE="$((SPEND_RS * 100))"
 post_spend "$SPEND_RS" "home_e2e_${UNIQ}" "${UNIQ}1"
 tap_id notificationsFragment || die "could not open Inbox"
 sleep 1
-tap_id approveButton || die "could not approve"
+approve_or_limit || die "could not approve"
 sleep 1
 tap_id homeFragment || die "could not return Home"
 sleep 1
@@ -181,7 +194,7 @@ post_spend "$DUP_RS" "home_dup_a_${UNIQ}" "${UNIQ}3"
 post_spend "$DUP_RS" "home_dup_b_${UNIQ}" "${UNIQ}3"
 tap_id notificationsFragment || true
 sleep 1
-tap_id approveButton || die "could not approve first of duplicate pair"
+approve_or_limit || die "could not approve first of duplicate pair"
 sleep 1
 dump_ui
 if has_text "Possible duplicate"; then
