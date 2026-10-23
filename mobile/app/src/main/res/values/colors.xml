@@ -123,6 +123,10 @@
     <color name="c_cat_other">@color/p_slate_700</color>
     <color name="c_cat_other_bg">@color/p_slate_50</color>
     <color name="c_chart_track">@color/p_paper_100</color>
+    <color name="c_hero_track">#3DBAC3FF</color>
+    <color name="c_hero_divider">#33FFFFFF</color>
+    <color name="c_hero_pill_bg">#1FFFFFFF</color>
+    <color name="c_hero_over">@color/p_red_300</color>
 
     <!-- Material role with no Figma token (snackbar action on inverse surface). -->
     <color name="role_primary_inverse">@color/p_lapis_400</color>

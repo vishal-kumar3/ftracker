@@ -2,12 +2,10 @@ package com.ftracker.mobile.feature.home.presentation
 
 import android.view.LayoutInflater
 import android.view.ViewGroup
-import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.ftracker.mobile.R
-import com.ftracker.mobile.core.ui.MoneyFormats
 import com.ftracker.mobile.databinding.ItemHomeRecentBinding
 import com.ftracker.mobile.feature.transactions.domain.LedgerCategories
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
@@ -55,38 +53,21 @@ class HomeRecentAdapter(
         private val categoryLabel: (String) -> String
     ) : RecyclerView.ViewHolder(binding.root) {
         fun bind(item: TransactionInboxItem): Unit {
-            val merchant: String = item.merchantName?.takeIf { value -> value.isNotBlank() }
-                ?: item.title.ifBlank { binding.root.context.getString(R.string.accounts_digits_unknown) }
-            binding.merchantText.text = merchant
-            val amountMinor: Long? = item.amountMinor
-            val amountLabel: String
-            if (amountMinor == null || !item.hasParsedTransaction) {
-                amountLabel = binding.root.context.getString(R.string.notification_unparsed_amount)
-                binding.amountText.text = amountLabel
-                binding.amountText.setTextColor(
-                    ContextCompat.getColor(binding.root.context, R.color.c_text_secondary)
+            val context: android.content.Context = binding.root.context
+            val category: String? = item.categoryId?.let { id: String -> categoryLabel(id) }
+            val date: String = DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(item.postedAtEpochMs))
+            binding.recentRow.bind(
+                HomeUiModels.recentRow(
+                    item = item,
+                    categoryLabel = category,
+                    dateLabel = date,
+                    cardRepaymentTitle = context.getString(R.string.home_kind_card_repayment),
+                    moneyInTitle = context.getString(R.string.inbox_meta_money_in),
+                    spendTitle = context.getString(R.string.home_kind_spend),
+                    unparsedAmountLabel = context.getString(R.string.home_unparsed_amount)
                 )
-            } else {
-                val currencyCode: String = item.currencyCode ?: "INR"
-                amountLabel = MoneyFormats.formatSignedAmount(
-                    amountMinor = amountMinor,
-                    currencyCode = currencyCode,
-                    type = item.type
-                )
-                binding.amountText.text = amountLabel
-                binding.amountText.setTextColor(
-                    ContextCompat.getColor(
-                        binding.root.context,
-                        MoneyFormats.amountColorRes(item.type)
-                    )
-                )
-            }
-            val time: String = DateFormat.getDateInstance(DateFormat.MEDIUM)
-                .format(Date(item.postedAtEpochMs))
-            val category: String? = item.categoryId?.let { id -> categoryLabel(id) }
-            binding.metaText.text = listOfNotNull(category, time).joinToString(" · ")
-            binding.root.contentDescription = listOfNotNull(merchant, amountLabel, category).joinToString(", ")
-            binding.root.setOnClickListener { onItemClick(item) }
+            )
+            binding.recentRow.setOnClickListener { onItemClick(item) }
         }
     }
 

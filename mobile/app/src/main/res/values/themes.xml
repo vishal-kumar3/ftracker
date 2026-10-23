@@ -52,6 +52,7 @@
         <item name="android:navigationBarColor">@color/c_surface_canvas</item>
         <item name="android:statusBarColor">@color/c_surface_canvas</item>
         <item name="android:windowLightStatusBar">@bool/ftracker_light_system_bars</item>
+        <item name="badgeStyle">@style/Widget.Ftracker.Badge</item>
     </style>
     <style name="Theme.Ftracker" parent="Theme.Ftracker.Base" />
 </resources>

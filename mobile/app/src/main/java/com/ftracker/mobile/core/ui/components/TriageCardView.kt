@@ -36,6 +36,11 @@ class TriageCardView @JvmOverloads constructor(
     )
     private var isAlertExpanded: Boolean = false
     private var swipeProgress: Float = 0f
+    var isCompact: Boolean = false
+        set(value) {
+            field = value
+            applyAlert()
+        }
     private var onKeepBothClick: (() -> Unit)? = null
     private var onDiscardDuplicateClick: (() -> Unit)? = null
     private var onAddMerchantClick: (() -> Unit)? = null
@@ -47,6 +52,16 @@ class TriageCardView @JvmOverloads constructor(
         binding.triageAlertToggle.setOnClickListener {
             isAlertExpanded = !isAlertExpanded
             applyAlert()
+        }
+        binding.revealStart.clipToOutline = true
+        binding.revealEnd.clipToOutline = true
+    }
+
+    fun setRevealCategory(label: String?): Unit {
+        val hasLabel: Boolean = !label.isNullOrBlank()
+        binding.revealStartSubtitle.isVisible = hasLabel
+        if (hasLabel) {
+            binding.revealStartSubtitle.text = context.getString(R.string.component_swipe_as, label)
         }
     }
 
@@ -112,6 +127,13 @@ class TriageCardView @JvmOverloads constructor(
     private fun applySwipe(): Unit {
         val clamped: Float = swipeProgress
         binding.triageCard.translationX = clamped * width
+        val distancePx: Float = resources.getDimension(R.dimen.comp_swipe_rotate_distance)
+        val dragPx: Float = clamped * width
+        binding.triageCard.rotation = if (!android.animation.ValueAnimator.areAnimatorsEnabled() || distancePx <= 0f) {
+            0f
+        } else {
+            (dragPx / distancePx).coerceIn(-1f, 1f) * MAX_CARD_ROTATION_DEGREES
+        }
         binding.revealStart.isVisible = clamped > 0f
         binding.revealEnd.isVisible = clamped < 0f
         binding.revealStart.alpha = clamped.coerceAtLeast(0f)
@@ -120,11 +142,18 @@ class TriageCardView @JvmOverloads constructor(
 
     private fun applyAlert(): Unit {
         val hasAlert: Boolean = binding.triageAlertToggle.isVisible
-        binding.triageAlertCollapsed.isVisible = hasAlert && !isAlertExpanded
+        binding.triageAlertCollapsed.isVisible = hasAlert && !isAlertExpanded && !isCompact
         binding.triageAlertExpanded.isVisible = hasAlert && isAlertExpanded
+        // ponytail: cap expanded alert lines so a long body cannot cover the action row. Upgrade: open the full alert in a sheet.
+        binding.triageAlertText.maxLines = if (isCompact) COMPACT_ALERT_MAX_LINES else Int.MAX_VALUE
         binding.triageAlertChevron.setImageResource(
             if (isAlertExpanded) R.drawable.ic_chevron_down else R.drawable.ic_chevron_right
         )
         binding.triageAlertToggle.contentDescription = context.getString(R.string.component_original_alert)
+    }
+
+    private companion object {
+        private const val MAX_CARD_ROTATION_DEGREES: Float = 4f
+        private const val COMPACT_ALERT_MAX_LINES: Int = 4
     }
 }

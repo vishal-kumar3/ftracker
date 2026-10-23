@@ -1,13 +1,35 @@
 <?xml version="1.0" encoding="utf-8"?>
-<com.google.android.material.textfield.TextInputLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    style="@style/Widget.Ftracker.TextInputLayout"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content">
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingStart="@dimen/section_spacing"
+    android:paddingTop="@dimen/content_spacing"
+    android:paddingEnd="@dimen/section_spacing">
 
-    <com.google.android.material.textfield.TextInputEditText
-        android:id="@+id/creditLimitInput"
+    <TextView
+        android:id="@+id/creditLimitBody"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:inputType="numberDecimal"
-        android:minHeight="@dimen/min_touch_target" />
-</com.google.android.material.textfield.TextInputLayout>
+        android:textAppearance="@style/TextAppearance.Ftracker.Body.S"
+        android:textColor="@color/c_text_secondary" />
+
+    <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/creditLimitLayout"
+        style="@style/Widget.Ftracker.TextInputLayout"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_12"
+        android:hint="@string/inbox_credit_limit_field"
+        app:helperText="@string/inbox_credit_limit_help"
+        app:prefixText="@string/component_currency_prefix">
+
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/creditLimitInput"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:inputType="numberDecimal"
+            android:minHeight="@dimen/min_touch_target" />
+    </com.google.android.material.textfield.TextInputLayout>
+</LinearLayout>

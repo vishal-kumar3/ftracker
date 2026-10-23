@@ -3,13 +3,12 @@ package com.ftracker.mobile.feature.notifications.presentation
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Rect
-import android.util.TypedValue
 import android.view.View
+import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.RecyclerView
 import com.ftracker.mobile.R
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
-import com.google.android.material.R as MaterialR
 
 class InboxItemTouchCallback(
     private val isEnabled: () -> Boolean,
@@ -19,9 +18,10 @@ class InboxItemTouchCallback(
     private val onDismiss: (String) -> Unit
 ) : ItemTouchHelper.SimpleCallback(0, ItemTouchHelper.LEFT or ItemTouchHelper.RIGHT) {
     private val textPaint: Paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        textSize = 42f
         textAlign = Paint.Align.CENTER
     }
+    private val fillPaint: Paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private var hasLabelSize: Boolean = false
 
     override fun getSwipeDirs(recyclerView: RecyclerView, viewHolder: RecyclerView.ViewHolder): Int {
         if (!isEnabled()) {
@@ -67,18 +67,25 @@ class InboxItemTouchCallback(
     ): Unit {
         val itemView: View = viewHolder.itemView
         val context = itemView.context
-        val typedValue: TypedValue = TypedValue()
+        if (!hasLabelSize) {
+            val typed: android.content.res.TypedArray = context.obtainStyledAttributes(
+                R.style.TextAppearance_Ftracker_Label_L,
+                intArrayOf(android.R.attr.textSize)
+            )
+            textPaint.textSize = typed.getDimension(0, textPaint.textSize)
+            typed.recycle()
+            hasLabelSize = true
+        }
+        textPaint.color = ContextCompat.getColor(context, R.color.c_text_on_accent)
         if (dX > 0f) {
-            context.theme.resolveAttribute(MaterialR.attr.colorPrimary, typedValue, true)
+            fillPaint.color = ContextCompat.getColor(context, R.color.c_swipe_approve)
             canvas.drawRect(
                 itemView.left.toFloat(),
                 itemView.top.toFloat(),
                 itemView.left + dX,
                 itemView.bottom.toFloat(),
-                Paint().also { paint -> paint.color = typedValue.data }
+                fillPaint
             )
-            context.theme.resolveAttribute(MaterialR.attr.colorOnPrimary, typedValue, true)
-            textPaint.color = typedValue.data
             drawCenteredLabel(
                 canvas,
                 itemView,
@@ -86,16 +93,14 @@ class InboxItemTouchCallback(
                 itemView.left + dX / 2f
             )
         } else if (dX < 0f) {
-            context.theme.resolveAttribute(MaterialR.attr.colorError, typedValue, true)
+            fillPaint.color = ContextCompat.getColor(context, R.color.c_swipe_discard)
             canvas.drawRect(
                 itemView.right + dX,
                 itemView.top.toFloat(),
                 itemView.right.toFloat(),
                 itemView.bottom.toFloat(),
-                Paint().also { paint -> paint.color = typedValue.data }
+                fillPaint
             )
-            context.theme.resolveAttribute(MaterialR.attr.colorOnError, typedValue, true)
-            textPaint.color = typedValue.data
             drawCenteredLabel(
                 canvas,
                 itemView,

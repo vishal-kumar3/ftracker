@@ -8,48 +8,81 @@
         android:id="@+id/revealStart"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="@color/c_swipe_approve"
+        android:background="@drawable/bg_swipe_approve"
         android:gravity="center_vertical"
-        android:padding="@dimen/space_20"
+        android:padding="@dimen/space_24"
         android:visibility="gone"
         tools:visibility="visible">
 
         <ImageView
-            android:layout_width="@dimen/comp_icon_lg"
-            android:layout_height="@dimen/comp_icon_lg"
+            android:layout_width="@dimen/comp_tile_xs"
+            android:layout_height="@dimen/comp_tile_xs"
             android:importantForAccessibility="no"
             android:src="@drawable/ic_check"
             app:tint="@color/c_text_on_accent" />
 
-        <TextView
+        <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="@dimen/space_8"
-            android:text="@string/component_approve"
-            android:textAppearance="@style/TextAppearance.Ftracker.Label.L"
-            android:textColor="@color/c_text_on_accent" />
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/revealStartTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/component_approve"
+                android:textAppearance="@style/TextAppearance.Ftracker.Title.M"
+                android:textColor="@color/c_text_on_accent" />
+
+            <TextView
+                android:id="@+id/revealStartSubtitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textAppearance="@style/TextAppearance.Ftracker.Body.S"
+                android:textColor="@color/c_text_on_accent"
+                android:visibility="gone"
+                tools:text="as Dining"
+                tools:visibility="visible" />
+        </LinearLayout>
     </LinearLayout>
 
     <LinearLayout
         android:id="@+id/revealEnd"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="@color/c_swipe_discard"
+        android:background="@drawable/bg_swipe_discard"
         android:gravity="center_vertical|end"
-        android:padding="@dimen/space_20"
+        android:padding="@dimen/space_24"
         android:visibility="gone">
 
-        <TextView
+        <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginEnd="@dimen/space_8"
-            android:text="@string/component_discard"
-            android:textAppearance="@style/TextAppearance.Ftracker.Label.L"
-            android:textColor="@color/c_text_on_accent" />
+            android:gravity="end"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/revealEndTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/component_discard"
+                android:textAppearance="@style/TextAppearance.Ftracker.Title.M"
+                android:textColor="@color/c_text_on_accent" />
+
+            <TextView
+                android:id="@+id/revealEndSubtitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/component_swipe_undo"
+                android:textAppearance="@style/TextAppearance.Ftracker.Body.S"
+                android:textColor="@color/c_text_on_accent" />
+        </LinearLayout>
 
         <ImageView
-            android:layout_width="@dimen/comp_icon_lg"
-            android:layout_height="@dimen/comp_icon_lg"
+            android:layout_width="@dimen/comp_tile_xs"
+            android:layout_height="@dimen/comp_tile_xs"
             android:importantForAccessibility="no"
             android:src="@drawable/ic_x"
             app:tint="@color/c_text_on_accent" />

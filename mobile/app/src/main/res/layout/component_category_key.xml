@@ -46,6 +46,17 @@
                 android:textColor="@color/c_text_tertiary"
                 tools:text="1" />
 
+            <ImageView
+                android:id="@+id/categoryKeyCheck"
+                android:layout_width="@dimen/comp_icon_md"
+                android:layout_height="@dimen/comp_icon_md"
+                android:layout_marginTop="@dimen/space_4"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_check"
+                android:visibility="gone"
+                app:tint="@color/c_accent_default"
+                tools:visibility="visible" />
+
             <TextView
                 android:id="@+id/categoryKeyLabel"
                 android:layout_width="match_parent"

@@ -9,7 +9,7 @@ const read = (rel: string): string => readFileSync(resolve(here, rel), "utf8");
 type Tokens = Map<string, string>;
 type Mode = "light" | "dark";
 
-/** Resolve one-level-at-a-time aliases to a lowercase #rrggbb. Keys use the web form: p-lapis-50. */
+/** Resolve one-level-at-a-time aliases to a lowercase #rrggbb or #rrggbbaa. Keys use the web form: p-lapis-50. */
 function resolveAll(raw: Tokens): Tokens {
   const out: Tokens = new Map();
   const resolveOne = (key: string, depth: number): string => {
@@ -27,17 +27,28 @@ function resolveAll(raw: Tokens): Tokens {
 
 function parseCssBlock(block: string): Tokens {
   const raw: Tokens = new Map();
-  for (const m of block.matchAll(/--((?:p|c)-[a-z0-9-]+):\s*(#[0-9a-fA-F]{6}|var\(--([a-z0-9-]+)\));/g)) {
+  for (const m of block.matchAll(/--((?:p|c)-[a-z0-9-]+):\s*(#[0-9a-fA-F]{8}|#[0-9a-fA-F]{6}|var\(--([a-z0-9-]+)\));/g)) {
     raw.set(m[1], (m[3] ?? m[2]).toLowerCase());
   }
   return raw;
+}
+
+function androidHex(value: string): string {
+  const hex: string = value.toLowerCase();
+  if (/^#[0-9a-f]{8}$/.test(hex)) {
+    return `#${hex.slice(3)}${hex.slice(1, 3)}`;
+  }
+  return hex;
 }
 
 function parseXml(xml: string): Tokens {
   const raw: Tokens = new Map();
   for (const m of xml.matchAll(/<color name="((?:p|c)_[a-z0-9_]+)">([^<]+)<\/color>/g)) {
     const value: string = m[2].trim();
-    raw.set(m[1].replaceAll("_", "-"), value.startsWith("@color/") ? value.slice(7).replaceAll("_", "-") : value.toLowerCase());
+    const stored: string = value.startsWith("@color/")
+      ? value.slice(7).replaceAll("_", "-")
+      : androidHex(value);
+    raw.set(m[1].replaceAll("_", "-"), stored);
   }
   return raw;
 }
@@ -91,12 +102,12 @@ const pairs: [string, string, number, number][] = [
 ];
 
 describe("design tokens", () => {
-  it("has 69 primitives and 51 semantic colours per mode", () => {
+  it("has 69 primitives and 55 semantic colours per mode", () => {
     for (const mode of ["light", "dark"] as const) {
       for (const platform of [web, android]) {
         const keys: string[] = [...platform[mode].keys()];
         expect(keys.filter((k) => k.startsWith("p-"))).toHaveLength(69);
-        expect(keys.filter((k) => k.startsWith("c-"))).toHaveLength(51);
+        expect(keys.filter((k) => k.startsWith("c-"))).toHaveLength(55);
       }
     }
   });

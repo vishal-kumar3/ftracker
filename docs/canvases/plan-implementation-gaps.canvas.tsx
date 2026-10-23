@@ -353,7 +353,7 @@ const GAPS: Gap[] = [
     title: "Research “current gaps” still list haptics, FAB-in-scroll, night tokens",
     dailyUse: "Stale research would send a renovation pass at already-shipped work.",
     evidence:
-      "research/user_pain_points.research.md “Ftracker-specific current gaps.” Code: HapticFeedbacks.kt; fragment_accounts.xml FAB outside scroll; values-night tokens. phase_ui_renovation.plan.md marked done.",
+      "research/user_pain_points.research.md “Ftracker-specific current gaps.” Code: HapticFeedbacks (confirm, reject, threshold) on Inbox swipe; fragment_accounts.xml FAB outside scroll; values-night tokens including night swipe. phase_ui_renovation.plan.md marked done.",
     plan: "research/user_pain_points.research.md vs UI renovation status.",
   },
   {

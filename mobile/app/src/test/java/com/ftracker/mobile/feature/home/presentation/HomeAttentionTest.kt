@@ -1,8 +1,12 @@
 package com.ftracker.mobile.feature.home.presentation
 
 import com.ftracker.mobile.R
+import com.ftracker.mobile.feature.home.domain.PeriodSpendComparison
+import com.ftracker.mobile.feature.home.domain.PeriodSpendSummary
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class HomeAttentionTest {
     @Test
@@ -38,6 +42,50 @@ class HomeAttentionTest {
                 pendingCount = 0,
                 dueAttentionCount = 0
             )
+        )
+    }
+
+    @Test
+    fun needsRows_ordersCaptureInboxDues(): Unit {
+        val state: HomeUiState = loaded().copy(pendingCount = 2, dueAttentionCount = 1)
+        assertEquals(
+            listOf(HomeNeedsRow.CAPTURE_OFF, HomeNeedsRow.INBOX, HomeNeedsRow.DUES),
+            HomeAttention.needsRows(state)
+        )
+    }
+
+    @Test
+    fun needsRows_emptyWhenClear(): Unit {
+        val state: HomeUiState = loaded().copy(isListenerEnabled = true)
+        assertEquals(emptyList(), HomeAttention.needsRows(state))
+        assertTrue(HomeAttention.showsAllClear(state))
+        assertFalse(HomeAttention.showsNeeds(state))
+    }
+
+    @Test
+    fun isFirstRun_onlyWhenCaptureOffAndNoData(): Unit {
+        assertTrue(HomeAttention.isFirstRun(loaded()))
+        assertFalse(HomeAttention.isFirstRun(loaded().copy(isListenerEnabled = true)))
+        assertFalse(HomeAttention.isFirstRun(loaded().copy(pendingCount = 1)))
+    }
+
+    @Test
+    fun isFirstRun_falseUntilPeriodSpendLoads(): Unit {
+        val beforeLoad: HomeUiState = HomeUiState()
+        assertFalse(HomeAttention.isFirstRun(beforeLoad))
+        assertFalse(HomeAttention.showsAllClear(beforeLoad))
+        assertFalse(HomeAttention.showsNeeds(beforeLoad))
+    }
+
+    private fun loaded(): HomeUiState {
+        return HomeUiState(
+            periodSpend = PeriodSpendSummary(
+                spendMinor = 0L,
+                comparisonMinor = null,
+                comparison = PeriodSpendComparison.NONE,
+                monthLabel = "Oct"
+            ),
+            nowEpochMs = 1L
         )
     }
 }

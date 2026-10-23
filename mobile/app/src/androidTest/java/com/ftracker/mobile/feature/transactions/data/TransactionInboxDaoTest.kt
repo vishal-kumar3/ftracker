@@ -267,6 +267,36 @@ class TransactionInboxDaoTest {
     }
 
     @Test
+    fun secondSpendOnLimitedCardDoesNotNeedAnotherLimit(): Unit = runTest {
+        val firstId: String = captureSbiCard("sbi-limit-1", "600000000201", "70.00")
+        val accountId: String = repository.observeInbox().first().single().accountId!!
+        assertTrue(repository.setCreditLimit(accountId, 100_000_00L))
+        assertTrue(repository.approve(firstId))
+        val secondId: String = captureSbiCard("sbi-limit-2", "600000000202", "80.00")
+        assertEquals(null, repository.creditCardNeedingLimit(secondId))
+        val account = database.accountDao().findAccountById(accountId)!!
+        assertTrue(account.isApproved)
+        assertEquals(100_000_00L, account.creditLimitMinor)
+        assertEquals(accountId, repository.observeInbox().first().single { item -> item.transactionId == secondId }.accountId)
+    }
+
+    @Test
+    fun captureRevivesTombstonedCardAndKeepsItsLimit(): Unit = runTest {
+        val firstId: String = captureSbiCard("sbi-revive-1", "600000000301", "70.00")
+        val accountId: String = repository.observeInbox().first().single().accountId!!
+        assertTrue(repository.setCreditLimit(accountId, 100_000_00L))
+        assertTrue(repository.approve(firstId))
+        assertTrue(database.accountDao().softDeleteAccount(accountId, 50_000L) > 0)
+        val secondId: String = captureSbiCard("sbi-revive-2", "600000000302", "90.00")
+        val linked: String = repository.observeInbox().first().single { item -> item.transactionId == secondId }.accountId!!
+        assertEquals(accountId, linked)
+        val revived = database.accountDao().findAccountById(accountId)!!
+        assertEquals(null, revived.deletedAtEpochMs)
+        assertEquals(100_000_00L, revived.creditLimitMinor)
+        assertTrue(revived.isApproved)
+    }
+
+    @Test
     fun captureFlagsFuzzyAmountDuplicateWithinWindow(): Unit = runTest {
         val first: TransactionAlertInput = createInput(
             sourceId = "key-5a",
@@ -913,6 +943,17 @@ class TransactionInboxDaoTest {
         val firstId: String = items.first { item -> item.reference == "444444" }.transactionId!!
         val secondId: String = items.first { item -> item.reference == "555555" }.transactionId!!
         return firstId to secondId
+    }
+
+    private suspend fun captureSbiCard(sourceId: String, reference: String, rupees: String): String {
+        val input: TransactionAlertInput = createInput(
+            sourceId = sourceId,
+            title = "SBICARD",
+            text = "Rs.$rupees spent on your SBI Credit Card ending with 6402 at SAMPLEMERCHANTSONAME on 12-07-26 via UPI (Ref No. $reference).",
+            postedAtEpochMs = Instant.parse("2026-07-12T08:00:00Z").toEpochMilli()
+        )
+        repository.capture(input, parser.parseResult(input))
+        return repository.observeInbox().first().first { item -> item.reference == reference }.transactionId!!
     }
 
     private fun createInput(
