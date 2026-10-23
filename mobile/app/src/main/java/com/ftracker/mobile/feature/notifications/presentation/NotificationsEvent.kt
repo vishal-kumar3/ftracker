@@ -9,14 +9,7 @@ sealed interface NotificationsEvent {
     data object RefreshListenerStatus : NotificationsEvent
     data object OpenListenerSettings : NotificationsEvent
     data class Approve(val transactionId: String, val categoryId: String? = null) : NotificationsEvent
-    data class SaveLimitAndApprove(
-        val accountId: String,
-        val limitMinor: Long,
-        val transactionId: String,
-        val categoryId: String?,
-        val edit: TransactionCandidateUpdate? = null
-    ) : NotificationsEvent
-    data object CancelCreditLimit : NotificationsEvent
+    data class SetCreditLimit(val accountId: String, val creditLimitMinor: Long) : NotificationsEvent
     data class ApproveMany(val transactionIds: List<String>) : NotificationsEvent
     data class EditAndApprove(val update: TransactionCandidateUpdate) : NotificationsEvent
     data class Reject(val transactionId: String) : NotificationsEvent

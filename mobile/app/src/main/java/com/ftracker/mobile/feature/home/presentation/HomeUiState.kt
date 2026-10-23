@@ -23,6 +23,5 @@ data class HomeUiState(
     val ledgerItems: List<TransactionInboxItem> = emptyList(),
     val accounts: List<AccountEntity> = emptyList(),
     val categories: List<LedgerCategory> = emptyList(),
-    val periodSpend: PeriodSpendSummary? = null,
-    val nowEpochMs: Long = 0L
+    val periodSpend: PeriodSpendSummary? = null
 )

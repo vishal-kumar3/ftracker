@@ -13,9 +13,7 @@
     <dimen name="comp_button_height_l">52dp</dimen>
     <dimen name="comp_radius_control_l">16dp</dimen>
     <dimen name="comp_radius_control_m">12dp</dimen>
-    <dimen name="comp_radius_card">@dimen/radius_lg</dimen>
-    <!-- 260 is not on the space scale. Alias a space_* token if one lands at 260dp. -->
-    <dimen name="comp_review_swipe_min_height">260dp</dimen>
+    <dimen name="comp_radius_card">24dp</dimen>
     <dimen name="comp_tile_xs">28dp</dimen>
     <dimen name="comp_tile_sm">@dimen/space_32</dimen>
     <dimen name="comp_tile_md">36dp</dimen>
@@ -35,6 +33,4 @@
     <dimen name="comp_empty_body_max_width">280dp</dimen>
     <dimen name="comp_nav_indicator_width">56dp</dimen>
     <dimen name="comp_nav_indicator_height">@dimen/space_32</dimen>
-    <dimen name="comp_fab_clearance">96dp</dimen>
-    <dimen name="comp_swipe_rotate_distance">120dp</dimen>
 </resources>

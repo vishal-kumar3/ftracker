@@ -17,7 +17,7 @@
         app:layout_constraintTop_toTopOf="parent"
         app:menu="@menu/menu_inbox"
         app:title="@string/notifications_title"
-        app:titleTextAppearance="@style/TextAppearance.Ftracker.Display.L" />
+        app:titleTextAppearance="?attr/textAppearanceTitleLarge" />
 
     <TextView
         android:id="@+id/listenerStatusText"
@@ -32,7 +32,7 @@
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/enableListenerButton"
-        style="@style/Widget.Ftracker.Button.Primary.M"
+        style="@style/Widget.Ftracker.Button.Primary"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/content_spacing"
@@ -66,8 +66,8 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/content_spacing"
         android:text="@string/parser_miss_hint"
-        android:textAppearance="@style/TextAppearance.Ftracker.Caption"
-        android:textColor="@color/c_text_secondary"
+        android:textAppearance="?attr/textAppearanceBodySmall"
+        android:textColor="?attr/colorOnSurfaceVariant"
         android:visibility="gone"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
@@ -88,8 +88,8 @@
             android:id="@+id/unsupportedHintText"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textAppearance="@style/TextAppearance.Ftracker.Caption"
-            android:textColor="@color/c_text_secondary"
+            android:textAppearance="?attr/textAppearanceBodySmall"
+            android:textColor="?attr/colorOnSurfaceVariant"
             android:visibility="gone" />
 
         <include
@@ -99,10 +99,45 @@
             android:layout_height="0dp"
             android:layout_marginTop="@dimen/content_spacing"
             android:layout_weight="1" />
+
+        <LinearLayout
+            android:id="@+id/reviewEmptyGroup"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingTop="@dimen/section_spacing"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/reviewEmptyTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/inbox_review_empty_title"
+                android:textAppearance="?attr/textAppearanceTitleMedium"
+                android:textColor="?attr/colorOnSurface" />
+
+            <TextView
+                android:id="@+id/reviewEmptyBody"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/content_spacing"
+                android:text="@string/inbox_review_empty_body"
+                android:textAppearance="?attr/textAppearanceBodyMedium"
+                android:textColor="?attr/colorOnSurfaceVariant" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/openCompactButton"
+                style="@style/Widget.Ftracker.Button.Secondary"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/section_spacing"
+                android:text="@string/inbox_open_compact" />
+        </LinearLayout>
     </LinearLayout>
 
-    <com.ftracker.mobile.core.ui.components.EmptyStateView
+    <include
         android:id="@+id/emptyState"
+        layout="@layout/view_empty_state"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:visibility="gone"
@@ -111,15 +146,6 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/parserMissHintText"
         app:layout_constraintVertical_bias="0.4" />
-
-    <com.ftracker.mobile.core.ui.components.ToastView
-        android:id="@+id/inboxToast"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="@dimen/space_16"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent" />
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/notificationsList"
@@ -137,7 +163,7 @@
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/approveSelectedButton"
-        style="@style/Widget.Ftracker.Button.Primary.L"
+        style="@style/Widget.Ftracker.Button.Primary"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:text="@string/inbox_approve_selected"
