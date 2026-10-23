@@ -31,7 +31,7 @@ interface LedgerCategoryDao {
         """
         SELECT categoryId, COUNT(*) AS uses, MAX(occurredAtEpochMs) AS lastUsedAtEpochMs
         FROM transactions
-        WHERE isReviewed = 1 AND deletedAtEpochMs IS NULL AND categoryId IS NOT NULL
+        WHERE isReviewed = 1 AND type = 'DEBIT' AND deletedAtEpochMs IS NULL AND categoryId IS NOT NULL
           AND occurredAtEpochMs >= :sinceEpochMs
         GROUP BY categoryId
         """
