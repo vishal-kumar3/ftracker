@@ -2,15 +2,17 @@ package com.ftracker.mobile.feature.accounts.presentation
 
 import android.view.LayoutInflater
 import android.view.ViewGroup
-import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.ftracker.mobile.core.transactions.TransactionType
-import com.ftracker.mobile.core.ui.MoneyFormats
+import com.ftracker.mobile.core.ui.components.TransactionKind
+import com.ftracker.mobile.core.ui.components.TransactionRowModel
 import com.ftracker.mobile.databinding.ItemHomeRecentBinding
+import com.ftracker.mobile.feature.home.presentation.HomeUiModels
 import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
 import com.ftracker.mobile.feature.transactions.domain.LedgerCategories
+import com.ftracker.mobile.feature.transactions.domain.TransactionTags
 import java.text.DateFormat
 import java.util.Date
 
@@ -36,24 +38,27 @@ class CardDetailActivityAdapter :
         private val binding: ItemHomeRecentBinding
     ) : RecyclerView.ViewHolder(binding.root) {
         fun bind(row: TransactionEntity): Unit {
-            binding.merchantText.text = row.merchantName
-                ?: row.categoryId?.let { id -> LedgerCategories.label(id) }
-                ?: binding.root.context.getString(com.ftracker.mobile.R.string.accounts_digits_unknown)
             val type: TransactionType? = runCatching { TransactionType.valueOf(row.type) }.getOrNull()
-            binding.amountText.text = MoneyFormats.formatSignedAmount(
-                amountMinor = row.amountMinor,
-                currencyCode = row.currencyCode,
-                type = type
-            )
-            binding.amountText.setTextColor(
-                ContextCompat.getColor(
-                    binding.root.context,
-                    MoneyFormats.amountColorRes(type)
-                )
-            )
+            val tags: List<String> = TransactionTags.decode(row.tagsJson)
+            val title: String = row.merchantName?.takeIf { name: String -> name.isNotBlank() }
+                ?: row.categoryId?.let { id: String -> LedgerCategories.label(id) }
+                ?: binding.root.context.getString(HomeUiModels.kindTitleRes(type, tags, row.instrumentType))
             val whenLabel: String = DateFormat.getDateInstance(DateFormat.MEDIUM)
                 .format(Date(row.occurredAtEpochMs))
-            binding.metaText.text = listOfNotNull(row.channel, whenLabel).joinToString(" · ")
+            val kind: TransactionKind = when (type) {
+                TransactionType.CREDIT -> TransactionKind.CREDIT
+                TransactionType.TRANSFER -> TransactionKind.TRANSFER
+                else -> TransactionKind.DEFAULT
+            }
+            binding.recentRow.bind(
+                TransactionRowModel(
+                    title = title,
+                    subtitle = listOfNotNull(row.channel, whenLabel).joinToString(" · "),
+                    amountMinor = row.amountMinor,
+                    kind = kind,
+                    categoryId = row.categoryId
+                )
+            )
         }
     }
 

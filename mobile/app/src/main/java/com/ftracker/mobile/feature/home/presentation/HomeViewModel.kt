@@ -57,13 +57,14 @@ class HomeViewModel(
                 accountRepository.observeActiveTransactions(),
                 budgetStore.observeBudgets()
             ) { items, accounts, statements, transactions, budgets ->
+                val nowEpochMs: Long = System.currentTimeMillis()
                 val pendingCount: Int = items.count { item ->
                     item.hasParsedTransaction && !item.isReviewed
                 }
                 val dueGroups: List<DueTimelineGroup> = DueTimeline.build(
                     statements = statements,
                     accounts = accounts,
-                    nowEpochMs = System.currentTimeMillis()
+                    nowEpochMs = nowEpochMs
                 )
                 val dueAttentionCount: Int = DueTimeline.countNeedsAttention(dueGroups)
                 val nextOpen: DueTimelineItem? = DueTimeline.nextOpenItem(dueGroups)
@@ -83,7 +84,7 @@ class HomeViewModel(
                     accounts = accounts,
                     statements = statements,
                     budgetTotalMinor = budgetTotalMinor,
-                    nowEpochMs = System.currentTimeMillis()
+                    nowEpochMs = nowEpochMs
                 )
                 HomeCombineResult(
                     pendingCount = pendingCount,
@@ -91,7 +92,8 @@ class HomeViewModel(
                     dueAttentionCount = dueAttentionCount,
                     nextDue = nextDue,
                     accounts = editableAccounts,
-                    periodSpend = periodSpend
+                    periodSpend = periodSpend,
+                    nowEpochMs = nowEpochMs
                 )
             }.collect { result ->
                 ledgerSource = result.transactions
@@ -102,7 +104,8 @@ class HomeViewModel(
                             dueAttentionCount = result.dueAttentionCount,
                             nextDue = result.nextDue,
                             accounts = result.accounts,
-                            periodSpend = result.periodSpend
+                            periodSpend = result.periodSpend,
+                            nowEpochMs = result.nowEpochMs
                         )
                     )
                 }
@@ -158,7 +161,7 @@ class HomeViewModel(
         val rows: List<TransactionInboxItem> = HomeLedgerItems.forCurrentMonth(
             transactions = ledgerSource,
             query = state.ledgerQuery,
-            nowEpochMs = System.currentTimeMillis(),
+            nowEpochMs = if (state.nowEpochMs > 0L) state.nowEpochMs else System.currentTimeMillis(),
             categoryLabels = labels
         ).map { row -> toLedgerItem(row, state.accounts) }
         return state.copy(ledgerItems = rows)
@@ -224,6 +227,7 @@ class HomeViewModel(
         val dueAttentionCount: Int,
         val nextDue: HomeNextDue?,
         val accounts: List<AccountEntity>,
-        val periodSpend: com.ftracker.mobile.feature.home.domain.PeriodSpendSummary
+        val periodSpend: com.ftracker.mobile.feature.home.domain.PeriodSpendSummary,
+        val nowEpochMs: Long
     )
 }
