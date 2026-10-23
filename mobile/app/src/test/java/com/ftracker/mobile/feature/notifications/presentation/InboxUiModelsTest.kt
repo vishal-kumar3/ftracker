@@ -160,4 +160,9 @@ class InboxUiModelsTest {
             isDuplicateOfReviewed = isReviewedDuplicate
         )
     }
+
+    @Test
+    fun titleCase_capitalizesEachWordAndTrims(): Unit {
+        org.junit.Assert.assertEquals("Gym Membership", InboxUiModels.titleCase("  gym   MEMBERSHIP "))
+    }
 }

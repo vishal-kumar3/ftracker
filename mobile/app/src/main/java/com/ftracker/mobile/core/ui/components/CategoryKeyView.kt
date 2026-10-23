@@ -179,7 +179,7 @@ class CategoryKeyView @JvmOverloads constructor(
 
     private fun colorsFor(state: CategoryKeyState): KeyColors {
         val isSelected: Boolean = state == CategoryKeyState.SELECTED
-        val fillRes: Int = if (isSelected) R.color.c_accent_default else R.color.c_surface_raised
+        val fillRes: Int = if (isSelected) R.color.c_accent_subtle else R.color.c_surface_raised
         val strokeRes: Int = if (state == CategoryKeyState.DEFAULT) {
             R.color.c_border_subtle
         } else {
@@ -190,7 +190,7 @@ class CategoryKeyView @JvmOverloads constructor(
         } else {
             resources.getDimensionPixelSize(R.dimen.comp_stroke_focus)
         }
-        val labelRes: Int = if (isSelected) R.color.c_text_on_accent else R.color.c_text_primary
+        val labelRes: Int = if (isSelected) R.color.c_accent_on_subtle else R.color.c_text_primary
         return KeyColors(
             fill = ContextCompat.getColor(context, fillRes),
             stroke = ContextCompat.getColor(context, strokeRes),

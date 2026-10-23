@@ -179,6 +179,7 @@ Figma has no equivalent, or there is no platform form:
 - Input height 52: 14 snapped to `space_16` gives the Material 3 height of 56. The label is a `Label.M` TextView above the field (`hintEnabled=false`).
 - Bottom nav top border: a `MaterialDivider` of `comp_stroke` above the pill nav (`activity_main.xml`). The gallery shows the same divider.
 - Nav badge text: Figma `text/primary` fails dark contrast on marigold. `Widget.Ftracker.Badge` uses `colorOnSecondary` (`p_ink_950`). `Theme.Ftracker.Base` sets `badgeStyle` to that widget. Inbox uses it for the waiting count.
+- Category key (4-184): fixed `comp_category_key_height`; the shortcut and the 20dp selected check share a `top|end` overlay so selecting never resizes the key. Selected = `c_accent_subtle` fill, 2dp `c_accent_default` stroke, `c_accent_on_subtle` label.
 - Category key “Likely” badge: the card has `marginTop` `space_12` inside a FrameLayout so the badge stays inside the bounds.
 - Triage swipe reveal: `TriageCardView.setSwipeProgress(-1..1)` moves the card and rotates it up to ±4° over `comp_swipe_rotate_distance` (120dp), skipped when animators are off. Inbox card review drives that from `InboxSwipeFrameLayout`. Compact rows paint `c_swipe_approve` / `c_swipe_discard` in `InboxItemTouchCallback`. `comp_fab_clearance` (96dp) keeps the Home list above the extended FAB.
 - Motion number roll is out of scope. Amount text is set with no animation. Springs stay unmapped.
