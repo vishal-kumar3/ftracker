@@ -49,28 +49,6 @@ interface AccountDao {
 
     @Query(
         """
-        SELECT * FROM accounts
-        WHERE kind = :kind
-          AND bankCode IS :bankCode
-          AND lastDigits IS :lastDigits
-        LIMIT 1
-        """
-    )
-    suspend fun findAccountByMatchKey(kind: String, bankCode: String?, lastDigits: String?): AccountEntity?
-
-    @Query(
-        """
-        UPDATE accounts
-        SET deletedAtEpochMs = NULL,
-            isApproved = CASE WHEN creditLimitMinor > 0 THEN 1 ELSE 0 END,
-            updatedAtEpochMs = :updatedAt
-        WHERE id = :id
-        """
-    )
-    suspend fun reviveAccount(id: String, updatedAt: Long): Int
-
-    @Query(
-        """
         UPDATE accounts
         SET kind = :kind,
             displayName = :displayName,

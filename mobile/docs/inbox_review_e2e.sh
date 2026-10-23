@@ -216,39 +216,39 @@ post_alert "HDFCBK" "e2e_cashback_${UNIQ}" \
   "Rs.${CASHBACK_RS}.00 cashback has been credited to your credit card XX${UNIQ: -4} on 13-Aug-26."
 sleep 2
 dump_ui
-has_id triageAmount || die "review card triageAmount missing (enable notification access and prefer an empty inbox)"
-AMOUNT="$(node_attr triageAmount content-desc || true)"
+has_id amountText || die "review card amountText missing (enable notification access and prefer an empty inbox)"
+AMOUNT="$(node_attr amountText text || true)"
 printf 'inbox amount: %s\n' "$AMOUNT"
-if printf '%s' "$AMOUNT" | grep -Eq "Credit ₹(${REFUND_RS}|${REPAY_COMMA}|${REPAY_RS}|${CASHBACK_RS})"; then
+if printf '%s' "$AMOUNT" | grep -Eq "\\+₹(${REFUND_RS}|${REPAY_COMMA}|${REPAY_RS}|${CASHBACK_RS})"; then
   die "auto-kind refund/repayment/cashback should skip Inbox, got amount '$AMOUNT'"
 fi
-if ! printf '%s' "$AMOUNT" | grep -Eq "Debit ₹(${SBI_RS}|${HDFC_COMMA}|${HDFC_RS})"; then
+if ! printf '%s' "$AMOUNT" | grep -Eq "−₹(${SBI_RS}|${HDFC_COMMA}|${HDFC_RS})"; then
   die "expected merchant spend on review card, got amount '$AMOUNT'"
 fi
 printf 'auto-kind skip inbox ok\n'
 
-for id in triageAmount triageAccount triageTime triageMerchant remainingCountText triageAlertToggle categoryKeyGrid discardButton approveButton; do
+for id in amountText accountText cardNumberText dateTimeText merchantText remainingCountText rawToggle categoryChipGroup discardButton approveButton; do
   has_id "$id" || die "missing review card id $id"
 done
 printf 'hero + actions ids ok\n'
 
-if is_visible triageAlertExpanded; then
-  die "triageAlertExpanded should be collapsed by default"
+if is_visible rawBodyText; then
+  die "rawBodyText should be collapsed by default"
 fi
-tap_id triageAlertToggle || die "could not expand the original alert"
+tap_id rawToggle || tap_text "Show alert" || die "could not expand Show alert"
 sleep 0.5
 dump_ui
-is_visible triageAlertExpanded || die "triageAlertExpanded should show after toggle"
-has_text "Sample" || has_text "SBICARD" || has_text "HDFCBK" || die "raw alert body missing"
-tap_id triageAlertToggle || die "could not collapse the original alert"
+is_visible rawBodyText || die "rawBodyText should show after Show alert"
+has_text "SBICARD" || has_text "HDFCBK" || die "raw alert body missing package/title"
+tap_id rawToggle || tap_text "Hide alert" || die "could not collapse Hide alert"
 sleep 0.5
 dump_ui
-if is_visible triageAlertExpanded; then
-  die "triageAlertExpanded should hide after toggle"
+if is_visible rawBodyText; then
+  die "rawBodyText should hide after Hide alert"
 fi
 printf 'raw alert toggle ok\n'
 
-for label in Dining Groceries Transport Shopping Bills More; do
+for label in Dining Groceries Transport Shopping Bills Add; do
   has_text "$label" || die "category chip '$label' not in dump (chips should list budgetable catalog)"
 done
 if has_text "Refund" && has_text "Cashback" && has_text "Repayment"; then
@@ -309,7 +309,7 @@ BEFORE_REMAINING="$(node_attr remainingCountText text || true)"
 swipe_review_lower
 sleep 1
 dump_ui
-has_id triageAmount || die "next card missing after lower-body swipe"
+has_id amountText || die "next card missing after lower-body swipe"
 AFTER_REMAINING="$(node_attr remainingCountText text || true)"
 if [[ "$BEFORE_REMAINING" == "$AFTER_REMAINING" ]]; then
   die "remaining count unchanged after swipe ('$AFTER_REMAINING')"

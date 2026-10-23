@@ -36,7 +36,7 @@ class ToastView @JvmOverloads constructor(
 
     init {
         cardElevation = 0f
-        radius = resources.getDimension(R.dimen.radius_md)
+        radius = resources.getDimension(R.dimen.comp_radius_control_l)
         setCardBackgroundColor(ContextCompat.getColor(context, R.color.c_surface_inverse))
         isVisible = false
         binding.toastAction.setOnClickListener {
@@ -98,7 +98,7 @@ class ToastView @JvmOverloads constructor(
             isVisible = false
             return
         }
-        animate().alpha(0f).translationY(0f)
+        animate().alpha(0f).translationY(resources.getDimension(R.dimen.space_16))
             .setDuration(resources.getInteger(R.integer.motion_duration_quick).toLong())
             .setInterpolator(AnimationUtils.loadInterpolator(context, R.interpolator.motion_ease_accelerate))
             .withEndAction { isVisible = false }

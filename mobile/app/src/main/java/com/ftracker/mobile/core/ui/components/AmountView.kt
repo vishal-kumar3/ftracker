@@ -16,7 +16,7 @@ import com.ftracker.mobile.core.ui.MoneyFormats
 import com.ftracker.mobile.databinding.ComponentAmountBinding
 import java.util.Locale
 
-enum class AmountTone { DEBIT, CREDIT, NEUTRAL, OVERDUE, ON_HERO }
+enum class AmountTone { DEBIT, CREDIT, NEUTRAL, OVERDUE }
 
 enum class AmountSize(@StyleRes val wholeStyle: Int, @StyleRes val centsStyle: Int) {
     HERO(R.style.TextAppearance_Ftracker_Money_Hero, R.style.TextAppearance_Ftracker_Money_Cents),
@@ -65,7 +65,7 @@ class AmountView @JvmOverloads constructor(
             when (model.tone) {
                 AmountTone.CREDIT -> TransactionType.CREDIT
                 AmountTone.DEBIT, AmountTone.OVERDUE -> TransactionType.DEBIT
-                AmountTone.NEUTRAL, AmountTone.ON_HERO -> TransactionType.TRANSFER
+                AmountTone.NEUTRAL -> TransactionType.TRANSFER
             }
         }
         val formatted: String = MoneyFormats.formatSignedAmount(
@@ -84,14 +84,13 @@ class AmountView @JvmOverloads constructor(
                 model.tone == AmountTone.CREDIT -> R.color.c_money_credit
                 model.tone == AmountTone.OVERDUE -> R.color.c_status_overdue
                 model.tone == AmountTone.NEUTRAL -> R.color.c_text_primary
-                model.tone == AmountTone.ON_HERO -> R.color.c_text_on_hero
                 else -> R.color.c_money_debit
             }
         )
-        val centsColor: Int = when {
-            model.tone == AmountTone.ON_HERO -> wholeColor
-            model.tone == AmountTone.CREDIT && !model.isStruck -> wholeColor
-            else -> ContextCompat.getColor(context, R.color.c_text_tertiary)
+        val centsColor: Int = if (model.tone == AmountTone.CREDIT && !model.isStruck) {
+            wholeColor
+        } else {
+            ContextCompat.getColor(context, R.color.c_text_tertiary)
         }
         binding.amountWhole.setTextColor(wholeColor)
         binding.amountCents.setTextColor(centsColor)

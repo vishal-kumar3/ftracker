@@ -1,35 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<com.google.android.material.textfield.TextInputLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/Widget.Ftracker.TextInputLayout"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="vertical"
+    android:hint="@string/inbox_category_name_hint"
     android:paddingStart="@dimen/section_spacing"
-    android:paddingTop="@dimen/content_spacing"
-    android:paddingEnd="@dimen/section_spacing">
+    android:paddingEnd="@dimen/section_spacing"
+    android:paddingTop="@dimen/content_spacing">
 
-    <TextView
-        android:id="@+id/categoryLabelBody"
+    <com.google.android.material.textfield.TextInputEditText
+        android:id="@+id/categoryNameInput"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingBottom="@dimen/space_12"
-        android:text="@string/inbox_category_create_body"
-        android:textAppearance="@style/TextAppearance.Ftracker.Body.S"
-        android:textColor="@color/c_text_secondary"
-        android:visibility="gone" />
-
-    <com.google.android.material.textfield.TextInputLayout
-        android:id="@+id/categoryNameLayout"
-        style="@style/Widget.Ftracker.TextInputLayout"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:hint="@string/inbox_category_name_label">
-
-        <com.google.android.material.textfield.TextInputEditText
-            android:id="@+id/categoryNameInput"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:inputType="textCapWords"
-            android:maxLength="24"
-            android:minHeight="@dimen/min_touch_target" />
-    </com.google.android.material.textfield.TextInputLayout>
-</LinearLayout>
+        android:inputType="textCapWords"
+        android:maxLength="64"
+        android:minHeight="@dimen/min_touch_target" />
+</com.google.android.material.textfield.TextInputLayout>

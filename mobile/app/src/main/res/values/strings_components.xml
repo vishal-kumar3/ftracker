@@ -11,8 +11,6 @@
     <string name="component_selected">Selected</string>
     <string name="component_approve">Approve</string>
     <string name="component_discard">Discard</string>
-    <string name="component_swipe_as">as %1$s</string>
-    <string name="component_swipe_undo">Undo for 5 s</string>
     <string name="component_keep_both">Keep both</string>
     <string name="component_discard_this">Discard this one</string>
     <string name="component_add_merchant">Add merchant</string>

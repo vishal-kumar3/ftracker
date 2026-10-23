@@ -298,9 +298,6 @@ class RoomTransactionInboxRepository(
     override suspend fun creditCardNeedingLimit(transactionId: String): String? {
         val transaction: TransactionEntity = dao.findTransactionById(transactionId) ?: return null
         val account: AccountEntity = transaction.accountId?.let { id -> accountDao.findAccountById(id) } ?: return null
-        if (account.deletedAtEpochMs != null) {
-            return null
-        }
         return account.id.takeIf { account.kind == "CREDIT_CARD" && !AccountApproval.canApprove(account.kind, account.creditLimitMinor) }
     }
 
@@ -748,24 +745,7 @@ class RoomTransactionInboxRepository(
             nowEpochMs = nowEpochMs
         )
         if (resolved.isNew) {
-            val inserted: Long = accountDao.insertAccount(resolved.account)
-            if (inserted == -1L) {
-                val existing: AccountEntity = accountDao.findAccountByMatchKey(
-                    kind = resolved.account.kind,
-                    bankCode = resolved.account.bankCode,
-                    lastDigits = resolved.account.lastDigits
-                ) ?: return resolved.account
-                if (existing.deletedAtEpochMs != null) {
-                    accountDao.reviveAccount(id = existing.id, updatedAt = nowEpochMs)
-                    val keepsLimit: Boolean = (existing.creditLimitMinor ?: 0L) > 0L
-                    return existing.copy(
-                        deletedAtEpochMs = null,
-                        isApproved = keepsLimit,
-                        updatedAtEpochMs = nowEpochMs
-                    )
-                }
-                return existing
-            }
+            accountDao.insertAccount(resolved.account)
         } else if (resolved.shouldPersist) {
             accountDao.updateAccountKind(
                 id = resolved.account.id,
@@ -907,8 +887,7 @@ class RoomTransactionInboxRepository(
             accountDisplayName = transaction?.accountId?.let { id -> accountsById[id]?.displayName },
             transferCounterpartyAccountId = transaction?.transferCounterpartyAccountId,
             isTimeUnknown = transaction?.isTimeUnknown == true,
-            isDuplicateOfReviewed = transaction?.id?.let { id -> twinReviewedById[id] == true } == true,
-            tags = TransactionTags.decode(transaction?.tagsJson)
+            isDuplicateOfReviewed = transaction?.id?.let { id -> twinReviewedById[id] == true } == true
         )
     }
 

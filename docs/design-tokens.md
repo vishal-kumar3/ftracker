@@ -11,7 +11,7 @@ Semantic colours alias primitives, exactly like Figma. Android swaps them with `
 
 `web/src/designTokens.test.ts` is the guard. It asserts that:
 
-- both platforms define 69 primitives and 55 semantic colours with identical resolved hex, in light and dark;
+- both platforms define 69 primitives and 51 semantic colours with identical resolved hex, in light and dark;
 - all 16 Figma contrast pairs are at least 4.5:1 and within 0.2 of Figma's ratio.
 
 ## Counts
@@ -19,7 +19,7 @@ Semantic colours alias primitives, exactly like Figma. Android swaps them with `
 | Group | Count | Android | Web |
 | --- | --- | --- | --- |
 | Primitives | 69 | `p_*` in `values/colors.xml` | `--p-*` |
-| Theme (Light/Dark) | 55 | `c_*` in `values{,-night}/colors.xml` | `--c-*` |
+| Theme (Light/Dark) | 51 | `c_*` in `values{,-night}/colors.xml` | `--c-*` |
 | Dimensions (space 11, radius 6, size 2) | 19 | `values/dimens.xml` (`space_*`, `radius_*`, `size_*`) | `--space-*`, `--radius-*`, `--size-*` |
 | Motion (6 durations, 5 easings, 2 springs) | 13 | `values/integers.xml`, `res/interpolator/motion_ease_*.xml` | `--motion-duration-*`, `--motion-ease-*` |
 | Text styles | 20 | `TextAppearance.Ftracker.*` in `values/styles.xml` | `.text-*` in `app.css` |
@@ -114,12 +114,8 @@ Theme colours (resolved hex):
 | `c_status_duplicate` | `--c-status-duplicate` | `#0E6A80` | `#6CCFE3` |
 | `c_status_duplicate_subtle` | `--c-status-duplicate-subtle` | `#E4F4F8` | `#112A31` |
 | `c_status_success` | `--c-status-success` | `#157A4A` | `#5BCB8C` |
-| `c_swipe_approve` | `--c-swipe-approve` | `#157A4A` | `#2E9E68` (`p_green_500`) |
-| `c_swipe_discard` | `--c-swipe-discard` | `#B42318` | `#FF8B80` (`p_red_300`) |
-| `c_hero_track` | `--c-hero-track` | `#BAC3FF3D` | `#BAC3FF3D` |
-| `c_hero_divider` | `--c-hero-divider` | `#FFFFFF33` | `#ECEEF433` |
-| `c_hero_pill_bg` | `--c-hero-pill-bg` | `#FFFFFF1F` | `#ECEEF41F` |
-| `c_hero_over` | `--c-hero-over` | `#FF8B80` | `#FF8B80` |
+| `c_swipe_approve` | `--c-swipe-approve` | `#157A4A` | `#157A4A` |
+| `c_swipe_discard` | `--c-swipe-discard` | `#B42318` | `#D2453A` |
 | `c_focus_ring` | `--c-focus-ring` | `#4A5BE0` | `#8E9BFF` |
 | `c_cat_dining` | `--c-cat-dining` | `#8F5A00` | `#F5C060` |
 | `c_cat_dining_bg` | `--c-cat-dining-bg` | `#FFF1D6` | `#2B2212` |
@@ -150,7 +146,7 @@ Names must be identical on both platforms.
 
 ## Android components
 
-The 2026 component set is in `mobile/`. Home and Inbox use it (amount, transaction row, triage card, category key, empty state, toast, extended FAB). Accounts, Settings, and the gallery still use the same widgets. Styles are `Widget.Ftracker.*` in `values/styles_components.xml`. Compound views are `com.ftracker.mobile.core.ui.components`. A debug gallery (`ComponentGalleryActivity`) shows every component; launch it with adb (see `mobile/docs/setup.md`). Open sheet uses `Widget.Ftracker.BottomSheet` via `ThemeOverlay.Ftracker.BottomSheetDialog` (`bottomSheetDialogTheme` on the gallery theme).
+The 2026 component set is in `mobile/` and is not wired into screens yet. Styles are `Widget.Ftracker.*` in `values/styles_components.xml`. Compound views are `com.ftracker.mobile.core.ui.components`. A debug gallery (`ComponentGalleryActivity`) shows every component; launch it with adb (see `mobile/docs/setup.md`). Open sheet uses `Widget.Ftracker.BottomSheet` via `ThemeOverlay.Ftracker.BottomSheetDialog` (`bottomSheetDialogTheme` on the gallery theme).
 
 Structural sizes that are not space/radius/size tokens live only in `values/dimens_components.xml` as `comp_*`.
 
@@ -164,10 +160,10 @@ Screens still use the older `app.css` primitives. A dev-only gallery at `web/gal
 
 Figma has no equivalent, or there is no platform form:
 
-- Night `c_swipe_approve` is `p_green_500` (`#2E9E68`, about 5.6:1 for `c_text_on_accent` `#0E1017`) and `c_swipe_discard` is `p_red_300` (`#FF8B80`, about 8.4:1). `p_red_500` is about 4.2:1 on that ink, so it is not the night discard. Android stores the hero alphas as `#AARRGGBB`; CSS and this table use `#RRGGBBAA`. `c_hero_over` is about 7.5:1 on `c_surface_hero`.
+- `c_swipe_approve` / `c_swipe_discard`: defined on both platforms but not wired into `InboxItemTouchCallback` / `InboxReviewCardGestures`, which keep their current swipe colours.
 - `stroke_*`: Figma Dimensions has none. `boxStrokeWidth` 1dp/2dp and `dividerThickness` 1dp stay literal.
 - Android `elevation_*`: Figma elevation is two-layer shadows only, so only web has `--elevation-1..3`.
-- Springs (`spring/card` stiffness 380 / damping 0.8, `spring/settle` 500 / 0.75): no XML form, and `androidx.dynamicanimation` is not installed. Card swipe uses `motion_duration_quick` / `motion_duration_standard` and the motion interpolators.
+- Springs (`spring/card` stiffness 380 / damping 0.8, `spring/settle` 500 / 0.75): no XML form, and `androidx.dynamicanimation` is not installed. Existing `ANIMATION_MS` call sites are unchanged.
 - 12dp card radius (`ShapeAppearance.Ftracker.Section`): no 12dp radius token.
 - Budget row 140dp: no token.
 - `colorOnSecondary` (uses `p_ink_950`) and `colorPrimaryInverse` (`role_primary_inverse`): Material roles with no Figma token.
@@ -177,10 +173,10 @@ Figma has no equivalent, or there is no platform form:
 - Uncategorised chip dashed border: solid 1dp `c_border_strong`. `MaterialShapeDrawable` cannot dash. The tag icon and the label carry the meaning.
 - Switch 46×28: MaterialSwitch stays 52×32. Only the colours are restyled (`Widget.Ftracker.Switch`).
 - Input height 52: 14 snapped to `space_16` gives the Material 3 height of 56. The label is a `Label.M` TextView above the field (`hintEnabled=false`).
-- Bottom nav top border: a `MaterialDivider` of `comp_stroke` above the pill nav (`activity_main.xml`). The gallery shows the same divider.
-- Nav badge text: Figma `text/primary` fails dark contrast on marigold. `Widget.Ftracker.Badge` uses `colorOnSecondary` (`p_ink_950`). `Theme.Ftracker.Base` sets `badgeStyle` to that widget. Inbox uses it for the waiting count.
+- Bottom nav top border: a 1dp `MaterialDivider` above the nav. The gallery shows it. There is no nav attribute for the border.
+- Nav badge text: Figma `text/primary` fails dark contrast on marigold. `Widget.Ftracker.Badge` uses `colorOnSecondary` (`p_ink_950`). The gallery theme sets `badgeStyle` to that widget.
 - Category key “Likely” badge: the card has `marginTop` `space_12` inside a FrameLayout so the badge stays inside the bounds.
-- Triage swipe reveal: `TriageCardView.setSwipeProgress(-1..1)` moves the card and rotates it up to ±4° over `comp_swipe_rotate_distance` (120dp), skipped when animators are off. Inbox card review drives that from `InboxSwipeFrameLayout`. Compact rows paint `c_swipe_approve` / `c_swipe_discard` in `InboxItemTouchCallback`. `comp_fab_clearance` (96dp) keeps the Home list above the extended FAB.
+- Triage swipe reveal: `TriageCardView` is a FrameLayout. The approve/discard layer sits under the card. `setSwipeProgress(-1..1)` moves the card. `InboxReviewCardGestures` is unchanged.
 - Motion number roll is out of scope. Amount text is set with no animation. Springs stay unmapped.
 - Vector icons keep a 24dp intrinsic size (stroke 1.75, round caps and joins, white stroke so layouts can tint). Layouts size them with `comp_icon_*`.
 
