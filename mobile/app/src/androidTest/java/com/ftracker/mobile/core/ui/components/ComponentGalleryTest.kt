@@ -54,7 +54,7 @@ class ComponentGalleryTest {
                     scenario.onActivity { activity: ComponentGalleryActivity ->
                         if (activity !== before && activity.lifecycle.currentState == Lifecycle.State.RESUMED) {
                             nightMode = activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
-                            sawNewInstance = true
+                            sawNewInstance = nightMode == Configuration.UI_MODE_NIGHT_YES
                         }
                     }
                 } catch (_: IllegalStateException) {

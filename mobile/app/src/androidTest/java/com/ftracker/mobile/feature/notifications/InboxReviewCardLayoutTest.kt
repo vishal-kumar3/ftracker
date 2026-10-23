@@ -156,6 +156,27 @@ class InboxReviewCardLayoutTest {
         }
     }
 
+    @Test
+    fun selectedCategoryKey_hasSameSizeAsDefault(): Unit {
+        val context: android.content.Context = inflate(R.layout.item_inbox_review_card).context
+        val widthSpec: Int = View.MeasureSpec.makeMeasureSpec(
+            context.resources.getDimensionPixelSize(R.dimen.comp_category_key_width),
+            View.MeasureSpec.AT_MOST
+        )
+        val heightSpec: Int = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+        val sizes: List<Pair<Int, Int>> = listOf(
+            CategoryKeyState.DEFAULT,
+            CategoryKeyState.SUGGESTED,
+            CategoryKeyState.SELECTED
+        ).map { state: CategoryKeyState ->
+            val key: CategoryKeyView = CategoryKeyView(context)
+            key.bind(CategoryKeyModel("dining", "Dining", 1, state))
+            key.measure(widthSpec, heightSpec)
+            key.measuredWidth to key.measuredHeight
+        }
+        assertTrue(sizes.toString(), sizes.distinct().size == 1)
+    }
+
     private fun fullyInside(child: View, parent: View): Boolean {
         val rect: Rect = Rect()
         child.getDrawingRect(rect)
