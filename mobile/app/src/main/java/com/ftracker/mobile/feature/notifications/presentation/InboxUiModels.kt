@@ -138,7 +138,12 @@ object InboxUiModels {
         }
     }
 
-    // ponytail: fragment-local session. A finished batch starts over; undo still lowers filed.
+    fun titleCase(raw: String): String =
+        raw.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }.joinToString(" ") { word: String ->
+            word.lowercase().replaceFirstChar { it.titlecase() }
+        }
+
+    // ponytail: ViewModel-held session. A finished batch starts over; undo still lowers filed.
     fun progress(previous: InboxProgress?, remaining: Int): InboxProgress {
         if (previous != null && previous.total > 0 && previous.filed >= previous.total && remaining > 0) {
             return InboxProgress(total = remaining, filed = 0)

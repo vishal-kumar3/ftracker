@@ -23,6 +23,7 @@
     <dimen name="comp_tile_xl">44dp</dimen>
     <dimen name="comp_pill_height">@dimen/space_24</dimen>
     <dimen name="comp_category_key_width">80dp</dimen>
+    <dimen name="comp_category_key_height">80dp</dimen>
     <dimen name="comp_bar_thin">6dp</dimen>
     <dimen name="comp_bar">@dimen/space_8</dimen>
     <dimen name="comp_pace_marker_height">14dp</dimen>

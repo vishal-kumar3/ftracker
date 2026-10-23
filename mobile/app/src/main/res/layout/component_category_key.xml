@@ -7,7 +7,7 @@
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/categoryKeyCard"
         android:layout_width="@dimen/comp_category_key_width"
-        android:layout_height="wrap_content"
+        android:layout_height="@dimen/comp_category_key_height"
         android:layout_marginTop="@dimen/space_12"
         app:cardBackgroundColor="@color/c_surface_raised"
         app:cardCornerRadius="@dimen/comp_radius_control_l"
@@ -15,9 +15,13 @@
         app:strokeColor="@color/c_border_subtle"
         app:strokeWidth="@dimen/comp_stroke">
 
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent">
+
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="match_parent"
             android:gravity="center_horizontal"
             android:orientation="vertical"
             android:padding="@dimen/space_8">
@@ -38,26 +42,6 @@
             </FrameLayout>
 
             <TextView
-                android:id="@+id/categoryKeyShortcut"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_4"
-                android:textAppearance="@style/TextAppearance.Ftracker.Label.S"
-                android:textColor="@color/c_text_tertiary"
-                tools:text="1" />
-
-            <ImageView
-                android:id="@+id/categoryKeyCheck"
-                android:layout_width="@dimen/comp_icon_md"
-                android:layout_height="@dimen/comp_icon_md"
-                android:layout_marginTop="@dimen/space_4"
-                android:importantForAccessibility="no"
-                android:src="@drawable/ic_check"
-                android:visibility="gone"
-                app:tint="@color/c_accent_default"
-                tools:visibility="visible" />
-
-            <TextView
                 android:id="@+id/categoryKeyLabel"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -69,6 +53,33 @@
                 android:textColor="@color/c_text_primary"
                 tools:text="Dining" />
         </LinearLayout>
+
+            <!-- Overlay slot (4-184): shortcut and selected check share top|end, so a state change never resizes the key. -->
+            <TextView
+                android:id="@+id/categoryKeyShortcut"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="top|end"
+                android:layout_margin="@dimen/space_8"
+                android:textAppearance="@style/TextAppearance.Ftracker.Label.S"
+                android:textColor="@color/c_text_tertiary"
+                tools:text="1" />
+
+            <ImageView
+                android:id="@+id/categoryKeyCheck"
+                android:layout_width="@dimen/space_20"
+                android:layout_height="@dimen/space_20"
+                android:layout_gravity="top|end"
+                android:layout_margin="@dimen/space_4"
+                android:background="@drawable/bg_component_oval"
+                android:backgroundTint="@color/c_accent_default"
+                android:importantForAccessibility="no"
+                android:padding="3dp"
+                android:src="@drawable/ic_check"
+                android:visibility="gone"
+                app:tint="@color/c_text_on_accent"
+                tools:visibility="visible" />
+        </FrameLayout>
     </com.google.android.material.card.MaterialCardView>
 
     <com.google.android.material.chip.Chip

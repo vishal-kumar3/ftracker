@@ -16,7 +16,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
-import androidx.fragment.app.viewModels
+import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -70,7 +70,8 @@ import java.util.concurrent.TimeUnit
 
 class NotificationsFragment : Fragment() {
     private var binding: FragmentNotificationsBinding? = null
-    private val viewModel: NotificationsViewModel by viewModels()
+    // Activity-scoped so the Inbox session ("Filed n/total") survives leaving the tab and theme recreation.
+    private val viewModel: NotificationsViewModel by activityViewModels()
     private var pendingExportIncludesUnmatchedAlerts: Boolean = false
     private var reviewGestures: InboxReviewCardGestures? = null
     private var creditLimitDialog: AlertDialog? = null
@@ -78,8 +79,12 @@ class NotificationsFragment : Fragment() {
     private var creditLimitCommitted: Boolean = false
     private var boundReviewTransactionId: String? = null
     private var boundTriageModel: TriageCardModel? = null
-    private var progress: InboxProgress? = null
-    private var progressFilter: com.ftracker.mobile.feature.notifications.domain.InboxListFilter? = null
+    private var progress: InboxProgress?
+        get() = viewModel.progress
+        set(value) { viewModel.progress = value }
+    private var progressFilter: com.ftracker.mobile.feature.notifications.domain.InboxListFilter?
+        get() = viewModel.progressFilter
+        set(value) { viewModel.progressFilter = value }
     private var emptyAction: (() -> Unit)? = null
     private val inboxText: InboxText = InboxText { id: Int, args: Array<out Any> -> getString(id, *args) }
     private val selectionBackCallback: OnBackPressedCallback = object : OnBackPressedCallback(false) {
@@ -154,7 +159,7 @@ class NotificationsFragment : Fragment() {
             )
         ).attachToRecyclerView(viewBinding.notificationsList)
         val savedTotal: Int = savedInstanceState?.getInt(KEY_SESSION_TOTAL, 0) ?: 0
-        if (savedTotal > 0) {
+        if (savedTotal > 0 && progress == null) {
             progress = InboxProgress(total = savedTotal, filed = 0)
         }
         val cardBinding = viewBinding.reviewCard
@@ -292,10 +297,10 @@ class NotificationsFragment : Fragment() {
         selectionBackCallback.isEnabled = state.isSelecting
         val hasVisibleItems: Boolean = state.visibleItems.isNotEmpty()
         val showReview: Boolean = !state.isCompactView && state.currentReviewItem != null
-        if (state.filter != progressFilter) {
+        if (progressFilter != null && state.filter != progressFilter) {
             progress = null
-            progressFilter = state.filter
         }
+        progressFilter = state.filter
         progress = InboxUiModels.progress(progress, state.remainingCount)
         renderEmpty(state, hasInboxItems, hasVisibleItems, showReview)
         val showList: Boolean = state.isCompactView && hasVisibleItems
@@ -794,14 +799,14 @@ class NotificationsFragment : Fragment() {
         val selectedId: String? = item?.let { row: TransactionInboxItem -> state.categoryIdFor(row) }
         fun refreshMatches(): Unit {
             val query: String = dialogBinding.categoryNameInput.text?.toString().orEmpty()
-            val trimmed: String = query.trim()
+            val trimmed: String = InboxUiModels.titleCase(query)
             dialogBinding.categorySearchClear.isVisible = query.isNotEmpty()
             val matches: List<LedgerCategory> = CategoryLabelMatch.containing(state.categories, query)
             val showEmpty: Boolean = trimmed.isNotEmpty() && matches.isEmpty()
             dialogBinding.categoryPickScroll.isVisible = !showEmpty
             dialogBinding.categoryPickEmpty.isVisible = showEmpty
             if (showEmpty) {
-                dialogBinding.categoryPickEmptyTitle.text = getString(R.string.inbox_category_no_match, trimmed)
+                dialogBinding.categoryPickEmptyTitle.text = getString(R.string.inbox_category_no_match, query.trim())
                 dialogBinding.categoryPickCreateMatch.text = getString(R.string.inbox_category_create_named, trimmed)
                 dialogBinding.categoryPickCreateMatch.setOnClickListener {
                     viewModel.onEvent(NotificationsEvent.CreateCategory(trimmed))
@@ -1138,7 +1143,10 @@ class NotificationsFragment : Fragment() {
     private fun showEditDialog(item: TransactionInboxItem): Unit {
         EditTransactionDialog.show(
             fragment = this,
-            item = item,
+            item = item.copy(
+                categoryId = viewModel.uiState.value.pendingCategoryByTransactionId[item.transactionId]
+                    ?: item.categoryId
+            ),
             accounts = viewModel.uiState.value.accounts,
             categories = viewModel.uiState.value.categories,
             onSave = { update ->
