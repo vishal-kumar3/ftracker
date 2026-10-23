@@ -7,6 +7,7 @@ import com.ftracker.mobile.core.ui.components.AmountTone
 import com.ftracker.mobile.core.ui.components.CategoryKeyState
 import com.ftracker.mobile.core.ui.components.TriageKind
 import com.ftracker.mobile.feature.rules.domain.MerchantRuleRow
+import com.ftracker.mobile.feature.transactions.domain.CategoryUsage
 import com.ftracker.mobile.feature.transactions.domain.LedgerCategory
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
 import kotlin.test.Test
@@ -71,19 +72,55 @@ class InboxUiModelsTest {
         val pending: NotificationsUiState = state(categories).copy(
             pendingCategoryByTransactionId = mapOf("t" to "dining")
         )
-        val pendingKeys = InboxUiModels.categoryKeys(item(), pending)
+        val pendingKeys = InboxUiModels.categoryKeys(item(), pending, slots = 7)
         assertEquals(CategoryKeyState.SELECTED, pendingKeys.first { key -> key.categoryId == "dining" }.state)
         assertNull(pendingKeys.firstOrNull { key -> key.categoryId == "refund" })
         val ruled: NotificationsUiState = state(categories).copy(
             merchantRules = listOf(MerchantRuleRow("r", "cafe", "groceries", 0L))
         )
-        val suggested = InboxUiModels.categoryKeys(item(merchant = "Sample Cafe"), ruled)
+        val suggested = InboxUiModels.categoryKeys(item(merchant = "Sample Cafe"), ruled, slots = 7)
         assertEquals(CategoryKeyState.SUGGESTED, suggested.first { key -> key.categoryId == "groceries" }.state)
         val refunded: NotificationsUiState = state(categories).copy(
             pendingCategoryByTransactionId = mapOf("t" to "refund")
         )
-        val withRefund = InboxUiModels.categoryKeys(item(), refunded)
+        val withRefund = InboxUiModels.categoryKeys(item(), refunded, slots = 7)
         assertEquals(CategoryKeyState.SELECTED, withRefund.first { key -> key.categoryId == "refund" }.state)
+    }
+
+    @Test
+    fun categoryKeys_suggestedPinned_thenUsageRank_cappedToSlots(): Unit {
+        val inputState: NotificationsUiState = rankedState()
+        val actualShort = InboxUiModels.categoryKeys(item(merchant = "Metro Ride"), inputState, slots = 3)
+        assertEquals(listOf("transport", "bills", "gym"), actualShort.map { key -> key.categoryId })
+        assertEquals(CategoryKeyState.SUGGESTED, actualShort.first().state)
+        assertEquals("🏋️", actualShort.last().emoji)
+        assertNull(actualShort[1].emoji)
+        val actualTall = InboxUiModels.categoryKeys(item(merchant = "Metro Ride"), inputState, slots = 7)
+        assertEquals(
+            listOf("transport", "bills", "gym", "dining", "groceries", "shopping"),
+            actualTall.map { key -> key.categoryId }
+        )
+    }
+
+    @Test
+    fun categoryKeys_noUsage_keepsCatalogOrder(): Unit {
+        val inputState: NotificationsUiState = rankedState().copy(categoryUsage = emptyList())
+        val actual = InboxUiModels.categoryKeys(item(merchant = null), inputState, slots = 3)
+        assertEquals(listOf("dining", "groceries", "transport"), actual.map { key -> key.categoryId })
+    }
+
+    @Test
+    fun categoryKeys_selectNeverReorders_offGridPickTakesLastSlot(): Unit {
+        val inputState: NotificationsUiState = rankedState()
+        val expectedIds: List<String?> = listOf("transport", "bills", "gym")
+        val tapped: NotificationsUiState = inputState.copy(pendingCategoryByTransactionId = mapOf("t" to "bills"))
+        val actualTapped = InboxUiModels.categoryKeys(item(merchant = "Metro Ride"), tapped, slots = 3)
+        assertEquals(expectedIds, actualTapped.map { key -> key.categoryId })
+        assertEquals(CategoryKeyState.SELECTED, actualTapped[1].state)
+        val picked: NotificationsUiState = inputState.copy(pendingCategoryByTransactionId = mapOf("t" to "shopping"))
+        val actualPicked = InboxUiModels.categoryKeys(item(merchant = "Metro Ride"), picked, slots = 3)
+        assertEquals(listOf("transport", "bills", "shopping"), actualPicked.map { key -> key.categoryId })
+        assertEquals(CategoryKeyState.SELECTED, actualPicked.last().state)
     }
 
     @Test
@@ -115,6 +152,27 @@ class InboxUiModelsTest {
         val cleared: InboxProgress = InboxUiModels.progress(start, 0)
         assertEquals(InboxProgress(3, 3), cleared)
         assertEquals(InboxProgress(1, 0), InboxUiModels.progress(cleared, 1))
+    }
+
+    private fun rankedState(): NotificationsUiState {
+        val categories: List<LedgerCategory> = listOf(
+            category("dining", "Dining"),
+            category("groceries", "Groceries"),
+            category("transport", "Transport"),
+            category("shopping", "Shopping"),
+            category("bills", "Bills"),
+            category("income", "Income"),
+            LedgerCategory("gym", "Gym", position = 6, isBuiltIn = false, updatedAtEpochMs = 0L, emoji = "🏋️")
+        )
+        return NotificationsUiState(
+            categories = categories,
+            merchantRules = listOf(MerchantRuleRow("r", "metro", "transport", 0L)),
+            categoryUsage = listOf(
+                CategoryUsage("bills", uses = 5, lastUsedAtEpochMs = 10L),
+                CategoryUsage("gym", uses = 3, lastUsedAtEpochMs = 20L),
+                CategoryUsage("income", uses = 9, lastUsedAtEpochMs = 30L)
+            )
+        )
     }
 
     private fun state(categories: List<LedgerCategory>): NotificationsUiState {

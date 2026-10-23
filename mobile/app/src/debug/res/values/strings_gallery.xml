@@ -68,4 +68,5 @@
     <string name="gallery_list_capture_sub">Notifications stay on this phone</string>
     <string name="gallery_list_language">Language</string>
     <string name="gallery_list_language_value">English</string>
+    <string name="gallery_sample_custom_category">Gym</string>
 </resources>

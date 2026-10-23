@@ -97,7 +97,7 @@ class RulesFragment : Fragment() {
     private fun render(state: RulesUiState): Unit {
         val viewBinding: FragmentRulesBinding = binding ?: return
         suppressDraftCallbacks = true
-        val labels: List<String> = state.categories.map { category -> category.label }
+        val labels: List<String> = state.categories.map { category -> category.displayLabel }
         val spinner: ArrayAdapter<String> = ArrayAdapter(
             requireContext(),
             android.R.layout.simple_spinner_dropdown_item,

@@ -19,6 +19,9 @@ import com.ftracker.mobile.feature.notifications.domain.InboxFilteredItems
 import com.ftracker.mobile.feature.notifications.domain.InboxListFilter
 import com.ftracker.mobile.feature.notifications.domain.InboxVisibleItems
 import com.ftracker.mobile.feature.transactions.domain.CategoryStore
+import com.ftracker.mobile.feature.transactions.domain.CategoryUsage
+import com.ftracker.mobile.feature.transactions.domain.CategoryUsageRanking
+import com.ftracker.mobile.feature.transactions.domain.CategoryUsageSource
 import com.ftracker.mobile.feature.transactions.domain.LedgerCategory
 import com.ftracker.mobile.feature.transactions.domain.TransactionCandidateUpdate
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
@@ -45,6 +48,7 @@ class NotificationsViewModel(
         (application as FtrackerApplication).transactionInboxRepository
     private val accountRepository = (application as FtrackerApplication).accountRepository
     private val categoryStore: CategoryStore = (application as FtrackerApplication).categoryStore
+    private val categoryUsageSource: CategoryUsageSource = (application as FtrackerApplication).categoryUsageSource
     private val merchantRuleStore = (application as FtrackerApplication).merchantRuleStore
     private val inboxPreferences: InboxPreferences = InboxPreferences(application)
     private val mutableUiState: MutableStateFlow<NotificationsUiState> = MutableStateFlow(
@@ -237,6 +241,11 @@ class NotificationsViewModel(
             NotificationsEvent.ClearSelection -> mutableUiState.update { currentState ->
                 currentState.copy(selectedAlertIds = emptySet())
             }
+            NotificationsEvent.SnapshotCategoryUsage -> viewModelScope.launch {
+                val sinceEpochMs: Long = System.currentTimeMillis() - CategoryUsageRanking.WINDOW_MS
+                val usage: List<CategoryUsage> = categoryUsageSource.usageSince(sinceEpochMs)
+                mutableUiState.update { currentState -> currentState.copy(categoryUsage = usage) }
+            }
             is NotificationsEvent.CreateCategory -> viewModelScope.launch {
                 val existing: LedgerCategory? = CategoryLabelMatch.exact(mutableUiState.value.categories, event.label)
                 if (existing != null) {
@@ -246,7 +255,7 @@ class NotificationsViewModel(
                     }
                 } else {
                     runCatching {
-                        categoryStore.create(event.label, System.currentTimeMillis())
+                        categoryStore.create(event.label, event.emoji, System.currentTimeMillis())
                     }.onSuccess { created ->
                         val reviewId: String? = mutableUiState.value.currentReviewItem?.transactionId
                         if (reviewId != null) {
@@ -257,9 +266,9 @@ class NotificationsViewModel(
                     }
                 }
             }
-            is NotificationsEvent.RenameCategory -> viewModelScope.launch {
+            is NotificationsEvent.UpdateCategory -> viewModelScope.launch {
                 runCatching {
-                    categoryStore.rename(event.id, event.label, System.currentTimeMillis())
+                    categoryStore.update(event.id, event.label, event.emoji, System.currentTimeMillis())
                 }.onFailure {
                     mutableEffects.emit(NotificationsEffect.ShowMessage(R.string.inbox_category_invalid))
                 }

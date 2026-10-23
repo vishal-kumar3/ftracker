@@ -608,7 +608,7 @@ export default function RealUserUxAudit() {
             "Visual dumps in dark mode only. Reminder dialog dismissed with Not now; exact-alarm sheet did not follow.",
           ],
           [
-            "Unsupported compact queue, category long-press rename, custom date filter",
+            "Unsupported compact queue, category long-press edit (emoji grid, keyboard emoji), usage-ranked keys, custom date filter",
             "Gate dropped promo/sale. Did not long-press chips. More sheet opened; Custom dates not picked.",
           ],
         ]}

@@ -277,7 +277,8 @@ data class SyncLedgerCategoryResponse(
     val label: String,
     val position: Int,
     val isBuiltIn: Boolean,
-    val updatedAtEpochMs: Long
+    val updatedAtEpochMs: Long,
+    val emoji: String? = null
 )
 
 @Serializable
@@ -290,7 +291,9 @@ data class SyncLedgerCategoryBody(
     val id: String,
     val label: String,
     val position: Int,
-    val isBuiltIn: Boolean
+    val isBuiltIn: Boolean,
+    /** Absent or null keeps the stored emoji (older clients); "" clears it. */
+    val emoji: String? = null
 )
 
 @Serializable

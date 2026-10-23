@@ -4,6 +4,7 @@ import { render } from "svelte/server";
 import { expect, it } from "vitest";
 import AmountText from "./AmountText.svelte";
 import BudgetBar from "./BudgetBar.svelte";
+import CategoryKey from "./CategoryKey.svelte";
 import Switch from "./Switch.svelte";
 import TriageCard from "./TriageCard.svelte";
 
@@ -117,4 +118,12 @@ it("Switch is a real switch", () => {
   const { body } = render(Switch, { props: { checked: true, label: "Due reminders" } });
   expect(body).toContain('role="switch"');
   expect(body).toContain('aria-checked="true"');
+});
+
+it("CategoryKey shows a custom emoji instead of the icon", () => {
+  const props = { categoryId: "gym", label: "Gym", state: "default" as const, onselect: () => {} };
+  const withEmoji = render(CategoryKey, { props: { ...props, emoji: "🏋️" } }).body;
+  expect(withEmoji).toContain("🏋️");
+  expect(withEmoji).not.toContain("<svg");
+  expect(render(CategoryKey, { props }).body).toContain("<svg");
 });

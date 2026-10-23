@@ -10,5 +10,6 @@ data class LedgerCategoryEntity(
     val label: String,
     val position: Int,
     val isBuiltIn: Boolean,
-    val updatedAtEpochMs: Long
+    val updatedAtEpochMs: Long,
+    val emoji: String? = null
 )

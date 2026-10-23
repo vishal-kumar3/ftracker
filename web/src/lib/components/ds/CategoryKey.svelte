@@ -7,10 +7,12 @@
     label: string;
     shortcut?: number;
     state: "default" | "suggested" | "selected";
+    /** Custom category emoji (Figma Glyph=Emoji); replaces the icon on the other-bg tile. */
+    emoji?: string | null;
     onselect: (event: MouseEvent) => void;
   };
 
-  let { categoryId, label, shortcut, state, onselect }: Props = $props();
+  let { categoryId, label, shortcut, state, emoji = null, onselect }: Props = $props();
 
   const visual = $derived(categoryVisual(categoryId));
 </script>
@@ -24,7 +26,7 @@
 >
   {#if shortcut !== undefined}<span class="num text-label-s">{shortcut}</span>{/if}
   <span class="tile" style:color={visual.fg} style:background={visual.bg}>
-    <Icon name={visual.icon} size="md" />
+    {#if emoji}<span class="text-title-m" aria-hidden="true">{emoji}</span>{:else}<Icon name={visual.icon} size="md" />{/if}
   </span>
   <span class="name text-label-s">{label}</span>
   {#if state === "suggested"}<span class="likely text-eyebrow">Likely</span>{/if}

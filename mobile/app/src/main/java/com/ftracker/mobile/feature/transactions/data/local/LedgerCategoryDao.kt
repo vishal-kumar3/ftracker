@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import com.ftracker.mobile.feature.transactions.domain.CategoryUsage
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -25,4 +26,15 @@ interface LedgerCategoryDao {
 
     @Query("DELETE FROM ledger_categories")
     suspend fun deleteAll(): Unit
+
+    @Query(
+        """
+        SELECT categoryId, COUNT(*) AS uses, MAX(occurredAtEpochMs) AS lastUsedAtEpochMs
+        FROM transactions
+        WHERE isReviewed = 1 AND deletedAtEpochMs IS NULL AND categoryId IS NOT NULL
+          AND occurredAtEpochMs >= :sinceEpochMs
+        GROUP BY categoryId
+        """
+    )
+    suspend fun categoryUsageSince(sinceEpochMs: Long): List<CategoryUsage>
 }

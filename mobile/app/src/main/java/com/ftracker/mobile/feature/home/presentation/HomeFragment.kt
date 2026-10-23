@@ -372,7 +372,7 @@ class HomeFragment : Fragment() {
         }
         adapter.submit(
             items = state.ledgerItems,
-            labels = state.categories.associate { category -> category.id to category.label }
+            categories = state.categories
         )
     }
 

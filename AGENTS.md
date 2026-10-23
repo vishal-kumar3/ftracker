@@ -85,7 +85,7 @@ Settings → Start Sync Mode → SyncForegroundService → Ktor :8080
 
 **Spend math:** period spend = reviewed DEBIT (except `repayment` / `bill_payment` tags) − reviewed CREDIT tagged `refund` or `cashback`. Unreviewed Inbox rows and flagged possible-duplicates (`possibleDuplicateOfId`) are excluded. Possible duplicates are flagged by a valid explicit reference (UPI Ref / UTR / Ref No) with matching type, amount, and a ±3-day IST window, or by the same identified account, amount, close occurrence time, and similar merchant when known. Approving a flagged row as a new spend clears the duplicate flag so it counts in spend and sync totals. Untagged credits (salary, UPI receive) do not reduce spend. Refund / cashback / repayment / bill-payment captures auto-categorize and auto-approve (skip Inbox) unless flagged as a possible duplicate. See `PeriodSpend` and `MoneyInSignals`.
 
-## Data (Room v14)
+## Data (Room v15)
 
 Database: `FtrackerDatabase` → `mobile/schemas/com.ftracker.mobile.core.database.FtrackerDatabase/`. Schema export is required. Never bump `version` without a `Migration` and a new JSON schema.
 
@@ -97,7 +97,7 @@ Database: `FtrackerDatabase` → `mobile/schemas/com.ftracker.mobile.core.databa
 | `card_statements` | Total/min due, due date, paid, status |
 | `category_budgets` | Category caps (phone is SoT when Sync is connected) |
 | `merchant_rules` | Merchant substring → categoryId |
-| `ledger_categories` | User-editable category catalog (seeded with the 13 built-in ids) |
+| `ledger_categories` | User-editable category catalog (seeded with the 13 built-in ids); optional `emoji` for custom rows |
 
 Transaction extras: `note`, `tagsJson` (normalized lowercase tags, max 8 × 32 chars), and `isTimeUnknown`. Known tags: `refund`, `cashback`, `repayment`, `bill_payment`, `statement_only`.
 

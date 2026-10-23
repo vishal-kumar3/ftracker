@@ -187,7 +187,7 @@ const COVERAGE: CoverageRow[] = [
     area: "Categories",
     planned: "User-editable catalog; one categoryId; Inbox chips + Add",
     status: "implemented",
-    evidence: "ledger_categories Room v13; CategoryStore; GET/PUT /categories; Inbox chips",
+    evidence: "ledger_categories Room v15 (+ custom emoji); CategoryStore; GET/PUT /categories (emoji kept when absent); Inbox keys ranked by 90-day usage",
   },
   {
     id: "sync",
@@ -553,7 +553,7 @@ function CoverageChart() {
       <H3>Workstream status</H3>
       <Text size="small" tone="secondary">
         Count of audited workstreams (not weighted by user impact). Unit: workstreams. Source:
-        plans/phase_*.plan.md plus Room v14, SyncApi.kt, parser registry, and web router as of{" "}
+        plans/phase_*.plan.md plus Room v15, SyncApi.kt, parser registry, and web router as of{" "}
         {AUDIT_DATE}.
       </Text>
       <BarChart

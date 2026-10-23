@@ -101,7 +101,8 @@ object HomeUiModels {
         cardRepaymentTitle: String,
         moneyInTitle: String,
         spendTitle: String,
-        unparsedAmountLabel: String
+        unparsedAmountLabel: String,
+        categoryEmoji: String? = null
     ): TransactionRowModel {
         val isAmountMissing: Boolean = item.amountMinor == null || !item.hasParsedTransaction
         val kind: TransactionKind = when {
@@ -123,7 +124,8 @@ object HomeUiModels {
             kind = kind,
             categoryId = item.categoryId,
             caption = if (isAmountMissing) unparsedAmountLabel else null,
-            isAmountMissing = isAmountMissing
+            isAmountMissing = isAmountMissing,
+            emoji = categoryEmoji
         )
     }
 

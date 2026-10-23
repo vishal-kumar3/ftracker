@@ -304,7 +304,7 @@ On Cards, stack comes **before** the due timeline so limit/usage remains the pri
 | From / To | Inclusive calendar days; empty side is open-ended |
 | Accounts | Multi-select checkboxes (empty = all) |
 | Merchants / names | Multi-select from distinct ledger merchant names |
-| Category | Single select from the phone catalog (`catalogOptions(ledger.categories)`), or Uncategorized only |
+| Category | Single select from the phone catalog (`catalogOptions(ledger.categories)`; custom categories show their emoji before the label), or Uncategorized only |
 
 Pure helpers live in `src/lib/analytics/dashboardFilters.ts` (`applyDashboardFilters`, `sumPeriodTotals`, `topMerchantsByDebit`, `previousEqualRange`). Legacy `ftracker.ledger.filters` shapes (single `accountFilter` / `monthFilter`) are migrated on read.
 
@@ -360,7 +360,7 @@ Tabular numerals use `.tabular` / IBM Plex Mono.
 - `ledgerSearch` — search needles
 - `accountSetup` — needs-approval rules
 - `format/money` — compact timestamps
-- `categories` — `catalogOptions` fallback to built-in ids when the phone catalog is empty
+- `categories` — `catalogOptions` fallback to built-in ids when the phone catalog is empty; custom emoji prefixes labels (`labelCategory`)
 
 UI structure is enforced by shared CSS + component reuse rather than snapshot tests.
 

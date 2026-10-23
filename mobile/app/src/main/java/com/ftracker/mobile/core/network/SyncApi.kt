@@ -14,6 +14,7 @@ import com.ftracker.mobile.feature.rules.domain.InMemoryMerchantRuleStore
 import com.ftracker.mobile.feature.rules.domain.MerchantRuleRow
 import com.ftracker.mobile.feature.rules.domain.MerchantRuleStore
 import com.ftracker.mobile.feature.transactions.domain.AnnotationsSyncUpdate
+import com.ftracker.mobile.feature.transactions.domain.CategoryEmoji
 import com.ftracker.mobile.feature.transactions.domain.CategoryStore
 import com.ftracker.mobile.feature.transactions.domain.InMemoryCategoryStore
 import com.ftracker.mobile.feature.transactions.domain.LedgerCategory
@@ -486,17 +487,7 @@ fun Application.configureSyncApi(
                     val items: List<LedgerCategory> = categoryStore.listCategories()
                     call.respond(
                         HttpStatusCode.OK,
-                        SyncCategoriesResponse(
-                            items = items.map { row ->
-                                SyncLedgerCategoryResponse(
-                                    id = row.id,
-                                    label = row.label,
-                                    position = row.position,
-                                    isBuiltIn = row.isBuiltIn,
-                                    updatedAtEpochMs = row.updatedAtEpochMs
-                                )
-                            }
-                        )
+                        SyncCategoriesResponse(items = items.map { row -> row.toSyncResponse() })
                     )
                 }
                 put {
@@ -506,6 +497,8 @@ fun Application.configureSyncApi(
                     }
                     val nowEpochMs: Long = clock.millis()
                     val seenIds: MutableSet<String> = mutableSetOf()
+                    val storedEmoji: Map<String, String?> = categoryStore.listCategories()
+                        .associate { row -> row.id to row.emoji }
                     val rows: List<LedgerCategory> = body.categories.map { item ->
                         val id: String = item.id.trim()
                         require(id.isNotEmpty() && id.length <= MAX_CATEGORY_LENGTH) {
@@ -516,28 +509,24 @@ fun Application.configureSyncApi(
                         require(label.isNotEmpty() && label.length <= MAX_CATEGORY_LABEL_LENGTH) {
                             "label must be 1..$MAX_CATEGORY_LABEL_LENGTH characters"
                         }
+                        val emoji: String? = if (item.emoji == null) {
+                            storedEmoji[id].takeUnless { item.isBuiltIn }
+                        } else {
+                            CategoryEmoji.normalize(item.emoji, item.isBuiltIn)
+                        }
                         LedgerCategory(
                             id = id,
                             label = label,
                             position = item.position,
                             isBuiltIn = item.isBuiltIn,
-                            updatedAtEpochMs = nowEpochMs
+                            updatedAtEpochMs = nowEpochMs,
+                            emoji = emoji
                         )
                     }
                     categoryStore.replaceAll(rows)
                     call.respond(
                         HttpStatusCode.OK,
-                        SyncCategoriesResponse(
-                            items = rows.map { row ->
-                                SyncLedgerCategoryResponse(
-                                    id = row.id,
-                                    label = row.label,
-                                    position = row.position,
-                                    isBuiltIn = row.isBuiltIn,
-                                    updatedAtEpochMs = row.updatedAtEpochMs
-                                )
-                            }
-                        )
+                        SyncCategoriesResponse(items = rows.map { row -> row.toSyncResponse() })
                     )
                 }
             }
@@ -771,6 +760,17 @@ private fun mapTransaction(item: TransactionSyncItem): SyncTransactionResponse {
         descriptionRaw = item.descriptionRaw,
         note = item.note,
         tags = item.tags
+    )
+}
+
+private fun LedgerCategory.toSyncResponse(): SyncLedgerCategoryResponse {
+    return SyncLedgerCategoryResponse(
+        id = id,
+        label = label,
+        position = position,
+        isBuiltIn = isBuiltIn,
+        updatedAtEpochMs = updatedAtEpochMs,
+        emoji = emoji
     )
 }
 
