@@ -19,7 +19,8 @@ data class TransactionRowModel(
     val kind: TransactionKind,
     val categoryId: String?,
     val caption: String? = null,
-    val isAmountMissing: Boolean = false
+    val isAmountMissing: Boolean = false,
+    val emoji: String? = null
 )
 
 class TransactionRowView @JvmOverloads constructor(
@@ -52,12 +53,13 @@ class TransactionRowView @JvmOverloads constructor(
             )
             else -> CategoryVisuals.forId(model.categoryId)
         }
-        binding.transactionIcon.setImageResource(visual.iconRes)
-        binding.transactionIcon.imageTintList = ColorStateList.valueOf(
-            ContextCompat.getColor(context, visual.fgRes)
-        )
-        binding.transactionTile.backgroundTintList = ColorStateList.valueOf(
-            ContextCompat.getColor(context, visual.bgRes)
+        val usesCategoryGlyph: Boolean = model.kind != TransactionKind.DUPLICATE && model.kind != TransactionKind.UNKNOWN
+        CategoryVisuals.bindTile(
+            tile = binding.transactionTile,
+            icon = binding.transactionIcon,
+            emojiView = binding.transactionEmoji,
+            visual = visual,
+            emoji = model.emoji?.takeIf { usesCategoryGlyph }
         )
         binding.transactionTitle.text = model.title
         binding.transactionSubtitle.text = model.subtitle

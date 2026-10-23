@@ -145,7 +145,7 @@
   }
 
   function exceptionCopy(row: CategoryBurn): string {
-    const name: string = labelCategory(row.categoryId);
+    const name: string = labelCategory(row.categoryId, ledger.categories);
     const spent: string = formatInrMajor(row.spentMinor);
     const budget: string = formatInrMajor(row.budgetMinor ?? 0);
     if (row.status === "over" && row.remainingMinor !== null) {

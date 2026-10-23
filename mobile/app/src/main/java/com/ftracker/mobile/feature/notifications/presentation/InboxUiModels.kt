@@ -102,27 +102,40 @@ object InboxUiModels {
         )
     }
 
-    fun categoryKeys(item: TransactionInboxItem, state: NotificationsUiState): List<CategoryKeyModel> {
+    /**
+     * Visible keys before More: the suggestion pinned to slot 1, then usage rank. Selecting never reorders;
+     * a pick that is not visible (from the More sheet) takes the last slot.
+     */
+    fun categoryKeys(item: TransactionInboxItem, state: NotificationsUiState, slots: Int): List<CategoryKeyModel> {
         val chosenId: String? = item.transactionId
             ?.let { id: String -> state.pendingCategoryByTransactionId[id] }
             ?: item.categoryId
         val effectiveId: String? = state.categoryIdFor(item)
-        return state.categories
-            .filter { category: LedgerCategory ->
-                BudgetableCategories.isBudgetable(category.id) || category.id == effectiveId
-            }
-            .map { category: LedgerCategory ->
-                CategoryKeyModel(
-                    categoryId = category.id,
-                    label = category.label,
-                    shortcut = null,
-                    state = when {
-                        category.id == chosenId -> CategoryKeyState.SELECTED
-                        chosenId == null && category.id == effectiveId -> CategoryKeyState.SUGGESTED
-                        else -> CategoryKeyState.DEFAULT
-                    }
-                )
-            }
+        val suggestedId: String? = state.suggestedCategoryIdFor(item)
+        val eligible: List<LedgerCategory> = state.rankedCategories.filter { category: LedgerCategory ->
+            BudgetableCategories.isBudgetable(category.id) || category.id == effectiveId || category.id == suggestedId
+        }
+        val pinned: List<LedgerCategory> = eligible.filter { category: LedgerCategory -> category.id == suggestedId }
+        val ordered: List<LedgerCategory> = (pinned + (eligible - pinned.toSet())).take(slots.coerceAtLeast(0))
+        val chosen: LedgerCategory? = eligible.firstOrNull { category: LedgerCategory -> category.id == chosenId }
+        val visible: List<LedgerCategory> = if (chosen != null && ordered.isNotEmpty() && chosen !in ordered) {
+            ordered.dropLast(1) + chosen
+        } else {
+            ordered
+        }
+        return visible.map { category: LedgerCategory ->
+            CategoryKeyModel(
+                categoryId = category.id,
+                label = category.label,
+                shortcut = null,
+                state = when {
+                    category.id == chosenId -> CategoryKeyState.SELECTED
+                    chosenId == null && category.id == effectiveId -> CategoryKeyState.SUGGESTED
+                    else -> CategoryKeyState.DEFAULT
+                },
+                emoji = category.emoji.takeUnless { category.isBuiltIn }
+            )
+        }
     }
 
     private fun channelLabelRes(channel: TransactionChannel): Int? {

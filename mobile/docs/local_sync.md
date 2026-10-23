@@ -137,12 +137,14 @@ curl --fail --show-error \
 {
   "items": [
     {"id":"dining","label":"Dining","position":0,"isBuiltIn":true,"updatedAtEpochMs":0},
-    {"id":"pets","label":"Pets","position":10,"isBuiltIn":false,"updatedAtEpochMs":1783890000000}
+    {"id":"pets","label":"Pets","position":10,"isBuiltIn":false,"updatedAtEpochMs":1783890000000,"emoji":"🐾"}
   ]
 }
 ```
 
 PUT body uses `{"categories":[...]}` (no `updatedAtEpochMs`; the phone stamps it).
+
+`emoji` is optional on each row. Absent or `null` keeps the stored emoji (so older clients do not wipe it), `""` clears it, and any other value must be one emoji (one grapheme, at most 16 UTF-16 chars). An invalid emoji, or an emoji on a built-in category, returns `400`. Built-ins always read back `null`.
 
 `GET /api/v1/statements` includes the original `dueDateEpochMs` and an `isOverdue` boolean derived from the phone clock. `GET /api/v1/budgets` includes the phone-computed `monthSpendMinor` and signed `remainingMinor` when budgets are configured.
 

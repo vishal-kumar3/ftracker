@@ -14,6 +14,32 @@ describe("catalogOptions", () => {
   });
 });
 
+describe("custom category emoji", () => {
+  const catalog = [
+    { id: "dining", label: "Dining", isBuiltIn: true, emoji: null },
+    { id: "gym", label: "Gym", isBuiltIn: false, emoji: "🏋️" },
+    { id: "pets", label: "Pets", isBuiltIn: false },
+  ];
+
+  it("prefixes the emoji for custom categories only", () => {
+    expect(catalogOptions(catalog)).toEqual([
+      { id: "dining", label: "Dining" },
+      { id: "gym", label: "🏋️ Gym" },
+      { id: "pets", label: "Pets" },
+    ]);
+    expect(labelCategory("gym", catalog)).toBe("🏋️ Gym");
+    expect(labelCategory("dining", catalog)).toBe("Dining");
+  });
+
+  it("does not double the emoji when given catalogOptions output", () => {
+    expect(labelCategory("gym", catalogOptions(catalog))).toBe("🏋️ Gym");
+  });
+
+  it("ignores an emoji on a built-in", () => {
+    expect(labelCategory("dining", [{ id: "dining", label: "Dining", isBuiltIn: true, emoji: "🍔" }])).toBe("Dining");
+  });
+});
+
 describe("labelCategory", () => {
   it("prefers catalog labels and falls back to capitalization", () => {
     expect(labelCategory(null)).toBe("Uncategorized");

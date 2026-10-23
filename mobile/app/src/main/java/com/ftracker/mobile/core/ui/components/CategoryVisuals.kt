@@ -1,9 +1,14 @@
 package com.ftracker.mobile.core.ui.components
 
+import android.content.Context
 import android.content.res.ColorStateList
+import android.view.View
+import android.widget.ImageView
+import android.widget.TextView
 import androidx.annotation.ColorRes
 import androidx.annotation.DrawableRes
 import androidx.core.content.ContextCompat
+import androidx.core.view.isVisible
 import com.ftracker.mobile.R
 import com.google.android.material.chip.Chip
 
@@ -54,12 +59,27 @@ object CategoryVisuals {
         }
         return BY_ID[id] ?: OTHER
     }
+
+    /** A custom category's emoji replaces the icon on an `other-bg` tile; otherwise the visual's icon shows. */
+    fun bindTile(tile: View, icon: ImageView, emojiView: TextView, visual: CategoryVisual, emoji: String?): Unit {
+        val context: Context = tile.context
+        emojiView.isVisible = emoji != null
+        emojiView.text = emoji.orEmpty()
+        icon.isVisible = emoji == null
+        if (emoji == null) {
+            icon.setImageResource(visual.iconRes)
+            icon.imageTintList = ColorStateList.valueOf(ContextCompat.getColor(context, visual.fgRes))
+        }
+        val bgRes: Int = if (emoji != null) OTHER.bgRes else visual.bgRes
+        tile.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(context, bgRes))
+    }
 }
 
-fun Chip.bindCategory(categoryId: String?, label: CharSequence): Unit {
+fun Chip.bindCategory(categoryId: String?, label: CharSequence, emoji: String? = null): Unit {
     val visual: CategoryVisual = CategoryVisuals.forId(categoryId)
     val fg: ColorStateList = ColorStateList.valueOf(ContextCompat.getColor(context, visual.fgRes))
-    text = label
+    text = if (emoji != null) "$emoji $label" else label
+    isChipIconVisible = emoji == null
     setChipIconResource(visual.iconRes)
     chipIconTint = fg
     setTextColor(fg)

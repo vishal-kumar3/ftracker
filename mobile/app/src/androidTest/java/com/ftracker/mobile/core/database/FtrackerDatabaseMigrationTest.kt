@@ -5,6 +5,7 @@ import androidx.room.testing.MigrationTestHelper
 import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.ftracker.mobile.feature.transactions.domain.CategoryUsage
 import com.ftracker.mobile.feature.transactions.domain.LedgerCategories
 import org.junit.Rule
 import org.junit.Test
@@ -341,6 +342,75 @@ class FtrackerDatabaseMigrationTest {
     }
 
     @Test
+    @Throws(IOException::class)
+    fun migrate14To15AddsNullCategoryEmoji(): Unit {
+        helper.createDatabase(TEST_DB_V14, 14).apply {
+            execSQL(
+                """
+                INSERT INTO ledger_categories (id, label, position, isBuiltIn, updatedAtEpochMs)
+                VALUES ('pets', 'Pets', 13, 0, 5)
+                """.trimIndent()
+            )
+            close()
+        }
+        helper.runMigrationsAndValidate(
+            TEST_DB_V14,
+            15,
+            true,
+            FtrackerDatabase.MIGRATION_14_15
+        ).use { db ->
+            db.query("SELECT label, emoji FROM ledger_categories WHERE id = 'pets'").use { cursor ->
+                assert(cursor.moveToFirst())
+                assert(cursor.getString(0) == "Pets")
+                assert(cursor.isNull(1))
+            }
+        }
+    }
+
+    @Test
+    fun categoryUsageSinceCountsReviewedLiveRowsInWindow(): Unit = runTest {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val database: FtrackerDatabase = Room.inMemoryDatabaseBuilder(context, FtrackerDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        val db = database.openHelper.writableDatabase
+        fun insert(id: String, categoryId: String?, occurredAt: Long, isReviewed: Int, deletedAt: Long?): Unit {
+            db.execSQL(
+                """
+                INSERT INTO captured_alerts (
+                    id, fingerprint, notificationKey, sourcePackage, title, text, normalizedText,
+                    postedAtEpochMs, firstSeenAtEpochMs, lastSeenAtEpochMs, parserVersion, hasParsedTransaction
+                ) VALUES ('alert-$id', 'fp-$id', 'key-$id', 'com.bank', 'BANK', 'text', 'text', 1, 1, 1, 1, 1)
+                """.trimIndent()
+            )
+            db.execSQL(
+                """
+                INSERT INTO transactions (
+                    id, sourceAlertId, sourceBankCode, type, amountMinor, currencyCode, channel,
+                    instrumentType, instrumentLastDigits, merchantName, reference, availableBalanceMinor,
+                    confidence, occurredAtEpochMs, createdAtEpochMs, updatedAtEpochMs, deletedAtEpochMs,
+                    isReviewed, possibleDuplicateOfId, categoryId, accountId, transferCounterpartyAccountId,
+                    note, tagsJson, isTimeUnknown
+                ) VALUES (
+                    ?, ?, 'HDFC', 'DEBIT', 100, 'INR', 'UPI', 'ACCOUNT', '1234', 'TEST', NULL, NULL,
+                    1.0, ?, 1, 1, ?, ?, NULL, ?, NULL, NULL, NULL, NULL, 0
+                )
+                """.trimIndent(),
+                arrayOf<Any?>(id, "alert-$id", occurredAt, deletedAt, isReviewed, categoryId)
+            )
+        }
+        insert("t1", "dining", occurredAt = 2_000L, isReviewed = 1, deletedAt = null)
+        insert("t2", "dining", occurredAt = 3_000L, isReviewed = 1, deletedAt = null)
+        insert("t3", "dining", occurredAt = 4_000L, isReviewed = 0, deletedAt = null)
+        insert("t4", "dining", occurredAt = 5_000L, isReviewed = 1, deletedAt = 6_000L)
+        insert("t5", "groceries", occurredAt = 500L, isReviewed = 1, deletedAt = null)
+        insert("t6", null, occurredAt = 2_000L, isReviewed = 1, deletedAt = null)
+        val actual = database.ledgerCategoryDao().categoryUsageSince(1_000L)
+        assert(actual == listOf(CategoryUsage("dining", uses = 2, lastUsedAtEpochMs = 3_000L)))
+        database.close()
+    }
+
+    @Test
     fun emptyOpenSeedsBuiltInCategories(): Unit = runTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val database: FtrackerDatabase = Room.inMemoryDatabaseBuilder(context, FtrackerDatabase::class.java)
@@ -363,5 +433,6 @@ class FtrackerDatabaseMigrationTest {
         private const val TEST_DB_V11: String = "migration-test-v11"
         private const val TEST_DB_V12: String = "migration-test-v12"
         private const val TEST_DB_V13: String = "migration-test-v13"
+        private const val TEST_DB_V14: String = "migration-test-v14"
     }
 }

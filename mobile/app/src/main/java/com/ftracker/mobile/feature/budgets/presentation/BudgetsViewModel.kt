@@ -43,7 +43,7 @@ class BudgetsViewModel(
                     .map { category ->
                         BudgetLine(
                             categoryId = category.id,
-                            label = category.label,
+                            label = category.displayLabel,
                             amountMajor = amounts[category.id]?.let { minor -> formatMajor(minor) }
                                 .orEmpty()
                         )

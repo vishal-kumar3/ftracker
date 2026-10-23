@@ -6,10 +6,12 @@
     categoryId: string | null;
     label: string;
     selected?: boolean;
+    /** Custom category emoji (Figma Category=Custom, Glyph=Emoji); replaces the icon. */
+    emoji?: string | null;
     onclick?: (event: MouseEvent) => void;
   };
 
-  let { categoryId, label, selected = false, onclick }: Props = $props();
+  let { categoryId, label, selected = false, emoji = null, onclick }: Props = $props();
 
   const visual = $derived(categoryVisual(categoryId));
   const uncategorised: boolean = $derived(categoryId === null);
@@ -26,7 +28,7 @@
     style:background={selected ? "var(--c-accent-subtle)" : visual.bg}
     {onclick}
   >
-    <Icon name={visual.icon} size="sm" />
+    {#if emoji}<span aria-hidden="true">{emoji}</span>{:else}<Icon name={visual.icon} size="sm" />{/if}
     <span class="text-label-m">{label}</span>
   </button>
 {:else}
@@ -36,7 +38,7 @@
     style:color={visual.fg}
     style:background={visual.bg}
   >
-    <Icon name={visual.icon} size="sm" />
+    {#if emoji}<span aria-hidden="true">{emoji}</span>{:else}<Icon name={visual.icon} size="sm" />{/if}
     <span class="text-label-m">{label}</span>
   </span>
 {/if}
