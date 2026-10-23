@@ -19,6 +19,9 @@ import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.ItemTouchHelper
@@ -73,7 +76,14 @@ import java.util.concurrent.TimeUnit
 class NotificationsFragment : Fragment() {
     private var binding: FragmentNotificationsBinding? = null
     // Activity-scoped so the Inbox session ("Filed n/total") survives leaving the tab and theme recreation.
-    private val viewModel: NotificationsViewModel by activityViewModels()
+    private val viewModel: NotificationsViewModel by activityViewModels {
+        object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T {
+                return NotificationsViewModel(requireActivity().application) as T
+            }
+        }
+    }
     private var pendingExportIncludesUnmatchedAlerts: Boolean = false
     private var reviewGestures: InboxReviewCardGestures? = null
     private var creditLimitDialog: AlertDialog? = null
@@ -276,6 +286,9 @@ class NotificationsFragment : Fragment() {
     override fun onDestroyView(): Unit {
         reviewGestures?.reset()
         reviewGestures = null
+        if (creditLimitDialog?.isShowing == true && !creditLimitCommitted) {
+            viewModel.onEvent(NotificationsEvent.CancelCreditLimit)
+        }
         creditLimitDialog?.dismiss()
         creditLimitDialog = null
         creditLimitBinding = null

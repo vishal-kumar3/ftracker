@@ -153,7 +153,8 @@ object InboxUiModels {
 
     fun titleCase(raw: String): String =
         raw.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }.joinToString(" ") { word: String ->
-            word.lowercase().replaceFirstChar { it.titlecase() }
+            // Words that already carry an uppercase letter (iPhone, HDFC) are the user's casing; leave them.
+            if (word.any { it.isUpperCase() }) word else word.replaceFirstChar { it.titlecase() }
         }
 
     // ponytail: ViewModel-held session. A finished batch starts over; undo still lowers filed.

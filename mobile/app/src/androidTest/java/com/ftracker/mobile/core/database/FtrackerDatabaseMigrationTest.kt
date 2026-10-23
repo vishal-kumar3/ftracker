@@ -374,7 +374,7 @@ class FtrackerDatabaseMigrationTest {
             .allowMainThreadQueries()
             .build()
         val db = database.openHelper.writableDatabase
-        fun insert(id: String, categoryId: String?, occurredAt: Long, isReviewed: Int, deletedAt: Long?): Unit {
+        fun insert(id: String, categoryId: String?, occurredAt: Long, isReviewed: Int, deletedAt: Long?, type: String = "DEBIT"): Unit {
             db.execSQL(
                 """
                 INSERT INTO captured_alerts (
@@ -392,11 +392,11 @@ class FtrackerDatabaseMigrationTest {
                     isReviewed, possibleDuplicateOfId, categoryId, accountId, transferCounterpartyAccountId,
                     note, tagsJson, isTimeUnknown
                 ) VALUES (
-                    ?, ?, 'HDFC', 'DEBIT', 100, 'INR', 'UPI', 'ACCOUNT', '1234', 'TEST', NULL, NULL,
+                    ?, ?, 'HDFC', ?, 100, 'INR', 'UPI', 'ACCOUNT', '1234', 'TEST', NULL, NULL,
                     1.0, ?, 1, 1, ?, ?, NULL, ?, NULL, NULL, NULL, NULL, 0
                 )
                 """.trimIndent(),
-                arrayOf<Any?>(id, "alert-$id", occurredAt, deletedAt, isReviewed, categoryId)
+                arrayOf<Any?>(id, "alert-$id", type, occurredAt, deletedAt, isReviewed, categoryId)
             )
         }
         insert("t1", "dining", occurredAt = 2_000L, isReviewed = 1, deletedAt = null)
@@ -405,6 +405,7 @@ class FtrackerDatabaseMigrationTest {
         insert("t4", "dining", occurredAt = 5_000L, isReviewed = 1, deletedAt = 6_000L)
         insert("t5", "groceries", occurredAt = 500L, isReviewed = 1, deletedAt = null)
         insert("t6", null, occurredAt = 2_000L, isReviewed = 1, deletedAt = null)
+        insert("t7", "dining", occurredAt = 3_500L, isReviewed = 1, deletedAt = null, type = "CREDIT")
         val actual = database.ledgerCategoryDao().categoryUsageSince(1_000L)
         assert(actual == listOf(CategoryUsage("dining", uses = 2, lastUsedAtEpochMs = 3_000L)))
         database.close()

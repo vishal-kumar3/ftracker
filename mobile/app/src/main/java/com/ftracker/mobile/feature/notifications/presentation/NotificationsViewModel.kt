@@ -5,19 +5,21 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import androidx.core.app.NotificationManagerCompat
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ftracker.mobile.FtrackerApplication
 import com.ftracker.mobile.R
 import com.ftracker.mobile.core.notifications.CaptureHeartbeat
 import com.ftracker.mobile.core.ui.MoneyFormats
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
+import com.ftracker.mobile.feature.accounts.domain.AccountRepository
 import com.ftracker.mobile.feature.notifications.InboxPreferences
 import com.ftracker.mobile.feature.notifications.domain.CategoryLabelMatch
 import com.ftracker.mobile.feature.notifications.domain.InboxCreditLimitCopy
 import com.ftracker.mobile.feature.notifications.domain.InboxFilteredItems
 import com.ftracker.mobile.feature.notifications.domain.InboxListFilter
 import com.ftracker.mobile.feature.notifications.domain.InboxVisibleItems
+import com.ftracker.mobile.feature.rules.domain.MerchantRuleStore
 import com.ftracker.mobile.feature.transactions.domain.CategoryStore
 import com.ftracker.mobile.feature.transactions.domain.CategoryUsage
 import com.ftracker.mobile.feature.transactions.domain.CategoryUsageRanking
@@ -41,18 +43,48 @@ import java.io.OutputStreamWriter
 import java.nio.charset.StandardCharsets
 import java.time.ZoneId
 
-class NotificationsViewModel(
-    application: Application
-) : AndroidViewModel(application) {
-    private val repository: TransactionInboxRepository =
-        (application as FtrackerApplication).transactionInboxRepository
-    private val accountRepository = (application as FtrackerApplication).accountRepository
-    private val categoryStore: CategoryStore = (application as FtrackerApplication).categoryStore
-    private val categoryUsageSource: CategoryUsageSource = (application as FtrackerApplication).categoryUsageSource
-    private val merchantRuleStore = (application as FtrackerApplication).merchantRuleStore
-    private val inboxPreferences: InboxPreferences = InboxPreferences(application)
+class NotificationsViewModel internal constructor(
+    private val repository: TransactionInboxRepository,
+    private val accountRepository: AccountRepository,
+    private val categoryStore: CategoryStore,
+    private val categoryUsageSource: CategoryUsageSource,
+    private val merchantRuleStore: MerchantRuleStore,
+    initialIsCompactView: Boolean,
+    private val persistCompactView: (Boolean) -> Unit,
+    private val readString: (Int, List<Any>) -> String,
+    private val readListenerStatus: () -> ListenerStatus,
+    private val openOutput: (Uri) -> OutputStream?,
+    private val nowEpochMs: () -> Long = System::currentTimeMillis
+) : ViewModel() {
+    constructor(application: Application) : this(
+        repository = (application as FtrackerApplication).transactionInboxRepository,
+        accountRepository = application.accountRepository,
+        categoryStore = application.categoryStore,
+        categoryUsageSource = application.categoryUsageSource,
+        merchantRuleStore = application.merchantRuleStore,
+        initialIsCompactView = InboxPreferences(application).isCompactView(),
+        persistCompactView = { isCompact: Boolean -> InboxPreferences(application).setCompactView(isCompact) },
+        readString = { resId: Int, args: List<Any> -> application.getString(resId, *args.toTypedArray()) },
+        readListenerStatus = {
+            val isEnabled: Boolean = NotificationManagerCompat
+                .getEnabledListenerPackages(application)
+                .contains(application.packageName)
+            ListenerStatus(
+                isEnabled = isEnabled,
+                isCaptureLikelyAlive = CaptureHeartbeat.isLikelyAlive(
+                    enabledInSettings = isEnabled,
+                    connectedAtEpochMs = CaptureHeartbeat.connectedAtEpochMs(application),
+                    disconnectedAtEpochMs = CaptureHeartbeat.disconnectedAtEpochMs(application)
+                )
+            )
+        },
+        openOutput = { uri: Uri -> application.contentResolver.openOutputStream(uri) }
+    )
+
+    data class ListenerStatus(val isEnabled: Boolean, val isCaptureLikelyAlive: Boolean)
+
     private val mutableUiState: MutableStateFlow<NotificationsUiState> = MutableStateFlow(
-        NotificationsUiState(isCompactView = inboxPreferences.isCompactView())
+        NotificationsUiState(isCompactView = initialIsCompactView)
     )
     val uiState: StateFlow<NotificationsUiState> = mutableUiState.asStateFlow()
     private val mutableEffects: MutableSharedFlow<NotificationsEffect> = MutableSharedFlow()
@@ -198,7 +230,7 @@ class NotificationsViewModel(
             )
             NotificationsEvent.ToggleCompactView -> {
                 val isCompact: Boolean = !mutableUiState.value.isCompactView
-                inboxPreferences.setCompactView(isCompact)
+                persistCompactView(isCompact)
                 mutableUiState.update { currentState ->
                     currentState.copy(isCompactView = isCompact, selectedAlertIds = emptySet())
                 }
@@ -242,20 +274,23 @@ class NotificationsViewModel(
                 currentState.copy(selectedAlertIds = emptySet())
             }
             NotificationsEvent.SnapshotCategoryUsage -> viewModelScope.launch {
-                val sinceEpochMs: Long = System.currentTimeMillis() - CategoryUsageRanking.WINDOW_MS
+                val sinceEpochMs: Long = nowEpochMs() - CategoryUsageRanking.WINDOW_MS
                 val usage: List<CategoryUsage> = categoryUsageSource.usageSince(sinceEpochMs)
                 mutableUiState.update { currentState -> currentState.copy(categoryUsage = usage) }
             }
             is NotificationsEvent.CreateCategory -> viewModelScope.launch {
                 val existing: LedgerCategory? = CategoryLabelMatch.exact(mutableUiState.value.categories, event.label)
                 if (existing != null) {
+                    if (!existing.isBuiltIn && existing.emoji == null && !event.emoji.isNullOrBlank()) {
+                        runCatching { categoryStore.update(existing.id, existing.label, event.emoji, nowEpochMs()) }
+                    }
                     val reviewId: String? = mutableUiState.value.currentReviewItem?.transactionId
                     if (reviewId != null) {
                         onEvent(NotificationsEvent.SelectCategory(reviewId, existing.id))
                     }
                 } else {
                     runCatching {
-                        categoryStore.create(event.label, event.emoji, System.currentTimeMillis())
+                        categoryStore.create(event.label, event.emoji, nowEpochMs())
                     }.onSuccess { created ->
                         val reviewId: String? = mutableUiState.value.currentReviewItem?.transactionId
                         if (reviewId != null) {
@@ -268,7 +303,7 @@ class NotificationsViewModel(
             }
             is NotificationsEvent.UpdateCategory -> viewModelScope.launch {
                 runCatching {
-                    categoryStore.update(event.id, event.label, event.emoji, System.currentTimeMillis())
+                    categoryStore.update(event.id, event.label, event.emoji, nowEpochMs())
                 }.onFailure {
                     mutableEffects.emit(NotificationsEffect.ShowMessage(R.string.inbox_category_invalid))
                 }
@@ -317,10 +352,11 @@ class NotificationsViewModel(
         if (label != null) {
             return label
         }
-        return getApplication<Application>().getString(R.string.inbox_credit_limit_this_card)
+        return readString(R.string.inbox_credit_limit_this_card, emptyList())
     }
 
     private suspend fun approveOne(transactionId: String, categoryId: String?): Unit {
+        fileAfterLimitIds = null
         val resolved: String? = categoryId
             ?: mutableUiState.value.pendingCategoryByTransactionId[transactionId]
         val accountId: String? = repository.creditCardNeedingLimit(transactionId)
@@ -354,7 +390,7 @@ class NotificationsViewModel(
         val label: String = mutableUiState.value.categories
             .firstOrNull { category -> category.id == event.categoryId }
             ?.label
-            ?: getApplication<Application>().getString(R.string.home_kind_spend)
+            ?: readString(R.string.home_kind_spend, emptyList())
         val amountText: String = MoneyFormats.formatAbsolute(
             waiting?.amountMinor ?: 0L,
             waiting?.currencyCode ?: "INR"
@@ -387,11 +423,7 @@ class NotificationsViewModel(
             NotificationsEffect.OfferUndo(
                 messageResId = R.string.inbox_limit_saved_approved,
                 undo = InboxUndo.Approve(filed),
-                message = getApplication<Application>().getString(
-                    R.string.inbox_limit_saved_approved,
-                    label,
-                    amountText
-                )
+                message = readString(R.string.inbox_limit_saved_approved, listOf(label, amountText))
             )
         )
     }
@@ -428,7 +460,7 @@ class NotificationsViewModel(
     }
 
     private fun refreshDerived(state: NotificationsUiState): NotificationsUiState {
-        val nowEpochMs: Long = System.currentTimeMillis()
+        val nowEpochMs: Long = nowEpochMs()
         val zone: ZoneId = ZoneId.systemDefault()
         val visible: List<TransactionInboxItem> =
             InboxFilteredItems.apply(state.items, state.filter, nowEpochMs, zone)
@@ -447,9 +479,7 @@ class NotificationsViewModel(
             mutableUiState.update { currentState -> currentState.copy(isExporting = true) }
             runCatching {
                 withContext(Dispatchers.IO) {
-                    val outputStream: OutputStream = getApplication<Application>()
-                        .contentResolver
-                        .openOutputStream(uri)
+                    val outputStream: OutputStream = openOutput(uri)
                         ?: error("Export destination could not be opened")
                     OutputStreamWriter(outputStream, StandardCharsets.UTF_8).buffered().use { writer ->
                         repository.exportLedgerCsv(
@@ -473,19 +503,11 @@ class NotificationsViewModel(
     }
 
     private fun refreshListenerStatus(): Unit {
-        val application: Application = getApplication()
-        val isEnabled: Boolean = NotificationManagerCompat
-            .getEnabledListenerPackages(application)
-            .contains(application.packageName)
-        val isCaptureLikelyAlive: Boolean = CaptureHeartbeat.isLikelyAlive(
-            enabledInSettings = isEnabled,
-            connectedAtEpochMs = CaptureHeartbeat.connectedAtEpochMs(application),
-            disconnectedAtEpochMs = CaptureHeartbeat.disconnectedAtEpochMs(application)
-        )
+        val status: ListenerStatus = readListenerStatus()
         mutableUiState.update { currentState ->
             currentState.copy(
-                isListenerEnabled = isEnabled,
-                isCaptureLikelyAlive = isCaptureLikelyAlive
+                isListenerEnabled = status.isEnabled,
+                isCaptureLikelyAlive = status.isCaptureLikelyAlive
             )
         }
     }

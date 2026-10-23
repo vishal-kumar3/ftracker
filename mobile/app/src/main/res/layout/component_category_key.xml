@@ -7,7 +7,8 @@
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/categoryKeyCard"
         android:layout_width="@dimen/comp_category_key_width"
-        android:layout_height="@dimen/comp_category_key_height"
+        android:layout_height="wrap_content"
+        android:minHeight="@dimen/comp_category_key_height"
         android:layout_marginTop="@dimen/space_12"
         app:cardBackgroundColor="@color/c_surface_raised"
         app:cardCornerRadius="@dimen/comp_radius_control_l"
@@ -17,11 +18,11 @@
 
         <FrameLayout
             android:layout_width="match_parent"
-            android:layout_height="match_parent">
+            android:layout_height="wrap_content">
 
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
+            android:layout_height="wrap_content"
             android:gravity="center_horizontal"
             android:orientation="vertical"
             android:padding="@dimen/space_8">

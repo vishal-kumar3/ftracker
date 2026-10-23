@@ -221,6 +221,9 @@ class InboxUiModelsTest {
 
     @Test
     fun titleCase_capitalizesEachWordAndTrims(): Unit {
-        org.junit.Assert.assertEquals("Gym Membership", InboxUiModels.titleCase("  gym   MEMBERSHIP "))
+        org.junit.Assert.assertEquals("Gym MEMBERSHIP", InboxUiModels.titleCase("  gym   MEMBERSHIP "))
+        org.junit.Assert.assertEquals("iPhone", InboxUiModels.titleCase("iPhone"))
+        org.junit.Assert.assertEquals("HDFC", InboxUiModels.titleCase("HDFC"))
+        org.junit.Assert.assertEquals("Swiggy", InboxUiModels.titleCase("swiggy"))
     }
 }
