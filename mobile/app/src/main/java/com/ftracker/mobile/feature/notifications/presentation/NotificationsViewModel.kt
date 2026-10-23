@@ -55,6 +55,10 @@ class NotificationsViewModel(
     val effects: SharedFlow<NotificationsEffect> = mutableEffects.asSharedFlow()
     private var fileAfterLimitIds: List<String>? = null
 
+    // ponytail: in-memory only; a killed process starts a new session (Fragment still seeds total from saved state).
+    var progress: InboxProgress? = null
+    var progressFilter: InboxListFilter? = null
+
     init {
         refreshListenerStatus()
         viewModelScope.launch {
