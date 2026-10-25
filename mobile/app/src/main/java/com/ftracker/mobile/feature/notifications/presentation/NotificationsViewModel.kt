@@ -290,7 +290,8 @@ class NotificationsViewModel internal constructor(
             is NotificationsEvent.CreateCategory -> viewModelScope.launch {
                 val existing: LedgerCategory? = CategoryLabelMatch.exact(mutableUiState.value.categories, event.label)
                 if (existing != null) {
-                    val pickedEmoji: String? = event.emoji?.trim()?.takeIf { glyph: String -> glyph.isNotEmpty() }
+                    // An unpicked emoji is only the dialog's suggestion; it must never overwrite a stored one.
+                    val pickedEmoji: String? = event.emoji?.trim()?.takeIf { glyph: String -> event.isEmojiPicked && glyph.isNotEmpty() }
                     if (!existing.isBuiltIn && pickedEmoji != null && pickedEmoji != existing.emoji) {
                         runCatching {
                             categoryStore.update(existing.id, existing.label, pickedEmoji, nowEpochMs())

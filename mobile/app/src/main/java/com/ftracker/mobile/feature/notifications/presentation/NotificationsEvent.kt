@@ -38,7 +38,7 @@ sealed interface NotificationsEvent {
     data object SelectAllVisible : NotificationsEvent
     data object ClearSelection : NotificationsEvent
     data object SnapshotCategoryUsage : NotificationsEvent
-    data class CreateCategory(val label: String, val emoji: String?) : NotificationsEvent
+    data class CreateCategory(val label: String, val emoji: String?, val isEmojiPicked: Boolean) : NotificationsEvent
     data class UpdateCategory(val id: String, val label: String, val emoji: String?) : NotificationsEvent
     data class DeleteCategory(val id: String) : NotificationsEvent
 }

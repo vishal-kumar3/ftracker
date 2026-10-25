@@ -149,17 +149,31 @@ class NotificationsViewModelTest {
     @Test
     fun createCategoryWithExistingCustomLabelAppliesNewEmojiPick(): Unit {
         kotlinx.coroutines.test.runTest { categoryStore.create("Gym", null, 1L) }
-        viewModel.onEvent(NotificationsEvent.CreateCategory("gym", "🏋️"))
+        viewModel.onEvent(NotificationsEvent.CreateCategory("gym", "🏋️", isEmojiPicked = true))
         assertEquals("🏋️", emojiOf("gym"))
-        viewModel.onEvent(NotificationsEvent.CreateCategory("Gym", "🎯"))
+        viewModel.onEvent(NotificationsEvent.CreateCategory("Gym", "🎯", isEmojiPicked = true))
         assertEquals("🎯", emojiOf("gym"))
+    }
+
+    @Test
+    fun createCategoryWithExistingCustomLabelIgnoresUnpickedSuggestion(): Unit {
+        kotlinx.coroutines.test.runTest { categoryStore.create("Gym", "🎯", 1L) }
+        viewModel.onEvent(NotificationsEvent.CreateCategory("Gym", "🏋️", isEmojiPicked = false))
+        assertEquals("🎯", emojiOf("gym"))
+    }
+
+    @Test
+    fun createCategoryWithExistingLabelAndUnpickedEmojiDoesNotAddDuplicate(): Unit {
+        kotlinx.coroutines.test.runTest { categoryStore.create("Gym", "🎯", 1L) }
+        viewModel.onEvent(NotificationsEvent.CreateCategory("Gym", "🏋️", isEmojiPicked = false))
+        assertEquals(1, viewModel.uiState.value.categories.count { category -> category.label == "Gym" })
     }
 
     @Test
     fun createCategoryWithExistingCustomLabelAndBlankEmojiKeepsEmoji(): Unit {
         kotlinx.coroutines.test.runTest { categoryStore.create("Gym", "🏋️", 1L) }
-        viewModel.onEvent(NotificationsEvent.CreateCategory("Gym", "  "))
-        viewModel.onEvent(NotificationsEvent.CreateCategory("Gym", null))
+        viewModel.onEvent(NotificationsEvent.CreateCategory("Gym", "  ", isEmojiPicked = true))
+        viewModel.onEvent(NotificationsEvent.CreateCategory("Gym", null, isEmojiPicked = true))
         assertEquals("🏋️", emojiOf("gym"))
     }
 
@@ -170,7 +184,7 @@ class NotificationsViewModelTest {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             viewModel.effects.collect { effect: NotificationsEffect -> effects.add(effect) }
         }
-        viewModel.onEvent(NotificationsEvent.CreateCategory("Gym", "ab"))
+        viewModel.onEvent(NotificationsEvent.CreateCategory("Gym", "ab", isEmojiPicked = true))
         assertEquals("🏋️", emojiOf("gym"))
         assertEquals(listOf<NotificationsEffect>(NotificationsEffect.ShowMessage(R.string.inbox_category_emoji_invalid)), effects)
     }
@@ -180,7 +194,7 @@ class NotificationsViewModelTest {
         kotlinx.coroutines.test.runTest {
             categoryStore.replaceAll(listOf(LedgerCategory("dining", "Dining", 0, true, 1L)))
         }
-        viewModel.onEvent(NotificationsEvent.CreateCategory("Dining", "🍕"))
+        viewModel.onEvent(NotificationsEvent.CreateCategory("Dining", "🍕", isEmojiPicked = true))
         assertEquals(null, emojiOf("dining"))
     }
 
