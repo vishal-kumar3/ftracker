@@ -90,6 +90,8 @@ class NotificationsViewModel internal constructor(
     private val mutableEffects: MutableSharedFlow<NotificationsEffect> = MutableSharedFlow()
     val effects: SharedFlow<NotificationsEffect> = mutableEffects.asSharedFlow()
     private var fileAfterLimitIds: List<String>? = null
+    // True from Save until the limit flow finishes; a rotation then must not drop the deferred bulk ids.
+    private var isSavingLimit: Boolean = false
 
     // ponytail: in-memory only; a killed process starts a new session (Fragment still seeds total from saved state).
     var progress: InboxProgress? = null
@@ -137,10 +139,17 @@ class NotificationsViewModel internal constructor(
             is NotificationsEvent.Approve -> viewModelScope.launch {
                 approveOne(event.transactionId, event.categoryId)
             }
-            is NotificationsEvent.SaveLimitAndApprove -> viewModelScope.launch {
-                saveLimitAndApprove(event)
+            is NotificationsEvent.SaveLimitAndApprove -> {
+                isSavingLimit = true
+                viewModelScope.launch {
+                    try {
+                        saveLimitAndApprove(event)
+                    } finally {
+                        isSavingLimit = false
+                    }
+                }
             }
-            NotificationsEvent.CancelCreditLimit -> fileAfterLimitIds = null
+            NotificationsEvent.CancelCreditLimit -> if (!isSavingLimit) fileAfterLimitIds = null
             is NotificationsEvent.ApproveMany -> viewModelScope.launch {
                 val ready: MutableList<String> = mutableListOf()
                 val needing: MutableList<String> = mutableListOf()
@@ -281,8 +290,13 @@ class NotificationsViewModel internal constructor(
             is NotificationsEvent.CreateCategory -> viewModelScope.launch {
                 val existing: LedgerCategory? = CategoryLabelMatch.exact(mutableUiState.value.categories, event.label)
                 if (existing != null) {
-                    if (!existing.isBuiltIn && existing.emoji == null && !event.emoji.isNullOrBlank()) {
-                        runCatching { categoryStore.update(existing.id, existing.label, event.emoji, nowEpochMs()) }
+                    val pickedEmoji: String? = event.emoji?.trim()?.takeIf { glyph: String -> glyph.isNotEmpty() }
+                    if (!existing.isBuiltIn && pickedEmoji != null && pickedEmoji != existing.emoji) {
+                        runCatching {
+                            categoryStore.update(existing.id, existing.label, pickedEmoji, nowEpochMs())
+                        }.onFailure {
+                            mutableEffects.emit(NotificationsEffect.ShowMessage(R.string.inbox_category_emoji_invalid))
+                        }
                     }
                     val reviewId: String? = mutableUiState.value.currentReviewItem?.transactionId
                     if (reviewId != null) {

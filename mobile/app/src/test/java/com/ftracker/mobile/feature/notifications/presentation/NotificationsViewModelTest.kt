@@ -1,5 +1,6 @@
 package com.ftracker.mobile.feature.notifications.presentation
 
+import com.ftracker.mobile.R
 import com.ftracker.mobile.feature.accounts.domain.AccountRepository
 import com.ftracker.mobile.feature.rules.domain.InMemoryMerchantRuleStore
 import com.ftracker.mobile.feature.transactions.domain.CategoryUsageRanking
@@ -10,10 +11,14 @@ import com.ftracker.mobile.feature.transactions.domain.TransactionInboxRepositor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import java.lang.reflect.Proxy
+import kotlin.coroutines.Continuation
+import kotlin.coroutines.intrinsics.COROUTINE_SUSPENDED
+import kotlin.coroutines.resume
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -26,6 +31,9 @@ class NotificationsViewModelTest {
     private val usageSince: MutableList<Long> = mutableListOf()
     private val categoryStore: InMemoryCategoryStore = InMemoryCategoryStore()
     private var nowMs: Long = 1_000L
+    private var limitResult: Boolean = true
+    private var holdSetCreditLimit: Boolean = false
+    private var pendingLimitSave: Continuation<Any?>? = null
     private lateinit var viewModel: NotificationsViewModel
 
     // Proxy keeps the fakes to the few calls the VM makes; suspend methods return plain values.
@@ -36,7 +44,14 @@ class NotificationsViewModelTest {
         when (method.name) {
             "observeInbox" -> flowOf(emptyList<Any>())
             "creditCardNeedingLimit" -> if (args[0] in needingLimit) "acct" else null
-            "setCreditLimit" -> true.also { needingLimit.clear() }
+            "setCreditLimit" -> when {
+                holdSetCreditLimit -> {
+                    @Suppress("UNCHECKED_CAST")
+                    pendingLimitSave = args.last() as Continuation<Any?>
+                    COROUTINE_SUSPENDED
+                }
+                else -> limitResult.also { if (it) needingLimit.clear() }
+            }
             "approve" -> true.also { approved.add(args[0] as String) }
             else -> null
         }
@@ -107,12 +122,57 @@ class NotificationsViewModelTest {
     }
 
     @Test
-    fun createCategoryWithExistingCustomLabelAppliesEmojiOnce(): Unit {
+    fun cancelWhileLimitSaveInFlightKeepsDeferredBulkIds(): Unit {
+        needingLimit.add("a")
+        viewModel.onEvent(NotificationsEvent.ApproveMany(listOf("a", "b")))
+        holdSetCreditLimit = true
+        viewModel.onEvent(NotificationsEvent.SaveLimitAndApprove("acct", 100_000L, "a", null))
+        viewModel.onEvent(NotificationsEvent.CancelCreditLimit)
+        holdSetCreditLimit = false
+        needingLimit.clear()
+        checkNotNull(pendingLimitSave).resume(true)
+        assertEquals(listOf("a", "b"), approved)
+    }
+
+    @Test
+    fun cancelAfterFailedLimitSaveStillDropsDeferredBulkIds(): Unit {
+        needingLimit.add("a")
+        viewModel.onEvent(NotificationsEvent.ApproveMany(listOf("a", "b")))
+        limitResult = false
+        viewModel.onEvent(NotificationsEvent.SaveLimitAndApprove("acct", 100_000L, "a", null))
+        viewModel.onEvent(NotificationsEvent.CancelCreditLimit)
+        limitResult = true
+        viewModel.onEvent(NotificationsEvent.SaveLimitAndApprove("acct", 100_000L, "a", null))
+        assertEquals(listOf("a"), approved)
+    }
+
+    @Test
+    fun createCategoryWithExistingCustomLabelAppliesNewEmojiPick(): Unit {
         kotlinx.coroutines.test.runTest { categoryStore.create("Gym", null, 1L) }
         viewModel.onEvent(NotificationsEvent.CreateCategory("gym", "🏋️"))
         assertEquals("🏋️", emojiOf("gym"))
         viewModel.onEvent(NotificationsEvent.CreateCategory("Gym", "🎯"))
+        assertEquals("🎯", emojiOf("gym"))
+    }
+
+    @Test
+    fun createCategoryWithExistingCustomLabelAndBlankEmojiKeepsEmoji(): Unit {
+        kotlinx.coroutines.test.runTest { categoryStore.create("Gym", "🏋️", 1L) }
+        viewModel.onEvent(NotificationsEvent.CreateCategory("Gym", "  "))
+        viewModel.onEvent(NotificationsEvent.CreateCategory("Gym", null))
         assertEquals("🏋️", emojiOf("gym"))
+    }
+
+    @Test
+    fun createCategoryWithExistingLabelAndInvalidEmojiShowsMessage(): Unit = kotlinx.coroutines.test.runTest {
+        categoryStore.create("Gym", "🏋️", 1L)
+        val effects: MutableList<NotificationsEffect> = mutableListOf()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.effects.collect { effect: NotificationsEffect -> effects.add(effect) }
+        }
+        viewModel.onEvent(NotificationsEvent.CreateCategory("Gym", "ab"))
+        assertEquals("🏋️", emojiOf("gym"))
+        assertEquals(listOf<NotificationsEffect>(NotificationsEffect.ShowMessage(R.string.inbox_category_emoji_invalid)), effects)
     }
 
     @Test
