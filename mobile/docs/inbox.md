@@ -56,7 +56,7 @@ Catalog table: `ledger_categories` (Room v15; v15 added the nullable `emoji` col
 
 Refund, cashback, repayment, and bill-payment alerts are classified at capture (`MoneyInSignals.classify`): they get a tag + category and are auto-approved (skip the card queue) unless flagged as a possible duplicate. Statement-generated alerts create a `card_statements` row and dismiss the source alert. Merchant spends still go through Inbox chips.
 
-Add is find-or-create: an exact label match (ignore case) selects the existing row instead of inserting a duplicate slug. If that row is custom and a different emoji was picked, the pick replaces its emoji (built-ins never take one); a rejected emoji shows the “Use one emoji” snackbar. Phone CRUD: `CategoryStore`. Sync: `GET` / `PUT /api/v1/categories` (replace-all, max 64; a `PUT` row without `emoji` keeps the stored emoji). Dashboard pickers use the synced catalog; older APKs without the route fall back to the built-in list. See [`local_sync.md`](./local_sync.md).
+Add is find-or-create: an exact label match (ignore case) selects the existing row instead of inserting a duplicate slug. If that row is custom, an emoji the user explicitly picked (and that differs) replaces its emoji; the dialog's auto-suggested emoji never does, and built-ins never take one. A rejected emoji shows the “Use one emoji” snackbar. Phone CRUD: `CategoryStore`. Sync: `GET` / `PUT /api/v1/categories` (replace-all, max 64; a `PUT` row without `emoji` keeps the stored emoji). Dashboard pickers use the synced catalog; older APKs without the route fall back to the built-in list. See [`local_sync.md`](./local_sync.md).
 
 ## What approve / reject / dismiss do
 

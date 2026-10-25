@@ -816,7 +816,7 @@ class NotificationsFragment : Fragment() {
                 dialogBinding.categoryPickEmptyTitle.text = getString(R.string.inbox_category_no_match, query.trim())
                 dialogBinding.categoryPickCreateMatch.text = getString(R.string.inbox_category_create_named, trimmed)
                 dialogBinding.categoryPickCreateMatch.setOnClickListener {
-                    viewModel.onEvent(NotificationsEvent.CreateCategory(trimmed, EmojiSuggester.suggest(trimmed)))
+                    viewModel.onEvent(NotificationsEvent.CreateCategory(trimmed, EmojiSuggester.suggest(trimmed), isEmojiPicked = false))
                     sheet.dismiss()
                 }
             }
@@ -954,7 +954,7 @@ class NotificationsFragment : Fragment() {
                 val chosen: String? = emoji.takeIf { showsEmoji }
                 viewModel.onEvent(
                     if (category == null) {
-                        NotificationsEvent.CreateCategory(label, chosen)
+                        NotificationsEvent.CreateCategory(label, chosen, isEmojiPicked)
                     } else {
                         NotificationsEvent.UpdateCategory(category.id, label, chosen)
                     }
