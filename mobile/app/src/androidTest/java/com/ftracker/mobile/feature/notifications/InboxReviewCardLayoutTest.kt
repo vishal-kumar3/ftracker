@@ -164,15 +164,19 @@ class InboxReviewCardLayoutTest {
             View.MeasureSpec.AT_MOST
         )
         val heightSpec: Int = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
-        val sizes: List<Pair<Int, Int>> = listOf(
-            CategoryKeyState.DEFAULT,
-            CategoryKeyState.SUGGESTED,
-            CategoryKeyState.SELECTED
-        ).map { state: CategoryKeyState ->
-            val key: CategoryKeyView = CategoryKeyView(context)
-            key.bind(CategoryKeyModel("dining", "Dining", 1, state))
-            key.measure(widthSpec, heightSpec)
-            key.measuredWidth to key.measuredHeight
+        val sizes: MutableList<Pair<Int, Int>> = mutableListOf()
+        // bind() starts the card's state-list animator, which needs a Looper thread.
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            listOf(
+                CategoryKeyState.DEFAULT,
+                CategoryKeyState.SUGGESTED,
+                CategoryKeyState.SELECTED
+            ).forEach { state: CategoryKeyState ->
+                val key: CategoryKeyView = CategoryKeyView(context)
+                key.bind(CategoryKeyModel("dining", "Dining", 1, state))
+                key.measure(widthSpec, heightSpec)
+                sizes.add(key.measuredWidth to key.measuredHeight)
+            }
         }
         assertTrue(sizes.toString(), sizes.distinct().size == 1)
     }
