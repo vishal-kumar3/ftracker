@@ -140,7 +140,7 @@ object EditTransactionDialog {
             categories.map { category -> category.id }
         }
         val labelsById: Map<String, String> = categories.associate { category ->
-            category.id to category.label
+            category.id to category.displayLabel
         }
         val categoryIds: List<String> = LedgerCategories.spinnerIds(item?.categoryId, catalogIds)
         val categoryLabels: List<String> = listOf(

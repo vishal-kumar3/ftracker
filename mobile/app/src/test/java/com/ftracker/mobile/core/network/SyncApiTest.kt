@@ -39,6 +39,7 @@ import java.time.Instant
 import java.time.ZoneOffset
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class SyncApiTest {
@@ -530,6 +531,55 @@ class SyncApiTest {
             )
         }
         assertEquals(HttpStatusCode.BadRequest, duplicate.status)
+    }
+
+    @Test
+    fun categoriesEmoji_getIncludes_putWithoutKeeps_putSetsClears_invalidIs400(): Unit = testApplication {
+        val pin: SyncPin = SyncPin(clock = fixedClock)
+        val pinValue: String = pin.rotate()
+        val store: com.ftracker.mobile.feature.transactions.domain.InMemoryCategoryStore =
+            com.ftracker.mobile.feature.transactions.domain.InMemoryCategoryStore()
+        store.replaceAll(
+            listOf(
+                com.ftracker.mobile.feature.transactions.domain.LedgerCategory(
+                    "gym", "Gym", 0, isBuiltIn = false, updatedAtEpochMs = 0L, emoji = "🏋️"
+                )
+            )
+        )
+        application {
+            configureSyncApi(
+                repository = FakeRepository(),
+                accountRepository = FakeAccountRepository(),
+                syncPin = pin,
+                clock = fixedClock,
+                categoryStore = store
+            )
+        }
+        suspend fun put(json: String) = client.put("/api/v1/categories") {
+            header(HttpHeaders.Authorization, "Bearer $pinValue")
+            contentType(ContentType.Application.Json)
+            setBody(json)
+        }
+        val listed = client.get("/api/v1/categories") {
+            header(HttpHeaders.Authorization, "Bearer $pinValue")
+        }
+        assertTrue(listed.bodyAsText().contains("\"emoji\":\"🏋️\""))
+        val legacy = put("""{"categories":[{"id":"gym","label":"Fitness","position":0,"isBuiltIn":false}]}""")
+        assertEquals(HttpStatusCode.OK, legacy.status)
+        assertEquals("🏋️", store.listCategories().single().emoji)
+        val explicitNull = put("""{"categories":[{"id":"gym","label":"Fitness","position":0,"isBuiltIn":false,"emoji":null}]}""")
+        assertEquals(HttpStatusCode.OK, explicitNull.status)
+        assertEquals("🏋️", store.listCategories().single().emoji)
+        val set = put("""{"categories":[{"id":"gym","label":"Fitness","position":0,"isBuiltIn":false,"emoji":"⛽"}]}""")
+        assertEquals(HttpStatusCode.OK, set.status)
+        assertTrue(set.bodyAsText().contains("\"emoji\":\"⛽\""))
+        val cleared = put("""{"categories":[{"id":"gym","label":"Fitness","position":0,"isBuiltIn":false,"emoji":""}]}""")
+        assertEquals(HttpStatusCode.OK, cleared.status)
+        assertNull(store.listCategories().single().emoji)
+        val twoGlyphs = put("""{"categories":[{"id":"gym","label":"Fitness","position":0,"isBuiltIn":false,"emoji":"☕🍺"}]}""")
+        assertEquals(HttpStatusCode.BadRequest, twoGlyphs.status)
+        val builtIn = put("""{"categories":[{"id":"dining","label":"Dining","position":0,"isBuiltIn":true,"emoji":"🍔"}]}""")
+        assertEquals(HttpStatusCode.BadRequest, builtIn.status)
     }
 
     @Test

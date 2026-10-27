@@ -25,7 +25,8 @@ data class BudgetBarModel(
     val spentMinor: Long,
     val capMinor: Long,
     val paceFraction: Float?,
-    val footnote: String?
+    val footnote: String?,
+    val emoji: String? = null
 )
 
 class BudgetBarView @JvmOverloads constructor(
@@ -55,9 +56,7 @@ class BudgetBarView @JvmOverloads constructor(
         val locale: Locale = Locale.getDefault()
         val visual: CategoryVisual = CategoryVisuals.forId(model.categoryId)
         val progress: BudgetProgress = BudgetProgress.of(model.spentMinor, model.capMinor)
-        binding.budgetIcon.setImageResource(visual.iconRes)
-        binding.budgetIcon.imageTintList = ColorStateList.valueOf(ContextCompat.getColor(context, visual.fgRes))
-        binding.budgetTile.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(context, visual.bgRes))
+        CategoryVisuals.bindTile(binding.budgetTile, binding.budgetIcon, binding.budgetEmoji, visual, model.emoji)
         binding.budgetName.text = model.label
         val spent: String = MoneyFormats.formatAbsolute(model.spentMinor, "INR", locale)
         val cap: String = MoneyFormats.formatAbsolute(model.capMinor, "INR", locale)

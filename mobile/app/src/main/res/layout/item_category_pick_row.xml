@@ -38,6 +38,17 @@
                 android:layout_gravity="center"
                 android:importantForAccessibility="no"
                 tools:src="@drawable/ic_utensils" />
+
+            <TextView
+                android:id="@+id/categoryPickEmoji"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:textAppearance="@style/TextAppearance.Ftracker.Title.M"
+                android:textColor="@color/c_text_primary"
+                android:visibility="gone"
+                tools:text="🏋️" />
         </FrameLayout>
 
         <TextView

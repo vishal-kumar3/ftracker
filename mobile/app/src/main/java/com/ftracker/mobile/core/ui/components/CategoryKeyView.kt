@@ -23,7 +23,8 @@ data class CategoryKeyModel(
     val categoryId: String?,
     val label: String,
     val shortcut: Int?,
-    val state: CategoryKeyState
+    val state: CategoryKeyState,
+    val emoji: String? = null
 )
 
 class CategoryKeyView @JvmOverloads constructor(
@@ -53,14 +54,13 @@ class CategoryKeyView @JvmOverloads constructor(
     fun bind(model: CategoryKeyModel): Unit {
         val previous: CategoryKeyModel? = this.model
         this.model = model
-        val visual: CategoryVisual = CategoryVisuals.forId(model.categoryId)
         binding.categoryKeyLabel.text = model.label
-        binding.categoryKeyIcon.setImageResource(visual.iconRes)
-        binding.categoryKeyIcon.imageTintList = ColorStateList.valueOf(
-            ContextCompat.getColor(context, visual.fgRes)
-        )
-        binding.categoryKeyTile.backgroundTintList = ColorStateList.valueOf(
-            ContextCompat.getColor(context, visual.bgRes)
+        CategoryVisuals.bindTile(
+            tile = binding.categoryKeyTile,
+            icon = binding.categoryKeyIcon,
+            emojiView = binding.categoryKeyEmoji,
+            visual = CategoryVisuals.forId(model.categoryId),
+            emoji = model.emoji
         )
         val isSelected: Boolean = model.state == CategoryKeyState.SELECTED
         binding.categoryKeyShortcut.isVisible = model.shortcut != null && !isSelected

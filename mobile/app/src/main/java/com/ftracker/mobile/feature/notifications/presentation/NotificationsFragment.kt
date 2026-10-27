@@ -12,12 +12,16 @@ import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
+import androidx.core.content.withStyledAttributes
 import androidx.core.view.ViewCompat
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.ItemTouchHelper
@@ -30,7 +34,6 @@ import com.ftracker.mobile.core.ui.PermissionPrompts
 import com.ftracker.mobile.core.ui.components.CategoryKeyModel
 import com.ftracker.mobile.core.ui.components.CategoryKeyState
 import com.ftracker.mobile.core.ui.components.CategoryKeyView
-import com.ftracker.mobile.core.ui.components.CategoryVisual
 import com.ftracker.mobile.core.ui.components.CategoryVisuals
 import com.ftracker.mobile.core.ui.components.EmptyStateKind
 import com.ftracker.mobile.core.ui.components.EmptyStateModel
@@ -50,6 +53,8 @@ import com.ftracker.mobile.databinding.DialogInboxFiltersBinding
 import com.ftracker.mobile.databinding.FragmentNotificationsBinding
 import com.ftracker.mobile.feature.accounts.domain.AccountApproval
 import com.ftracker.mobile.feature.notifications.domain.CategoryLabelMatch
+import com.ftracker.mobile.feature.notifications.domain.EmojiSuggester
+import com.ftracker.mobile.feature.transactions.domain.CategoryEmoji
 import com.ftracker.mobile.feature.notifications.domain.InboxDateFilter
 import com.ftracker.mobile.feature.notifications.domain.InboxParseStatus
 import com.ftracker.mobile.feature.transactions.domain.LedgerCategory
@@ -71,7 +76,14 @@ import java.util.concurrent.TimeUnit
 class NotificationsFragment : Fragment() {
     private var binding: FragmentNotificationsBinding? = null
     // Activity-scoped so the Inbox session ("Filed n/total") survives leaving the tab and theme recreation.
-    private val viewModel: NotificationsViewModel by activityViewModels()
+    private val viewModel: NotificationsViewModel by activityViewModels {
+        object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T {
+                return NotificationsViewModel(requireActivity().application) as T
+            }
+        }
+    }
     private var pendingExportIncludesUnmatchedAlerts: Boolean = false
     private var reviewGestures: InboxReviewCardGestures? = null
     private var creditLimitDialog: AlertDialog? = null
@@ -268,11 +280,15 @@ class NotificationsFragment : Fragment() {
     override fun onResume(): Unit {
         super.onResume()
         viewModel.onEvent(NotificationsEvent.RefreshListenerStatus)
+        viewModel.onEvent(NotificationsEvent.SnapshotCategoryUsage)
     }
 
     override fun onDestroyView(): Unit {
         reviewGestures?.reset()
         reviewGestures = null
+        if (creditLimitDialog?.isShowing == true && !creditLimitCommitted) {
+            viewModel.onEvent(NotificationsEvent.CancelCreditLimit)
+        }
         creditLimitDialog?.dismiss()
         creditLimitDialog = null
         creditLimitBinding = null
@@ -490,16 +506,7 @@ class NotificationsFragment : Fragment() {
         val group: GridLayout = binding?.reviewCard?.categoryKeyGrid ?: return
         val transactionId: String = item.transactionId ?: return
         val maxKeys: Int = resources.getInteger(R.integer.inbox_category_key_max)
-        val ordered: List<CategoryKeyModel> = InboxUiModels.categoryKeys(item, state).sortedWith(
-            compareBy { key: CategoryKeyModel ->
-                when (key.state) {
-                    CategoryKeyState.SELECTED -> 0
-                    CategoryKeyState.SUGGESTED -> 1
-                    CategoryKeyState.DEFAULT -> 2
-                }
-            }
-        )
-        val visible: List<CategoryKeyModel> = ordered.take((maxKeys - 1).coerceAtLeast(0))
+        val visible: List<CategoryKeyModel> = InboxUiModels.categoryKeys(item, state, slots = maxKeys - 1)
         val sameKeys: Boolean = group.childCount == visible.size + 1 &&
             visible.indices.all { index: Int -> group.getChildAt(index).tag == visible[index].categoryId } &&
             group.getChildAt(visible.size).id == R.id.inbox_add_category_chip
@@ -523,7 +530,7 @@ class NotificationsFragment : Fragment() {
             view.setOnLongClickListener {
                 val currentId: String = view.boundModel()?.categoryId ?: return@setOnLongClickListener true
                 viewModel.uiState.value.categories.firstOrNull { category -> category.id == currentId }
-                    ?.let { category -> showCategoryEditDialog(category) }
+                    ?.let { category -> showCategoryDialog(category, category.label) }
                 true
             }
             group.addView(view)
@@ -801,7 +808,7 @@ class NotificationsFragment : Fragment() {
             val query: String = dialogBinding.categoryNameInput.text?.toString().orEmpty()
             val trimmed: String = InboxUiModels.titleCase(query)
             dialogBinding.categorySearchClear.isVisible = query.isNotEmpty()
-            val matches: List<LedgerCategory> = CategoryLabelMatch.containing(state.categories, query)
+            val matches: List<LedgerCategory> = CategoryLabelMatch.containing(state.rankedCategories, query)
             val showEmpty: Boolean = trimmed.isNotEmpty() && matches.isEmpty()
             dialogBinding.categoryPickScroll.isVisible = !showEmpty
             dialogBinding.categoryPickEmpty.isVisible = showEmpty
@@ -809,7 +816,7 @@ class NotificationsFragment : Fragment() {
                 dialogBinding.categoryPickEmptyTitle.text = getString(R.string.inbox_category_no_match, query.trim())
                 dialogBinding.categoryPickCreateMatch.text = getString(R.string.inbox_category_create_named, trimmed)
                 dialogBinding.categoryPickCreateMatch.setOnClickListener {
-                    viewModel.onEvent(NotificationsEvent.CreateCategory(trimmed))
+                    viewModel.onEvent(NotificationsEvent.CreateCategory(trimmed, EmojiSuggester.suggest(trimmed), isEmojiPicked = false))
                     sheet.dismiss()
                 }
             }
@@ -827,9 +834,8 @@ class NotificationsFragment : Fragment() {
                     )
                 }
                 dialogBinding.categoryMatchList.addView(categoryCreateRow {
-                    showCategoryLabelDialog(prefill = trimmed, onSave = { label: String ->
-                        viewModel.onEvent(NotificationsEvent.CreateCategory(label))
-                    })
+                    sheet.dismiss()
+                    showCategoryDialog(category = null, prefill = trimmed)
                 })
             }
         }
@@ -849,13 +855,12 @@ class NotificationsFragment : Fragment() {
         onClick: () -> Unit
     ): View {
         val row: ItemCategoryPickRowBinding = ItemCategoryPickRowBinding.inflate(layoutInflater)
-        val visual: CategoryVisual = CategoryVisuals.forId(category.id)
-        row.categoryPickIcon.setImageResource(visual.iconRes)
-        row.categoryPickIcon.imageTintList = ColorStateList.valueOf(
-            ContextCompat.getColor(requireContext(), visual.fgRes)
-        )
-        row.categoryPickTile.backgroundTintList = ColorStateList.valueOf(
-            ContextCompat.getColor(requireContext(), visual.bgRes)
+        CategoryVisuals.bindTile(
+            tile = row.categoryPickTile,
+            icon = row.categoryPickIcon,
+            emojiView = row.categoryPickEmoji,
+            visual = CategoryVisuals.forId(category.id),
+            emoji = category.emoji.takeUnless { category.isBuiltIn }
         )
         row.categoryPickLabel.text = category.label
         val accent: Int = ContextCompat.getColor(requireContext(), R.color.c_accent_default)
@@ -890,51 +895,102 @@ class NotificationsFragment : Fragment() {
         return row.root
     }
 
-    private fun showCategoryLabelDialog(prefill: String, onSave: (String) -> Unit): Unit {
+    /** Create (category == null) selects the new category; filing still waits for Approve. Built-ins edit the name only. */
+    private fun showCategoryDialog(category: LedgerCategory?, prefill: String): Unit {
         val dialogBinding: DialogCategoryLabelBinding = DialogCategoryLabelBinding.inflate(layoutInflater)
-        dialogBinding.categoryLabelBody.isVisible = true
+        val showsEmoji: Boolean = category?.isBuiltIn != true
+        val options: Array<String> = resources.getStringArray(R.array.category_emoji_options)
+        val names: Array<String> = resources.getStringArray(R.array.category_emoji_option_names)
+        var emoji: String = category?.emoji ?: EmojiSuggester.suggest(category?.label ?: prefill)
+        var isEmojiPicked: Boolean = category?.emoji != null
+        dialogBinding.categoryLabelBody.isVisible = category == null
         dialogBinding.categoryNameLayout.helperText = getString(R.string.inbox_category_name_help)
-        dialogBinding.categoryNameInput.setText(prefill)
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.inbox_category_create_title)
+        dialogBinding.categoryNameInput.setText(category?.label ?: prefill)
+        dialogBinding.categoryEmojiSection.isVisible = showsEmoji
+        dialogBinding.categoryEmojiPreview.isSelected = true
+        fun renderEmoji(): Unit {
+            dialogBinding.categoryEmojiPreview.text = emoji
+            options.forEachIndexed { index: Int, option: String ->
+                dialogBinding.categoryEmojiGrid.getChildAt(index).isSelected = option == emoji
+            }
+        }
+        fun pickEmoji(value: String): Unit {
+            emoji = value
+            isEmojiPicked = true
+            renderEmoji()
+        }
+        options.forEachIndexed { index: Int, option: String ->
+            dialogBinding.categoryEmojiGrid.addView(emojiOption(option, names[index]) { pickEmoji(option) })
+        }
+        renderEmoji()
+        dialogBinding.categoryNameInput.doAfterTextChanged { text ->
+            if (!isEmojiPicked) {
+                emoji = EmojiSuggester.suggest(text?.toString().orEmpty())
+                renderEmoji()
+            }
+        }
+        dialogBinding.categoryEmojiKeyboardButton.setOnClickListener {
+            dialogBinding.categoryEmojiInputLayout.isVisible = true
+            dialogBinding.categoryEmojiInput.requestFocus()
+            ViewCompat.getWindowInsetsController(dialogBinding.categoryEmojiInput)
+                ?.show(androidx.core.view.WindowInsetsCompat.Type.ime())
+        }
+        dialogBinding.categoryEmojiInput.doAfterTextChanged { text ->
+            val typed: String = text?.toString().orEmpty()
+            val valid: String? = runCatching { CategoryEmoji.normalize(typed, isBuiltIn = false) }.getOrNull()
+            dialogBinding.categoryEmojiInputLayout.error = if (typed.isNotBlank() && valid == null) {
+                getString(R.string.inbox_category_emoji_invalid)
+            } else {
+                null
+            }
+            valid?.let { value: String -> pickEmoji(value) }
+        }
+        val builder: MaterialAlertDialogBuilder = MaterialAlertDialogBuilder(requireContext())
+            .setTitle(if (category == null) R.string.inbox_category_create_title else R.string.inbox_category_edit_title)
             .setView(dialogBinding.root)
             .setNegativeButton(R.string.edit_cancel, null)
-            .setPositiveButton(R.string.inbox_category_create_and_file) { _, _ ->
-                onSave(dialogBinding.categoryNameInput.text?.toString().orEmpty())
-            }
-            .show()
-    }
-
-    private fun showCategoryEditDialog(category: LedgerCategory): Unit {
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle(category.label)
-            .setItems(
-                arrayOf(getString(R.string.inbox_category_rename), getString(R.string.inbox_category_delete))
-            ) { _, which ->
-                if (which == 0) {
-                    showCategoryRenameDialog(category)
-                } else {
-                    showCategoryDeleteConfirm(category)
-                }
-            }
-            .setNegativeButton(R.string.edit_cancel, null)
-            .show()
-    }
-
-    private fun showCategoryRenameDialog(category: LedgerCategory): Unit {
-        val dialogBinding: DialogCategoryLabelBinding = DialogCategoryLabelBinding.inflate(layoutInflater)
-        dialogBinding.categoryLabelBody.isVisible = false
-        dialogBinding.categoryNameLayout.helperText = getString(R.string.inbox_category_name_help)
-        dialogBinding.categoryNameInput.setText(category.label)
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.inbox_category_rename_title)
-            .setView(dialogBinding.root)
-            .setNegativeButton(R.string.edit_cancel, null)
-            .setPositiveButton(R.string.inbox_category_rename) { _, _ ->
+            .setPositiveButton(if (category == null) R.string.inbox_category_create else R.string.inbox_category_save) { _, _ ->
                 val label: String = dialogBinding.categoryNameInput.text?.toString().orEmpty()
-                viewModel.onEvent(NotificationsEvent.RenameCategory(category.id, label))
+                val chosen: String? = emoji.takeIf { showsEmoji }
+                viewModel.onEvent(
+                    if (category == null) {
+                        NotificationsEvent.CreateCategory(label, chosen, isEmojiPicked)
+                    } else {
+                        NotificationsEvent.UpdateCategory(category.id, label, chosen)
+                    }
+                )
             }
-            .show()
+        if (category != null) {
+            builder.setNeutralButton(R.string.inbox_category_delete) { _, _ -> showCategoryDeleteConfirm(category) }
+        }
+        builder.show()
+    }
+
+    private fun emojiOption(emoji: String, name: String, onClick: () -> Unit): View {
+        val size: Int = resources.getDimensionPixelSize(R.dimen.size_touch_min)
+        val gap: Int = resources.getDimensionPixelSize(R.dimen.space_2)
+        val cell: android.widget.TextView = android.widget.TextView(requireContext())
+        cell.text = emoji
+        cell.gravity = android.view.Gravity.CENTER
+        cell.setTextAppearance(R.style.TextAppearance_Ftracker_Title_M)
+        cell.setTextColor(ContextCompat.getColor(requireContext(), R.color.c_text_primary))
+        cell.setBackgroundResource(R.drawable.bg_category_emoji_option)
+        cell.contentDescription = name
+        cell.isClickable = true
+        cell.isFocusable = true
+        requireContext().withStyledAttributes(attrs = intArrayOf(android.R.attr.selectableItemBackground)) {
+            cell.foreground = getDrawable(0)
+        }
+        val params: GridLayout.LayoutParams = GridLayout.LayoutParams()
+        params.width = size
+        params.height = size
+        params.setMargins(0, 0, gap, gap)
+        cell.layoutParams = params
+        cell.setOnClickListener { view: View ->
+            HapticFeedbacks.performClick(view)
+            onClick()
+        }
+        return cell
     }
 
     private fun showCategoryDeleteConfirm(category: LedgerCategory): Unit {

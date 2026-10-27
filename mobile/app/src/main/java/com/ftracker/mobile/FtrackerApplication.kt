@@ -22,6 +22,7 @@ import com.ftracker.mobile.feature.settings.ThemePreferences
 import com.ftracker.mobile.feature.transactions.data.RoomCategoryStore
 import com.ftracker.mobile.feature.transactions.data.RoomTransactionInboxRepository
 import com.ftracker.mobile.feature.transactions.domain.CategoryStore
+import com.ftracker.mobile.feature.transactions.domain.CategoryUsageSource
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxRepository
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -58,6 +59,9 @@ class FtrackerApplication : Application() {
     }
     val categoryStore: CategoryStore by lazy {
         RoomCategoryStore(database.ledgerCategoryDao())
+    }
+    val categoryUsageSource: CategoryUsageSource by lazy {
+        CategoryUsageSource { sinceEpochMs: Long -> database.ledgerCategoryDao().categoryUsageSince(sinceEpochMs) }
     }
     val syncSessionStore: SyncSessionStore by lazy {
         InMemorySyncSessionStore()

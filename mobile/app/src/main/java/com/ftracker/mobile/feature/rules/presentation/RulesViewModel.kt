@@ -39,7 +39,7 @@ class RulesViewModel(
             ) { categories, rules ->
                 categories to rules
             }.collect { (categories, rules) ->
-                val labels: Map<String, String> = categories.associate { row -> row.id to row.label }
+                val labels: Map<String, String> = categories.associate { row -> row.id to row.displayLabel }
                 val lines: List<RuleLine> = rules.map { row ->
                     RuleLine(
                         id = row.id,
@@ -101,7 +101,7 @@ class RulesViewModel(
             id = UUID.randomUUID().toString(),
             merchantContains = merchant,
             categoryId = category.id,
-            categoryLabel = category.label
+            categoryLabel = category.displayLabel
         )
         mutableUiState.update { current ->
             current.copy(rules = current.rules + line, draftMerchant = "")

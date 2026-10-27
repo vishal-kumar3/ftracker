@@ -47,6 +47,8 @@ import com.ftracker.mobile.databinding.ActivityComponentGalleryBinding
 object GallerySamples {
     private const val SPEND_MINOR: Long = 124950L
     private const val LIMIT_MINOR: Long = 8500000L
+    private const val GALLERY_CUSTOM_ID: String = "gym"
+    private const val GALLERY_EMOJI: String = "🏋️"
 
     private val icons: List<Pair<Int, String>> = listOf(
         R.drawable.ic_check to "check",
@@ -141,12 +143,15 @@ object GallerySamples {
         add("Category key", categoryKey(context, CategoryKeyState.DEFAULT, 1))
         add("Category key suggested", categoryKey(context, CategoryKeyState.SUGGESTED, 2))
         add("Category key selected", categoryKey(context, CategoryKeyState.SELECTED, null))
+        add("Category key custom emoji", categoryKey(context, CategoryKeyState.DEFAULT, null, GALLERY_EMOJI))
+        add("Category key custom no emoji", categoryKey(context, CategoryKeyState.DEFAULT, null, null, isCustom = true))
         add("Transaction default", transaction(context, TransactionKind.DEFAULT, "dining", context.getString(R.string.component_category_dining)))
         add("Transaction credit", transaction(context, TransactionKind.CREDIT, "income", null))
         add("Transaction refund", transaction(context, TransactionKind.REFUND, "refund", context.getString(R.string.component_category_refund)))
         add("Transaction duplicate", transaction(context, TransactionKind.DUPLICATE, "dining", null))
         add("Transaction unknown", transaction(context, TransactionKind.UNKNOWN, null, null))
         add("Transaction pending", transaction(context, TransactionKind.PENDING, "groceries", null))
+        add("Transaction custom emoji", transaction(context, TransactionKind.DEFAULT, GALLERY_CUSTOM_ID, null, GALLERY_EMOJI))
         add("Triage default", triage(context, TriageKind.DEFAULT))
         add("Triage duplicate", triage(context, TriageKind.DUPLICATE))
         add("Triage credit", triage(context, TriageKind.CREDIT))
@@ -162,6 +167,7 @@ object GallerySamples {
         add("Budget under", budget(context, 412000L, 600000L, 0.4f, context.getString(R.string.gallery_sample_footnote)))
         add("Budget near", budget(context, 758000L, 800000L, 0.9f, null))
         add("Budget over", budget(context, 368500L, 300000L, null, null))
+        add("Budget custom emoji", budget(context, 120000L, 300000L, 0.4f, null, GALLERY_EMOJI))
         add("Toast undo", toast(context, ToastType.UNDO, context.getString(R.string.gallery_toast_undo), context.getString(R.string.component_undo_paid)))
         add("Toast success", toast(context, ToastType.SUCCESS, context.getString(R.string.gallery_toast_success), null))
         add("Toast error", toast(context, ToastType.ERROR, context.getString(R.string.gallery_toast_error), context.getString(R.string.gallery_toast_retry)))
@@ -235,9 +241,19 @@ object GallerySamples {
         return row
     }
 
-    private fun categoryKey(context: Context, state: CategoryKeyState, shortcut: Int?): CategoryKeyView {
+    private fun categoryKey(
+        context: Context,
+        state: CategoryKeyState,
+        shortcut: Int?,
+        emoji: String? = null,
+        isCustom: Boolean = emoji != null
+    ): CategoryKeyView {
         val view: CategoryKeyView = CategoryKeyView(context)
-        view.bind(CategoryKeyModel("dining", context.getString(R.string.component_category_dining), shortcut, state))
+        val id: String = if (isCustom) GALLERY_CUSTOM_ID else "dining"
+        val label: String = context.getString(
+            if (isCustom) R.string.gallery_sample_custom_category else R.string.component_category_dining
+        )
+        view.bind(CategoryKeyModel(id, label, shortcut, state, emoji))
         return view
     }
 
@@ -245,7 +261,8 @@ object GallerySamples {
         context: Context,
         kind: TransactionKind,
         categoryId: String?,
-        caption: String?
+        caption: String?,
+        emoji: String? = null
     ): TransactionRowView {
         val view: TransactionRowView = TransactionRowView(context)
         val title: String = if (kind == TransactionKind.UNKNOWN) {
@@ -260,7 +277,8 @@ object GallerySamples {
                 amountMinor = SPEND_MINOR,
                 kind = kind,
                 categoryId = categoryId,
-                caption = caption
+                caption = caption,
+                emoji = emoji
             )
         )
         return view
@@ -322,17 +340,21 @@ object GallerySamples {
         spentMinor: Long,
         capMinor: Long,
         pace: Float?,
-        footnote: String?
+        footnote: String?,
+        emoji: String? = null
     ): BudgetBarView {
         val view: BudgetBarView = BudgetBarView(context)
         view.bind(
             BudgetBarModel(
-                categoryId = "dining",
-                label = context.getString(R.string.component_category_dining),
+                categoryId = if (emoji != null) GALLERY_CUSTOM_ID else "dining",
+                label = context.getString(
+                    if (emoji != null) R.string.gallery_sample_custom_category else R.string.component_category_dining
+                ),
                 spentMinor = spentMinor,
                 capMinor = capMinor,
                 paceFraction = pace,
-                footnote = footnote
+                footnote = footnote,
+                emoji = emoji
             )
         )
         return view

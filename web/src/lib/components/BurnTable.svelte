@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { CategoryBurn } from "../analytics/aggregates";
   import { labelCategory } from "../categories";
+  import { ledger } from "../store/ledger.svelte";
   import { formatInrMajor } from "../format/money";
 
   type Props = {
@@ -47,7 +48,7 @@
         <tbody>
           {#each visible as row (row.categoryId)}
             <tr>
-              <td>{labelCategory(row.categoryId)}</td>
+              <td>{labelCategory(row.categoryId, ledger.categories)}</td>
               <td class="tabular">{formatInrMajor(row.spentMinor)}</td>
               <td class="tabular">
                 {row.budgetMinor === null ? "—" : formatInrMajor(row.budgetMinor)}
