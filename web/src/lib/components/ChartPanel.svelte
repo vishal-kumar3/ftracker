@@ -5,6 +5,7 @@
   import { CanvasRenderer } from "echarts/renderers";
   import type { CategorySpend } from "../analytics/aggregates";
   import { labelCategory } from "../categories";
+  import { ledger } from "../store/ledger.svelte";
   import { formatInrMajor } from "../format/money";
   import { onDestroy, onMount } from "svelte";
 
@@ -58,7 +59,7 @@
             borderWidth: 2,
           },
           data: spends.map((item) => ({
-            name: labelCategory(item.categoryId),
+            name: labelCategory(item.categoryId, ledger.categories),
             value: item.amountMinor,
           })),
         },
@@ -101,7 +102,7 @@
         <tbody>
           {#each spends as item}
             <tr>
-              <td>{labelCategory(item.categoryId)}</td>
+              <td>{labelCategory(item.categoryId, ledger.categories)}</td>
               <td class="tabular">{formatInrMajor(item.amountMinor)}</td>
             </tr>
           {/each}

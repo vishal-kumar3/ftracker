@@ -4,6 +4,8 @@ import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 import com.ftracker.mobile.feature.notifications.domain.InboxListFilter
 import com.ftracker.mobile.feature.rules.domain.MerchantRuleMatcher
 import com.ftracker.mobile.feature.rules.domain.MerchantRuleRow
+import com.ftracker.mobile.feature.transactions.domain.CategoryUsage
+import com.ftracker.mobile.feature.transactions.domain.CategoryUsageRanking
 import com.ftracker.mobile.feature.transactions.domain.LedgerCategory
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
 
@@ -21,8 +23,11 @@ data class NotificationsUiState(
     val filter: InboxListFilter = InboxListFilter(),
     val selectedAlertIds: Set<String> = emptySet(),
     val pendingCategoryByTransactionId: Map<String, String> = emptyMap(),
-    val merchantRules: List<MerchantRuleRow> = emptyList()
+    val merchantRules: List<MerchantRuleRow> = emptyList(),
+    val categoryUsage: List<CategoryUsage> = emptyList()
 ) {
+    val rankedCategories: List<LedgerCategory>
+        get() = CategoryUsageRanking.rank(categories, categoryUsage)
     val isSelecting: Boolean
         get() = selectedAlertIds.isNotEmpty()
     val currentReviewItem: TransactionInboxItem?
@@ -34,8 +39,11 @@ data class NotificationsUiState(
 
     fun categoryIdFor(item: TransactionInboxItem): String? {
         val transactionId: String = item.transactionId ?: return null
-        return pendingCategoryByTransactionId[transactionId]
-            ?: item.categoryId
-            ?: MerchantRuleMatcher.matchCategory(item.merchantName, merchantRules)
+        return pendingCategoryByTransactionId[transactionId] ?: suggestedCategoryIdFor(item)
+    }
+
+    /** Parser category, else a merchant rule. Ignores the pending pick, so a tap never moves the pinned key. */
+    fun suggestedCategoryIdFor(item: TransactionInboxItem): String? {
+        return item.categoryId ?: MerchantRuleMatcher.matchCategory(item.merchantName, merchantRules)
     }
 }

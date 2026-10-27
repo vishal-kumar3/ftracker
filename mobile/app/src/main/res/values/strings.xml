@@ -116,7 +116,7 @@
     <string name="inbox_meta_no_account">%1$s · %2$s</string>
     <string name="inbox_account_guess_format">Account guess: %1$s</string>
     <string name="inbox_account_unknown">Unknown account</string>
-    <string name="inbox_category_rename_hint">Long-press a category to rename.</string>
+    <string name="inbox_category_edit_hint">Long-press a category to edit.</string>
     <string name="inbox_confidence_format">Confidence: %1$s</string>
     <string name="inbox_confidence_unknown">Confidence: unknown</string>
     <string name="edit_account_title">Edit account</string>
@@ -295,19 +295,36 @@
     <string name="inbox_category_sheet_subtitle">%1$s %2$s · the choice is used when you approve</string>
     <string name="inbox_category_sheet_subtitle_plain">The choice is used when you approve</string>
     <string name="inbox_category_no_match">No category called “%1$s”</string>
-    <string name="inbox_category_no_match_body">Create it once — it shows in File as.</string>
+    <string name="inbox_category_no_match_body">Create it once. It is selected for this spend; Approve files it.</string>
     <string name="inbox_category_create_named">Create “%1$s”</string>
     <string name="inbox_category_create_row">Create a category</string>
-    <string name="inbox_category_create_body">It shows on File as and on Home.</string>
-    <string name="inbox_category_create_and_file">Create</string>
+    <string name="inbox_category_create_body">Name it and pick an emoji. It is selected for this spend; Approve files it.</string>
     <string name="inbox_category_create_title">New category</string>
-    <string name="inbox_category_rename_title">Rename category</string>
+    <string name="inbox_category_edit_title">Edit category</string>
     <string name="inbox_category_delete_title">Delete category?</string>
     <string name="inbox_category_delete_message">Payments already using this category keep the old label. It will no longer appear in the list.</string>
     <string name="inbox_category_delete">Delete</string>
-    <string name="inbox_category_rename">Rename</string>
+    <string name="inbox_category_save">Save</string>
     <string name="inbox_category_create">Create</string>
     <string name="inbox_category_invalid">Enter a category name of 1 to 24 characters.</string>
+    <string name="inbox_category_emoji_label">Emoji</string>
+    <string name="inbox_category_emoji_help">Suggested from the name · tap to change</string>
+    <string name="inbox_category_emoji_keyboard">Use keyboard emoji</string>
+    <string name="inbox_category_emoji_input_hint">Type one emoji</string>
+    <string name="inbox_category_emoji_invalid">Use one emoji</string>
+    <string-array name="category_emoji_options" translatable="false">
+        <item>🍔</item><item>☕</item><item>🍺</item><item>🛒</item><item>🚗</item><item>⛽</item>
+        <item>✈️</item><item>🏠</item><item>💡</item><item>📱</item><item>🧾</item><item>💼</item>
+        <item>🎬</item><item>🎮</item><item>🎵</item><item>📚</item><item>🎓</item><item>💊</item>
+        <item>🏋️</item><item>💇</item><item>👕</item><item>🎁</item><item>🐶</item><item>👶</item>
+    </string-array>
+    <!-- contentDescription for each category_emoji_options cell, same order. -->
+    <string-array name="category_emoji_option_names">
+        <item>Burger</item><item>Coffee</item><item>Beer</item><item>Shopping cart</item><item>Car</item><item>Fuel pump</item>
+        <item>Airplane</item><item>House</item><item>Light bulb</item><item>Mobile phone</item><item>Receipt</item><item>Briefcase</item>
+        <item>Clapperboard</item><item>Video game</item><item>Music</item><item>Books</item><item>Graduation cap</item><item>Pill</item>
+        <item>Weight lifter</item><item>Haircut</item><item>T-shirt</item><item>Gift</item><item>Dog</item><item>Baby</item>
+    </string-array>
     <string name="inbox_approve_selected">Approve selected</string>
     <string name="inbox_select_all">Select all</string>
     <string name="inbox_review_empty_title">No parsed payments to review</string>

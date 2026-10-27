@@ -209,6 +209,8 @@ export type SyncLedgerCategory = {
   position: number;
   isBuiltIn: boolean;
   updatedAtEpochMs: number;
+  /** One emoji for custom categories; built-ins are always null. */
+  emoji?: string | null;
 };
 
 export type SyncCategoriesResponse = {
@@ -221,5 +223,7 @@ export type SyncCategoriesReplaceBody = {
     label: string;
     position: number;
     isBuiltIn: boolean;
+    /** Omit or null to keep the phone's emoji; "" clears it. */
+    emoji?: string | null;
   }>;
 };
