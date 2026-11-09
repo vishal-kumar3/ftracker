@@ -25,6 +25,9 @@ import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.ItemTouchHelper
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.PagerSnapHelper
+import androidx.recyclerview.widget.RecyclerView
 import com.ftracker.mobile.MainActivity
 import com.ftracker.mobile.R
 import com.ftracker.mobile.core.notifications.CaptureHeartbeat
@@ -33,7 +36,6 @@ import com.ftracker.mobile.core.ui.MoneyFormats
 import com.ftracker.mobile.core.ui.PermissionPrompts
 import com.ftracker.mobile.core.ui.components.CategoryKeyModel
 import com.ftracker.mobile.core.ui.components.CategoryKeyState
-import com.ftracker.mobile.core.ui.components.CategoryKeyView
 import com.ftracker.mobile.core.ui.components.CategoryVisuals
 import com.ftracker.mobile.core.ui.components.EmptyStateKind
 import com.ftracker.mobile.core.ui.components.EmptyStateModel
@@ -86,6 +88,10 @@ class NotificationsFragment : Fragment() {
     }
     private var pendingExportIncludesUnmatchedAlerts: Boolean = false
     private var reviewGestures: InboxReviewCardGestures? = null
+    private var categoryPagerAdapter: CategoryKeyPagerAdapter? = null
+    private var categoryPageSnap: PagerSnapHelper? = null
+    private var categoryPage: Int = 0
+    private var categoryPageCount: Int = 0
     private var creditLimitDialog: AlertDialog? = null
     private var creditLimitBinding: DialogCreditLimitBinding? = null
     private var creditLimitCommitted: Boolean = false
@@ -189,6 +195,7 @@ class NotificationsFragment : Fragment() {
             }
         )
         reviewGestures?.attach()
+        setUpCategoryPager(cardBinding.categoryKeyPager)
         triage.setOnKeepBothClick { approveCurrent() }
         triage.setOnDiscardDuplicateClick { rejectCurrent() }
         triage.setOnAddMerchantClick {
@@ -286,6 +293,18 @@ class NotificationsFragment : Fragment() {
     override fun onDestroyView(): Unit {
         reviewGestures?.reset()
         reviewGestures = null
+        binding?.reviewCard?.categoryKeyPager?.let { pager: RecyclerView ->
+            pager.clearOnScrollListeners()
+            pager.adapter = null
+        }
+        categoryPageSnap?.attachToRecyclerView(null)
+        categoryPageSnap = null
+        categoryPagerAdapter = null
+        categoryPage = 0
+        categoryPageCount = 0
+        // A recreated view starts unbound: rebind the card and start the tray on page 1.
+        boundReviewTransactionId = null
+        boundTriageModel = null
         if (creditLimitDialog?.isShowing == true && !creditLimitCommitted) {
             viewModel.onEvent(NotificationsEvent.CancelCreditLimit)
         }
@@ -384,6 +403,8 @@ class NotificationsFragment : Fragment() {
             reviewGestures?.reset()
             boundTriageModel = null
             boundReviewTransactionId = item.transactionId
+            categoryPage = 0
+            viewBinding.reviewCard.categoryKeyPager.scrollToPosition(0)
         }
         bindReviewContent(item, state)
     }
@@ -502,61 +523,89 @@ class NotificationsFragment : Fragment() {
         }
     }
 
-    private fun bindCategoryKeys(item: TransactionInboxItem, state: NotificationsUiState): Unit {
-        val group: GridLayout = binding?.reviewCard?.categoryKeyGrid ?: return
-        val transactionId: String = item.transactionId ?: return
-        val maxKeys: Int = resources.getInteger(R.integer.inbox_category_key_max)
-        val visible: List<CategoryKeyModel> = InboxUiModels.categoryKeys(item, state, slots = maxKeys - 1)
-        val sameKeys: Boolean = group.childCount == visible.size + 1 &&
-            visible.indices.all { index: Int -> group.getChildAt(index).tag == visible[index].categoryId } &&
-            group.getChildAt(visible.size).id == R.id.inbox_add_category_chip
-        if (sameKeys) {
-            visible.forEachIndexed { index: Int, key: CategoryKeyModel ->
-                (group.getChildAt(index) as CategoryKeyView).bind(key)
-            }
-            return
-        }
-        group.removeAllViews()
-        val gap: Int = resources.getDimensionPixelSize(R.dimen.space_8)
-        visible.forEach { key: CategoryKeyModel ->
-            val view: CategoryKeyView = categoryKey(key, gap)
-            view.tag = key.categoryId
-            view.setOnClickListener { button: View ->
+    private fun setUpCategoryPager(pager: RecyclerView): Unit {
+        val pagerAdapter: CategoryKeyPagerAdapter = CategoryKeyPagerAdapter(
+            onKeyClick = { key: CategoryKeyModel, button: View ->
                 HapticFeedbacks.performClick(button)
-                val current: CategoryKeyModel = view.boundModel() ?: return@setOnClickListener
-                val next: String? = if (current.state == CategoryKeyState.SELECTED) null else current.categoryId
-                viewModel.onEvent(NotificationsEvent.SelectCategory(transactionId, next))
-            }
-            view.setOnLongClickListener {
-                val currentId: String = view.boundModel()?.categoryId ?: return@setOnLongClickListener true
-                viewModel.uiState.value.categories.firstOrNull { category -> category.id == currentId }
+                val transactionId: String? = viewModel.uiState.value.currentReviewItem?.transactionId
+                if (transactionId != null) {
+                    val next: String? = if (key.state == CategoryKeyState.SELECTED) null else key.categoryId
+                    viewModel.onEvent(NotificationsEvent.SelectCategory(transactionId, next))
+                }
+            },
+            onKeyLongClick = { key: CategoryKeyModel ->
+                viewModel.uiState.value.categories.firstOrNull { category -> category.id == key.categoryId }
                     ?.let { category -> showCategoryDialog(category, category.label) }
-                true
-            }
-            group.addView(view)
-        }
-        val more: CategoryKeyView = categoryKey(
-            CategoryKeyModel(null, getString(R.string.inbox_more_categories), null, CategoryKeyState.DEFAULT),
-            gap
+            },
+            onMoreClick = { showCategoryCreateDialog() }
         )
-        more.id = R.id.inbox_add_category_chip
-        more.tag = null
-        more.contentDescription = getString(R.string.inbox_more_categories_description)
-        more.setOnClickListener { showCategoryCreateDialog() }
-        group.addView(more)
+        val layoutManager: LinearLayoutManager = LinearLayoutManager(requireContext(), RecyclerView.VERTICAL, false)
+        val snap: PagerSnapHelper = PagerSnapHelper()
+        pager.layoutManager = layoutManager
+        // Payload rebinds keep each key view, so no change crossfade and selection animates in place.
+        pager.itemAnimator = null
+        pager.adapter = pagerAdapter
+        snap.attachToRecyclerView(pager)
+        val rows: Int = resources.getInteger(R.integer.inbox_category_key_max) / CATEGORY_KEY_COLUMNS
+        pager.layoutParams.height = CategoryKeyPagerAdapter.pageHeight(requireContext(), rows)
+        pager.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int): Unit {
+                if (newState != RecyclerView.SCROLL_STATE_IDLE) {
+                    return
+                }
+                val snapped: View = snap.findSnapView(layoutManager) ?: return
+                val position: Int = layoutManager.getPosition(snapped)
+                if (position != RecyclerView.NO_POSITION && position != categoryPage) {
+                    categoryPage = position
+                    renderPageDots(categoryPageCount)
+                }
+            }
+        })
+        categoryPagerAdapter = pagerAdapter
+        categoryPageSnap = snap
     }
 
-    private fun categoryKey(model: CategoryKeyModel, gap: Int): CategoryKeyView {
-        val view: CategoryKeyView = CategoryKeyView(requireContext())
-        view.bind(model)
-        view.findViewById<View>(R.id.categoryKeyCard)?.layoutParams?.width = ViewGroup.LayoutParams.MATCH_PARENT
-        val params: GridLayout.LayoutParams = GridLayout.LayoutParams()
-        params.width = 0
-        params.height = ViewGroup.LayoutParams.WRAP_CONTENT
-        params.columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
-        params.setMargins(0, 0, gap, gap)
-        view.layoutParams = params
-        return view
+    private fun bindCategoryKeys(item: TransactionInboxItem, state: NotificationsUiState): Unit {
+        if (item.transactionId == null) {
+            return
+        }
+        val pageSize: Int = resources.getInteger(R.integer.inbox_category_key_max)
+        val keys: List<CategoryKeyModel> = InboxUiModels.categoryKeys(item, state, slots = Int.MAX_VALUE)
+        val pages: List<List<CategoryKeyModel?>> = InboxUiModels.categoryPages(keys, pageSize)
+        categoryPagerAdapter?.submit(pages)
+        renderPageDots(pages.size)
+    }
+
+    private fun renderPageDots(count: Int): Unit {
+        val card = binding?.reviewCard ?: return
+        val dots: android.widget.LinearLayout = card.categoryPageDots
+        categoryPageCount = count
+        categoryPage = categoryPage.coerceIn(0, (count - 1).coerceAtLeast(0))
+        dots.isVisible = count > 1
+        card.categoryKeyPager.contentDescription = if (count > 1) {
+            getString(R.string.inbox_category_page, categoryPage + 1, count)
+        } else {
+            null
+        }
+        if (dots.childCount != count) {
+            dots.removeAllViews()
+            val size: Int = resources.getDimensionPixelSize(R.dimen.comp_bar_thin)
+            val gap: Int = resources.getDimensionPixelSize(R.dimen.space_4)
+            repeat(count) { index: Int ->
+                val dot: View = View(requireContext())
+                val params: android.widget.LinearLayout.LayoutParams = android.widget.LinearLayout.LayoutParams(size, size)
+                params.topMargin = if (index == 0) 0 else gap
+                dot.layoutParams = params
+                dot.setBackgroundResource(R.drawable.bg_page_dot)
+                dots.addView(dot)
+            }
+        }
+        val current: Int = ContextCompat.getColor(requireContext(), R.color.c_accent_default)
+        val other: Int = ContextCompat.getColor(requireContext(), R.color.c_border_subtle)
+        for (index in 0 until dots.childCount) {
+            dots.getChildAt(index).backgroundTintList =
+                ColorStateList.valueOf(if (index == categoryPage) current else other)
+        }
     }
 
     private fun renderEmpty(
@@ -1214,5 +1263,6 @@ class NotificationsFragment : Fragment() {
     private companion object {
         private const val KEY_SESSION_TOTAL: String = "inbox_session_total"
         private const val MAX_SEGMENTS: Int = 12
+        private const val CATEGORY_KEY_COLUMNS: Int = 4
     }
 }

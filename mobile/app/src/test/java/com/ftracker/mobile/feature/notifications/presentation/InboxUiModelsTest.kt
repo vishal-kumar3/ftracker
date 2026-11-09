@@ -4,6 +4,7 @@ import com.ftracker.mobile.R
 import com.ftracker.mobile.core.transactions.TransactionChannel
 import com.ftracker.mobile.core.transactions.TransactionType
 import com.ftracker.mobile.core.ui.components.AmountTone
+import com.ftracker.mobile.core.ui.components.CategoryKeyModel
 import com.ftracker.mobile.core.ui.components.CategoryKeyState
 import com.ftracker.mobile.core.ui.components.TriageKind
 import com.ftracker.mobile.feature.rules.domain.MerchantRuleRow
@@ -173,6 +174,44 @@ class InboxUiModelsTest {
                 CategoryUsage("income", uses = 9, lastUsedAtEpochMs = 30L)
             )
         )
+    }
+
+    @Test
+    fun categoryPages_moreOnlyEndsPageOne_restChunkedByPageSize(): Unit {
+        val keys: List<CategoryKeyModel> = keys(26)
+        val pages: List<List<CategoryKeyModel?>> = InboxUiModels.categoryPages(keys, pageSize = 8)
+        assertEquals(listOf(8, 8, 8, 3), pages.map { page: List<CategoryKeyModel?> -> page.size })
+        assertNull(pages.first().last())
+        assertEquals(1, pages.flatten().count { key: CategoryKeyModel? -> key == null })
+        assertEquals(keys, pages.flatten().filterNotNull())
+    }
+
+    @Test
+    fun categoryPages_noKeys_isOnePageWithOnlyMore(): Unit {
+        val pages: List<List<CategoryKeyModel?>> = InboxUiModels.categoryPages(emptyList(), pageSize = 8)
+        assertEquals(listOf(listOf<CategoryKeyModel?>(null)), pages)
+    }
+
+    @Test
+    fun categoryPages_shortScreenPagesOfFour(): Unit {
+        val pages: List<List<CategoryKeyModel?>> = InboxUiModels.categoryPages(keys(7), pageSize = 4)
+        assertEquals(listOf(4, 4), pages.map { page: List<CategoryKeyModel?> -> page.size })
+        assertEquals(listOf("c0", "c1", "c2", null), pages.first().map { key: CategoryKeyModel? -> key?.categoryId })
+        val exact: List<List<CategoryKeyModel?>> = InboxUiModels.categoryPages(keys(3), pageSize = 4)
+        assertEquals(1, exact.size)
+    }
+
+    @Test
+    fun categoryKeys_unboundedSlotsReturnsEveryEligibleKey(): Unit {
+        val categories: List<LedgerCategory> = (0 until 20).map { index: Int -> category("custom_$index", "C$index") }
+        val keys: List<CategoryKeyModel> = InboxUiModels.categoryKeys(item(), state(categories), slots = Int.MAX_VALUE)
+        assertEquals(20, keys.size)
+    }
+
+    private fun keys(count: Int): List<CategoryKeyModel> {
+        return (0 until count).map { index: Int ->
+            CategoryKeyModel("c$index", "C$index", null, CategoryKeyState.DEFAULT)
+        }
     }
 
     private fun state(categories: List<LedgerCategory>): NotificationsUiState {

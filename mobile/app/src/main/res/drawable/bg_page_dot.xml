@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Category pager dot; tinted in code (c_accent_default current, c_border_subtle others). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <size
+        android:width="@dimen/comp_bar_thin"
+        android:height="@dimen/comp_bar_thin" />
+    <solid android:color="@android:color/white" />
+</shape>

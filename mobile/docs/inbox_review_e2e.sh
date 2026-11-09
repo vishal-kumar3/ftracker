@@ -227,7 +227,7 @@ if ! printf '%s' "$AMOUNT" | grep -Eq "Debit ₹(${SBI_RS}|${HDFC_COMMA}|${HDFC_
 fi
 printf 'auto-kind skip inbox ok\n'
 
-for id in triageAmount triageAccount triageTime triageMerchant remainingCountText triageAlertToggle categoryKeyGrid discardButton approveButton; do
+for id in triageAmount triageAccount triageTime triageMerchant remainingCountText triageAlertToggle categoryKeyPager discardButton approveButton; do
   has_id "$id" || die "missing review card id $id"
 done
 printf 'hero + actions ids ok\n'
