@@ -139,13 +139,30 @@
                     android:textColor="@color/c_text_tertiary" />
             </LinearLayout>
 
-            <GridLayout
-                android:id="@+id/categoryKeyGrid"
+            <!-- Vertical pager: one 4-column page of inbox_category_key_max keys per snap; dots track the page. -->
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/space_8"
-                android:columnCount="4"
-                android:useDefaultMargins="false" />
+                android:orientation="horizontal">
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/categoryKeyPager"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:overScrollMode="never" />
+
+                <LinearLayout
+                    android:id="@+id/categoryPageDots"
+                    android:layout_width="wrap_content"
+                    android:layout_height="match_parent"
+                    android:layout_marginStart="@dimen/space_4"
+                    android:gravity="center"
+                    android:importantForAccessibility="noHideDescendants"
+                    android:orientation="vertical"
+                    android:visibility="gone" />
+            </LinearLayout>
 
             <TextView
                 android:id="@+id/categoryRenameHint"
