@@ -6,7 +6,10 @@ import com.ftracker.mobile.core.ui.components.TransactionKind
 import com.ftracker.mobile.feature.home.domain.PeriodSpendComparison
 import com.ftracker.mobile.feature.home.domain.PeriodSpendSummary
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
+import com.ftracker.mobile.feature.insights.domain.SpendPeriod
 import java.time.LocalDate
+import java.time.ZonedDateTime
+import java.util.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -26,6 +29,26 @@ class HomeUiModelsTest {
         val hero: HomeHeroModel = HomeUiModels.hero(summary, LocalDate.of(2026, 10, 9))!!
         assertEquals(40_000L, hero.amount.amountMinor)
         assertEquals(AmountTone.ON_HERO, hero.amount.tone)
+    }
+
+    @Test
+    fun hero_usesIstDayAtMonthEdgeOnNonIstDevice(): Unit {
+        val nowEpochMs: Long = ZonedDateTime.of(2026, 12, 1, 0, 30, 0, 0, SpendPeriod.IST).toInstant().toEpochMilli()
+        val summary: PeriodSpendSummary = summary(spendMinor = 10_000L, comparison = PeriodSpendComparison.BUDGET, comparisonMinor = 4_500_000L)
+        val saved: TimeZone = TimeZone.getDefault()
+        try {
+            for (zoneId: String in listOf("UTC", "America/Los_Angeles")) {
+                TimeZone.setDefault(TimeZone.getTimeZone(zoneId))
+                val today: LocalDate = SpendPeriod.istDate(nowEpochMs)
+                assertEquals(1, today.dayOfMonth, zoneId)
+                assertEquals(31, today.lengthOfMonth(), zoneId)
+                val hero: HomeHeroModel = HomeUiModels.hero(summary, today)!!
+                assertEquals(1, hero.dayOfMonth, zoneId)
+                assertEquals(31, hero.daysInMonth, zoneId)
+            }
+        } finally {
+            TimeZone.setDefault(saved)
+        }
     }
 
     @Test

@@ -33,15 +33,14 @@ import com.ftracker.mobile.core.ui.components.bindStatus
 import com.ftracker.mobile.core.ui.showAnchoredSnackbar
 import com.ftracker.mobile.databinding.FragmentHomeBinding
 import com.ftracker.mobile.feature.home.domain.PeriodSpendComparison
+import com.ftracker.mobile.feature.insights.domain.SpendPeriod
 import com.ftracker.mobile.feature.transactions.presentation.EditTransactionDialog
 import com.google.android.material.chip.Chip
 import com.google.android.material.progressindicator.LinearProgressIndicator
 import kotlinx.coroutines.launch
 import java.text.DateFormat
 import java.text.NumberFormat
-import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneId
 import java.util.Currency
 import java.util.Date
 
@@ -165,7 +164,7 @@ class HomeFragment : Fragment() {
     }
 
     private fun renderHero(viewBinding: FragmentHomeBinding, state: HomeUiState, isFirstRun: Boolean): Unit {
-        val today: LocalDate = Instant.ofEpochMilli(state.nowEpochMs).atZone(ZoneId.systemDefault()).toLocalDate()
+        val today: LocalDate = SpendPeriod.istDate(state.nowEpochMs)
         val hero: HomeHeroModel? = HomeUiModels.hero(state.periodSpend, today)
         viewBinding.periodSpendCard.isVisible = hero != null && !isFirstRun
         if (hero == null) {
