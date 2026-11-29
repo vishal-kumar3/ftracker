@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="@dimen/screen_padding">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:minHeight="@dimen/min_touch_target"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/home_compare_sheet_title"
+                android:textAppearance="@style/TextAppearance.Ftracker.Title.L" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/spendSheetClose"
+                style="@style/Widget.Ftracker.Button.Icon"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:contentDescription="@string/inbox_filter_close"
+                app:icon="@drawable/ic_x" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/section_spacing"
+            android:text="@string/home_compare_period_label"
+            android:textAppearance="@style/TextAppearance.Ftracker.Eyebrow"
+            android:textColor="@color/c_text_secondary" />
+
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/spendPeriodChips"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/content_spacing" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/section_spacing"
+            android:text="@string/home_compare_against_label"
+            android:textAppearance="@style/TextAppearance.Ftracker.Eyebrow"
+            android:textColor="@color/c_text_secondary" />
+
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/spendComparisonChips"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/content_spacing" />
+
+        <LinearLayout
+            android:id="@+id/spendDaysGroup"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/section_spacing"
+                android:text="@string/home_compare_days_label"
+                android:textAppearance="@style/TextAppearance.Ftracker.Eyebrow"
+                android:textColor="@color/c_text_secondary" />
+
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/spendDaysChips"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/content_spacing" />
+        </LinearLayout>
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

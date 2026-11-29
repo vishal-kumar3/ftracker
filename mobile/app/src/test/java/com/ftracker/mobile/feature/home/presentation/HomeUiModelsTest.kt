@@ -17,6 +17,18 @@ import kotlin.test.assertTrue
 
 class HomeUiModelsTest {
     @Test
+    fun pace_usesPeriodDaysAndHidesPerDayOnceClosed(): Unit {
+        val open: HomeBudgetPace = HomeUiModels.pace(10_00L, 150_00L, 5, 15, true)
+        assertEquals(50_00L, 150_00L * 5 / 15)
+        assertEquals(5f / 15, open.paceFraction)
+        assertEquals(10, open.daysLeft)
+        assertEquals(14_00L, open.perDayMinor)
+        val closed: HomeBudgetPace = HomeUiModels.pace(10_00L, 150_00L, 15, 15, false)
+        assertNull(closed.perDayMinor)
+        assertEquals(HomePaceStatus.ON_TRACK, closed.status)
+    }
+
+    @Test
     fun hero_hiddenWhenNoSpendAndNoComparison(): Unit {
         val summary: PeriodSpendSummary = summary(spendMinor = 0L, comparison = PeriodSpendComparison.NONE, comparisonMinor = null)
         assertNull(HomeUiModels.hero(summary, LocalDate.of(2026, 10, 9)))
