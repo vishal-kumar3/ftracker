@@ -14,6 +14,11 @@ const fixtureText: string = readFileSync(
   resolve(root, "statement_examples/SLICE_CREDIT_CARD/sample.txt"),
   "utf8"
 );
+/** pdf.js `rebuildLines` joins items on a line with single spaces and keeps no indentation. */
+const pdfjsText: string = fixtureText
+  .split("\n")
+  .map((line: string) => line.trim().replace(/\s+/g, " "))
+  .join("\n");
 
 describe("parseSliceCreditCardStatementText", () => {
   it("parses two-line rows in each section and checks them against the summary", () => {
@@ -74,6 +79,35 @@ describe("parseSliceCreditCardStatementText", () => {
     const actual = parseSliceCreditCardStatementText(text);
     expect(tryParseSliceCreditCardStatement(text)).not.toBeNull();
     expect(actual.rewards).toMatchObject({ pointsEarned: null, pointsLabel: null, cashbackMinor: 4250 });
+  });
+
+  it("keeps the year when a cashback row is dated a few days after the period end", () => {
+    const text: string = fixtureText.replace("     2 Nov '26\n", "     6 Nov '26\n");
+    expect(parseSliceCreditCardStatementText(text).periodLabel).toBe("05/10/2026 → 04/11/2026");
+  });
+
+  it("parses the pdf.js text shape, including an avatar on its own line or joined to the name", () => {
+    const expected = parseSliceCreditCardStatementText(fixtureText);
+    const loneInitial: string = pdfjsText.replace(/^S (\d)/gm, "S\n$1");
+    const joined: string = pdfjsText.replace("Sample cafe ₹40\nS 3 Nov", "S Sample cafe ₹40\n3 Nov");
+    for (const text of [pdfjsText, loneInitial, joined]) {
+      const actual = parseSliceCreditCardStatementText(text);
+      expect(actual.transactions.map((txn) => [txn.type, txn.amountMinor, txn.merchantName])).toEqual(
+        expected.transactions.map((txn) => [txn.type, txn.amountMinor, txn.merchantName])
+      );
+      expect(actual.balanceChainOk).toBe(true);
+      expect(actual.rewards).toEqual(expected.rewards);
+    }
+  });
+
+  it("accepts a curly apostrophe in row dates", () => {
+    expect(parseSliceCreditCardStatementText(fixtureText.replace(/'26/g, "’26")).transactions).toHaveLength(10);
+  });
+
+  it("falls back to the cashback rows when the summary has no Cashback line", () => {
+    const actual = parseSliceCreditCardStatementText(fixtureText.replace(/^Cashback\s+₹42\.50$/m, ""));
+    expect(actual.rewards?.cashbackMinor).toBe(4250);
+    expect(actual.warnings).toEqual([]);
   });
 
   it("flags rows that do not add up to the printed summary", () => {

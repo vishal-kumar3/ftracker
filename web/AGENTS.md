@@ -71,7 +71,7 @@ Canonical store: `src/lib/store/ledger.svelte.ts`. Canonical API types: `src/lib
 
 1. User picks a PDF on `#/import`.
 2. `pdf_text.ts` unlocks in-browser (password default = filename stem).
-3. `statements/registry.ts` — first matching parser wins (HDFC CC, SBI savings).
+3. `statements/registry.ts` — first matching parser wins (HDFC CC, slice CC, SBI savings).
 4. POST parsed rows only. Phone tags unmatched lines `statement_only`.
 
 Add a bank by: redacted fixture under `statement_examples/` + `*.test.ts` + parser module + registry entry. Supported import bank codes on the phone today: `SBI`, `HDFC`, `SLICE`. Card parsers also fill `ParsedBankStatement.rewards` (cashback, points earned, interest, fees, GST; null = not printed), shown on the Import preview only.
