@@ -3,6 +3,7 @@ package com.ftracker.mobile.feature.insights.domain
 import com.ftracker.mobile.feature.transactions.domain.StatementLineMatcher
 import java.time.Instant
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 
@@ -68,6 +69,31 @@ sealed interface SpendPeriod {
         }
     }
 
+    /** Card billing cycle closing on [statementDay] (clamped to month end) of [closeYear]-[closeMonth]. */
+    data class CardCycle(val statementDay: Int, val closeYear: Int, val closeMonth: Int) : SpendPeriod {
+        init {
+            require(statementDay in 1..31) { "statementDay must be 1-31" }
+        }
+        private val closeYearMonth: YearMonth get() = YearMonth.of(closeYear, closeMonth)
+        override val startDate: LocalDate get() = closing(closeYearMonth.minusMonths(1)).plusDays(1)
+        override val endDateExclusive: LocalDate get() = closing(closeYearMonth).plusDays(1)
+        override fun previousEquivalent(): SpendPeriod {
+            val prev: YearMonth = closeYearMonth.minusMonths(1)
+            return CardCycle(statementDay, prev.year, prev.monthValue)
+        }
+        override fun samePeriodLastYear(): SpendPeriod = CardCycle(statementDay, closeYear - 1, closeMonth)
+        private fun closing(ym: YearMonth): LocalDate = ym.atDay(minOf(statementDay, ym.lengthOfMonth()))
+
+        companion object {
+            fun containing(statementDay: Int, date: LocalDate): CardCycle {
+                val ym: YearMonth = YearMonth.from(date)
+                val close: YearMonth =
+                    if (date.dayOfMonth <= minOf(statementDay, ym.lengthOfMonth())) ym else ym.plusMonths(1)
+                return CardCycle(statementDay, close.year, close.monthValue)
+            }
+        }
+    }
+
     companion object {
         val IST: ZoneId = StatementLineMatcher.IST
 
@@ -77,6 +103,9 @@ sealed interface SpendPeriod {
             val d: LocalDate = istDate(nowEpochMs)
             return CalendarMonth(d.year, d.monthValue)
         }
+
+        fun currentCycle(statementDay: Int, nowEpochMs: Long): CardCycle =
+            CardCycle.containing(statementDay, istDate(nowEpochMs))
 
         fun rollingEndingToday(days: Int, nowEpochMs: Long): RollingWindow =
             RollingWindow(days, istDate(nowEpochMs).plusDays(1))

@@ -34,6 +34,28 @@
                 app:icon="@drawable/ic_x" />
         </LinearLayout>
 
+        <LinearLayout
+            android:id="@+id/spendScopeGroup"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/section_spacing"
+                android:text="@string/home_compare_scope_label"
+                android:textAppearance="@style/TextAppearance.Ftracker.Eyebrow"
+                android:textColor="@color/c_text_secondary" />
+
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/spendScopeChips"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/content_spacing" />
+        </LinearLayout>
+
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

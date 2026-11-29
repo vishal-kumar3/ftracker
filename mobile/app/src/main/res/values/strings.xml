@@ -76,6 +76,27 @@
         <item quantity="other">the average of the last %d periods</item>
     </plurals>
     <string name="home_recent_title">This month</string>
+    <string name="home_compare_scope_label">Account</string>
+    <string name="home_compare_scope_combined">All accounts</string>
+    <string name="home_compare_period_this_cycle">This cycle</string>
+    <string name="home_compare_period_last_cycle">Last cycle</string>
+    <string name="spend_label_cycle">cycle %1$s</string>
+    <string name="spend_label_card_cycle">%1$s cycle %2$s</string>
+    <string name="spend_label_scoped">%1$s · %2$s</string>
+    <plurals name="spend_label_average_cycles">
+        <item quantity="one">the average of the last %1$d cycle</item>
+        <item quantity="other">the average of the last %1$d cycles</item>
+    </plurals>
+    <string name="home_cycles_title">Card cycles</string>
+    <plurals name="home_cycle_spent">
+        <item quantity="one">%1$s so far · %2$d day left</item>
+        <item quantity="other">%1$s so far · %2$d days left</item>
+    </plurals>
+    <string name="home_cycle_last_bill">Last bill %1$s · due %2$s · %3$s</string>
+    <string name="home_cycle_set_day">Set statement day to see this card\'s cycle</string>
+    <string name="edit_statement_day_hint">Statement day, optional (1–31)</string>
+    <string name="edit_statement_day_helper">Day each bill closes. Leave blank to learn it from statements.</string>
+    <string name="edit_statement_day_error">Enter a day from 1 to 31</string>
     <string name="home_ledger_search_hint">Merchant or category</string>
     <string name="home_add_spend">Add a spend</string>
     <string name="home_add_spend_content_description">Add a cash or missed spend</string>

@@ -235,6 +235,8 @@
 
   <ComparisonCard
     rows={ledger.activeRows}
+    accounts={ledger.activeAccounts}
+    statements={ledger.activeStatements}
     choice={spendChoice.choice}
     catalog={ledger.categories}
     nowMs={now.getTime()}
