@@ -15,6 +15,7 @@ src/
     api/                     # syncClient.ts + types.ts (mirror phone JSON)
     store/ledger.svelte.ts   # session, pull/push, toasts, delayed delete
     store/dashboardFilters.svelte.ts
+    store/spendChoice.svelte.ts   # Overview comparison choice (localStorage, never synced)
     analytics/               # pure spend / card / filter / search helpers
     statements/              # in-browser PDF/text parsers (no bytes to phone)
     components/ds/           # 2026 redesign components; tokens and --comp-* only
@@ -44,6 +45,8 @@ Nav groups in `App.svelte`: **Work** (overview, review, ledger, import) and **Ma
 - Long lists: `lib/ui/paginate.ts` + `PaginationBar` (ledger 25, review 15/group, dues 10/group, rules 20).
 - Money: `formatInrMajor` / `formatInrFromMinor`. Tabular numerals via `.tabular` (IBM Plex Sans, `tabular-nums`).
 - New UI uses `components/ds/`. Style with tokens and `--comp-*` only. The gallery is dev-only at `/gallery.html` and is not part of `npm run build`. `ds/ds.test.ts` smoke-renders Amount and Switch with `svelte/server`. The BudgetBar over-state test compiles that component (`svelte/compiler`, `css: "external"`) and rejects a background rule on a bare `.over` selector; the rendered fill span must use `fill-over`.
+
+Overview comparison: `analytics/spendComparison.ts` mirrors the phone engine (`SpendComparison.compare`) and `analytics/spendChoice.ts` holds the persisted choice; both are checked against `analytics/spendComparison.fixture.json`, which the Kotlin `SpendComparisonParityTest` also reads. Cause rows are gross by category and net by merchant, unlike `sumSpendByCategory`. Change rules on both platforms together and run `npm test` under `TZ=UTC` and `TZ=America/Los_Angeles`.
 
 Canonical store: `src/lib/store/ledger.svelte.ts`. Canonical API types: `src/lib/api/types.ts` — keep in lockstep with `mobile/.../SyncApiModels.kt`.
 

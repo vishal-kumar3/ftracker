@@ -300,6 +300,122 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/comparisonCard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_16"
+                android:visibility="gone"
+                app:cardBackgroundColor="@color/c_surface_raised"
+                app:cardCornerRadius="@dimen/comp_radius_control_l"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/c_border_subtle"
+                app:strokeWidth="@dimen/comp_stroke">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="@dimen/space_16">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/comparisonHeadline"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:accessibilityHeading="true"
+                            android:textAppearance="@style/TextAppearance.Ftracker.Title.M"
+                            android:textColor="@color/c_text_primary"
+                            tools:targetApi="28" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/comparisonChangeButton"
+                            style="@style/Widget.Ftracker.Button.Ghost.M"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/space_8"
+                            android:text="@string/home_compare_change" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/comparisonPeriods"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_4"
+                        android:textAppearance="@style/TextAppearance.Ftracker.Body.S"
+                        android:textColor="@color/c_text_secondary" />
+
+                    <TextView
+                        android:id="@+id/comparisonPerDay"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_4"
+                        android:textAppearance="@style/TextAppearance.Ftracker.Body.S"
+                        android:textColor="@color/c_text_secondary"
+                        android:visibility="gone" />
+
+                    <TextView
+                        android:id="@+id/comparisonCausesTitle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_12"
+                        android:text="@string/home_compare_causes_category"
+                        android:textAppearance="@style/TextAppearance.Ftracker.Eyebrow"
+                        android:textColor="@color/c_text_secondary" />
+
+                    <LinearLayout
+                        android:id="@+id/comparisonCategoryCauses"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical" />
+
+                    <TextView
+                        android:id="@+id/comparisonMerchantTitle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_8"
+                        android:text="@string/home_compare_causes_merchant"
+                        android:textAppearance="@style/TextAppearance.Ftracker.Eyebrow"
+                        android:textColor="@color/c_text_secondary" />
+
+                    <LinearLayout
+                        android:id="@+id/comparisonMerchantCauses"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_12"
+                        android:orientation="horizontal">
+
+                        <ImageView
+                            android:layout_width="@dimen/comp_icon_xs"
+                            android:layout_height="@dimen/comp_icon_xs"
+                            android:layout_marginTop="@dimen/space_2"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_info"
+                            app:tint="@color/c_text_secondary" />
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/space_8"
+                            android:layout_weight="1"
+                            android:text="@string/home_compare_honest"
+                            android:textAppearance="@style/TextAppearance.Ftracker.Caption"
+                            android:textColor="@color/c_text_secondary" />
+                    </LinearLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
             <LinearLayout
                 android:id="@+id/needsHeader"
                 android:layout_width="match_parent"

@@ -19,7 +19,7 @@ export type CategoryOption = {
   label: string;
 };
 
-type CatalogRow = {
+export type CatalogRow = {
   id: string;
   label: string;
   isBuiltIn?: boolean;

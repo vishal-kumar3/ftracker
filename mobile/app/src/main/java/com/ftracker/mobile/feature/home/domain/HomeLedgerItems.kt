@@ -25,6 +25,17 @@ object HomeLedgerItems {
             .atStartOfDay(zoneId)
             .toInstant()
             .toEpochMilli()
+        return forPeriod(transactions, query, startMs, endMs, categoryLabels)
+    }
+
+    /** Reviewed rows in [startMs, endMs), newest first. */
+    fun forPeriod(
+        transactions: List<TransactionEntity>,
+        query: String,
+        startMs: Long,
+        endMs: Long,
+        categoryLabels: Map<String, String> = emptyMap()
+    ): List<TransactionEntity> {
         val needle: String = query.trim().lowercase()
         return transactions
             .asSequence()

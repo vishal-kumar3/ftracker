@@ -1,0 +1,1458 @@
+{
+  "rows": [
+    {
+      "id": "a1",
+      "sourceBankCode": "HDFC",
+      "type": "DEBIT",
+      "amountMinor": 120000,
+      "currencyCode": "INR",
+      "channel": "UPI",
+      "instrumentType": "CREDIT_CARD",
+      "instrumentLastDigits": "1234",
+      "merchantName": "QuickMart",
+      "reference": "a1",
+      "availableBalanceMinor": null,
+      "occurredAtEpochMs": 1754800200000,
+      "createdAtEpochMs": 1754800200000,
+      "updatedAtEpochMs": 1754800200000,
+      "deletedAtEpochMs": null,
+      "categoryId": "groceries",
+      "accountId": "acct-1",
+      "isPossibleDuplicate": false,
+      "tags": [],
+      "transferCounterpartyAccountId": null
+    },
+    {
+      "id": "a2",
+      "sourceBankCode": "HDFC",
+      "type": "DEBIT",
+      "amountMinor": 90000,
+      "currencyCode": "INR",
+      "channel": "UPI",
+      "instrumentType": "CREDIT_CARD",
+      "instrumentLastDigits": "1234",
+      "merchantName": "QuickMart",
+      "reference": "a2",
+      "availableBalanceMinor": null,
+      "occurredAtEpochMs": 1786509000000,
+      "createdAtEpochMs": 1786509000000,
+      "updatedAtEpochMs": 1786509000000,
+      "deletedAtEpochMs": null,
+      "categoryId": "groceries",
+      "accountId": "acct-1",
+      "isPossibleDuplicate": false,
+      "tags": [],
+      "transferCounterpartyAccountId": null
+    },
+    {
+      "id": "a3",
+      "sourceBankCode": "HDFC",
+      "type": "DEBIT",
+      "amountMinor": 30000,
+      "currencyCode": "INR",
+      "channel": "UPI",
+      "instrumentType": "CREDIT_CARD",
+      "instrumentLastDigits": "1234",
+      "merchantName": "Metro Bus",
+      "reference": "a3",
+      "availableBalanceMinor": null,
+      "occurredAtEpochMs": 1787200200000,
+      "createdAtEpochMs": 1787200200000,
+      "updatedAtEpochMs": 1787200200000,
+      "deletedAtEpochMs": null,
+      "categoryId": "transport",
+      "accountId": "acct-1",
+      "isPossibleDuplicate": false,
+      "tags": [],
+      "transferCounterpartyAccountId": null
+    },
+    {
+      "id": "s1",
+      "sourceBankCode": "HDFC",
+      "type": "DEBIT",
+      "amountMinor": 150000,
+      "currencyCode": "INR",
+      "channel": "UPI",
+      "instrumentType": "CREDIT_CARD",
+      "instrumentLastDigits": "1234",
+      "merchantName": "QuickMart",
+      "reference": "s1",
+      "availableBalanceMinor": null,
+      "occurredAtEpochMs": 1788406200000,
+      "createdAtEpochMs": 1788406200000,
+      "updatedAtEpochMs": 1788406200000,
+      "deletedAtEpochMs": null,
+      "categoryId": "groceries",
+      "accountId": "acct-1",
+      "isPossibleDuplicate": false,
+      "tags": [],
+      "transferCounterpartyAccountId": null
+    },
+    {
+      "id": "s2",
+      "sourceBankCode": "HDFC",
+      "type": "DEBIT",
+      "amountMinor": 42000,
+      "currencyCode": "INR",
+      "channel": "UPI",
+      "instrumentType": "CREDIT_CARD",
+      "instrumentLastDigits": "1234",
+      "merchantName": "Spice Hub",
+      "reference": "s2",
+      "availableBalanceMinor": null,
+      "occurredAtEpochMs": 1789219800000,
+      "createdAtEpochMs": 1789219800000,
+      "updatedAtEpochMs": 1789219800000,
+      "deletedAtEpochMs": null,
+      "categoryId": "dining",
+      "accountId": "acct-1",
+      "isPossibleDuplicate": false,
+      "tags": [],
+      "transferCounterpartyAccountId": null
+    },
+    {
+      "id": "s3",
+      "sourceBankCode": "HDFC",
+      "type": "DEBIT",
+      "amountMinor": 8000,
+      "currencyCode": "INR",
+      "channel": "UPI",
+      "instrumentType": "CREDIT_CARD",
+      "instrumentLastDigits": "1234",
+      "merchantName": "Metro Bus",
+      "reference": "s3",
+      "availableBalanceMinor": null,
+      "occurredAtEpochMs": 1789612200000,
+      "createdAtEpochMs": 1789612200000,
+      "updatedAtEpochMs": 1789612200000,
+      "deletedAtEpochMs": null,
+      "categoryId": "transport",
+      "accountId": "acct-1",
+      "isPossibleDuplicate": false,
+      "tags": [],
+      "transferCounterpartyAccountId": null
+    },
+    {
+      "id": "s4",
+      "sourceBankCode": "HDFC",
+      "type": "DEBIT",
+      "amountMinor": 65000,
+      "currencyCode": "INR",
+      "channel": "UPI",
+      "instrumentType": "CREDIT_CARD",
+      "instrumentLastDigits": "1234",
+      "merchantName": "Sample Stays",
+      "reference": "s4",
+      "availableBalanceMinor": null,
+      "occurredAtEpochMs": 1790321400000,
+      "createdAtEpochMs": 1790321400000,
+      "updatedAtEpochMs": 1790321400000,
+      "deletedAtEpochMs": null,
+      "categoryId": "travel",
+      "accountId": "acct-1",
+      "isPossibleDuplicate": false,
+      "tags": [],
+      "transferCounterpartyAccountId": null
+    },
+    {
+      "id": "s5",
+      "sourceBankCode": "HDFC",
+      "type": "CREDIT",
+      "amountMinor": 20000,
+      "currencyCode": "INR",
+      "channel": "UPI",
+      "instrumentType": "CREDIT_CARD",
+      "instrumentLastDigits": "1234",
+      "merchantName": "Sample Stays",
+      "reference": "s5",
+      "availableBalanceMinor": null,
+      "occurredAtEpochMs": 1790580600000,
+      "createdAtEpochMs": 1790580600000,
+      "updatedAtEpochMs": 1790580600000,
+      "deletedAtEpochMs": null,
+      "categoryId": "travel",
+      "accountId": "acct-1",
+      "isPossibleDuplicate": false,
+      "tags": [
+        "refund"
+      ],
+      "transferCounterpartyAccountId": null
+    },
+    {
+      "id": "o1",
+      "sourceBankCode": "HDFC",
+      "type": "DEBIT",
+      "amountMinor": 210000,
+      "currencyCode": "INR",
+      "channel": "UPI",
+      "instrumentType": "CREDIT_CARD",
+      "instrumentLastDigits": "1234",
+      "merchantName": "QuickMart",
+      "reference": "o1",
+      "availableBalanceMinor": null,
+      "occurredAtEpochMs": 1790911800000,
+      "createdAtEpochMs": 1790911800000,
+      "updatedAtEpochMs": 1790911800000,
+      "deletedAtEpochMs": null,
+      "categoryId": "groceries",
+      "accountId": "acct-1",
+      "isPossibleDuplicate": false,
+      "tags": [],
+      "transferCounterpartyAccountId": null
+    },
+    {
+      "id": "o2",
+      "sourceBankCode": "HDFC",
+      "type": "DEBIT",
+      "amountMinor": 56000,
+      "currencyCode": "INR",
+      "channel": "UPI",
+      "instrumentType": "CREDIT_CARD",
+      "instrumentLastDigits": "1234",
+      "merchantName": "Spice Hub",
+      "reference": "o2",
+      "availableBalanceMinor": null,
+      "occurredAtEpochMs": 1791210600000,
+      "createdAtEpochMs": 1791210600000,
+      "updatedAtEpochMs": 1791210600000,
+      "deletedAtEpochMs": null,
+      "categoryId": "dining",
+      "accountId": "acct-1",
+      "isPossibleDuplicate": false,
+      "tags": [],
+      "transferCounterpartyAccountId": null
+    },
+    {
+      "id": "o3",
+      "sourceBankCode": "HDFC",
+      "type": "DEBIT",
+      "amountMinor": 15000,
+      "currencyCode": "INR",
+      "channel": "UPI",
+      "instrumentType": "CREDIT_CARD",
+      "instrumentLastDigits": "1234",
+      "merchantName": "Metro Bus",
+      "reference": "o3",
+      "availableBalanceMinor": null,
+      "occurredAtEpochMs": 1791523800000,
+      "createdAtEpochMs": 1791523800000,
+      "updatedAtEpochMs": 1791523800000,
+      "deletedAtEpochMs": null,
+      "categoryId": "transport",
+      "accountId": "acct-1",
+      "isPossibleDuplicate": false,
+      "tags": [],
+      "transferCounterpartyAccountId": null
+    },
+    {
+      "id": "o4",
+      "sourceBankCode": "HDFC",
+      "type": "DEBIT",
+      "amountMinor": 99900,
+      "currencyCode": "INR",
+      "channel": "UPI",
+      "instrumentType": "CREDIT_CARD",
+      "instrumentLastDigits": "1234",
+      "merchantName": "  gadget world ",
+      "reference": "o4",
+      "availableBalanceMinor": null,
+      "occurredAtEpochMs": 1792056600000,
+      "createdAtEpochMs": 1792056600000,
+      "updatedAtEpochMs": 1792056600000,
+      "deletedAtEpochMs": null,
+      "categoryId": "shopping",
+      "accountId": "acct-1",
+      "isPossibleDuplicate": false,
+      "tags": [],
+      "transferCounterpartyAccountId": null
+    },
+    {
+      "id": "o5",
+      "sourceBankCode": "HDFC",
+      "type": "DEBIT",
+      "amountMinor": 12000,
+      "currencyCode": "INR",
+      "channel": "UPI",
+      "instrumentType": "CREDIT_CARD",
+      "instrumentLastDigits": "1234",
+      "merchantName": null,
+      "reference": "o5",
+      "availableBalanceMinor": null,
+      "occurredAtEpochMs": 1792143000000,
+      "createdAtEpochMs": 1792143000000,
+      "updatedAtEpochMs": 1792143000000,
+      "deletedAtEpochMs": null,
+      "categoryId": null,
+      "accountId": "acct-1",
+      "isPossibleDuplicate": false,
+      "tags": [],
+      "transferCounterpartyAccountId": null
+    },
+    {
+      "id": "o6",
+      "sourceBankCode": "HDFC",
+      "type": "CREDIT",
+      "amountMinor": 5000,
+      "currencyCode": "INR",
+      "channel": "UPI",
+      "instrumentType": "CREDIT_CARD",
+      "instrumentLastDigits": "1234",
+      "merchantName": "Card Cashback",
+      "reference": "o6",
+      "availableBalanceMinor": null,
+      "occurredAtEpochMs": 1792297800000,
+      "createdAtEpochMs": 1792297800000,
+      "updatedAtEpochMs": 1792297800000,
+      "deletedAtEpochMs": null,
+      "categoryId": null,
+      "accountId": "acct-1",
+      "isPossibleDuplicate": false,
+      "tags": [
+        "cashback"
+      ],
+      "transferCounterpartyAccountId": null
+    },
+    {
+      "id": "o7",
+      "sourceBankCode": "HDFC",
+      "type": "DEBIT",
+      "amountMinor": 300000,
+      "currencyCode": "INR",
+      "channel": "UPI",
+      "instrumentType": "CREDIT_CARD",
+      "instrumentLastDigits": "1234",
+      "merchantName": "HDFC Card Bill",
+      "reference": "o7",
+      "availableBalanceMinor": null,
+      "occurredAtEpochMs": 1792384200000,
+      "createdAtEpochMs": 1792384200000,
+      "updatedAtEpochMs": 1792384200000,
+      "deletedAtEpochMs": null,
+      "categoryId": null,
+      "accountId": "acct-1",
+      "isPossibleDuplicate": false,
+      "tags": [
+        "bill_payment"
+      ],
+      "transferCounterpartyAccountId": null
+    },
+    {
+      "id": "o8",
+      "sourceBankCode": "HDFC",
+      "type": "CREDIT",
+      "amountMinor": 50000,
+      "currencyCode": "INR",
+      "channel": "UPI",
+      "instrumentType": "CREDIT_CARD",
+      "instrumentLastDigits": "1234",
+      "merchantName": "Employer",
+      "reference": "o8",
+      "availableBalanceMinor": null,
+      "occurredAtEpochMs": 1792470600000,
+      "createdAtEpochMs": 1792470600000,
+      "updatedAtEpochMs": 1792470600000,
+      "deletedAtEpochMs": null,
+      "categoryId": null,
+      "accountId": "acct-1",
+      "isPossibleDuplicate": false,
+      "tags": [],
+      "transferCounterpartyAccountId": null
+    },
+    {
+      "id": "o9",
+      "sourceBankCode": "HDFC",
+      "type": "DEBIT",
+      "amountMinor": 31000,
+      "currencyCode": "INR",
+      "channel": "UPI",
+      "instrumentType": "CREDIT_CARD",
+      "instrumentLastDigits": "1234",
+      "merchantName": "Spice Hub",
+      "reference": "o9",
+      "availableBalanceMinor": null,
+      "occurredAtEpochMs": 1792816200000,
+      "createdAtEpochMs": 1792816200000,
+      "updatedAtEpochMs": 1792816200000,
+      "deletedAtEpochMs": null,
+      "categoryId": "dining",
+      "accountId": "acct-1",
+      "isPossibleDuplicate": false,
+      "tags": [],
+      "transferCounterpartyAccountId": null
+    },
+    {
+      "id": "o10",
+      "sourceBankCode": "HDFC",
+      "type": "DEBIT",
+      "amountMinor": 77700,
+      "currencyCode": "INR",
+      "channel": "UPI",
+      "instrumentType": "CREDIT_CARD",
+      "instrumentLastDigits": "1234",
+      "merchantName": "Late Night Cafe",
+      "reference": "o10",
+      "availableBalanceMinor": null,
+      "occurredAtEpochMs": 1793469600000,
+      "createdAtEpochMs": 1793469600000,
+      "updatedAtEpochMs": 1793469600000,
+      "deletedAtEpochMs": null,
+      "categoryId": "dining",
+      "accountId": "acct-1",
+      "isPossibleDuplicate": false,
+      "tags": [],
+      "transferCounterpartyAccountId": null
+    },
+    {
+      "id": "d1",
+      "sourceBankCode": "HDFC",
+      "type": "DEBIT",
+      "amountMinor": 40000,
+      "currencyCode": "INR",
+      "channel": "UPI",
+      "instrumentType": "CREDIT_CARD",
+      "instrumentLastDigits": "1234",
+      "merchantName": "QuickMart",
+      "reference": "d1",
+      "availableBalanceMinor": null,
+      "occurredAtEpochMs": 1791959400000,
+      "createdAtEpochMs": 1791959400000,
+      "updatedAtEpochMs": 1791959400000,
+      "deletedAtEpochMs": null,
+      "categoryId": "groceries",
+      "accountId": "acct-1",
+      "isPossibleDuplicate": true,
+      "tags": [],
+      "transferCounterpartyAccountId": null
+    },
+    {
+      "id": "d2",
+      "sourceBankCode": "HDFC",
+      "type": "DEBIT",
+      "amountMinor": 25000,
+      "currencyCode": "INR",
+      "channel": "UPI",
+      "instrumentType": "CREDIT_CARD",
+      "instrumentLastDigits": "1234",
+      "merchantName": "QuickMart",
+      "reference": "d2",
+      "availableBalanceMinor": null,
+      "occurredAtEpochMs": 1791961200000,
+      "createdAtEpochMs": 1791961200000,
+      "updatedAtEpochMs": 1791961200000,
+      "deletedAtEpochMs": 1791961200001,
+      "categoryId": "groceries",
+      "accountId": "acct-1",
+      "isPossibleDuplicate": false,
+      "tags": [],
+      "transferCounterpartyAccountId": null
+    },
+    {
+      "id": "n1",
+      "sourceBankCode": "HDFC",
+      "type": "DEBIT",
+      "amountMinor": 44400,
+      "currencyCode": "INR",
+      "channel": "UPI",
+      "instrumentType": "CREDIT_CARD",
+      "instrumentLastDigits": "1234",
+      "merchantName": "Early Bird Cafe",
+      "reference": "n1",
+      "availableBalanceMinor": null,
+      "occurredAtEpochMs": 1793473200000,
+      "createdAtEpochMs": 1793473200000,
+      "updatedAtEpochMs": 1793473200000,
+      "deletedAtEpochMs": null,
+      "categoryId": "dining",
+      "accountId": "acct-1",
+      "isPossibleDuplicate": false,
+      "tags": [],
+      "transferCounterpartyAccountId": null
+    },
+    {
+      "id": "n2",
+      "sourceBankCode": "HDFC",
+      "type": "DEBIT",
+      "amountMinor": 240000,
+      "currencyCode": "INR",
+      "channel": "UPI",
+      "instrumentType": "CREDIT_CARD",
+      "instrumentLastDigits": "1234",
+      "merchantName": "QuickMart",
+      "reference": "n2",
+      "availableBalanceMinor": null,
+      "occurredAtEpochMs": 1793680200000,
+      "createdAtEpochMs": 1793680200000,
+      "updatedAtEpochMs": 1793680200000,
+      "deletedAtEpochMs": null,
+      "categoryId": "groceries",
+      "accountId": "acct-1",
+      "isPossibleDuplicate": false,
+      "tags": [],
+      "transferCounterpartyAccountId": null
+    },
+    {
+      "id": "n3",
+      "sourceBankCode": "HDFC",
+      "type": "DEBIT",
+      "amountMinor": 62000,
+      "currencyCode": "INR",
+      "channel": "UPI",
+      "instrumentType": "CREDIT_CARD",
+      "instrumentLastDigits": "1234",
+      "merchantName": "Spice Hub",
+      "reference": "n3",
+      "availableBalanceMinor": null,
+      "occurredAtEpochMs": 1793939400000,
+      "createdAtEpochMs": 1793939400000,
+      "updatedAtEpochMs": 1793939400000,
+      "deletedAtEpochMs": null,
+      "categoryId": "dining",
+      "accountId": "acct-1",
+      "isPossibleDuplicate": false,
+      "tags": [],
+      "transferCounterpartyAccountId": null
+    },
+    {
+      "id": "n4",
+      "sourceBankCode": "HDFC",
+      "type": "DEBIT",
+      "amountMinor": 18000,
+      "currencyCode": "INR",
+      "channel": "UPI",
+      "instrumentType": "CREDIT_CARD",
+      "instrumentLastDigits": "1234",
+      "merchantName": "Metro Bus",
+      "reference": "n4",
+      "availableBalanceMinor": null,
+      "occurredAtEpochMs": 1794112200000,
+      "createdAtEpochMs": 1794112200000,
+      "updatedAtEpochMs": 1794112200000,
+      "deletedAtEpochMs": null,
+      "categoryId": "transport",
+      "accountId": "acct-1",
+      "isPossibleDuplicate": false,
+      "tags": [],
+      "transferCounterpartyAccountId": null
+    },
+    {
+      "id": "n5",
+      "sourceBankCode": "HDFC",
+      "type": "CREDIT",
+      "amountMinor": 15000,
+      "currencyCode": "INR",
+      "channel": "UPI",
+      "instrumentType": "CREDIT_CARD",
+      "instrumentLastDigits": "1234",
+      "merchantName": "Gadget World",
+      "reference": "n5",
+      "availableBalanceMinor": null,
+      "occurredAtEpochMs": 1794285000000,
+      "createdAtEpochMs": 1794285000000,
+      "updatedAtEpochMs": 1794285000000,
+      "deletedAtEpochMs": null,
+      "categoryId": "shopping",
+      "accountId": "acct-1",
+      "isPossibleDuplicate": false,
+      "tags": [
+        "refund"
+      ],
+      "transferCounterpartyAccountId": null
+    },
+    {
+      "id": "n6",
+      "sourceBankCode": "HDFC",
+      "type": "DEBIT",
+      "amountMinor": 120000,
+      "currencyCode": "INR",
+      "channel": "UPI",
+      "instrumentType": "CREDIT_CARD",
+      "instrumentLastDigits": "1234",
+      "merchantName": "Sample Stays",
+      "reference": "n6",
+      "availableBalanceMinor": null,
+      "occurredAtEpochMs": 1794457800000,
+      "createdAtEpochMs": 1794457800000,
+      "updatedAtEpochMs": 1794457800000,
+      "deletedAtEpochMs": null,
+      "categoryId": "travel",
+      "accountId": "acct-1",
+      "isPossibleDuplicate": false,
+      "tags": [],
+      "transferCounterpartyAccountId": null
+    },
+    {
+      "id": "n7",
+      "sourceBankCode": "HDFC",
+      "type": "DEBIT",
+      "amountMinor": 9000,
+      "currencyCode": "INR",
+      "channel": "UPI",
+      "instrumentType": "CREDIT_CARD",
+      "instrumentLastDigits": "1234",
+      "merchantName": "Metro Bus",
+      "reference": "n7",
+      "availableBalanceMinor": null,
+      "occurredAtEpochMs": 1794673800000,
+      "createdAtEpochMs": 1794673800000,
+      "updatedAtEpochMs": 1794673800000,
+      "deletedAtEpochMs": null,
+      "categoryId": "transport",
+      "accountId": "acct-1",
+      "isPossibleDuplicate": false,
+      "tags": [],
+      "transferCounterpartyAccountId": null
+    },
+    {
+      "id": "n8",
+      "sourceBankCode": "HDFC",
+      "type": "DEBIT",
+      "amountMinor": 7500,
+      "currencyCode": "INR",
+      "channel": "UPI",
+      "instrumentType": "CREDIT_CARD",
+      "instrumentLastDigits": "1234",
+      "merchantName": "Spice Hub",
+      "reference": "n8",
+      "availableBalanceMinor": null,
+      "occurredAtEpochMs": 1794713400000,
+      "createdAtEpochMs": 1794713400000,
+      "updatedAtEpochMs": 1794713400000,
+      "deletedAtEpochMs": null,
+      "categoryId": "dining",
+      "accountId": "acct-1",
+      "isPossibleDuplicate": false,
+      "tags": [],
+      "transferCounterpartyAccountId": null
+    },
+    {
+      "id": "n9",
+      "sourceBankCode": "HDFC",
+      "type": "DEBIT",
+      "amountMinor": 88800,
+      "currencyCode": "INR",
+      "channel": "UPI",
+      "instrumentType": "CREDIT_CARD",
+      "instrumentLastDigits": "1234",
+      "merchantName": "QuickMart",
+      "reference": "n9",
+      "availableBalanceMinor": null,
+      "occurredAtEpochMs": 1795145400000,
+      "createdAtEpochMs": 1795145400000,
+      "updatedAtEpochMs": 1795145400000,
+      "deletedAtEpochMs": null,
+      "categoryId": "groceries",
+      "accountId": "acct-1",
+      "isPossibleDuplicate": false,
+      "tags": [],
+      "transferCounterpartyAccountId": null
+    },
+    {
+      "id": "y1",
+      "sourceBankCode": "HDFC",
+      "type": "DEBIT",
+      "amountMinor": 180000,
+      "currencyCode": "INR",
+      "channel": "UPI",
+      "instrumentType": "CREDIT_CARD",
+      "instrumentLastDigits": "1234",
+      "merchantName": "QuickMart",
+      "reference": "y1",
+      "availableBalanceMinor": null,
+      "occurredAtEpochMs": 1762230600000,
+      "createdAtEpochMs": 1762230600000,
+      "updatedAtEpochMs": 1762230600000,
+      "deletedAtEpochMs": null,
+      "categoryId": "groceries",
+      "accountId": "acct-1",
+      "isPossibleDuplicate": false,
+      "tags": [],
+      "transferCounterpartyAccountId": null
+    },
+    {
+      "id": "y2",
+      "sourceBankCode": "HDFC",
+      "type": "DEBIT",
+      "amountMinor": 30000,
+      "currencyCode": "INR",
+      "channel": "UPI",
+      "instrumentType": "CREDIT_CARD",
+      "instrumentLastDigits": "1234",
+      "merchantName": "Spice Hub",
+      "reference": "y2",
+      "availableBalanceMinor": null,
+      "occurredAtEpochMs": 1762749000000,
+      "createdAtEpochMs": 1762749000000,
+      "updatedAtEpochMs": 1762749000000,
+      "deletedAtEpochMs": null,
+      "categoryId": "dining",
+      "accountId": "acct-1",
+      "isPossibleDuplicate": false,
+      "tags": [],
+      "transferCounterpartyAccountId": null
+    },
+    {
+      "id": "y3",
+      "sourceBankCode": "HDFC",
+      "type": "DEBIT",
+      "amountMinor": 50000,
+      "currencyCode": "INR",
+      "channel": "UPI",
+      "instrumentType": "CREDIT_CARD",
+      "instrumentLastDigits": "1234",
+      "merchantName": "Sample Stays",
+      "reference": "y3",
+      "availableBalanceMinor": null,
+      "occurredAtEpochMs": 1763094600000,
+      "createdAtEpochMs": 1763094600000,
+      "updatedAtEpochMs": 1763094600000,
+      "deletedAtEpochMs": null,
+      "categoryId": "travel",
+      "accountId": "acct-1",
+      "isPossibleDuplicate": false,
+      "tags": [],
+      "transferCounterpartyAccountId": null
+    },
+    {
+      "id": "y4",
+      "sourceBankCode": "HDFC",
+      "type": "DEBIT",
+      "amountMinor": 70000,
+      "currencyCode": "INR",
+      "channel": "UPI",
+      "instrumentType": "CREDIT_CARD",
+      "instrumentLastDigits": "1234",
+      "merchantName": "Sample Stays",
+      "reference": "y4",
+      "availableBalanceMinor": null,
+      "occurredAtEpochMs": 1764304200000,
+      "createdAtEpochMs": 1764304200000,
+      "updatedAtEpochMs": 1764304200000,
+      "deletedAtEpochMs": null,
+      "categoryId": "travel",
+      "accountId": "acct-1",
+      "isPossibleDuplicate": false,
+      "tags": [],
+      "transferCounterpartyAccountId": null
+    },
+    {
+      "id": "f1",
+      "sourceBankCode": "HDFC",
+      "type": "DEBIT",
+      "amountMinor": 160000,
+      "currencyCode": "INR",
+      "channel": "UPI",
+      "instrumentType": "CREDIT_CARD",
+      "instrumentLastDigits": "1234",
+      "merchantName": "QuickMart",
+      "reference": "f1",
+      "availableBalanceMinor": null,
+      "occurredAtEpochMs": 1801629000000,
+      "createdAtEpochMs": 1801629000000,
+      "updatedAtEpochMs": 1801629000000,
+      "deletedAtEpochMs": null,
+      "categoryId": "groceries",
+      "accountId": "acct-1",
+      "isPossibleDuplicate": false,
+      "tags": [],
+      "transferCounterpartyAccountId": null
+    },
+    {
+      "id": "f2",
+      "sourceBankCode": "HDFC",
+      "type": "DEBIT",
+      "amountMinor": 52000,
+      "currencyCode": "INR",
+      "channel": "UPI",
+      "instrumentType": "CREDIT_CARD",
+      "instrumentLastDigits": "1234",
+      "merchantName": "Spice Hub",
+      "reference": "f2",
+      "availableBalanceMinor": null,
+      "occurredAtEpochMs": 1802579400000,
+      "createdAtEpochMs": 1802579400000,
+      "updatedAtEpochMs": 1802579400000,
+      "deletedAtEpochMs": null,
+      "categoryId": "dining",
+      "accountId": "acct-1",
+      "isPossibleDuplicate": false,
+      "tags": [],
+      "transferCounterpartyAccountId": null
+    },
+    {
+      "id": "f3",
+      "sourceBankCode": "HDFC",
+      "type": "DEBIT",
+      "amountMinor": 21000,
+      "currencyCode": "INR",
+      "channel": "UPI",
+      "instrumentType": "CREDIT_CARD",
+      "instrumentLastDigits": "1234",
+      "merchantName": "Metro Bus",
+      "reference": "f3",
+      "availableBalanceMinor": null,
+      "occurredAtEpochMs": 1803839340000,
+      "createdAtEpochMs": 1803839340000,
+      "updatedAtEpochMs": 1803839340000,
+      "deletedAtEpochMs": null,
+      "categoryId": "transport",
+      "accountId": "acct-1",
+      "isPossibleDuplicate": false,
+      "tags": [],
+      "transferCounterpartyAccountId": null
+    },
+    {
+      "id": "f4",
+      "sourceBankCode": "HDFC",
+      "type": "DEBIT",
+      "amountMinor": 170000,
+      "currencyCode": "INR",
+      "channel": "UPI",
+      "instrumentType": "CREDIT_CARD",
+      "instrumentLastDigits": "1234",
+      "merchantName": "QuickMart",
+      "reference": "f4",
+      "availableBalanceMinor": null,
+      "occurredAtEpochMs": 1803961800000,
+      "createdAtEpochMs": 1803961800000,
+      "updatedAtEpochMs": 1803961800000,
+      "deletedAtEpochMs": null,
+      "categoryId": "groceries",
+      "accountId": "acct-1",
+      "isPossibleDuplicate": false,
+      "tags": [],
+      "transferCounterpartyAccountId": null
+    },
+    {
+      "id": "f5",
+      "sourceBankCode": "HDFC",
+      "type": "DEBIT",
+      "amountMinor": 81000,
+      "currencyCode": "INR",
+      "channel": "UPI",
+      "instrumentType": "CREDIT_CARD",
+      "instrumentLastDigits": "1234",
+      "merchantName": "Sample Stays",
+      "reference": "f5",
+      "availableBalanceMinor": null,
+      "occurredAtEpochMs": 1805085000000,
+      "createdAtEpochMs": 1805085000000,
+      "updatedAtEpochMs": 1805085000000,
+      "deletedAtEpochMs": null,
+      "categoryId": "travel",
+      "accountId": "acct-1",
+      "isPossibleDuplicate": false,
+      "tags": [],
+      "transferCounterpartyAccountId": null
+    },
+    {
+      "id": "f6",
+      "sourceBankCode": "HDFC",
+      "type": "DEBIT",
+      "amountMinor": 26000,
+      "currencyCode": "INR",
+      "channel": "UPI",
+      "instrumentType": "CREDIT_CARD",
+      "instrumentLastDigits": "1234",
+      "merchantName": "Spice Hub",
+      "reference": "f6",
+      "availableBalanceMinor": null,
+      "occurredAtEpochMs": 1806463800000,
+      "createdAtEpochMs": 1806463800000,
+      "updatedAtEpochMs": 1806463800000,
+      "deletedAtEpochMs": null,
+      "categoryId": "dining",
+      "accountId": "acct-1",
+      "isPossibleDuplicate": false,
+      "tags": [],
+      "transferCounterpartyAccountId": null
+    },
+    {
+      "id": "f7",
+      "sourceBankCode": "HDFC",
+      "type": "CREDIT",
+      "amountMinor": 3000,
+      "currencyCode": "INR",
+      "channel": "UPI",
+      "instrumentType": "CREDIT_CARD",
+      "instrumentLastDigits": "1234",
+      "merchantName": "Card Cashback",
+      "reference": "f7",
+      "availableBalanceMinor": null,
+      "occurredAtEpochMs": 1806471000000,
+      "createdAtEpochMs": 1806471000000,
+      "updatedAtEpochMs": 1806471000000,
+      "deletedAtEpochMs": null,
+      "categoryId": null,
+      "accountId": "acct-1",
+      "isPossibleDuplicate": false,
+      "tags": [
+        "cashback"
+      ],
+      "transferCounterpartyAccountId": null
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "calendar month vs previous",
+      "nowEpochMs": 1794724200000,
+      "choice": {
+        "period": {
+          "kind": "this_month"
+        },
+        "comparison": {
+          "kind": "previous"
+        },
+        "sameDayToDate": true
+      },
+      "expected": {
+        "current": {
+          "gross": 500900,
+          "refund": 15000,
+          "cashback": 0,
+          "net": 485900
+        },
+        "comparison": {
+          "gross": 380900,
+          "refund": 0,
+          "cashback": 0,
+          "net": 380900
+        },
+        "deltaMinor": 105000,
+        "currentDays": 15,
+        "comparisonDays": 15,
+        "currentPerDayMinor": 32393,
+        "comparisonPerDayMinor": 25393,
+        "isClamped": false,
+        "showPerDay": false,
+        "topCategory": [
+          {
+            "key": "travel",
+            "deltaMinor": 120000
+          },
+          {
+            "key": "shopping",
+            "deltaMinor": -99900
+          },
+          {
+            "key": "dining",
+            "deltaMinor": 57900
+          }
+        ],
+        "topMerchant": [
+          {
+            "key": "sample stays",
+            "deltaMinor": 120000
+          },
+          {
+            "key": "gadget world",
+            "deltaMinor": -114900
+          },
+          {
+            "key": "early bird cafe",
+            "deltaMinor": 44400
+          }
+        ]
+      }
+    },
+    {
+      "name": "same period last year",
+      "nowEpochMs": 1794724200000,
+      "choice": {
+        "period": {
+          "kind": "this_month"
+        },
+        "comparison": {
+          "kind": "last_year"
+        },
+        "sameDayToDate": true
+      },
+      "expected": {
+        "current": {
+          "gross": 500900,
+          "refund": 15000,
+          "cashback": 0,
+          "net": 485900
+        },
+        "comparison": {
+          "gross": 260000,
+          "refund": 0,
+          "cashback": 0,
+          "net": 260000
+        },
+        "deltaMinor": 225900,
+        "currentDays": 15,
+        "comparisonDays": 15,
+        "currentPerDayMinor": 32393,
+        "comparisonPerDayMinor": 17333,
+        "isClamped": false,
+        "showPerDay": false,
+        "topCategory": [
+          {
+            "key": "dining",
+            "deltaMinor": 83900
+          },
+          {
+            "key": "travel",
+            "deltaMinor": 70000
+          },
+          {
+            "key": "groceries",
+            "deltaMinor": 60000
+          }
+        ],
+        "topMerchant": [
+          {
+            "key": "sample stays",
+            "deltaMinor": 70000
+          },
+          {
+            "key": "quickmart",
+            "deltaMinor": 60000
+          },
+          {
+            "key": "early bird cafe",
+            "deltaMinor": 44400
+          }
+        ]
+      }
+    },
+    {
+      "name": "average of last 3",
+      "nowEpochMs": 1794724200000,
+      "choice": {
+        "period": {
+          "kind": "this_month"
+        },
+        "comparison": {
+          "kind": "average_3"
+        },
+        "sameDayToDate": true
+      },
+      "expected": {
+        "current": {
+          "gross": 500900,
+          "refund": 15000,
+          "cashback": 0,
+          "net": 485900
+        },
+        "comparison": {
+          "gross": 220966,
+          "refund": 0,
+          "cashback": 0,
+          "net": 220966
+        },
+        "deltaMinor": 264934,
+        "currentDays": 15,
+        "comparisonDays": 15,
+        "currentPerDayMinor": 32393,
+        "comparisonPerDayMinor": 14731,
+        "isClamped": false,
+        "showPerDay": false,
+        "topCategory": [
+          {
+            "key": "travel",
+            "deltaMinor": 120000
+          },
+          {
+            "key": "groceries",
+            "deltaMinor": 90000
+          },
+          {
+            "key": "dining",
+            "deltaMinor": 81234
+          }
+        ],
+        "topMerchant": [
+          {
+            "key": "sample stays",
+            "deltaMinor": 120000
+          },
+          {
+            "key": "quickmart",
+            "deltaMinor": 90000
+          },
+          {
+            "key": "gadget world",
+            "deltaMinor": -48300
+          }
+        ]
+      }
+    },
+    {
+      "name": "rolling 30 days",
+      "nowEpochMs": 1794724200000,
+      "choice": {
+        "period": {
+          "kind": "last_30"
+        },
+        "comparison": {
+          "kind": "previous"
+        },
+        "sameDayToDate": true
+      },
+      "expected": {
+        "current": {
+          "gross": 609600,
+          "refund": 15000,
+          "cashback": 5000,
+          "net": 589600
+        },
+        "comparison": {
+          "gross": 465900,
+          "refund": 20000,
+          "cashback": 0,
+          "net": 445900
+        },
+        "deltaMinor": 143700,
+        "currentDays": 30,
+        "comparisonDays": 30,
+        "currentPerDayMinor": 19653,
+        "comparisonPerDayMinor": 14863,
+        "isClamped": false,
+        "showPerDay": false,
+        "topCategory": [
+          {
+            "key": "dining",
+            "deltaMinor": 166600
+          },
+          {
+            "key": "shopping",
+            "deltaMinor": -99900
+          },
+          {
+            "key": "travel",
+            "deltaMinor": 55000
+          }
+        ],
+        "topMerchant": [
+          {
+            "key": "gadget world",
+            "deltaMinor": -114900
+          },
+          {
+            "key": "late night cafe",
+            "deltaMinor": 77700
+          },
+          {
+            "key": "sample stays",
+            "deltaMinor": 75000
+          }
+        ]
+      }
+    },
+    {
+      "name": "custom range vs previous",
+      "nowEpochMs": 1794724200000,
+      "choice": {
+        "period": {
+          "kind": "custom",
+          "start": "2026-10-01",
+          "end": "2026-10-20"
+        },
+        "comparison": {
+          "kind": "previous"
+        },
+        "sameDayToDate": true
+      },
+      "expected": {
+        "current": {
+          "gross": 392900,
+          "refund": 0,
+          "cashback": 5000,
+          "net": 387900
+        },
+        "comparison": {
+          "gross": 115000,
+          "refund": 20000,
+          "cashback": 0,
+          "net": 95000
+        },
+        "deltaMinor": 292900,
+        "currentDays": 20,
+        "comparisonDays": 20,
+        "currentPerDayMinor": 19395,
+        "comparisonPerDayMinor": 4750,
+        "isClamped": false,
+        "showPerDay": false,
+        "topCategory": [
+          {
+            "key": "groceries",
+            "deltaMinor": 210000
+          },
+          {
+            "key": "shopping",
+            "deltaMinor": 99900
+          },
+          {
+            "key": "travel",
+            "deltaMinor": -65000
+          }
+        ],
+        "topMerchant": [
+          {
+            "key": "quickmart",
+            "deltaMinor": 210000
+          },
+          {
+            "key": "gadget world",
+            "deltaMinor": 99900
+          },
+          {
+            "key": "sample stays",
+            "deltaMinor": -45000
+          }
+        ]
+      }
+    },
+    {
+      "name": "custom comparison range",
+      "nowEpochMs": 1794724200000,
+      "choice": {
+        "period": {
+          "kind": "this_month"
+        },
+        "comparison": {
+          "kind": "custom",
+          "start": "2026-09-01",
+          "end": "2026-09-10"
+        },
+        "sameDayToDate": true
+      },
+      "expected": {
+        "current": {
+          "gross": 500900,
+          "refund": 15000,
+          "cashback": 0,
+          "net": 485900
+        },
+        "comparison": {
+          "gross": 150000,
+          "refund": 0,
+          "cashback": 0,
+          "net": 150000
+        },
+        "deltaMinor": 335900,
+        "currentDays": 15,
+        "comparisonDays": 10,
+        "currentPerDayMinor": 32393,
+        "comparisonPerDayMinor": 15000,
+        "isClamped": true,
+        "showPerDay": true,
+        "topCategory": [
+          {
+            "key": "travel",
+            "deltaMinor": 120000
+          },
+          {
+            "key": "dining",
+            "deltaMinor": 113900
+          },
+          {
+            "key": "groceries",
+            "deltaMinor": 90000
+          }
+        ],
+        "topMerchant": [
+          {
+            "key": "sample stays",
+            "deltaMinor": 120000
+          },
+          {
+            "key": "quickmart",
+            "deltaMinor": 90000
+          },
+          {
+            "key": "spice hub",
+            "deltaMinor": 69500
+          }
+        ]
+      }
+    },
+    {
+      "name": "open March 31 vs February clamp",
+      "nowEpochMs": 1806474600000,
+      "choice": {
+        "period": {
+          "kind": "this_month"
+        },
+        "comparison": {
+          "kind": "previous"
+        },
+        "sameDayToDate": true
+      },
+      "expected": {
+        "current": {
+          "gross": 277000,
+          "refund": 0,
+          "cashback": 3000,
+          "net": 274000
+        },
+        "comparison": {
+          "gross": 233000,
+          "refund": 0,
+          "cashback": 0,
+          "net": 233000
+        },
+        "deltaMinor": 41000,
+        "currentDays": 31,
+        "comparisonDays": 28,
+        "currentPerDayMinor": 8838,
+        "comparisonPerDayMinor": 8321,
+        "isClamped": true,
+        "showPerDay": true,
+        "topCategory": [
+          {
+            "key": "travel",
+            "deltaMinor": 81000
+          },
+          {
+            "key": "dining",
+            "deltaMinor": -26000
+          },
+          {
+            "key": "transport",
+            "deltaMinor": -21000
+          }
+        ],
+        "topMerchant": [
+          {
+            "key": "sample stays",
+            "deltaMinor": 81000
+          },
+          {
+            "key": "spice hub",
+            "deltaMinor": -26000
+          },
+          {
+            "key": "metro bus",
+            "deltaMinor": -21000
+          }
+        ]
+      }
+    },
+    {
+      "name": "IST month edge 23:30 / 00:30",
+      "nowEpochMs": 1796452200000,
+      "choice": {
+        "period": {
+          "kind": "last_month"
+        },
+        "comparison": {
+          "kind": "previous"
+        },
+        "sameDayToDate": true
+      },
+      "expected": {
+        "current": {
+          "gross": 589700,
+          "refund": 15000,
+          "cashback": 0,
+          "net": 574700
+        },
+        "comparison": {
+          "gross": 501600,
+          "refund": 0,
+          "cashback": 5000,
+          "net": 496600
+        },
+        "deltaMinor": 78100,
+        "currentDays": 30,
+        "comparisonDays": 31,
+        "currentPerDayMinor": 19156,
+        "comparisonPerDayMinor": 16019,
+        "isClamped": false,
+        "showPerDay": true,
+        "topCategory": [
+          {
+            "key": "travel",
+            "deltaMinor": 120000
+          },
+          {
+            "key": "groceries",
+            "deltaMinor": 118800
+          },
+          {
+            "key": "shopping",
+            "deltaMinor": -99900
+          }
+        ],
+        "topMerchant": [
+          {
+            "key": "sample stays",
+            "deltaMinor": 120000
+          },
+          {
+            "key": "quickmart",
+            "deltaMinor": 118800
+          },
+          {
+            "key": "gadget world",
+            "deltaMinor": -114900
+          }
+        ]
+      }
+    },
+    {
+      "name": "full period instead of same days",
+      "nowEpochMs": 1794724200000,
+      "choice": {
+        "period": {
+          "kind": "this_month"
+        },
+        "comparison": {
+          "kind": "previous"
+        },
+        "sameDayToDate": false
+      },
+      "expected": {
+        "current": {
+          "gross": 500900,
+          "refund": 15000,
+          "cashback": 0,
+          "net": 485900
+        },
+        "comparison": {
+          "gross": 501600,
+          "refund": 0,
+          "cashback": 5000,
+          "net": 496600
+        },
+        "deltaMinor": -10700,
+        "currentDays": 15,
+        "comparisonDays": 31,
+        "currentPerDayMinor": 32393,
+        "comparisonPerDayMinor": 16019,
+        "isClamped": false,
+        "showPerDay": true,
+        "topCategory": [
+          {
+            "key": "travel",
+            "deltaMinor": 120000
+          },
+          {
+            "key": "shopping",
+            "deltaMinor": -99900
+          },
+          {
+            "key": "dining",
+            "deltaMinor": -50800
+          }
+        ],
+        "topMerchant": [
+          {
+            "key": "sample stays",
+            "deltaMinor": 120000
+          },
+          {
+            "key": "gadget world",
+            "deltaMinor": -114900
+          },
+          {
+            "key": "late night cafe",
+            "deltaMinor": -77700
+          }
+        ]
+      }
+    }
+  ]
+}

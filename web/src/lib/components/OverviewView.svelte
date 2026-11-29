@@ -30,7 +30,9 @@
   import { hrefFor } from "../router";
   import { dashboardFilters } from "../store/dashboardFilters.svelte";
   import { ledger } from "../store/ledger.svelte";
+  import { spendChoice } from "../store/spendChoice.svelte";
   import BurnTable from "./BurnTable.svelte";
+  import ComparisonCard from "./ComparisonCard.svelte";
   import ChartPanel from "./ChartPanel.svelte";
   import EmptyState from "./EmptyState.svelte";
   import FilterBar from "./FilterBar.svelte";
@@ -230,6 +232,14 @@
       </p>
     {/if}
   </header>
+
+  <ComparisonCard
+    rows={ledger.activeRows}
+    choice={spendChoice.choice}
+    catalog={ledger.categories}
+    nowMs={now.getTime()}
+    onChange={(next) => spendChoice.set(next)}
+  />
 
   {#if needsApprovalCount > 0}
     <p class="setup-cta panel">
