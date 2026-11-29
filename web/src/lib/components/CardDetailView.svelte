@@ -2,6 +2,7 @@
   import {
     categoryBurns,
     currentMonthBounds,
+    istYearMonth,
     sumSpendByCategory,
   } from "../analytics/aggregates";
   import { buildCardStack, type CardStackRow } from "../analytics/cardMetrics";
@@ -28,6 +29,7 @@
 
   const PAGE_SIZE = 25;
   const now = new Date();
+  const istNow = istYearMonth(now);
   const current = currentMonthBounds(now);
 
   let page = $state(1);
@@ -37,7 +39,7 @@
   const budgets = $derived(loadBudgets());
   const spends = $derived(sumSpendByCategory(scoped, current.startMs, current.endMs));
   const burns = $derived(
-    categoryBurns(spends, budgets, now, now.getFullYear(), now.getMonth())
+    categoryBurns(spends, budgets, now, istNow.year, istNow.monthIndex)
   );
   const stackRow: CardStackRow | null = $derived.by(() => {
     if (account === null || account.deletedAtEpochMs !== null) {

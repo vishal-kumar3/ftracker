@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { SyncAccount } from "../api/types";
+  import { istYearMonth } from "../analytics/aggregates";
   import {
     datesToMonthPreset,
     hasActiveDashboardFilters,
@@ -54,12 +55,12 @@
   });
 
   const months: { value: string; label: string }[] = $derived.by(() => {
-    const now = new Date();
+    const { year, monthIndex } = istYearMonth(new Date());
     const options: { value: string; label: string }[] = [{ value: "all", label: "Custom / all" }];
     for (let i = 0; i < 18; i += 1) {
-      const date = new Date(now.getFullYear(), now.getMonth() - i, 1);
-      const value = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
-      const label = date.toLocaleString("en-IN", { month: "short", year: "numeric" });
+      const date = new Date(Date.UTC(year, monthIndex - i, 1));
+      const value = `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}`;
+      const label = date.toLocaleString("en-IN", { month: "short", year: "numeric", timeZone: "UTC" });
       options.push({ value, label });
     }
     return options;

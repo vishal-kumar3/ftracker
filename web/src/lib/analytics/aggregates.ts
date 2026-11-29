@@ -15,9 +15,14 @@ export type MonthBounds = {
 /** Asia/Kolkata is fixed +05:30 with no DST, so IST month math is UTC math shifted by the offset. */
 const IST_OFFSET_MS: number = 330 * 60 * 1000;
 
-function istYearMonth(now: Date): { year: number; monthIndex: number } {
+export function istYearMonth(now: Date): { year: number; monthIndex: number } {
   const ist = new Date(now.getTime() + IST_OFFSET_MS);
   return { year: ist.getUTCFullYear(), monthIndex: ist.getUTCMonth() };
+}
+
+/** Epoch ms of 00:00 IST on the given day; day/month may overflow (Date.UTC normalises). */
+export function istDayStartMs(year: number, monthIndex: number, day: number): number {
+  return Date.UTC(year, monthIndex, day) - IST_OFFSET_MS;
 }
 
 /** IST calendar month `[startMs, endMs)`; monthIndex may overflow (Date.UTC normalises). */
@@ -171,7 +176,7 @@ export type MonthSpend = {
 };
 
 export function daysInMonth(year: number, monthIndex: number): number {
-  return new Date(year, monthIndex + 1, 0).getDate();
+  return new Date(Date.UTC(year, monthIndex + 1, 0)).getUTCDate();
 }
 
 export function projectedMonthSpend(
@@ -180,10 +185,11 @@ export function projectedMonthSpend(
   year: number,
   monthIndex: number
 ): number {
-  if (now.getFullYear() !== year || now.getMonth() !== monthIndex) {
+  const ist = new Date(now.getTime() + IST_OFFSET_MS);
+  if (ist.getUTCFullYear() !== year || ist.getUTCMonth() !== monthIndex) {
     return spentMinor;
   }
-  const day: number = Math.max(1, now.getDate());
+  const day: number = Math.max(1, ist.getUTCDate());
   const totalDays: number = daysInMonth(year, monthIndex);
   return Math.round((spentMinor * totalDays) / day);
 }

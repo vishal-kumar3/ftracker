@@ -46,8 +46,10 @@ sealed interface SpendPeriod {
         }
         override fun previousEquivalent(): SpendPeriod =
             CustomRange(startDate.minusDays(dayCount.toLong()), startDate)
-        override fun samePeriodLastYear(): SpendPeriod =
-            CustomRange(startDate.minusYears(1), endDateExclusive.minusYears(1))
+        override fun samePeriodLastYear(): SpendPeriod {
+            val s: LocalDate = startDate.minusYears(1)
+            return CustomRange(s, maxOf(endDateExclusive.minusYears(1), s.plusDays(1)))
+        }
     }
 
     /** Convenience over an IST custom range; build "ending today" with [endingToday]. */
@@ -60,8 +62,10 @@ sealed interface SpendPeriod {
         }
         override val startDate: LocalDate get() = endDateExclusive.minusDays(days.toLong())
         override fun previousEquivalent(): SpendPeriod = RollingWindow(days, startDate)
-        override fun samePeriodLastYear(): SpendPeriod =
-            CustomRange(startDate.minusYears(1), endDateExclusive.minusYears(1))
+        override fun samePeriodLastYear(): SpendPeriod {
+            val s: LocalDate = startDate.minusYears(1)
+            return CustomRange(s, maxOf(endDateExclusive.minusYears(1), s.plusDays(1)))
+        }
     }
 
     companion object {
