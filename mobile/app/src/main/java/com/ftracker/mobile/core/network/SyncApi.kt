@@ -55,6 +55,12 @@ import io.ktor.server.routing.put
 import io.ktor.server.routing.route
 import io.ktor.server.routing.routing
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.intOrNull
 import kotlinx.coroutines.flow.first
 import java.time.Clock
 import java.util.UUID
@@ -69,13 +75,7 @@ fun Application.configureSyncApi(
     categoryStore: CategoryStore = InMemoryCategoryStore()
 ): Unit {
     install(ContentNegotiation) {
-        json(
-            Json {
-                explicitNulls = true
-                ignoreUnknownKeys = false
-                encodeDefaults = true
-            }
-        )
+        json(syncJson)
     }
     install(CORS) {
         allowMethod(HttpMethod.Options)
@@ -329,11 +329,10 @@ fun Application.configureSyncApi(
                     val accountId: String = call.parameters["id"]
                         ?: throw IllegalArgumentException("Missing account id")
                     requireValidUuid(accountId)
-                    val request: AccountUpdateRequest = call.receive()
+                    val body: JsonObject = call.receive()
+                    val request: AccountUpdateRequest = syncJson.decodeFromJsonElement(body)
                     require(request.displayName.isNotBlank()) { "displayName must not be blank" }
-                    require(AccountStatementDay.isValidRequest(request.statementDay)) {
-                        "statementDay must be 1-31 or null"
-                    }
+                    val statementDay: Int? = statementDayEdit(body)
                     validateIncomingTimestamp(request.updatedAtEpochMs, clock)
                     call.respondMutation(
                         transactionId = accountId,
@@ -348,7 +347,7 @@ fun Application.configureSyncApi(
                                 isArchived = request.isArchived,
                                 isApproved = request.isApproved,
                                 updatedAtEpochMs = request.updatedAtEpochMs,
-                                statementDay = request.statementDay
+                                statementDay = statementDay
                             )
                         )
                     )
@@ -690,6 +689,23 @@ fun Application.configureSyncApi(
             }
         }
     }
+}
+
+private val syncJson: Json = Json {
+    explicitNulls = true
+    ignoreUnknownKeys = false
+    encodeDefaults = true
+}
+
+/** Absent key = keep the stored day; JSON null = clear; integer 1–31 = set; anything else = 400. */
+private fun statementDayEdit(body: JsonObject): Int? {
+    val value: JsonElement = body["statementDay"] ?: return AccountStatementDay.UNCHANGED
+    if (value is JsonNull) {
+        return null
+    }
+    val day: Int? = (value as? JsonPrimitive)?.takeUnless { primitive -> primitive.isString }?.intOrNull
+    require(day != null && day in AccountStatementDay.VALID) { "statementDay must be 1-31 or null" }
+    return day
 }
 
 private fun hasDashboardIndex(): Boolean {

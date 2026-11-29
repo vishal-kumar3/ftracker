@@ -108,7 +108,7 @@ export function sanitizeSpendChoice(
   return choice;
 }
 
-/** Mirrors SpendChoice.effective. */
+/** Mirrors SpendChoice.effective: only a live, approved, unarchived account can be scoped. */
 export function effectiveSpendChoice(
   choice: SpendChoice,
   accounts: readonly SyncAccount[],
@@ -117,7 +117,9 @@ export function effectiveSpendChoice(
   const scope: ScopeChoice = choice.scope;
   const account: SyncAccount | null =
     scope.kind === "account"
-      ? (accounts.find((a) => a.id === scope.accountId && a.deletedAtEpochMs === null) ?? null)
+      ? (accounts.find(
+          (a) => a.id === scope.accountId && a.deletedAtEpochMs === null && a.isApproved && !a.isArchived
+        ) ?? null)
       : null;
   const statementDay: number | null = account === null ? null : statementDayOf(account, statements);
   return { choice: sanitizeSpendChoice(choice, account !== null, statementDay), account, statementDay };

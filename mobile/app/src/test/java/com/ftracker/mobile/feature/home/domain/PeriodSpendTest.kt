@@ -3,10 +3,12 @@ package com.ftracker.mobile.feature.home.domain
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
 import com.ftracker.mobile.feature.insights.domain.SpendPeriod
+import com.ftracker.mobile.feature.insights.domain.SpendScope
 import java.time.LocalDate
 import java.time.ZoneOffset
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 class PeriodSpendTest {
     @Test
@@ -185,7 +187,8 @@ class PeriodSpendTest {
         availableBalanceMinor: Long? = null,
         tagsJson: String? = null,
         isReviewed: Boolean = true,
-        possibleDuplicateOfId: String? = null
+        possibleDuplicateOfId: String? = null,
+        accountId: String = "acc-1"
     ): TransactionEntity {
         return TransactionEntity(
             id = id,
@@ -208,7 +211,7 @@ class PeriodSpendTest {
             isReviewed = isReviewed,
             possibleDuplicateOfId = possibleDuplicateOfId,
             categoryId = null,
-            accountId = "acc-1",
+            accountId = accountId,
             transferCounterpartyAccountId = null,
             tagsJson = tagsJson
         )
@@ -243,6 +246,69 @@ class PeriodSpendTest {
         )
         assertEquals(300_00L, month.comparisonMinor)
         assertEquals(null, month.proratedDays)
+    }
+
+    private fun account(
+        id: String,
+        kind: String = "CREDIT_CARD",
+        creditLimitMinor: Long? = 100_000_00L
+    ): AccountEntity = AccountEntity(
+        id = id, displayName = "AXIS ••••1234", kind = kind, bankCode = "AXIS", lastDigits = "1234",
+        currencyCode = "INR", creditLimitMinor = creditLimitMinor, rewardBaseBps = null, rewardCategoryJson = null,
+        colorHex = null, isArchived = false, isApproved = true, createdAtEpochMs = 1L, updatedAtEpochMs = 1L,
+        deletedAtEpochMs = null
+    )
+
+    private fun twoCardRows(nowEpochMs: Long): List<TransactionEntity> = listOf(
+        txn(id = "d1", amountMinor = 5_000_00L, occurredAtEpochMs = nowEpochMs, availableBalanceMinor = 80_000_00L),
+        txn(
+            id = "d2", amountMinor = 1_000_00L, occurredAtEpochMs = nowEpochMs,
+            availableBalanceMinor = 30_000_00L, accountId = "acc-2"
+        )
+    )
+
+    @Test
+    fun accountScopeUsesOnlyThatCardsAvailableNeverTheCombinedBudget(): Unit {
+        val card: AccountEntity = account(id = "acc-1")
+        val rows: List<TransactionEntity> = twoCardRows(1_784_000_000_000L)
+        val cycle: SpendPeriod = SpendPeriod.CardCycle(4, 2026, 8)
+        fun scoped(budgetMinor: Long): PeriodSpendSummary = PeriodSpend.forPeriod(
+            rows, listOf(card, account(id = "acc-2")), emptyList(), 5_000_00L, budgetMinor, cycle, "cycle",
+            SpendScope.Account("acc-1"), card
+        )
+        val withBudget: PeriodSpendSummary = scoped(300_00L)
+        assertEquals(PeriodSpendComparison.AVAILABLE, withBudget.comparison)
+        assertEquals(80_000_00L, withBudget.comparisonMinor)
+        assertNull(withBudget.remainingMinor)
+        assertNull(withBudget.proratedDays)
+        assertEquals(withBudget, scoped(0L))
+    }
+
+    @Test
+    fun accountScopeOnABankAccountHasNoComparison(): Unit {
+        val bank: AccountEntity = account(id = "acc-b", kind = "BANK", creditLimitMinor = null)
+        val actual: PeriodSpendSummary = PeriodSpend.forPeriod(
+            emptyList(), listOf(bank), emptyList(), 100_00L, 300_00L, SpendPeriod.CalendarMonth(2026, 11),
+            "November", SpendScope.Account("acc-b"), bank
+        )
+        assertEquals(PeriodSpendComparison.NONE, actual.comparison)
+        assertNull(actual.comparisonMinor)
+        assertNull(actual.remainingMinor)
+    }
+
+    @Test
+    fun combinedScopeIsUnchanged(): Unit {
+        val rows: List<TransactionEntity> = twoCardRows(1_784_000_000_000L)
+        val accounts: List<AccountEntity> = listOf(account(id = "acc-1"), account(id = "acc-2"))
+        val month: SpendPeriod = SpendPeriod.CalendarMonth(2026, 7)
+        val budget: PeriodSpendSummary =
+            PeriodSpend.forPeriod(rows, accounts, emptyList(), 6_000_00L, 300_00L, month, "July")
+        assertEquals(PeriodSpendComparison.BUDGET, budget.comparison)
+        assertEquals(300_00L, budget.comparisonMinor)
+        val available: PeriodSpendSummary =
+            PeriodSpend.forPeriod(rows, accounts, emptyList(), 6_000_00L, 0L, month, "July")
+        assertEquals(PeriodSpendComparison.AVAILABLE, available.comparison)
+        assertEquals(110_000_00L, available.comparisonMinor)
     }
 
     private fun ist(y: Int, m: Int, d: Int, h: Int, min: Int): Long =
