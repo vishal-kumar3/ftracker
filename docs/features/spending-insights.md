@@ -1,6 +1,6 @@
 # Feature: spending insights (what changed, and why)
 
-Status: in progress · slices 1–5 and 6a shipped (calendar, custom, rolling, and card-cycle periods; all four comparisons; Combined or one-account scope; money-kind tags and the bridge; the insight strip on Home and web Overview; the per-card rewards block with a manual points ledger); 6b (statement rewards/fees parsing) not shipped  
+Status: in progress · slices 1–5 and 6a shipped (calendar, custom, rolling, and card-cycle periods; all four comparisons; Combined or one-account scope; money-kind tags and the bridge; the insight strip on Home and web Overview; the per-card rewards block with a manual points ledger); 6b (statement rewards/fees parsing) deferred, blocked on a real statement layout  
 Audience: product + implementers  
 Related screens: Home (M1), Budgets (M6), Accounts & card detail (M5), web Overview  
 Prerequisite: [`parser-accuracy-plan.md`](parser-accuracy-plan.md) (dedupe, account matching, statements/cycles)
@@ -226,7 +226,7 @@ From reading `origin/main` after slices 1–4 plus the slice 5 change (unit test
 - The statement day is only learned when a statement alert carries a statement date; `RegexTransactionParser` still stores `null`, so most cards need the day set by hand (parser-accuracy plan). No "selected set" (several cards) scope yet.
 - The strip has no budget-pace or card-due items, no 'Wrong category' or 'Split with friends' action, and no 'Not recurring' dismissal. Recurring is by merchant name only (no merchant normalization yet, parser plan), so two spellings of one merchant count as two.
 - The parser never sets the new kinds (own transfer, investment, split payback): they only exist when the user ticks them. No auto-linking of paybacks to purchases, and no "Split with friends" or "Wrong category" actions beyond the bridge's tag toggles.
-- Slice 6b: statement parsers do not read the rewards or fees block (`ParsedBankStatement` has none), so points come only from manual entries and fees, interest, and GST are not shown against rewards. Notification alerts about points are not parsed either. The older `rewardBaseBps` "Est. rewards MTD" estimate still shows separately and stays on the calendar month.
+- Slice 6b (deferred): statement parsers do not read the rewards or fees block (`ParsedBankStatement` has none), so points come only from manual entries and fees, interest, and GST are not shown against rewards. Notification alerts about points are not parsed either. **Blocked** until a redacted text of a real statement's reward-points and fees/charges sections exists in `statement_examples/` (see its README); the only card fixture (`HDFC_CREDIT_CARD/sample.txt`) has neither, and a made-up layout would pass tests but miss real PDFs. Decided for when it resumes: store on the phone. The statement import carries a rewards and fees summary, points become `reward_entries` (a `BALANCE` snapshot on the statement date), and fees, interest, and GST are stored per statement (Room v18 + migration + Sync), so the rewards block can show the card's cost beside its rewards. The older `rewardBaseBps` "Est. rewards MTD" estimate still shows separately and stays on the calendar month.
 - No capture of instant discounts, fees, interest, or GST as distinct kinds.
 - Cashback is not linked to the purchase that earned it.
 
@@ -251,7 +251,7 @@ Until then, any insight UI must carry an honest label such as "Counts reviewed s
 | 3 | **Card cycle periods. Shipped.** Per-card statement day (Room v16 + optional Sync field, else learned from statements), cycle period in the engine, account scope picker, This / Last cycle, per-card cycle strip in Combined. | Parser plan statements | Opus 5.5 medium, Plan → Build |
 | 4 | **Money-kind tags + bridge. Shipped.** `own_transfer`, `investment`, `split_payback`, `one_off` tags; bridge view on Home and web Overview; tag corrections from a bridge line. | Parser plan classification | Opus 5.5 medium, Plan → Build |
 | 5 | **Insight strip. Shipped.** Rules that pick 3–5 insights; one-off, new-habit, and recurring detection. | 1–4 | Opus 5.5 medium, Plan → Build |
-| 6 | **Rewards block.** 6a **shipped**: value per point per card, manual points ledger, effective return rate per card (this cycle or month) and combined (Room v17 + Sync). 6b not shipped: statement rewards/fees parsing in the browser parsers with redacted fixtures. | 3 | Opus 5.5 medium, Plan → Build |
+| 6 | **Rewards block.** 6a **shipped**: value per point per card, manual points ledger, effective return rate per card (this cycle or month) and combined (Room v17 + Sync). 6b **deferred**: statement rewards/fees parsing in the browser parsers with redacted fixtures, stored on the phone (Room v18 + Sync); blocked on a redacted real-layout fixture (see Missing). | 3 + real fixture | Opus 5.5 medium, Plan → Build |
 
 ## Acceptance criteria (feature as a whole)
 
