@@ -278,6 +278,9 @@ class HomeFragment : Fragment() {
             return
         }
         val today: LocalDate = SpendPeriod.istDate(state.nowEpochMs)
+        viewBinding.insightPeriod.text = SpendLabels.period(
+            resolved.period, today, Locale.getDefault(), ResSpendLabelText(resources), state.scopeName
+        )
         val fullLabel: String = SpendLabels.comparison(resolved.basis, today, Locale.getDefault(), ResSpendLabelText(resources))
         val against: String = HomeUiModels.comparisonHeadlineLabel(
             resolved.basis, result.comparisonDays, fullLabel
