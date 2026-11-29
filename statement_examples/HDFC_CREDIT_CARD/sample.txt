@@ -1,17 +1,73 @@
 HDFC Bank Credit Card Statement
-Customer Name: TEST USER
-Card Number: XXXX-XXXX-XXXX-5521
-Statement Period: 01/06/2026 to 30/06/2026
-Statement Date: 01/07/2026
-Payment Due Date: 20/07/2026
-Total Amount Due: Rs. 15,432.50
-Minimum Amount Due: Rs. 1,543.00
+HSN Code: 997113          HDFC Bank Credit Cards GSTIN: 33AAAAA0000A1Z5
 
-Transaction Details
-Date        Description                              Amount (INR)
-01/06/2026  SWIGGY BANGALORE                         254.00
-02/06/2026  AMAZON PAY INDIA                         1,299.00
-10/06/2026  BIGBASKET                                890.50
-15/06/2026  PAYMENT RECEIVED - THANK YOU             5,000.00 Cr
-20/06/2026  ZOMATO                                   412.00
-28/06/2026  FLIPKART                                 2,100.00
+ TEST USER                                                 Credit Card No.                                      400000XXXXXX5521
+
+ 1, Sample Street, Sample Nagar                            Alternate Account Number                          0000000000000000000
+                                                           Statement Date                                              14 Nov, 2026
+ SAMPLE CITY 700000 WB                                     Billing Period                            15 Oct, 2026 - 14 Nov, 2026
+ Email : test@example.com                                  CKYC ID                                                00000000000000
+
+
+                                              PAYMENTS/CREDITS                         PURCHASES/DEBIT
+       PREVIOUS STATEMENT DUES                                                                                                FINANCE CHARGES                 TOTAL AMOUNT
+                                                  RECEIVED                            (Current Billing Cycle)
+
+                C1,000.00
+                                        _        C2,056.50                  +               C3,462.10                +             C45.00          =         C2,450.60
+               TOTAL CREDIT LIMIT
+                                                        AVAILABLE CREDIT LIMIT                                  AVAILABLE CASH LIMIT                          MINIMUM DUE        DUE DATE
+                 (Including Cash)
+                                                                                                                                                              C130.00      03 Dec, 2026
+                   C50,000                                        C47,549                                             C20,000
+
+Past Dues                  OVER LIMIT                   1 MONTH                          2 MONTHS                        3 MONTHS +                 CURRENT DUES
+(if any)                   C0.00                        C0.00                            C0.00                           C0.00                      C130.00
+
+ Domestic Transactions
+
+ DATE & TIME                                         TRANSACTION DESCRIPTION                                                              AMOUNT              PI
+ TEST USER  [CKYC ID : 00000000000000 ]
+ 15/10/2026| 16:21                      CC PAYMENT 000000000000 SAMPLE APP (Ref# 00000000000000000000001)                            + C 1,000.00
+ 22/10/2026| 12:16                      SAMPLE CABS INDIATHANE                                                                      C 450.00       l
+ 23/10/2026| 15:49                      RSP*SAMPLE AUDIO STORECHENNAI                                                               C 999.00       l
+ 24/10/2026| 00:00                      5% SAMPLE CARD CB                                                                         + C 40.00
+
+ 25/10/2026| 00:00                      1% SAMPLE CARD Cashback                                                                    + C 5.00
+
+ 26/10/2026| 08:21                      SAMPLE GROCERY BENGALURU                                                                   C 800.00       l
+
+ Page 1 of 3
+      HDFC Bank Credit Card Statement                                                                     HDFC Bank
+ Offers on your card
+
+  Domestic Transactions
+
+  DATE & TIME                                         TRANSACTION DESCRIPTION                                                         AMOUNT              PI
+
+  28/10/2026| 00:00                                   5% SAMPLE CARD CB                                                             + C 12.50
+
+  07/11/2026| 00:00                                   RSP*SAMPLE AUDIO STORECHENNAI                                                  + C 999.00
+
+  09/11/2026| 00:00                                   1% SAMPLE CARD Cashback Reversal                                                C 5.00
+
+  11/11/2026| 00:00                                   IGST-VPS0000000000000 - Rate 18.0 - 99****                                       C 8.10
+
+  13/11/2026| 15:20                         EMI       PYU*SAMPLE STOREBengaluru                                                     C 1,200.00       l
+
+                                                                          TRANSACTIONS                                                    TOTAL AMOUNT
+              Eligible for EMI                                                                                                                                CONVERT TO EMI
+                                                                               1                                                            C1,200.00
+
+  Cash Back Summary
+
+  SR NO.                 TRANSACTION                                                                                  AMOUNT
+
+  1                      1% SAMPLE CARD Cashback                                                                   C 5.00
+
+  2                      5% SAMPLE CARD CB                                                                         C 52.50
+
+                         Total                                                                                      C 57.50
+Note:
+1. Cashback earned for previous statement cycle will be auto redeemed against minimum amount due for this statement cycle
+6. Cashback will be displayed in form of summary in statements as accrual and reversal for all the transaction made during a particular billing cycle.
