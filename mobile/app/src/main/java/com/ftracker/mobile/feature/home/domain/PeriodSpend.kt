@@ -22,7 +22,9 @@ data class PeriodSpendSummary(
     val comparisonMinor: Long?,
     val comparison: PeriodSpendComparison,
     val monthLabel: String,
-    val remainingMinor: Long? = null
+    val remainingMinor: Long? = null,
+    /** Set when the monthly cap was prorated for a non-calendar-month period. */
+    val proratedDays: Int? = null
 )
 
 object PeriodSpend {
@@ -54,14 +56,53 @@ object PeriodSpend {
             }
             spendMinor += SpendFilter.contributionMinor(row)
         }
-        spendMinor = spendMinor.coerceAtLeast(0L)
+        return summarize(
+            transactions, accounts, statements,
+            spendMinor.coerceAtLeast(0L), budgetTotalMinor, monthLabel(nowDate), null
+        )
+    }
+
+    /**
+     * Hero summary for any [SpendPeriod]. [spendMinor] comes from SpendBreakdown (net). The monthly
+     * cap is prorated by period length for anything but a calendar month.
+     */
+    fun forPeriod(
+        transactions: List<TransactionEntity>,
+        accounts: List<AccountEntity>,
+        statements: List<CardStatementEntity>,
+        spendMinor: Long,
+        monthlyBudgetMinor: Long,
+        period: SpendPeriod,
+        label: String
+    ): PeriodSpendSummary {
+        val isProrated: Boolean = period !is SpendPeriod.CalendarMonth && monthlyBudgetMinor > 0L
+        // ponytail: a "month" for proration is a flat 30 days; swap for per-month lengths if that drifts.
+        val cap: Long = if (isProrated) monthlyBudgetMinor * period.dayCount / PRORATE_DAYS else monthlyBudgetMinor
+        return summarize(
+            transactions, accounts, statements, spendMinor, cap, label,
+            if (isProrated) period.dayCount else null
+        )
+    }
+
+    private const val PRORATE_DAYS: Int = 30
+
+    private fun summarize(
+        transactions: List<TransactionEntity>,
+        accounts: List<AccountEntity>,
+        statements: List<CardStatementEntity>,
+        spendMinor: Long,
+        budgetTotalMinor: Long,
+        label: String,
+        proratedDays: Int?
+    ): PeriodSpendSummary {
         if (budgetTotalMinor > 0L) {
             return PeriodSpendSummary(
                 spendMinor = spendMinor,
                 comparisonMinor = budgetTotalMinor,
                 comparison = PeriodSpendComparison.BUDGET,
-                monthLabel = monthLabel(nowDate),
-                remainingMinor = budgetTotalMinor - spendMinor
+                monthLabel = label,
+                remainingMinor = budgetTotalMinor - spendMinor,
+                proratedDays = proratedDays
             )
         }
         var availableTotal: Long = 0L
@@ -82,14 +123,14 @@ object PeriodSpend {
                 spendMinor = spendMinor,
                 comparisonMinor = availableTotal,
                 comparison = PeriodSpendComparison.AVAILABLE,
-                monthLabel = monthLabel(nowDate)
+                monthLabel = label
             )
         }
         return PeriodSpendSummary(
             spendMinor = spendMinor,
             comparisonMinor = null,
             comparison = PeriodSpendComparison.NONE,
-            monthLabel = monthLabel(nowDate)
+            monthLabel = label
         )
     }
 

@@ -36,11 +36,21 @@ data class HomeHeroModel(
     val daysInMonth: Int,
     val comparison: PeriodSpendComparison,
     val comparisonMinor: Long?,
-    val budget: HomeBudgetPace?
+    val budget: HomeBudgetPace?,
+    /** False once the period has ended (for example Last month): no pace-to-go copy. */
+    val isOpen: Boolean = true,
+    val proratedDays: Int? = null
 )
 
 object HomeUiModels {
-    fun hero(summary: PeriodSpendSummary?, today: LocalDate): HomeHeroModel? {
+    /** [elapsedDays] / [totalDays] default to today's place in its calendar month. */
+    fun hero(
+        summary: PeriodSpendSummary?,
+        today: LocalDate,
+        elapsedDays: Int = today.dayOfMonth,
+        totalDays: Int = today.lengthOfMonth(),
+        isOpen: Boolean = true
+    ): HomeHeroModel? {
         if (summary == null) {
             return null
         }
@@ -52,34 +62,46 @@ object HomeUiModels {
         return HomeHeroModel(
             amount = AmountModel(amountMinor = summary.spendMinor, tone = AmountTone.ON_HERO),
             monthLabel = summary.monthLabel,
-            dayOfMonth = today.dayOfMonth,
-            daysInMonth = today.lengthOfMonth(),
+            dayOfMonth = elapsedDays,
+            daysInMonth = totalDays,
             comparison = summary.comparison,
             comparisonMinor = summary.comparisonMinor,
-            budget = budgetMinor?.let { capMinor: Long -> pace(summary.spendMinor, capMinor, today) }
+            budget = budgetMinor?.let { capMinor: Long ->
+                pace(summary.spendMinor, capMinor, elapsedDays, totalDays, isOpen)
+            },
+            isOpen = isOpen,
+            proratedDays = summary.proratedDays
         )
     }
 
-    fun pace(spentMinor: Long, capMinor: Long, today: LocalDate): HomeBudgetPace {
+    fun pace(spentMinor: Long, capMinor: Long, today: LocalDate): HomeBudgetPace =
+        pace(spentMinor, capMinor, today.dayOfMonth, today.lengthOfMonth(), true)
+
+    fun pace(
+        spentMinor: Long,
+        capMinor: Long,
+        elapsedDays: Int,
+        totalDays: Int,
+        isOpen: Boolean
+    ): HomeBudgetPace {
         val progress: BudgetProgress = BudgetProgress.of(spentMinor, capMinor)
-        val daysInMonth: Int = today.lengthOfMonth()
-        val paceMinor: Long = capMinor * today.dayOfMonth / daysInMonth
+        val paceMinor: Long = capMinor * elapsedDays / totalDays
         val status: HomePaceStatus = when {
             progress.state == BudgetState.OVER -> HomePaceStatus.OVER
             spentMinor > paceMinor -> HomePaceStatus.AHEAD
             else -> HomePaceStatus.ON_TRACK
         }
-        val daysLeft: Int = (daysInMonth - today.dayOfMonth).coerceAtLeast(1)
+        val daysLeft: Int = (totalDays - elapsedDays).coerceAtLeast(1)
         return HomeBudgetPace(
             capMinor = capMinor,
             fillPercent = progress.percent.coerceAtMost(100),
-            paceFraction = today.dayOfMonth.toFloat() / daysInMonth,
+            paceFraction = elapsedDays.toFloat() / totalDays,
             status = status,
             underPaceMinor = (paceMinor - spentMinor).coerceAtLeast(0L),
             remainingMinor = progress.remainingMinor,
             overMinor = progress.overMinor,
             daysLeft = daysLeft,
-            perDayMinor = if (status == HomePaceStatus.OVER) null else progress.remainingMinor / daysLeft
+            perDayMinor = if (status == HomePaceStatus.OVER || !isOpen) null else progress.remainingMinor / daysLeft
         )
     }
 
