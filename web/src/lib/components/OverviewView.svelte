@@ -239,6 +239,8 @@
     rows={ledger.activeRows}
     accounts={ledger.activeAccounts}
     statements={ledger.activeStatements}
+    {budgets}
+    catalog={ledger.categories}
     choice={spendChoice.choice}
     nowMs={now.getTime()}
     onSetTags={(id, note, tags) => void ledger.setAnnotations(id, note, tags)}

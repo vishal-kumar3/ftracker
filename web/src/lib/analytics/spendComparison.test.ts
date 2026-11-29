@@ -411,15 +411,37 @@ describe("insight strip (shared fixture, phone parity)", () => {
   const insightRows = fixture.insights.rows as SyncTransaction[];
 
   it("has every scenario the Kotlin parity test counts", () => {
-    expect(fixture.insights.scenarios).toHaveLength(2);
+    expect(fixture.insights.scenarios).toHaveLength(8);
   });
 
-  for (const sc of fixture.insights.scenarios) {
+  type InsightScenario = {
+    name: string;
+    nowMs: number;
+    year?: number;
+    month?: number;
+    custom?: [string, string];
+    scopeAccountId?: string;
+    budgets?: { categoryId: string; amountMinor: number }[];
+    accounts?: SyncAccount[];
+    statements?: SyncStatement[];
+    expected: unknown[];
+  };
+
+  for (const sc of fixture.insights.scenarios as unknown as InsightScenario[]) {
     it(sc.name, () => {
-      const period = calendarMonth(sc.year, sc.month);
-      const result = compareSpend(insightRows, period, { kind: "single", period: previousEquivalent(period) }, sc.nowMs);
-      const bridge = computeBridge(insightRows, istDayStartMs(sc.year, sc.month - 1, 1), istDayStartMs(sc.year, sc.month, 1));
-      const actual = pickInsights(insightRows, period, result, bridge, sc.nowMs).map((i) => ({
+      const period = sc.custom ? customRange(sc.custom[0], sc.custom[1]) : calendarMonth(sc.year!, sc.month!);
+      const scopeAccountId: string | null = sc.scopeAccountId ?? null;
+      const scoped = scopeAccountId === null ? insightRows : insightRows.filter((r) => r.accountId === scopeAccountId);
+      const result = compareSpend(scoped, period, { kind: "single", period: previousEquivalent(period) }, sc.nowMs);
+      const [sy, sm, sd] = period.startDate.split("-").map(Number);
+      const [ey, em, ed] = period.endDateExclusive.split("-").map(Number);
+      const bridge = computeBridge(scoped, istDayStartMs(sy, sm - 1, sd), istDayStartMs(ey, em - 1, ed));
+      const actual = pickInsights(scoped, period, result, bridge, sc.nowMs, false, {
+        budgets: sc.budgets,
+        accounts: sc.accounts,
+        statements: sc.statements,
+        scopeAccountId,
+      }).map((i) => ({
         kind: i.kind.toUpperCase(),
         merchantKey: i.merchantKey,
         amountMinor: i.amountMinor,
@@ -427,6 +449,9 @@ describe("insight strip (shared fixture, phone parity)", () => {
         count: i.count,
         cadenceDays: i.cadenceDays,
         rowIds: i.rowIds,
+        subjectId: i.subjectId ?? null,
+        capMinor: i.capMinor ?? 0,
+        isOverdue: i.isOverdue ?? false,
       }));
       expect(actual).toEqual(sc.expected);
     });

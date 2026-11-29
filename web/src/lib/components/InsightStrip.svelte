@@ -10,20 +10,24 @@
   import { applyMoneyKinds, computeBridge } from "../analytics/spendBridge";
   import { OWN_TRANSFER, USER_KINDS, istDayStartMs } from "../analytics/aggregates";
   import { pickInsights, type Insight } from "../analytics/insightStrip";
-  import { compareSpend, comparisonHeadlineLabel, merchantKey } from "../analytics/spendComparison";
+  import { compareSpend, comparisonHeadlineLabel, daysBetween, merchantKey } from "../analytics/spendComparison";
   import { formatDateOnly, formatInrMajor } from "../format/money";
   import type { SyncAccount, SyncStatement, SyncTransaction } from "../api/types";
+  import { labelCategory, type CatalogRow } from "../categories";
+  import { hrefFor } from "../router";
 
   type Props = {
     rows: readonly SyncTransaction[];
     accounts: readonly SyncAccount[];
     statements: readonly SyncStatement[];
+    budgets: readonly { categoryId: string; amountMinor: number }[];
+    catalog: readonly CatalogRow[];
     choice: SpendChoice;
     nowMs: number;
     onSetTags: (id: string, note: string | null, tags: string[]) => void;
   };
 
-  let { rows, accounts, statements, choice, nowMs, onSetTags }: Props = $props();
+  let { rows, accounts, statements, budgets, catalog, choice, nowMs, onSetTags }: Props = $props();
 
   const eff = $derived(effectiveSpendChoice(choice, accounts, statements));
   const active = $derived(eff.choice);
@@ -36,7 +40,14 @@
   const bridge = $derived(
     computeBridge(scoped, isoStart(resolved.period.startDate), isoStart(resolved.period.endDateExclusive), active.hideInvestments)
   );
-  const insights = $derived(pickInsights(scoped, resolved.period, result, bridge, nowMs, active.hideInvestments));
+  const insights = $derived(
+    pickInsights(scoped, resolved.period, result, bridge, nowMs, active.hideInvestments, {
+      budgets,
+      statements,
+      accounts,
+      scopeAccountId: active.scope.kind === "account" ? active.scope.accountId : null,
+    })
+  );
   const against = $derived(
     comparisonHeadlineLabel(resolved.basis, result.comparisonDays, comparisonLabel(resolved.basis, nowMs))
   );
@@ -64,6 +75,18 @@
           : `${formatInrMajor(-i.amountMinor)} less than ${against}`;
       case "one_off":
         return i.count === 1 ? "One big payment kept out of your everyday spend" : `${i.count} big payments kept out of your everyday spend`;
+      case "budget_pace": {
+        const name: string = labelCategory(i.subjectId ?? "", catalog);
+        const cap: number = i.capMinor ?? 0;
+        return i.amountMinor > cap ? `${name}: ${formatInrMajor(i.amountMinor - cap)} over budget` : `${name} is ahead of pace`;
+      }
+      case "card_due": {
+        const card: string = accounts.find((a) => a.id === i.subjectId)?.displayName ?? "Card";
+        const due: string = formatDateOnly(i.dateMs);
+        return i.isOverdue
+          ? `${card} bill ${formatInrMajor(i.amountMinor)} · overdue, was due ${due}`
+          : `${card} bill ${formatInrMajor(i.amountMinor)} · due ${due}`;
+      }
       case "new_habit":
         return `New this period: ${merchant(i.merchantKey)}`;
       default:
@@ -81,6 +104,24 @@
       }
       case "one_off":
         return `${formatInrMajor(i.amountMinor)} in total, largest to ${merchant(i.merchantKey)} on ${formatDateOnly(i.dateMs)}. Tap if this repeats.`;
+      case "budget_pace": {
+        const parts: string[] = [
+          `${formatInrMajor(i.amountMinor)} of ${formatInrMajor(i.capMinor ?? 0)} so far. Pace for today is ${formatInrMajor(i.causeMinor)}.`,
+        ];
+        if (resolved.period.kind !== "month") {
+          const days: number = daysBetween(resolved.period.startDate, resolved.period.endDateExclusive);
+          parts.push(days === 1 ? "Budget prorated for 1 day." : `Budget prorated for ${days} days.`);
+        }
+        const more: number = i.count - 1;
+        if (more > 0) parts.push(more === 1 ? "1 more category is ahead of pace." : `${more} more categories are ahead of pace.`);
+        return parts.join(" ");
+      }
+      case "card_due": {
+        const more: number = i.count - 1;
+        const tail: string =
+          more <= 0 ? "" : more === 1 ? " 1 more card bill needs attention." : ` ${more} more card bills need attention.`;
+        return `Ftracker does not pay banks. Pay in your bank app, then mark it paid on the card.${tail}`;
+      }
       case "new_habit":
         return `${i.count} payments, ${formatInrMajor(i.amountMinor)}, and none in ${against}.`;
       default:
@@ -114,6 +155,12 @@
     <ul class="insights">
       {#each insights as insight (insight.kind + (insight.merchantKey ?? ""))}
         <li>
+          {#if insight.kind === "card_due" && insight.subjectId}
+            <a class="due" href={hrefFor({ name: "card", accountId: insight.subjectId })}>
+              <span class="title">{title(insight)}</span>
+              <span class="detail">{detail(insight)}</span>
+            </a>
+          {:else}
           <details>
             <summary>
               <span class="title">{title(insight)}</span>
@@ -131,6 +178,7 @@
               {/each}
             </ul>
           </details>
+          {/if}
         </li>
       {/each}
     </ul>
@@ -144,7 +192,8 @@
   .sub, .honest { margin: calc(var(--space) * 0.5) 0 0; color: var(--c-text-secondary); font-size: 0.9rem; }
   .insights, .rows { list-style: none; margin: var(--space) 0 0; padding: 0; }
   .insights > li { border-bottom: 1px solid var(--c-border-subtle); }
-  summary { display: grid; gap: calc(var(--space) * 0.25); padding: calc(var(--space) * 0.75) 0; cursor: pointer; min-height: 44px; }
+  summary, .due { display: grid; gap: calc(var(--space) * 0.25); padding: calc(var(--space) * 0.75) 0; cursor: pointer; min-height: 44px; }
+  .due { color: inherit; text-decoration: none; }
   .title { font-weight: 600; }
   .detail { color: var(--c-text-secondary); font-size: 0.9rem; }
   .rows li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space); padding: calc(var(--space) * 0.5) 0; }
