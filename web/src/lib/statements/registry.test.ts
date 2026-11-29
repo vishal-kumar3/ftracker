@@ -13,7 +13,7 @@ const fixtureText: string = readFileSync(
 describe("statement parser registry", () => {
   it("lists registered parsers", () => {
     expect(supportedStatementLabels()).toEqual(
-      expect.arrayContaining(["SBI savings account", "HDFC credit card"])
+      expect.arrayContaining(["SBI savings account", "HDFC credit card", "slice credit card"])
     );
   });
 

@@ -1,4 +1,5 @@
 import { tryParseHdfcCreditCardStatement } from "./hdfc_credit_card_parser";
+import { tryParseSliceCreditCardStatement } from "./slice_credit_card_parser";
 import {
   accountLastDigits,
   parseSbiSavingsStatementText,
@@ -19,6 +20,7 @@ function mapSbiSavings(raw: SbiParseResult): ParsedBankStatement {
     periodLabel: `${raw.header.statementFrom} → ${raw.header.statementTo}`,
     balanceChainOk: raw.balanceChainOk,
     warnings: raw.warnings,
+    rewards: null,
     transactions: raw.transactions.map((txn) => ({
       occurredAtEpochMs: sbiDateToEpochMs(txn.txnDate),
       displayDate: txn.txnDate,
@@ -61,9 +63,16 @@ const hdfcCreditCardParser: StatementTextParser = {
   tryParse: tryParseHdfcCreditCardStatement,
 };
 
+const sliceCreditCardParser: StatementTextParser = {
+  id: "slice-credit-card",
+  label: "slice credit card",
+  tryParse: tryParseSliceCreditCardStatement,
+};
+
 /** First matching parser wins. Add more bank/CC PDF parsers below. */
 export const STATEMENT_TEXT_PARSERS: readonly StatementTextParser[] = [
   hdfcCreditCardParser,
+  sliceCreditCardParser,
   sbiSavingsParser,
 ];
 
@@ -75,7 +84,7 @@ export function parseStatementText(text: string): ParsedBankStatement {
     }
   }
   throw new Error(
-    "No supported statement format matched this PDF. Currently: HDFC credit card, SBI savings."
+    "No supported statement format matched this PDF. Currently: HDFC credit card, slice credit card, SBI savings."
   );
 }
 

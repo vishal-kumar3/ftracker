@@ -478,6 +478,50 @@ class SyncApiTest {
     }
 
     @Test
+    fun statementImportAcceptsSliceAndRejectsUnknownBank(): Unit = testApplication {
+        val pin: SyncPin = SyncPin(clock = fixedClock)
+        val pinValue: String = pin.rotate()
+        val repository: FakeRepository = FakeRepository(
+            importResult = StatementImportResult(
+                inserted = 1,
+                matched = 0,
+                skippedDuplicate = 0,
+                duplicateIds = emptyList(),
+                matchedIds = emptyList(),
+                missed = emptyList()
+            )
+        )
+        application {
+            configureSyncApi(
+                repository = repository,
+                accountRepository = FakeAccountRepository(),
+                syncPin = pin,
+                clock = fixedClock
+            )
+        }
+        val bodyFor: (String) -> String = { bank: String ->
+            """
+            {"sourceBankCode":"$bank","accountId":"33333333-3333-3333-3333-333333333333",
+             "transactions":[{"occurredAtEpochMs":10,"type":"DEBIT","amountMinor":4000,"channel":"UPI",
+             "instrumentType":"CREDIT_CARD","descriptionRaw":"Spend · Sample cafe"}]}
+            """.trimIndent()
+        }
+        val slice = client.post("/api/v1/imports/statements") {
+            header(HttpHeaders.Authorization, "Bearer $pinValue")
+            contentType(ContentType.Application.Json)
+            setBody(bodyFor("SLICE"))
+        }
+        assertEquals(HttpStatusCode.OK, slice.status)
+        val unknown = client.post("/api/v1/imports/statements") {
+            header(HttpHeaders.Authorization, "Bearer $pinValue")
+            contentType(ContentType.Application.Json)
+            setBody(bodyFor("NOPE"))
+        }
+        assertEquals(HttpStatusCode.BadRequest, unknown.status)
+        assertEquals(1, repository.importCalls)
+    }
+
+    @Test
     fun annotationsUpdateApplies(): Unit = testApplication {
         val pin: SyncPin = SyncPin(clock = fixedClock)
         val pinValue: String = pin.rotate()

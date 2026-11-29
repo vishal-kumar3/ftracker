@@ -1,0 +1,92 @@
+Test's
+Credit card statement
+XXXX XXXX XXXX 1234
+5 OCT - 4 NOV
+
+
+
+    ₹1,938.87            Repay
+    Due on 20 Nov
+
+
+Statement summary
+Spends                     ₹3,176.06
+
+Refunds & repayments       ₹1,200.00
+
+Cashback                      ₹42.50
+
+
+Interest                         ₹0.00
+
+Surcharge                        ₹4.50
+
+
+
+Total amount due           ₹1,938.87
+Min amount due ₹96.95
+Spends
+
+     Sample cafe              ₹40
+ S   3 Nov '26 • UPI
+
+
+     Sample store       ₹2,531.06
+     2 Nov '26 • UPI
+
+
+     Sample mart n…          ₹310
+ S   30 Oct '26 • UPI
+Spends
+
+     Sample kitchen           ₹90
+ S   28 Oct '26 • UPI
+
+
+     SAMPLE METRO …           ₹45
+ S   24 Oct '26 • UPI
+
+
+     Sample foods            ₹160
+ S   5 Oct '26 • UPI
+
+
+Refunds & repayments
+
+     Repayment             ₹1,000
+     25 Oct '26
+
+
+     Sample store            ₹200
+     27 Oct '26
+Cashback
+
+     Sample store     ₹30
+     2 Nov '26
+
+
+     Sample foods   ₹12.50
+ S   29 Oct '26
+GST details
+IGST                        ₹0.81
+
+CGST                        ₹0
+
+SGST                        ₹0
+
+
+monies
+
+       Earned            3,176
+       5 Oct - 4 Nov
+Glossary
+Total amount due
+The full amount to be paid by the due date,
+including all transactions, fees, and
+charges.
+Surcharge
+Fee applicable on specific spend
+categories.
+Late fee                    ₹500
+Fee charged when the minimum due
+is not paid by the due date.

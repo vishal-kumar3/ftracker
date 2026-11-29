@@ -163,7 +163,7 @@ const COVERAGE: CoverageRow[] = [
     area: "Statement PDFs",
     planned: "Broader bank statement formats (named next after M2)",
     status: "missing",
-    evidence: "registry.ts: HDFC credit card + SBI savings only; statement_examples/ has those two",
+    evidence: "registry.ts: HDFC credit card, slice credit card, SBI savings only; statement_examples/ has those three",
   },
   {
     id: "m4",
@@ -204,11 +204,11 @@ const GAPS: Gap[] = [
     id: "h3",
     severity: "high",
     track: "roadmap",
-    title: "Statement PDF import covers two products only (M3 unbuilt)",
+    title: "Statement PDF import covers three products only (M3 unbuilt)",
     dailyUse:
       "Axis / ICICI / SBI / Kotak / HDFC savings (and most other) PDFs throw “No supported statement format”. Capture misses for those cards cannot be backfilled from the statement.",
     evidence:
-      "web/src/lib/statements/registry.ts STATEMENT_TEXT_PARSERS = hdfc-credit-card, sbi-savings. Phone import accepts sourceBankCode SBI or HDFC (local_sync.md). statement_examples/ has those two folders.",
+      "web/src/lib/statements/registry.ts STATEMENT_TEXT_PARSERS = hdfc-credit-card, slice-credit-card, sbi-savings. Phone import accepts sourceBankCode SBI, HDFC, or SLICE (local_sync.md). statement_examples/ has those three folders.",
     plan: "phase_m2_reconciliation.plan.md: “Next milestone: M3 Statements (broader formats)”. Phase 3/5 Out Of Scope: broad PDF OCR.",
   },
   {
@@ -371,7 +371,7 @@ const GAPS: Gap[] = [
     track: "ux",
     title: "Per-category reward bps JSON has no editor; CSV is buried in Inbox overflow",
     dailyUse:
-      "Account edit can set rewardBaseBps; phone edits keep the stored rewardCategoryJson but nothing edits it. Estimated rewards MTD shows when bps is set. Card detail now has a rewards block (value per point, manual points ledger, return rate per card and combined; slice 6a); statement rewards/fees parsing is still missing (6b). CSV export is Inbox menu, not Settings.",
+      "Account edit can set rewardBaseBps; phone edits keep the stored rewardCategoryJson but nothing edits it. Estimated rewards MTD shows when bps is set. Card detail now has a rewards block (value per point, manual points ledger, return rate per card and combined; slice 6a); HDFC and slice statements now yield cashback, points earned, interest, fees, and GST on the Import preview (6b-1); storing them on the phone is still missing (6b-2). CSV export is Inbox menu, not Settings.",
     evidence: "AccountRepository.updateAccount keeps rewardCategoryJson. AccountMetrics.estimateRewardsMinor. RewardsSummary + CardDetailFragment rewards block. NotificationsViewModel.ExportCsv.",
     plan: "design/card_stack.design.md: rewards estimate if available — estimate exists; category overrides do not. csv_export.md flow starts at Inbox overflow.",
   },
