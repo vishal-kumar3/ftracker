@@ -38,7 +38,12 @@ function sectionOf(line: string): Section | "end" | undefined {
 }
 
 function looksLikeSliceCreditCard(text: string): boolean {
-  return /^\s*Credit card statement\s*$/im.test(text) && CARD_DIGITS.test(text) && MONIES.test(text);
+  // The monies section is optional (a cycle may earn none), so detection never relies on it.
+  return (
+    /^\s*Credit card statement\s*$/im.test(text) &&
+    /^\s*Statement summary\s*$/im.test(text) &&
+    CARD_DIGITS.test(text)
+  );
 }
 
 function sumMinor(transactions: readonly ParsedStatementTxn[], prefix: string): number {
@@ -88,7 +93,11 @@ function parseRows(lines: readonly string[]): ParsedStatementTxn[] {
   return transactions;
 }
 
-/** Period lines carry no year; take it from the latest row and step back across a new year. */
+/**
+ * Period lines carry no year. Take it from the latest row, move the end a year on when that row
+ * falls after it (a December row in a cycle ending in January), and step the start back across
+ * a new year.
+ */
 function periodDates(
   period: RegExpMatchArray,
   transactions: readonly ParsedStatementTxn[]
@@ -96,7 +105,12 @@ function periodDates(
   const latest: ParsedStatementTxn = transactions.reduce((a: ParsedStatementTxn, b: ParsedStatementTxn) =>
     b.occurredAtEpochMs > a.occurredAtEpochMs ? b : a
   );
-  const endYear: number = Number(latest.displayDate.slice(6));
+  const latestYear: number = Number(latest.displayDate.slice(6));
+  const toLatestYear: string | null = dayMonthYearToDdMmYyyy(period[3], period[4], String(latestYear));
+  if (toLatestYear === null) {
+    return null;
+  }
+  const endYear: number = hdfcDateToEpochMs(toLatestYear) < latest.occurredAtEpochMs ? latestYear + 1 : latestYear;
   const to: string | null = dayMonthYearToDdMmYyyy(period[3], period[4], String(endYear));
   const fromSameYear: string | null = dayMonthYearToDdMmYyyy(period[1], period[2], String(endYear));
   if (to === null || fromSameYear === null) {
