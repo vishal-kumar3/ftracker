@@ -20,7 +20,7 @@ Do not invent a cloud API, SMS inbox reader, Jetpack Compose UI, extra Gradle mo
 
 - Rules (`.cursor/rules/`): [`ponytail`](.cursor/rules/ponytail.mdc) (simplicity), [`privacy-fixtures`](.cursor/rules/privacy-fixtures.mdc) (no real data), [`ledger-invariants`](.cursor/rules/ledger-invariants.mdc) (money/sync/Room), [`design-tokens`](.cursor/rules/design-tokens.mdc) (UI), plus [`android`](.cursor/rules/android.mdc), [`web`](.cursor/rules/web.mdc), [`finance-ui-ux`](.cursor/rules/finance-ui-ux.mdc).
 - Flow: work on a `fix/<slug>` or `feat/<slug>` branch, never `main`. Test, update docs, commit, push the branch, open a PR with `gh` ([`ship-task`](.cursor/skills/ship-task/SKILL.md)).
-- CI ([`ci.yml`](.github/workflows/ci.yml)) runs on PRs and pushes to `main`: mobile unit tests + lint, web test/check/build. Keep it green.
+- CI ([`ci.yml`](.github/workflows/ci.yml)) runs on every push to `main`, and on PRs only once they have the `READY TO MERGE` label (jobs are skipped until then): mobile unit tests + lint, web test/check/build. Keep it green.
 
 ## Product constraints (do not regress)
 
