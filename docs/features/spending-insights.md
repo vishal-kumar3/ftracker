@@ -62,9 +62,13 @@ The user picks **both** the current period and what to compare against. Comparis
 Rules:
 
 - **Same-day-to-date by default while a period is still open.** On day 12 of a cycle, compare against days 1–12 of the comparison period, not its full total. A toggle shows "full period" instead.
+  - **Shorter comparison period:** if the current day number exceeds the comparison period's length (day 30 vs February, or day 30 of a 31-day cycle vs a 28-day cycle), clamp to the comparison period's last day. The comparison then covers its full period.
+  - **Always show day counts and per-day figures** when a clamp applies (e.g. "30 days vs 28 days, ₹520/day vs ₹540/day"), so the shorter side is never read as a like-for-like total.
+  - **Closed periods** compare full period against full period; the day-count and per-day rule above still applies when lengths differ.
 - If the two ranges differ in length (e.g. February vs March, or two custom ranges), show the day counts and a per-day figure next to the rupee totals.
 - Every insight and chart names its period, e.g. "calendar month" or "HDFC ••••1234 cycle 5 Mar–4 Apr".
 - The chosen period and comparison persist across restarts (a small preference, not a Room migration).
+- **Web Overview keeps its own per-tab choice** (not mirrored from the phone through Sync; no Sync JSON change). Phone and web use the same period and comparison rules, so for the same choice they compute identical numbers (enforced by `spendParity` tests).
 
 ### Combined vs per-account
 
@@ -212,6 +216,8 @@ From reading `origin/main` at `9d16fb3` (no device run).
 - No per-category or per-merchant deltas, no one-off / recurring detection, no insight selection.
 - No own-transfer, investment, split-payback, or one-off tags; untagged credits are ignored (correct for income, but split paybacks are not netted).
 - Rewards estimate does not use the spend filter: it counts every DEBIT on the card in the calendar month, including `repayment` / `bill_payment` tagged rows and possible duplicates (the phone version also does not check `isReviewed`). It uses calendar month, not the card cycle.
+- `AccountMetrics.estimateRewardsMtd` uses `ZoneId.systemDefault()` instead of IST (`Asia/Kolkata`), so month bounds can shift on a phone set to another time zone.
+- The phone's account save paths (`AccountsViewModel.kt:69,101`, `CardDetailViewModel.kt:87`) write `rewardCategoryJson = null`. Once category overrides become settable (slice 6), every edit through these paths would wipe them; they must preserve the existing value.
 - No points balance, earned, redeemed, or expiry anywhere (Room, Sync, or statement parsers). `ParsedBankStatement` has no rewards or fees block.
 - No capture of instant discounts, fees, interest, or GST as distinct kinds.
 - No account-level statement day; cycle boundaries would have to be derived from `card_statements.statementDateEpochMs`, which is empty when statement alerts don't parse.
@@ -233,8 +239,8 @@ Until then, any insight UI must carry an honest label such as "Counts reviewed s
 
 | # | Slice | Depends on | Cursor model / mode |
 | --- | --- | --- | --- |
-| 1 | **Period + comparison engine (domain only).** `SpendPeriod` (calendar month, custom range), scope (combined / one account), gross/refund/cashback/net breakdown, same-day-to-date comparison, per-category and per-merchant rupee deltas. Pure Kotlin + unit tests. No Room, Sync, or UI changes. Fix the rewards estimate to use the same spend filter. | — | Sonnet 5.5 medium, Build |
-| 2 | **Home comparison card (UI revamp).** Period + comparison picker, "₹X more/less than {period}" with top 3 causes, honest data label. Web Overview parity using the same rules (`spendParity` tests). | 1 | Sonnet 5.5 medium, Build |
+| 1 | **Period + comparison engine (domain only).** `SpendPeriod` (calendar month, custom range), scope (combined / one account), gross/refund/cashback/net breakdown, same-day-to-date comparison, per-category and per-merchant rupee deltas. Pure Kotlin + unit tests. **1b (same slice): rewards estimate parity fix.** Fix `estimateRewardsMinor` in both `mobile/app/src/main/java/com/ftracker/mobile/feature/accounts/domain/AccountMetrics.kt` and `web/src/lib/analytics/cardMetrics.ts`. Both reuse the `spendContributionMinor` exclusions (deleted, `isPossibleDuplicate`, `repayment` / `bill_payment` tags; reviewed-only on the phone). Adds a parity case to `web/src/lib/analytics/spendParity.test.ts` and a matching Kotlin unit test. No Room, Sync, or UI changes; the only non-domain edit is the web analytics change in 1b. Also covers the rolling window and the comparisons same period last year and average of the last 3 equivalent periods. | — | Sonnet 5.5 medium, Build |
+| 2 | **Home comparison card (UI revamp).** Period (calendar month, custom, rolling) + comparison picker (previous, same last year, 3-period average, custom), "₹X more/less than {period}" with top 3 causes, honest data label. Web Overview parity using the same rules (`spendParity` tests). | 1 | Sonnet 5.5 medium, Build |
 | 3 | **Card cycle periods.** Derive cycle from statements (or a per-card statement day with a Room migration + Sync field), cycle scope in the engine, per-card cycle row. | Parser plan statements | Opus 5.5 medium, Plan → Build |
 | 4 | **Money-kind tags + bridge.** `own_transfer`, `investment`, `split_payback`, `one_off` tags; bridge view; correction actions on insights. | Parser plan classification | Opus 5.5 medium, Plan → Build |
 | 5 | **Insight strip.** Rules that pick 3–5 insights; one-off, new-habit, and recurring detection. | 1–4 | Opus 5.5 medium, Plan → Build |
@@ -242,7 +248,9 @@ Until then, any insight UI must carry an honest label such as "Counts reviewed s
 
 ## Acceptance criteria (feature as a whole)
 
-- [ ] User can choose the current period (calendar month, card cycle, custom, rolling) and the comparison (previous, same last year, 3-period average, custom); choice persists.
+- [ ] User can choose the current period (calendar month, card cycle, custom, rolling) and the comparison (previous, same last year, 3-period average, custom); choice persists. Delivered by slices 1 and 2 (calendar, custom, rolling, all four comparisons) and slice 3 (card cycle).
+- [ ] When comparison periods differ in length, the shorter one is clamped and day counts and per-day figures are shown.
+- [ ] Phone and web compute identical numbers for the same period and comparison; web keeps its own choice.
 - [ ] Combined and per-account scopes both work; combined never double-counts a card purchase and its bill payment.
 - [ ] Every comparison shows the change in rupees and the top causes; percentages are secondary.
 - [ ] Net spend is the default; gross is one tap away; points are shown as an estimate beside spend and never reduce budgets.
