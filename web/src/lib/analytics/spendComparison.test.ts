@@ -12,6 +12,7 @@ import {
 import {
   calendarMonth,
   compareSpend,
+  comparisonHeadlineLabel,
   customRange,
   previousEquivalent,
   rollingWindow,
@@ -63,6 +64,15 @@ describe("phone/web comparison parity (shared fixture, runs under any TZ)", () =
       isClamped: true,
       showPerDay: true,
     });
+  });
+
+  it("edge scenarios keep their hand-checked shape", () => {
+    const by = (n: string) => fixture.scenarios.find((x) => x.name === n)!.expected;
+    expect(by("net floored at zero").current).toMatchObject({ gross: 10000, refund: 50000, net: 0 });
+    expect(by("repayment-tagged debit excluded").current.gross).toBe(0);
+    expect(by("custom period starting in the future")).toMatchObject({ currentDays: 0, currentPerDayMinor: 0 });
+    expect(by("exact zero delta")).toMatchObject({ deltaMinor: 0, topCategory: [], topMerchant: [] });
+    expect(by("empty comparison period").comparison.net).toBe(0);
   });
 
   it("puts 23:30 IST on the old month and 00:30 IST on the new one", () => {
@@ -125,6 +135,14 @@ describe("stored choice", () => {
     ).toEqual(DEFAULT_SPEND_CHOICE);
   });
 
+  it("rejects impossible calendar dates instead of rolling them over", () => {
+    for (const [start, end] of [["2026-02-31", "2026-03-05"], ["2026-03-01", "2026-04-31"]]) {
+      expect(
+        parseStoredSpendChoice(JSON.stringify({ period: { kind: "custom", start, end }, comparison: { kind: "previous" } }))
+      ).toEqual(DEFAULT_SPEND_CHOICE);
+    }
+  });
+
   it("round-trips a saved choice", () => {
     const saved: SpendChoice = {
       period: { kind: "custom", start: "2026-10-01", end: "2026-10-20" },
@@ -132,5 +150,17 @@ describe("stored choice", () => {
       sameDayToDate: false,
     };
     expect(parseStoredSpendChoice(JSON.stringify(saved))).toEqual(saved);
+  });
+});
+
+describe("comparisonHeadlineLabel", () => {
+  const single = (p: ReturnType<typeof calendarMonth>) => ({ kind: "single" as const, period: p });
+  it("names the same days only when the comparison was partial", () => {
+    expect(comparisonHeadlineLabel(single(calendarMonth(2026, 10)), 15, "October")).toBe(
+      "the same days of October"
+    );
+    // 31 Mar vs February clamp: all 28 February days counted.
+    expect(comparisonHeadlineLabel(single(calendarMonth(2026, 2)), 28, "February")).toBe("February");
+    expect(comparisonHeadlineLabel(single(calendarMonth(2026, 10)), 31, "October")).toBe("October");
   });
 });

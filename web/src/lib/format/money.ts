@@ -17,6 +17,11 @@ export function formatInrMajor(amountMinor: number): string {
   })}`;
 }
 
+/** Whole rupees, matching the phone's per-day figures. */
+export function formatInrWhole(amountMinor: number): string {
+  return `₹${Math.round(Math.abs(amountMinor) / 100).toLocaleString("en-IN")}`;
+}
+
 export function formatOccurredAt(epochMs: number): string {
   return new Date(epochMs).toLocaleString("en-IN", {
     timeZone: "Asia/Kolkata",

@@ -120,10 +120,12 @@ class HomeViewModel(
                     transactions = base.transactions,
                     accounts = base.allAccounts,
                     statements = base.statements,
-                    spendMinor = comparison.current.netMinor,
+                    spendMinor = PeriodSpend.fullPeriodSpendMinor(base.transactions, base.allAccounts, resolved.period),
                     monthlyBudgetMinor = base.budgetTotalMinor,
                     period = resolved.period,
-                    label = SpendLabels.period(resolved.period, labelDate, Locale.getDefault())
+                    label = SpendLabels.period(
+                        resolved.period, labelDate, Locale.getDefault(), ResSpendLabelText(getApplication<Application>().resources)
+                    )
                 )
                 base.copy(
                     periodSpend = periodSpend,

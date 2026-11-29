@@ -72,14 +72,19 @@ export function isPeriodOpen(period: SpendPeriod, nowMs: number): boolean {
 
 const ISO_DAY: RegExp = /^\d{4}-\d{2}-\d{2}$/;
 
+/** Rejects roll-over dates such as 2026-02-31 (Kotlin LocalDate.parse rejects them too). */
+function isRealDay(iso: string): boolean {
+  return ISO_DAY.test(iso) && !Number.isNaN(Date.parse(iso)) && addDays(iso, 0) === iso;
+}
+
 function validRange(start: unknown, end: unknown): { start: string; end: string } | null {
   if (typeof start !== "string" || typeof end !== "string") {
     return null;
   }
-  if (!ISO_DAY.test(start) || !ISO_DAY.test(end) || Number.isNaN(Date.parse(start))) {
+  if (!isRealDay(start) || !isRealDay(end)) {
     return null;
   }
-  return Number.isNaN(Date.parse(end)) || daysBetween(start, end) < 0 ? null : { start, end };
+  return daysBetween(start, end) < 0 ? null : { start, end };
 }
 
 /** Missing, unknown, or invalid stored values fall back to the defaults. */

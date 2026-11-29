@@ -1,11 +1,13 @@
 package com.ftracker.mobile.feature.home.presentation
 
+import com.ftracker.mobile.R
 import com.ftracker.mobile.core.transactions.TransactionType
 import com.ftracker.mobile.core.ui.components.AmountTone
 import com.ftracker.mobile.core.ui.components.TransactionKind
 import com.ftracker.mobile.feature.home.domain.PeriodSpendComparison
 import com.ftracker.mobile.feature.home.domain.PeriodSpendSummary
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
+import com.ftracker.mobile.feature.insights.domain.ComparisonBasis
 import com.ftracker.mobile.feature.insights.domain.SpendPeriod
 import java.time.LocalDate
 import java.time.ZonedDateTime
@@ -26,6 +28,40 @@ class HomeUiModelsTest {
         val closed: HomeBudgetPace = HomeUiModels.pace(10_00L, 150_00L, 15, 15, false)
         assertNull(closed.perDayMinor)
         assertEquals(HomePaceStatus.ON_TRACK, closed.status)
+    }
+
+    @Test
+    fun causeDeltaText_putsSignInResourceAndAbsoluteAmount(): Unit {
+        assertEquals(CauseDeltaText(R.string.home_compare_cause_up, 1_200_00L), HomeUiModels.causeDeltaText(1_200_00L))
+        assertEquals(CauseDeltaText(R.string.home_compare_cause_down, 1_200_00L), HomeUiModels.causeDeltaText(-1_200_00L))
+        assertEquals(CauseDeltaText(R.string.home_compare_cause_up, 0L), HomeUiModels.causeDeltaText(0L))
+    }
+
+    @Test
+    fun rollingWindowHeroIsClosedWithNoPerDay(): Unit {
+        val today: LocalDate = LocalDate.of(2026, 10, 15)
+        val rolling: SpendPeriod = SpendPeriod.RollingWindow(30, today.plusDays(1))
+        val isOpen: Boolean = HomeUiModels.isHeroOpen(rolling, today)
+        assertEquals(false, isOpen)
+        val hero: HomeHeroModel = HomeUiModels.hero(
+            summary(10_00L, PeriodSpendComparison.BUDGET, 100_00L), today, 30, 30, isOpen
+        )!!
+        assertEquals(false, hero.isOpen)
+        assertNull(hero.budget!!.perDayMinor)
+    }
+
+    @Test
+    fun closedMonthHeroHasNoPerDayAndOpenMonthStaysOpen(): Unit {
+        val today: LocalDate = LocalDate.of(2026, 10, 15)
+        val september: SpendPeriod = SpendPeriod.CalendarMonth(2026, 9)
+        val isOpen: Boolean = HomeUiModels.isHeroOpen(september, today)
+        assertEquals(false, isOpen)
+        val hero: HomeHeroModel = HomeUiModels.hero(
+            summary(10_00L, PeriodSpendComparison.BUDGET, 100_00L), today, 30, 30, isOpen
+        )!!
+        assertNull(hero.budget!!.perDayMinor)
+        assertEquals(HomePaceStatus.ON_TRACK, hero.budget!!.status)
+        assertTrue(HomeUiModels.isHeroOpen(SpendPeriod.CalendarMonth(2026, 10), today))
     }
 
     @Test
@@ -212,5 +248,36 @@ class HomeUiModelsTest {
             accountDisplayName = accountName,
             tags = tags
         )
+    }
+
+    @Test
+    fun closedEyebrow_rollingIsLabelOnly_calendarKeepsDays(): Unit {
+        val rolling = SpendPeriod.RollingWindow(30, LocalDate.of(2026, 11, 29))
+        assertTrue(HomeUiModels.closedEyebrowIsLabelOnly(rolling))
+        assertTrue(!HomeUiModels.closedEyebrowIsLabelOnly(SpendPeriod.CalendarMonth(2026, 10)))
+        assertTrue(!HomeUiModels.closedEyebrowIsLabelOnly(SpendPeriod.CustomRange(LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 9))))
+        assertTrue(!HomeUiModels.closedEyebrowIsLabelOnly(null))
+    }
+
+    @Test
+    fun comparisonHeadlineLabel_sameDaysOnlyWhenPartial(): Unit {
+        val fmt: (String) -> String = { "the same days of $it" }
+        val oct = ComparisonBasis.Single(SpendPeriod.CalendarMonth(2026, 10))
+        assertEquals("the same days of October", HomeUiModels.comparisonHeadlineLabel(oct, 15, "October", fmt))
+        assertEquals("October", HomeUiModels.comparisonHeadlineLabel(oct, 31, "October", fmt))
+        val feb = ComparisonBasis.Single(SpendPeriod.CalendarMonth(2026, 2))
+        assertEquals("February", HomeUiModels.comparisonHeadlineLabel(feb, 28, "February", fmt))
+        val rolling = ComparisonBasis.Single(SpendPeriod.RollingWindow(30, LocalDate.of(2026, 11, 29)))
+        assertEquals("Last 30 days", HomeUiModels.comparisonHeadlineLabel(rolling, 10, "Last 30 days", fmt))
+    }
+
+    @Test
+    fun onTrackChip_closedNeverUsesTodaysPace(): Unit {
+        assertEquals(OnTrackChip.UNDER_TODAYS_PACE, HomeUiModels.onTrackChip(true))
+        assertEquals(OnTrackChip.CLOSED_UNDER_BUDGET, HomeUiModels.onTrackChip(false))
+        val today = LocalDate.of(2026, 11, 29)
+        assertTrue(!HomeUiModels.isHeroOpen(SpendPeriod.RollingWindow(30, today), today))
+        assertTrue(!HomeUiModels.isHeroOpen(SpendPeriod.CalendarMonth(2026, 10), today))
+        assertTrue(HomeUiModels.isHeroOpen(SpendPeriod.CalendarMonth(2026, 11), today))
     }
 }
