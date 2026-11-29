@@ -338,6 +338,13 @@
                         android:textAppearance="@style/TextAppearance.Ftracker.Title.M"
                         android:textColor="@color/c_text_primary" />
 
+                    <TextView
+                        android:id="@+id/insightPeriod"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textAppearance="@style/TextAppearance.Ftracker.Caption"
+                        android:textColor="@color/c_text_secondary" />
+
                     <LinearLayout
                         android:id="@+id/insightList"
                         android:layout_width="match_parent"
