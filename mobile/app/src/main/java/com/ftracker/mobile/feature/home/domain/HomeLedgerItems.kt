@@ -1,5 +1,6 @@
 package com.ftracker.mobile.feature.home.domain
 
+import com.ftracker.mobile.feature.insights.domain.SpendPeriod
 import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
 import com.ftracker.mobile.feature.transactions.domain.LedgerCategories
 import java.time.Instant
@@ -11,7 +12,7 @@ object HomeLedgerItems {
         transactions: List<TransactionEntity>,
         query: String,
         nowEpochMs: Long,
-        zoneId: ZoneId = ZoneId.systemDefault(),
+        zoneId: ZoneId = SpendPeriod.IST,
         categoryLabels: Map<String, String> = emptyMap()
     ): List<TransactionEntity> {
         val nowDate: LocalDate = Instant.ofEpochMilli(nowEpochMs).atZone(zoneId).toLocalDate()

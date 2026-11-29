@@ -92,7 +92,7 @@ Order on Home:
 
 1. **What changed (3–5 insights).** One sentence each, plus a link to the transactions. Picked by priority: biggest change with cause → one-offs → budget pace → card cycle / due → upcoming recurring.
 2. **Real spend for the period.** One number, tappable into the bridge.
-3. **Compared with {comparison}.** Change in rupees, then the top 3 causes by category and merchant. Category causes count gross spend only (refund and cashback show as their own lines); merchant causes stay net.
+3. **Compared with {comparison}.** Change in rupees, then the top 3 causes by category and merchant. Category causes count gross spend only (refund and cashback show as their own lines); merchant causes stay net. The web category table (`sumSpendByCategory`) stays net, while phone category causes are gross.
 4. **Budgets as pace.** The existing budget bar and pace marker, plus the 2–3 categories running ahead.
 5. **Cards.** One row per card for its current cycle (per-card scope or a card strip in combined scope).
 6. **Ledger.** The existing list, filtered by whichever insight was tapped.

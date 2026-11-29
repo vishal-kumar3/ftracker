@@ -289,6 +289,12 @@ class SpendComparisonTest {
             SpendPeriod.CustomRange(LocalDate.of(2023, 2, 28), LocalDate.of(2023, 3, 1)),
             leapDay.samePeriodLastYear()
         )
+        val endsOnLeapDay = SpendPeriod.CustomRange(LocalDate.of(2027, 2, 28), LocalDate.of(2027, 3, 1))
+        assertEquals(
+            endsOnLeapDay,
+            SpendPeriod.CustomRange(LocalDate.of(2028, 2, 28), LocalDate.of(2028, 2, 29)).samePeriodLastYear()
+        )
+        assertEquals(endsOnLeapDay, SpendPeriod.RollingWindow(1, LocalDate.of(2028, 2, 29)).samePeriodLastYear())
     }
 
     @Test

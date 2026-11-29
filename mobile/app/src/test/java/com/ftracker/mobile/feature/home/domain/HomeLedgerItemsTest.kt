@@ -1,7 +1,10 @@
 package com.ftracker.mobile.feature.home.domain
 
+import com.ftracker.mobile.feature.insights.domain.SpendPeriod
 import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
+import java.time.LocalDate
 import java.time.ZoneOffset
+import java.util.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -48,6 +51,25 @@ class HomeLedgerItemsTest {
         ).map { row -> row.id }
         assertEquals(listOf("z"), actualSearch)
     }
+
+    @Test
+    fun defaultZoneIsIstAtMonthEdges(): Unit {
+        val late: TransactionEntity = txn(id = "late", merchantName = "A", occurredAtEpochMs = ist(2026, 7, 31, 23, 30))
+        val early: TransactionEntity = txn(id = "early", merchantName = "B", occurredAtEpochMs = ist(2026, 8, 1, 0, 30))
+        fun ids(now: Long): List<String> =
+            HomeLedgerItems.forCurrentMonth(listOf(late, early), "", now).map { row -> row.id }
+        val saved: TimeZone = TimeZone.getDefault()
+        try {
+            TimeZone.setDefault(TimeZone.getTimeZone("UTC")) // prove the JVM zone is ignored
+            assertEquals(listOf("late"), ids(ist(2026, 7, 15, 12, 0)))
+            assertEquals(listOf("early"), ids(ist(2026, 8, 15, 12, 0)))
+        } finally {
+            TimeZone.setDefault(saved)
+        }
+    }
+
+    private fun ist(y: Int, m: Int, d: Int, h: Int, min: Int): Long =
+        LocalDate.of(y, m, d).atTime(h, min).atZone(SpendPeriod.IST).toInstant().toEpochMilli()
 
     private fun txn(
         id: String,
