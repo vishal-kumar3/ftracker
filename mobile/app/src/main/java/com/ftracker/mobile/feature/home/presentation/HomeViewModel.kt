@@ -15,6 +15,7 @@ import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 import com.ftracker.mobile.feature.accounts.domain.DueTimeline
 import com.ftracker.mobile.feature.accounts.domain.DueTimelineGroup
 import com.ftracker.mobile.feature.accounts.domain.DueTimelineItem
+import com.ftracker.mobile.feature.budgets.domain.CategoryBudgetRow
 import com.ftracker.mobile.feature.budgets.domain.CategoryBudgetStore
 import com.ftracker.mobile.feature.home.domain.HomeLedgerItems
 import com.ftracker.mobile.feature.home.domain.PeriodSpend
@@ -106,6 +107,7 @@ class HomeViewModel(
                     statements = statements,
                     allAccounts = accounts,
                     budgetTotalMinor = budgetTotalMinor,
+                    budgets = budgets,
                     dueAttentionCount = dueAttentionCount,
                     nextDue = nextDue,
                     accounts = editableAccounts,
@@ -154,7 +156,7 @@ class HomeViewModel(
                 )
                 val insights: List<Insight> = InsightStrip.pick(
                     base.transactions, base.allAccounts, active.scope, resolved.period, comparison, bridge,
-                    base.nowEpochMs, active.hideInvestments
+                    base.nowEpochMs, active.hideInvestments, base.budgets, base.statements
                 )
                 val insightIds: Set<String> = insights.flatMap { insight -> insight.rowIds }.toSet()
                 val isCombined: Boolean = active.scope == SpendScope.Combined
@@ -344,6 +346,7 @@ class HomeViewModel(
         val statements: List<com.ftracker.mobile.feature.accounts.data.local.CardStatementEntity>,
         val allAccounts: List<AccountEntity>,
         val budgetTotalMinor: Long,
+        val budgets: List<CategoryBudgetRow> = emptyList(),
         val dueAttentionCount: Int,
         val nextDue: HomeNextDue?,
         val accounts: List<AccountEntity>,

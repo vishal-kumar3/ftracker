@@ -288,10 +288,15 @@ class HomeFragment : Fragment() {
         val dateFormat: java.text.DateFormat = java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM)
         for (insight: Insight in state.insights) {
             val row: ItemInsightBinding = ItemInsightBinding.inflate(layoutInflater, viewBinding.insightList, false)
-            row.insightTitle.text = insightTitle(insight, against)
-            row.insightDetail.text = insightDetail(insight, against, dateFormat)
+            row.insightTitle.text = insightTitle(insight, against, state, dateFormat)
+            row.insightDetail.text = insightDetail(insight, against, dateFormat, resolved.period)
             row.root.setOnClickListener { target: View ->
                 HapticFeedbacks.performClick(target)
+                val cardId: String? = insight.subjectId.takeIf { insight.kind == InsightKind.CARD_DUE }
+                if (cardId != null) {
+                    findNavController().navigate(R.id.action_global_cardDetail, CardDetailFragment.args(cardId))
+                    return@setOnClickListener
+                }
                 SpendBridgeSheet.showRows(
                     fragment = this,
                     title = row.insightTitle.text.toString(),
@@ -306,9 +311,29 @@ class HomeFragment : Fragment() {
         }
     }
 
-    private fun insightTitle(insight: Insight, against: String): String {
+    private fun insightTitle(
+        insight: Insight,
+        against: String,
+        state: HomeUiState,
+        dateFormat: java.text.DateFormat
+    ): String {
         val merchant: String = merchantCauseLabel(insight.merchantKey ?: SpendBreakdown.UNKNOWN_MERCHANT)
         return when (insight.kind) {
+            InsightKind.BUDGET_PACE -> if (insight.amountMinor > insight.capMinor) {
+                getString(
+                    R.string.home_insight_budget_over_title, categoryCauseLabel(insight.subjectId, state),
+                    money(insight.amountMinor - insight.capMinor)
+                )
+            } else {
+                getString(R.string.home_insight_budget_ahead_title, categoryCauseLabel(insight.subjectId, state))
+            }
+            InsightKind.CARD_DUE -> getString(
+                if (insight.isOverdue) R.string.home_insight_due_overdue_title else R.string.home_insight_due_title,
+                state.accounts.firstOrNull { account -> account.id == insight.subjectId }?.displayName
+                    ?: getString(R.string.home_insight_due_card_fallback),
+                money(insight.amountMinor),
+                dateFormat.format(java.util.Date(insight.dateEpochMs))
+            )
             InsightKind.CHANGE -> if (insight.amountMinor > 0L) {
                 getString(R.string.home_compare_more, money(insight.amountMinor), against)
             } else {
@@ -328,9 +353,29 @@ class HomeFragment : Fragment() {
         }
     }
 
-    private fun insightDetail(insight: Insight, against: String, dateFormat: java.text.DateFormat): String {
+    private fun insightDetail(
+        insight: Insight,
+        against: String,
+        dateFormat: java.text.DateFormat,
+        period: SpendPeriod
+    ): String {
         val merchant: String = merchantCauseLabel(insight.merchantKey ?: SpendBreakdown.UNKNOWN_MERCHANT)
         return when (insight.kind) {
+            InsightKind.BUDGET_PACE -> listOfNotNull(
+                getString(
+                    R.string.home_insight_budget_detail, money(insight.amountMinor), money(insight.capMinor),
+                    money(insight.causeMinor)
+                ),
+                period.dayCount.takeIf { period !is SpendPeriod.CalendarMonth }
+                    ?.let { days: Int -> resources.getQuantityString(R.plurals.home_insight_budget_prorated, days, days) },
+                (insight.count - 1).takeIf { more: Int -> more > 0 }
+                    ?.let { more: Int -> resources.getQuantityString(R.plurals.home_insight_budget_more, more, more) }
+            ).joinToString(" ")
+            InsightKind.CARD_DUE -> listOfNotNull(
+                getString(R.string.home_insight_due_detail),
+                (insight.count - 1).takeIf { more: Int -> more > 0 }
+                    ?.let { more: Int -> resources.getQuantityString(R.plurals.home_insight_due_more, more, more) }
+            ).joinToString(" ")
             InsightKind.CHANGE -> {
                 val without: Long = insight.amountMinor - insight.causeMinor
                 when {

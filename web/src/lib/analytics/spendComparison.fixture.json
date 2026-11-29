@@ -3795,7 +3795,10 @@
             "cadenceDays": 0,
             "rowIds": [
               "i12"
-            ]
+            ],
+            "subjectId": null,
+            "capMinor": 0,
+            "isOverdue": false
           },
           {
             "kind": "ONE_OFF",
@@ -3806,7 +3809,10 @@
             "cadenceDays": 0,
             "rowIds": [
               "i12"
-            ]
+            ],
+            "subjectId": null,
+            "capMinor": 0,
+            "isOverdue": false
           },
           {
             "kind": "NEW_HABIT",
@@ -3820,7 +3826,10 @@
               "i09",
               "i10",
               "i11"
-            ]
+            ],
+            "subjectId": null,
+            "capMinor": 0,
+            "isOverdue": false
           },
           {
             "kind": "RECURRING",
@@ -3833,7 +3842,10 @@
               "i01",
               "i02",
               "i03"
-            ]
+            ],
+            "subjectId": null,
+            "capMinor": 0,
+            "isOverdue": false
           }
         ]
       },
@@ -3842,6 +3854,750 @@
         "nowMs": 1937025000000,
         "year": 2031,
         "month": 3,
+        "expected": []
+      },
+      {
+        "name": "open May with budgets and card bills: budget pace and the overdue bill, capped at 5",
+        "nowMs": 1937025000000,
+        "year": 2031,
+        "month": 5,
+        "budgets": [
+          {
+            "categoryId": "shopping",
+            "amountMinor": 1000000
+          },
+          {
+            "categoryId": "dining",
+            "amountMinor": 50000
+          }
+        ],
+        "accounts": [
+          {
+            "id": "acct-b",
+            "kind": "CREDIT_CARD",
+            "statementDay": null,
+            "deletedAtEpochMs": null
+          },
+          {
+            "id": "acct-c",
+            "kind": "CREDIT_CARD",
+            "statementDay": null,
+            "deletedAtEpochMs": null
+          },
+          {
+            "id": "acct-d",
+            "kind": "CREDIT_CARD",
+            "statementDay": null,
+            "deletedAtEpochMs": 1936161000000
+          }
+        ],
+        "statements": [
+          {
+            "id": "due-b",
+            "accountId": "acct-b",
+            "statementDateEpochMs": 1935556200000,
+            "dueDateEpochMs": 1937284200000,
+            "totalDueMinor": 500000,
+            "paidMinor": 100000,
+            "status": "OPEN",
+            "deletedAtEpochMs": null
+          },
+          {
+            "id": "due-c",
+            "accountId": "acct-c",
+            "statementDateEpochMs": 1935124200000,
+            "dueDateEpochMs": 1936852200000,
+            "totalDueMinor": 200000,
+            "paidMinor": 0,
+            "status": "OPEN",
+            "deletedAtEpochMs": null
+          },
+          {
+            "id": "paid-b",
+            "accountId": "acct-b",
+            "statementDateEpochMs": 1935383400000,
+            "dueDateEpochMs": 1937111400000,
+            "totalDueMinor": 9999,
+            "paidMinor": 9999,
+            "status": "PAID",
+            "deletedAtEpochMs": null
+          },
+          {
+            "id": "gone-c",
+            "accountId": "acct-c",
+            "statementDateEpochMs": 1934865000000,
+            "dueDateEpochMs": 1936593000000,
+            "totalDueMinor": 300000,
+            "paidMinor": 0,
+            "status": "OPEN",
+            "deletedAtEpochMs": 1936938600000
+          },
+          {
+            "id": "unknown",
+            "accountId": "acct-z",
+            "statementDateEpochMs": 1934951400000,
+            "dueDateEpochMs": 1936679400000,
+            "totalDueMinor": 300000,
+            "paidMinor": 0,
+            "status": "OPEN",
+            "deletedAtEpochMs": null
+          },
+          {
+            "id": "later-b",
+            "accountId": "acct-b",
+            "statementDateEpochMs": 1937025000000,
+            "dueDateEpochMs": 1938753000000,
+            "totalDueMinor": 700000,
+            "paidMinor": 0,
+            "status": "OPEN",
+            "deletedAtEpochMs": null
+          },
+          {
+            "id": "deleted-card",
+            "accountId": "acct-d",
+            "statementDateEpochMs": 1934778600000,
+            "dueDateEpochMs": 1936506600000,
+            "totalDueMinor": 250000,
+            "paidMinor": 0,
+            "status": "OPEN",
+            "deletedAtEpochMs": null
+          }
+        ],
+        "expected": [
+          {
+            "kind": "CHANGE",
+            "merchantKey": "sample stays",
+            "amountMinor": 562000,
+            "causeMinor": 400000,
+            "count": 0,
+            "cadenceDays": 0,
+            "rowIds": [
+              "i12"
+            ],
+            "subjectId": null,
+            "capMinor": 0,
+            "isOverdue": false
+          },
+          {
+            "kind": "ONE_OFF",
+            "merchantKey": "sample stays",
+            "amountMinor": 400000,
+            "causeMinor": 0,
+            "count": 1,
+            "cadenceDays": 0,
+            "rowIds": [
+              "i12"
+            ],
+            "subjectId": null,
+            "capMinor": 0,
+            "isOverdue": false
+          },
+          {
+            "kind": "BUDGET_PACE",
+            "merchantKey": null,
+            "amountMinor": 862000,
+            "causeMinor": 645161,
+            "count": 1,
+            "cadenceDays": 0,
+            "rowIds": [
+              "i08",
+              "i07",
+              "i09",
+              "i10",
+              "i12",
+              "i11"
+            ],
+            "subjectId": "shopping",
+            "capMinor": 1000000,
+            "isOverdue": false
+          },
+          {
+            "kind": "CARD_DUE",
+            "merchantKey": null,
+            "amountMinor": 200000,
+            "causeMinor": 0,
+            "count": 2,
+            "cadenceDays": 0,
+            "rowIds": [],
+            "subjectId": "acct-c",
+            "capMinor": 200000,
+            "isOverdue": true
+          },
+          {
+            "kind": "NEW_HABIT",
+            "merchantKey": "metro bus",
+            "amountMinor": 12000,
+            "causeMinor": 0,
+            "count": 4,
+            "cadenceDays": 0,
+            "rowIds": [
+              "i08",
+              "i09",
+              "i10",
+              "i11"
+            ],
+            "subjectId": null,
+            "capMinor": 0,
+            "isOverdue": false
+          }
+        ]
+      },
+      {
+        "name": "open May scoped to one card: no budget pace, only that card's bill",
+        "nowMs": 1937025000000,
+        "year": 2031,
+        "month": 5,
+        "scopeAccountId": "acct-b",
+        "budgets": [
+          {
+            "categoryId": "shopping",
+            "amountMinor": 1000000
+          },
+          {
+            "categoryId": "dining",
+            "amountMinor": 50000
+          }
+        ],
+        "accounts": [
+          {
+            "id": "acct-b",
+            "kind": "CREDIT_CARD",
+            "statementDay": null,
+            "deletedAtEpochMs": null
+          },
+          {
+            "id": "acct-c",
+            "kind": "CREDIT_CARD",
+            "statementDay": null,
+            "deletedAtEpochMs": null
+          },
+          {
+            "id": "acct-d",
+            "kind": "CREDIT_CARD",
+            "statementDay": null,
+            "deletedAtEpochMs": 1936161000000
+          }
+        ],
+        "statements": [
+          {
+            "id": "due-b",
+            "accountId": "acct-b",
+            "statementDateEpochMs": 1935556200000,
+            "dueDateEpochMs": 1937284200000,
+            "totalDueMinor": 500000,
+            "paidMinor": 100000,
+            "status": "OPEN",
+            "deletedAtEpochMs": null
+          },
+          {
+            "id": "due-c",
+            "accountId": "acct-c",
+            "statementDateEpochMs": 1935124200000,
+            "dueDateEpochMs": 1936852200000,
+            "totalDueMinor": 200000,
+            "paidMinor": 0,
+            "status": "OPEN",
+            "deletedAtEpochMs": null
+          },
+          {
+            "id": "paid-b",
+            "accountId": "acct-b",
+            "statementDateEpochMs": 1935383400000,
+            "dueDateEpochMs": 1937111400000,
+            "totalDueMinor": 9999,
+            "paidMinor": 9999,
+            "status": "PAID",
+            "deletedAtEpochMs": null
+          },
+          {
+            "id": "gone-c",
+            "accountId": "acct-c",
+            "statementDateEpochMs": 1934865000000,
+            "dueDateEpochMs": 1936593000000,
+            "totalDueMinor": 300000,
+            "paidMinor": 0,
+            "status": "OPEN",
+            "deletedAtEpochMs": 1936938600000
+          },
+          {
+            "id": "unknown",
+            "accountId": "acct-z",
+            "statementDateEpochMs": 1934951400000,
+            "dueDateEpochMs": 1936679400000,
+            "totalDueMinor": 300000,
+            "paidMinor": 0,
+            "status": "OPEN",
+            "deletedAtEpochMs": null
+          },
+          {
+            "id": "later-b",
+            "accountId": "acct-b",
+            "statementDateEpochMs": 1937025000000,
+            "dueDateEpochMs": 1938753000000,
+            "totalDueMinor": 700000,
+            "paidMinor": 0,
+            "status": "OPEN",
+            "deletedAtEpochMs": null
+          },
+          {
+            "id": "deleted-card",
+            "accountId": "acct-d",
+            "statementDateEpochMs": 1934778600000,
+            "dueDateEpochMs": 1936506600000,
+            "totalDueMinor": 250000,
+            "paidMinor": 0,
+            "status": "OPEN",
+            "deletedAtEpochMs": null
+          }
+        ],
+        "expected": [
+          {
+            "kind": "CHANGE",
+            "merchantKey": "sample stays",
+            "amountMinor": 562000,
+            "causeMinor": 400000,
+            "count": 0,
+            "cadenceDays": 0,
+            "rowIds": [
+              "i12"
+            ],
+            "subjectId": null,
+            "capMinor": 0,
+            "isOverdue": false
+          },
+          {
+            "kind": "ONE_OFF",
+            "merchantKey": "sample stays",
+            "amountMinor": 400000,
+            "causeMinor": 0,
+            "count": 1,
+            "cadenceDays": 0,
+            "rowIds": [
+              "i12"
+            ],
+            "subjectId": null,
+            "capMinor": 0,
+            "isOverdue": false
+          },
+          {
+            "kind": "CARD_DUE",
+            "merchantKey": null,
+            "amountMinor": 400000,
+            "causeMinor": 0,
+            "count": 1,
+            "cadenceDays": 0,
+            "rowIds": [],
+            "subjectId": "acct-b",
+            "capMinor": 500000,
+            "isOverdue": false
+          },
+          {
+            "kind": "NEW_HABIT",
+            "merchantKey": "metro bus",
+            "amountMinor": 12000,
+            "causeMinor": 0,
+            "count": 4,
+            "cadenceDays": 0,
+            "rowIds": [
+              "i08",
+              "i09",
+              "i10",
+              "i11"
+            ],
+            "subjectId": null,
+            "capMinor": 0,
+            "isOverdue": false
+          },
+          {
+            "kind": "RECURRING",
+            "merchantKey": "sample stream",
+            "amountMinor": 49900,
+            "causeMinor": 0,
+            "count": 3,
+            "cadenceDays": 30,
+            "rowIds": [
+              "i01",
+              "i02",
+              "i03"
+            ],
+            "subjectId": null,
+            "capMinor": 0,
+            "isOverdue": false
+          }
+        ]
+      },
+      {
+        "name": "open May over the cap",
+        "nowMs": 1937025000000,
+        "year": 2031,
+        "month": 5,
+        "budgets": [
+          {
+            "categoryId": "shopping",
+            "amountMinor": 800000
+          }
+        ],
+        "expected": [
+          {
+            "kind": "CHANGE",
+            "merchantKey": "sample stays",
+            "amountMinor": 562000,
+            "causeMinor": 400000,
+            "count": 0,
+            "cadenceDays": 0,
+            "rowIds": [
+              "i12"
+            ],
+            "subjectId": null,
+            "capMinor": 0,
+            "isOverdue": false
+          },
+          {
+            "kind": "ONE_OFF",
+            "merchantKey": "sample stays",
+            "amountMinor": 400000,
+            "causeMinor": 0,
+            "count": 1,
+            "cadenceDays": 0,
+            "rowIds": [
+              "i12"
+            ],
+            "subjectId": null,
+            "capMinor": 0,
+            "isOverdue": false
+          },
+          {
+            "kind": "BUDGET_PACE",
+            "merchantKey": null,
+            "amountMinor": 862000,
+            "causeMinor": 516129,
+            "count": 1,
+            "cadenceDays": 0,
+            "rowIds": [
+              "i08",
+              "i07",
+              "i09",
+              "i10",
+              "i12",
+              "i11"
+            ],
+            "subjectId": "shopping",
+            "capMinor": 800000,
+            "isOverdue": false
+          },
+          {
+            "kind": "NEW_HABIT",
+            "merchantKey": "metro bus",
+            "amountMinor": 12000,
+            "causeMinor": 0,
+            "count": 4,
+            "cadenceDays": 0,
+            "rowIds": [
+              "i08",
+              "i09",
+              "i10",
+              "i11"
+            ],
+            "subjectId": null,
+            "capMinor": 0,
+            "isOverdue": false
+          },
+          {
+            "kind": "RECURRING",
+            "merchantKey": "sample stream",
+            "amountMinor": 49900,
+            "causeMinor": 0,
+            "count": 3,
+            "cadenceDays": 30,
+            "rowIds": [
+              "i01",
+              "i02",
+              "i03"
+            ],
+            "subjectId": null,
+            "capMinor": 0,
+            "isOverdue": false
+          }
+        ]
+      },
+      {
+        "name": "custom 1-25 May prorates the cap by 25/30",
+        "nowMs": 1937025000000,
+        "custom": [
+          "2031-05-01",
+          "2031-05-26"
+        ],
+        "budgets": [
+          {
+            "categoryId": "shopping",
+            "amountMinor": 1000000
+          }
+        ],
+        "expected": [
+          {
+            "kind": "CHANGE",
+            "merchantKey": "sample stays",
+            "amountMinor": 612100,
+            "causeMinor": 400000,
+            "count": 0,
+            "cadenceDays": 0,
+            "rowIds": [
+              "i12"
+            ],
+            "subjectId": null,
+            "capMinor": 0,
+            "isOverdue": false
+          },
+          {
+            "kind": "ONE_OFF",
+            "merchantKey": "sample stays",
+            "amountMinor": 400000,
+            "causeMinor": 0,
+            "count": 1,
+            "cadenceDays": 0,
+            "rowIds": [
+              "i12"
+            ],
+            "subjectId": null,
+            "capMinor": 0,
+            "isOverdue": false
+          },
+          {
+            "kind": "BUDGET_PACE",
+            "merchantKey": null,
+            "amountMinor": 862000,
+            "causeMinor": 666666,
+            "count": 1,
+            "cadenceDays": 0,
+            "rowIds": [
+              "i08",
+              "i07",
+              "i09",
+              "i10",
+              "i12",
+              "i11"
+            ],
+            "subjectId": "shopping",
+            "capMinor": 833333,
+            "isOverdue": false
+          },
+          {
+            "kind": "NEW_HABIT",
+            "merchantKey": "metro bus",
+            "amountMinor": 12000,
+            "causeMinor": 0,
+            "count": 4,
+            "cadenceDays": 0,
+            "rowIds": [
+              "i08",
+              "i09",
+              "i10",
+              "i11"
+            ],
+            "subjectId": null,
+            "capMinor": 0,
+            "isOverdue": false
+          },
+          {
+            "kind": "RECURRING",
+            "merchantKey": "sample stream",
+            "amountMinor": 49900,
+            "causeMinor": 0,
+            "count": 3,
+            "cadenceDays": 30,
+            "rowIds": [
+              "i01",
+              "i02",
+              "i03"
+            ],
+            "subjectId": null,
+            "capMinor": 0,
+            "isOverdue": false
+          }
+        ]
+      },
+      {
+        "name": "open May under pace by less than 10% of the cap: no budget insight",
+        "nowMs": 1937025000000,
+        "year": 2031,
+        "month": 5,
+        "budgets": [
+          {
+            "categoryId": "shopping",
+            "amountMinor": 1250000
+          }
+        ],
+        "expected": [
+          {
+            "kind": "CHANGE",
+            "merchantKey": "sample stays",
+            "amountMinor": 562000,
+            "causeMinor": 400000,
+            "count": 0,
+            "cadenceDays": 0,
+            "rowIds": [
+              "i12"
+            ],
+            "subjectId": null,
+            "capMinor": 0,
+            "isOverdue": false
+          },
+          {
+            "kind": "ONE_OFF",
+            "merchantKey": "sample stays",
+            "amountMinor": 400000,
+            "causeMinor": 0,
+            "count": 1,
+            "cadenceDays": 0,
+            "rowIds": [
+              "i12"
+            ],
+            "subjectId": null,
+            "capMinor": 0,
+            "isOverdue": false
+          },
+          {
+            "kind": "NEW_HABIT",
+            "merchantKey": "metro bus",
+            "amountMinor": 12000,
+            "causeMinor": 0,
+            "count": 4,
+            "cadenceDays": 0,
+            "rowIds": [
+              "i08",
+              "i09",
+              "i10",
+              "i11"
+            ],
+            "subjectId": null,
+            "capMinor": 0,
+            "isOverdue": false
+          },
+          {
+            "kind": "RECURRING",
+            "merchantKey": "sample stream",
+            "amountMinor": 49900,
+            "causeMinor": 0,
+            "count": 3,
+            "cadenceDays": 30,
+            "rowIds": [
+              "i01",
+              "i02",
+              "i03"
+            ],
+            "subjectId": null,
+            "capMinor": 0,
+            "isOverdue": false
+          }
+        ]
+      },
+      {
+        "name": "closed March with budgets and bills: neither shows",
+        "nowMs": 1937025000000,
+        "year": 2031,
+        "month": 3,
+        "budgets": [
+          {
+            "categoryId": "shopping",
+            "amountMinor": 1000000
+          },
+          {
+            "categoryId": "dining",
+            "amountMinor": 50000
+          }
+        ],
+        "accounts": [
+          {
+            "id": "acct-b",
+            "kind": "CREDIT_CARD",
+            "statementDay": null,
+            "deletedAtEpochMs": null
+          },
+          {
+            "id": "acct-c",
+            "kind": "CREDIT_CARD",
+            "statementDay": null,
+            "deletedAtEpochMs": null
+          },
+          {
+            "id": "acct-d",
+            "kind": "CREDIT_CARD",
+            "statementDay": null,
+            "deletedAtEpochMs": 1936161000000
+          }
+        ],
+        "statements": [
+          {
+            "id": "due-b",
+            "accountId": "acct-b",
+            "statementDateEpochMs": 1935556200000,
+            "dueDateEpochMs": 1937284200000,
+            "totalDueMinor": 500000,
+            "paidMinor": 100000,
+            "status": "OPEN",
+            "deletedAtEpochMs": null
+          },
+          {
+            "id": "due-c",
+            "accountId": "acct-c",
+            "statementDateEpochMs": 1935124200000,
+            "dueDateEpochMs": 1936852200000,
+            "totalDueMinor": 200000,
+            "paidMinor": 0,
+            "status": "OPEN",
+            "deletedAtEpochMs": null
+          },
+          {
+            "id": "paid-b",
+            "accountId": "acct-b",
+            "statementDateEpochMs": 1935383400000,
+            "dueDateEpochMs": 1937111400000,
+            "totalDueMinor": 9999,
+            "paidMinor": 9999,
+            "status": "PAID",
+            "deletedAtEpochMs": null
+          },
+          {
+            "id": "gone-c",
+            "accountId": "acct-c",
+            "statementDateEpochMs": 1934865000000,
+            "dueDateEpochMs": 1936593000000,
+            "totalDueMinor": 300000,
+            "paidMinor": 0,
+            "status": "OPEN",
+            "deletedAtEpochMs": 1936938600000
+          },
+          {
+            "id": "unknown",
+            "accountId": "acct-z",
+            "statementDateEpochMs": 1934951400000,
+            "dueDateEpochMs": 1936679400000,
+            "totalDueMinor": 300000,
+            "paidMinor": 0,
+            "status": "OPEN",
+            "deletedAtEpochMs": null
+          },
+          {
+            "id": "later-b",
+            "accountId": "acct-b",
+            "statementDateEpochMs": 1937025000000,
+            "dueDateEpochMs": 1938753000000,
+            "totalDueMinor": 700000,
+            "paidMinor": 0,
+            "status": "OPEN",
+            "deletedAtEpochMs": null
+          },
+          {
+            "id": "deleted-card",
+            "accountId": "acct-d",
+            "statementDateEpochMs": 1934778600000,
+            "dueDateEpochMs": 1936506600000,
+            "totalDueMinor": 250000,
+            "paidMinor": 0,
+            "status": "OPEN",
+            "deletedAtEpochMs": null
+          }
+        ],
         "expected": []
       }
     ]
