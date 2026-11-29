@@ -32,6 +32,7 @@
   import { ledger } from "../store/ledger.svelte";
   import { spendChoice } from "../store/spendChoice.svelte";
   import BurnTable from "./BurnTable.svelte";
+  import BridgeCard from "./BridgeCard.svelte";
   import ComparisonCard from "./ComparisonCard.svelte";
   import ChartPanel from "./ChartPanel.svelte";
   import EmptyState from "./EmptyState.svelte";
@@ -72,7 +73,7 @@
   );
 
   const totals = $derived(sumPeriodTotals(periodRows));
-  const spendThisPeriod = $derived(monthlyBurn(filteredRows, bounds.startMs, bounds.endMs));
+  const spendThisPeriod = $derived(monthlyBurn(filteredRows, bounds.startMs, bounds.endMs, spendChoice.choice.hideInvestments));
   const excluded = $derived(excludedDuplicates(filteredRows, bounds.startMs, bounds.endMs));
 
   const compareRange = $derived(
@@ -101,7 +102,7 @@
   );
 
   const budgetTotal = $derived(totalBudgetMinor(budgets));
-  const spends = $derived(sumSpendByCategory(filteredRows, bounds.startMs, bounds.endMs));
+  const spends = $derived(sumSpendByCategory(filteredRows, bounds.startMs, bounds.endMs, spendChoice.choice.hideInvestments));
   const burns = $derived(
     categoryBurns(spends, budgets, now, istNow.year, istNow.monthIndex)
   );
@@ -232,6 +233,16 @@
       </p>
     {/if}
   </header>
+
+  <BridgeCard
+    rows={ledger.activeRows}
+    accounts={ledger.activeAccounts}
+    statements={ledger.activeStatements}
+    choice={spendChoice.choice}
+    nowMs={now.getTime()}
+    onChange={(next) => spendChoice.set(next)}
+    onSetTags={(id, note, tags) => void ledger.setAnnotations(id, note, tags)}
+  />
 
   <ComparisonCard
     rows={ledger.activeRows}

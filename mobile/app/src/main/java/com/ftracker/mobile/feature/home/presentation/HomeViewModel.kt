@@ -24,6 +24,9 @@ import com.ftracker.mobile.feature.insights.domain.CardCycleRow
 import com.ftracker.mobile.feature.insights.domain.CardCycles
 import com.ftracker.mobile.feature.insights.domain.EffectiveSpendChoice
 import com.ftracker.mobile.feature.insights.domain.ResolvedSpendChoice
+import com.ftracker.mobile.feature.insights.domain.SpendBridge
+import com.ftracker.mobile.feature.transactions.domain.AnnotationsSyncUpdate
+import com.ftracker.mobile.feature.transactions.domain.SyncMutationResult
 import com.ftracker.mobile.feature.insights.domain.SpendChoice
 import com.ftracker.mobile.feature.insights.domain.SpendComparison
 import com.ftracker.mobile.feature.insights.domain.SpendComparisonResult
@@ -119,7 +122,8 @@ class HomeViewModel(
                     current = resolved.period,
                     comparison = resolved.basis,
                     nowEpochMs = base.nowEpochMs,
-                    sameDayToDate = active.sameDayToDate
+                    sameDayToDate = active.sameDayToDate,
+                    hideInvestments = active.hideInvestments
                 )
                 val labelDate = SpendPeriod.istDate(base.nowEpochMs)
                 val scopeName: String? = effective.account?.displayName
@@ -128,7 +132,7 @@ class HomeViewModel(
                     accounts = base.allAccounts,
                     statements = base.statements,
                     spendMinor = PeriodSpend.fullPeriodSpendMinor(
-                        base.transactions, base.allAccounts, resolved.period, active.scope
+                        base.transactions, base.allAccounts, resolved.period, active.scope, active.hideInvestments
                     ),
                     monthlyBudgetMinor = base.budgetTotalMinor,
                     period = resolved.period,
@@ -149,6 +153,10 @@ class HomeViewModel(
                     spendChoice = active,
                     resolvedChoice = resolved,
                     comparison = comparison,
+                    bridge = SpendBridge.compute(
+                        base.transactions, base.allAccounts, active.scope,
+                        resolved.period.startEpochMs, resolved.period.endEpochMs, active.hideInvestments
+                    ),
                     scopeName = scopeName,
                     scopeAccounts = scopeAccounts,
                     statementDays = scopeAccounts.mapNotNull { account ->
@@ -179,6 +187,7 @@ class HomeViewModel(
                             spendChoice = result.spendChoice,
                             resolvedChoice = result.resolvedChoice,
                             comparison = result.comparison,
+                            bridge = result.bridge,
                             scopeName = result.scopeName,
                             scopeAccounts = result.scopeAccounts,
                             statementDays = result.statementDays,
@@ -229,6 +238,16 @@ class HomeViewModel(
             is HomeEvent.SetSpendChoice -> {
                 choicePreferences.set(event.choice)
                 choiceFlow.value = event.choice
+            }
+            is HomeEvent.SetTags -> viewModelScope.launch {
+                val result = repository.updateAnnotationsIfNewer(
+                    AnnotationsSyncUpdate(event.transactionId, event.note, event.tags, System.currentTimeMillis())
+                )
+                mutableEffects.emit(
+                    HomeEffect.ShowMessage(
+                        if (result is SyncMutationResult.Applied) R.string.home_bridge_saved else R.string.notification_action_failed
+                    )
+                )
             }
             is HomeEvent.LedgerQueryChanged -> mutableUiState.update { currentState ->
                 applyLedger(currentState.copy(ledgerQuery = event.query))
@@ -319,6 +338,7 @@ class HomeViewModel(
         val nowEpochMs: Long,
         val periodSpend: com.ftracker.mobile.feature.home.domain.PeriodSpendSummary? = null,
         val spendChoice: SpendChoice = SpendChoice(),
+        val bridge: SpendBridge? = null,
         val resolvedChoice: ResolvedSpendChoice? = null,
         val comparison: SpendComparisonResult? = null,
         val scopeName: String? = null,

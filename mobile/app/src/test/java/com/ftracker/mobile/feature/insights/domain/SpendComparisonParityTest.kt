@@ -58,6 +58,44 @@ class SpendComparisonParityTest {
         }
     }
 
+    @Test
+    fun phoneBridgeMatchesSharedWebBridgeFixture(): Unit {
+        val root: JsonObject = Json.parseToJsonElement(
+            File("../../web/src/lib/analytics/spendComparison.fixture.json").readText()
+        ).jsonObject
+        val bridge: JsonObject = root.getValue("bridge").jsonObject
+        val rows: List<TransactionEntity> = bridge.getValue("rows").jsonArray.map { row -> toEntity(row.jsonObject) }
+        val scenarios: JsonArray = bridge.getValue("scenarios").jsonArray
+        assertEquals(4, scenarios.size)
+        for (element: JsonElement in scenarios) {
+            val sc: JsonObject = element.jsonObject
+            val name: String = sc.getValue("name").jsonPrimitive.content
+            val scopeObj: JsonObject = sc.getValue("scope").jsonObject
+            val scope: SpendScope = if (scopeObj.getValue("kind").jsonPrimitive.content == "account") {
+                SpendScope.Account(scopeObj.getValue("accountId").jsonPrimitive.content)
+            } else {
+                SpendScope.Combined
+            }
+            val hide: Boolean = sc.getValue("hideInvestments").jsonPrimitive.boolean
+            val b: SpendBridge = SpendBridge.compute(rows, emptyList(), scope, sc.long("startMs"), sc.long("endMs"), hide)
+            val e: JsonObject = sc.getValue("expected").jsonObject
+            assertEquals(
+                listOf("moneyOut", "ownTransfer", "billPayment", "investment", "gross", "refund", "cashback",
+                    "splitPayback", "net", "oneOff", "everyday").map { k -> e.long(k) },
+                listOf(b.moneyOutMinor, b.ownTransferMinor, b.billPaymentMinor, b.investmentMinor, b.grossMinor,
+                    b.refundMinor, b.cashbackMinor, b.splitPaybackMinor, b.netMinor, b.oneOffMinor, b.everydayMinor),
+                name
+            )
+            assertEquals(hide, b.investmentsHidden, name)
+            // The comparison engine feeds on the same filter.
+            val cmp: SpendBreakdown = SpendBreakdown.compute(rows, emptyList(), scope, sc.long("startMs"), sc.long("endMs"), hide)
+            assertEquals(listOf(e.long("gross"), e.long("net"), e.long("splitPayback")),
+                listOf(cmp.grossMinor, cmp.netMinor, cmp.splitPaybackMinor), name)
+            assertEquals(b.rows.getValue(BridgeLine.GROSS).size,
+                b.rows.getValue(BridgeLine.EVERYDAY).size + b.rows.getValue(BridgeLine.ONE_OFF).size, name)
+        }
+    }
+
     private fun JsonObject.long(key: String): Long = getValue(key).jsonPrimitive.long
 
     private fun JsonObject.int(key: String): Int = getValue(key).jsonPrimitive.int

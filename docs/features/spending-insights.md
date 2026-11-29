@@ -1,6 +1,6 @@
 # Feature: spending insights (what changed, and why)
 
-Status: in progress · slices 1–3 shipped (calendar, custom, rolling, and card-cycle periods; all four comparisons; Combined or one-account scope on Home and web Overview); slices 4–6 not shipped  
+Status: in progress · slices 1–4 shipped (calendar, custom, rolling, and card-cycle periods; all four comparisons; Combined or one-account scope; money-kind tags and the bridge on Home and web Overview); slices 5–6 not shipped  
 Audience: product + implementers  
 Related screens: Home (M1), Budgets (M6), Accounts & card detail (M5), web Overview  
 Prerequisite: [`parser-accuracy-plan.md`](parser-accuracy-plan.md) (dedupe, account matching, statements/cycles)
@@ -200,7 +200,7 @@ Combined:
 
 ## What the app has today vs what is missing
 
-From reading `origin/main` after slices 1–2 plus the slice 3 change (unit tests only; no device run).
+From reading `origin/main` after slices 1–3 plus the slice 4 change (unit tests only; no device run).
 
 **Already there**
 
@@ -216,11 +216,14 @@ From reading `origin/main` after slices 1–2 plus the slice 3 change (unit test
 - `AccountEntity.rewardBaseBps` and `rewardCategoryJson`; card detail shows `estimateRewardsMtd` (phone `AccountMetrics`, web `cardMetrics.estimateRewardsMinor`). The add/edit account dialog sets the base %; category overrides are not settable from the UI yet, and phone edits keep whatever is stored.
 - `card_statements` with total/min due, due date, `statementDateEpochMs`, paid and status.
 
+- Slice 4, money-kind tags and the bridge. Well-known tags, one set of constants on phone (`MoneyKindTags`) and web (`aggregates.ts`): `own_transfer` (not spend), `investment` (kept in spend by default; the user can hide it, persisted in `SpendChoice.hideInvestments` / the Overview choice, never synced), `split_payback` (a credit that nets like a refund once tagged; untagged credits stay ignored), `one_off` (stays in gross and net, only leaves everyday spend). `SpendFilter.kindOf` (web `spendKindOf`) is the single filter: precedence own transfer, then `repayment` / `bill_payment`, then investment; `SpendBreakdown`, `PeriodSpend`, the comparison card, the rewards estimate and the web hero all use it, so a transfer or bill payment is never a category or merchant cause. `SpendBridge` (web `spendBridge.ts`) gives money out, minus own transfers, minus bill payments, minus hidden investments = gross, minus refunds, cashback, split paybacks = net (floored at 0), of which one-offs, = everyday, for the whole period (the comparison card still stops at today). Phone: the hero's "See how this adds up" (or the amount) opens a table; each line lists its transactions, and a row's correction dialog ticks or unticks the kinds that fit it (debits: own transfer, investment, one-off; credits: split payback), saved as tags through the same last-write-wins path as a Sync annotation edit. Web: `BridgeCard` on Overview with the same lines, a Correct action per row, and the hide-investments checkbox. Auto one-off: an untagged debit is flagged when it is at least ₹5,000, above 3× the median spend debit of the scope across the whole ledger, and the scope has at least 5 such debits (upper-middle median); a `not_one_off` tag ("Not a one-off") overrides the flag and is cleared when the user ticks one-off again. Free-text tags in the edit dialog still work for all of these. Phone and web agree on a `bridge` section of `spendComparison.fixture.json` (4 scenarios).
+- One-account scope hero says "available on this card" (`home_period_spend_vs_available_card`); Combined keeps "available across cards".
+
 **Missing or wrong**
 
 - The statement day is only learned when a statement alert carries a statement date; `RegexTransactionParser` still stores `null`, so most cards need the day set by hand (parser-accuracy plan). No "selected set" (several cards) scope yet.
 - No per-category or per-merchant deltas, no one-off / recurring detection, no insight selection.
-- No own-transfer, investment, split-payback, or one-off tags; untagged credits are ignored (correct for income, but split paybacks are not netted).
+- The parser never sets the new kinds (own transfer, investment, split payback): they only exist when the user ticks them. No auto-linking of paybacks to purchases, and no "Split with friends" or "Wrong category" actions beyond the bridge's tag toggles.
 - No points balance, earned, redeemed, or expiry anywhere (Room, Sync, or statement parsers). `ParsedBankStatement` has no rewards or fees block.
 - No capture of instant discounts, fees, interest, or GST as distinct kinds.
 - Cashback is not linked to the purchase that earned it.
@@ -244,7 +247,7 @@ Until then, any insight UI must carry an honest label such as "Counts reviewed s
 | 1 | **Period + comparison engine (domain only).** `SpendPeriod` (calendar month, custom range, rolling window), scope (combined / one account), gross/refund/cashback/net breakdown, same-day-to-date comparison, per-category and per-merchant rupee deltas. Pure Kotlin + unit tests. **1b (same slice): rewards estimate parity fix.** Fix `estimateRewardsMinor` in both `mobile/app/src/main/java/com/ftracker/mobile/feature/accounts/domain/AccountMetrics.kt` and `web/src/lib/analytics/cardMetrics.ts`. Both reuse the `spendContributionMinor` exclusions (deleted, `isPossibleDuplicate`, `repayment` / `bill_payment` tags; reviewed-only on the phone). Adds a parity case to `web/src/lib/analytics/spendParity.test.ts` and a matching Kotlin unit test. No Room, Sync, or UI changes; the only non-domain edit is the web analytics change in 1b. Also covers the rolling window and the comparisons same period last year and average of the last 3 equivalent periods. | — | Sonnet 5.5 medium, Build |
 | 2 | **Home comparison card (UI revamp). Shipped.** Period (calendar month, custom, rolling) + comparison picker (previous, same last year, 3-period average, custom), "₹X more/less than {period}" with top 3 causes, honest data label. Web Overview parity using the same rules (`spendParity` tests). | 1 | Sonnet 5.5 medium, Build |
 | 3 | **Card cycle periods. Shipped.** Per-card statement day (Room v16 + optional Sync field, else learned from statements), cycle period in the engine, account scope picker, This / Last cycle, per-card cycle strip in Combined. | Parser plan statements | Opus 5.5 medium, Plan → Build |
-| 4 | **Money-kind tags + bridge.** `own_transfer`, `investment`, `split_payback`, `one_off` tags; bridge view; correction actions on insights. | Parser plan classification | Opus 5.5 medium, Plan → Build |
+| 4 | **Money-kind tags + bridge. Shipped.** `own_transfer`, `investment`, `split_payback`, `one_off` tags; bridge view on Home and web Overview; tag corrections from a bridge line. | Parser plan classification | Opus 5.5 medium, Plan → Build |
 | 5 | **Insight strip.** Rules that pick 3–5 insights; one-off, new-habit, and recurring detection. | 1–4 | Opus 5.5 medium, Plan → Build |
 | 6 | **Rewards block.** Value per point per card, statement rewards/fees parsing, points ledger, effective return rate per card and combined. Likely a Room migration + Sync fields. | 3 | Opus 5.5 medium, Plan → Build |
 
