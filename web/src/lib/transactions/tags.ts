@@ -1,4 +1,4 @@
-const MAX_TAGS = 8;
+export const MAX_TAGS = 8;
 const MAX_TAG_LENGTH = 32;
 
 /** Lowercase, trim, dedupe, cap length — mirrors phone TransactionTags.normalize. */

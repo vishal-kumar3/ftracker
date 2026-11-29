@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import fixture from "./spendComparison.fixture.json";
 import type { SyncAccount, SyncStatement, SyncTransaction } from "../api/types";
 import { istDayStartMs } from "./aggregates";
-import { pickInsights } from "./insightStrip";
+import { notRecurringTarget, pickInsights } from "./insightStrip";
 import { applyMoneyKinds, computeBridge, isOneOff, medianDebitMinor } from "./spendBridge";
 import { computeBreakdown } from "./spendComparison";
 import { cardCycleRows, cardsWithoutStatementDay, statementDayOf } from "./cardCycles";
@@ -410,8 +410,15 @@ describe("money-kind bridge (shared fixture, phone parity)", () => {
 describe("insight strip (shared fixture, phone parity)", () => {
   const insightRows = fixture.insights.rows as SyncTransaction[];
 
+  it("dismisses on the newest row that still has room for a tag", () => {
+    const [a, b, c] = insightRows.slice(0, 3);
+    const full = { ...c, tags: ["t1", "t2", "t3", "t4", "t5", "t6", "t7", "t8"] };
+    expect(notRecurringTarget([a, full, b])?.id).toBe(b.id);
+    expect(notRecurringTarget([full])).toBeNull();
+  });
+
   it("has every scenario the Kotlin parity test counts", () => {
-    expect(fixture.insights.scenarios).toHaveLength(10);
+    expect(fixture.insights.scenarios).toHaveLength(11);
   });
 
   type InsightScenario = {
@@ -425,6 +432,8 @@ describe("insight strip (shared fixture, phone parity)", () => {
     budgets?: { categoryId: string; amountMinor: number }[];
     accounts?: SyncAccount[];
     statements?: SyncStatement[];
+    /** Per-row tag overrides, e.g. a "Not recurring" dismissal. */
+    tags?: Record<string, string[]>;
     expected: unknown[];
   };
 
@@ -436,7 +445,8 @@ describe("insight strip (shared fixture, phone parity)", () => {
           ? customRange(sc.custom[0], sc.custom[1])
           : calendarMonth(sc.year!, sc.month!);
       const scopeAccountId: string | null = sc.scopeAccountId ?? null;
-      const scoped = scopeAccountId === null ? insightRows : insightRows.filter((r) => r.accountId === scopeAccountId);
+      const tagged = insightRows.map((r) => (sc.tags?.[r.id] ? { ...r, tags: sc.tags[r.id] } : r));
+      const scoped = scopeAccountId === null ? tagged : tagged.filter((r) => r.accountId === scopeAccountId);
       const result = compareSpend(scoped, period, { kind: "single", period: previousEquivalent(period) }, sc.nowMs);
       const [sy, sm, sd] = period.startDate.split("-").map(Number);
       const [ey, em, ed] = period.endDateExclusive.split("-").map(Number);

@@ -8,12 +8,13 @@
     type SpendChoice,
   } from "../analytics/spendChoice";
   import { applyMoneyKinds, computeBridge } from "../analytics/spendBridge";
-  import { OWN_TRANSFER, USER_KINDS, istDayStartMs } from "../analytics/aggregates";
-  import { pickInsights, type Insight } from "../analytics/insightStrip";
+  import { NOT_RECURRING, OWN_TRANSFER, USER_KINDS, istDayStartMs } from "../analytics/aggregates";
+  import { notRecurringTarget, pickInsights, type Insight } from "../analytics/insightStrip";
   import { compareSpend, comparisonHeadlineLabel, daysBetween, merchantKey } from "../analytics/spendComparison";
   import { formatDateOnly, formatInrMajor } from "../format/money";
   import type { SyncAccount, SyncStatement, SyncTransaction } from "../api/types";
-  import { labelCategory, type CatalogRow } from "../categories";
+  import { catalogOptions, labelCategory, type CatalogRow } from "../categories";
+  import CategoryPicker from "./CategoryPicker.svelte";
   import { hrefFor } from "../router";
 
   type Props = {
@@ -25,9 +26,10 @@
     choice: SpendChoice;
     nowMs: number;
     onSetTags: (id: string, note: string | null, tags: string[]) => void;
+    onSetCategory: (id: string, categoryId: string | null) => void;
   };
 
-  let { rows, accounts, statements, budgets, catalog, choice, nowMs, onSetTags }: Props = $props();
+  let { rows, accounts, statements, budgets, catalog, choice, nowMs, onSetTags, onSetCategory }: Props = $props();
 
   const eff = $derived(effectiveSpendChoice(choice, accounts, statements));
   const active = $derived(eff.choice);
@@ -134,6 +136,12 @@
     return rows.filter((r) => ids.has(r.id)).sort((a, b) => b.occurredAtEpochMs - a.occurredAtEpochMs);
   }
 
+  // "Not recurring": tag the newest row that has room; the strip skips any merchant with that tag. Undo is the store's toast.
+  function dismissRecurring(i: Insight): void {
+    const target = notRecurringTarget(rowsOf(i));
+    if (target) onSetTags(target.id, target.note ?? null, [...(target.tags ?? []), NOT_RECURRING]);
+  }
+
   // One-off rows can be un-flagged ("Not a one-off"); any other row can be marked as a move between own accounts.
   function correct(i: Insight, row: SyncTransaction): void {
     const tags: string[] = row.tags ?? [];
@@ -151,7 +159,7 @@
 {#if insights.length > 0}
   <section class="panel card" aria-label="What changed">
     <h2 class="headline">What changed</h2>
-    <p class="sub">{label}. Select an insight to see its transactions.</p>
+    <p class="sub">{label}. Select an insight to see its transactions and correct them.</p>
     <ul class="insights">
       {#each insights as insight (insight.kind + (insight.merchantKey ?? ""))}
         <li>
@@ -172,12 +180,20 @@
                 <li>
                   <span>{formatDateOnly(row.occurredAtEpochMs)} · {row.merchantName ?? "Unknown merchant"}</span>
                   <span class="tabular">{formatInrMajor(row.amountMinor)}</span>
+                  <CategoryPicker
+                    value={row.categoryId}
+                    options={catalogOptions(catalog)}
+                    onChange={(categoryId) => onSetCategory(row.id, categoryId)}
+                  />
                   <button type="button" class="link" onclick={() => correct(insight, row)}>
                     {insight.kind === "one_off" ? "Not a one-off" : "This is a transfer"}
                   </button>
                 </li>
               {/each}
             </ul>
+            {#if insight.kind === "recurring" && notRecurringTarget(rowsOf(insight))}
+              <button type="button" class="link" onclick={() => dismissRecurring(insight)}>Not recurring</button>
+            {/if}
           </details>
           {/if}
         </li>

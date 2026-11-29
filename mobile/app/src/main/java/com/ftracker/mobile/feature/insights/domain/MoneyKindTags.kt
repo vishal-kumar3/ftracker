@@ -1,6 +1,8 @@
 package com.ftracker.mobile.feature.insights.domain
 
 import com.ftracker.mobile.core.transactions.MoneyInSignals
+import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
+import com.ftracker.mobile.feature.transactions.domain.TransactionTags
 
 /** Well-known money-kind tags the user can set (also mirrored in web `moneyKinds.ts`). */
 object MoneyKindTags {
@@ -11,6 +13,9 @@ object MoneyKindTags {
 
     /** Correction stored on the row: "Not a one-off" overrides the automatic flag. */
     const val NOT_ONE_OFF: String = "not_one_off"
+
+    /** Correction stored on one of a merchant's spends: the insight strip stops calling that merchant recurring. */
+    const val NOT_RECURRING: String = "not_recurring"
 
     /** The tags a user can toggle on a bridge line, in display order. */
     val USER_KINDS: List<String> = listOf(OWN_TRANSFER, INVESTMENT, SPLIT_PAYBACK, ONE_OFF)
@@ -34,4 +39,12 @@ object MoneyKindTags {
         }
         return next
     }
+
+    /**
+     * The newest of [rows] that can take one more tag, so "Not recurring" never pushes out a tag the user set.
+     * Null when every row is already at [TransactionTags.MAX_TAGS]. One tagged row is enough to dismiss the merchant.
+     */
+    fun notRecurringTarget(rows: List<TransactionEntity>): TransactionEntity? = rows
+        .sortedWith(compareByDescending<TransactionEntity> { row -> row.occurredAtEpochMs }.thenByDescending { row -> row.id })
+        .firstOrNull { row -> TransactionTags.decode(row.tagsJson).size < TransactionTags.MAX_TAGS }
 }
