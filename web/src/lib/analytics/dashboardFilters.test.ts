@@ -1,14 +1,35 @@
 import { describe, expect, it } from "vitest";
 import type { SyncTransaction } from "../api/types";
+import { monthBounds } from "./aggregates";
 import {
   applyDashboardFilters,
+  DEFAULT_DASHBOARD_FILTERS,
   datesToMonthPreset,
   monthPresetToDates,
   previousEqualRange,
+  resolveDateBounds,
   sumPeriodTotals,
   topMerchantsByDebit,
   uniqueMerchantNames,
 } from "./dashboardFilters";
+
+describe("resolveDateBounds (IST)", () => {
+  it("matches monthBounds for a month preset", () => {
+    expect(
+      resolveDateBounds({ ...DEFAULT_DASHBOARD_FILTERS, ...monthPresetToDates("2026-12") })
+    ).toEqual(monthBounds(2026, 11));
+  });
+
+  it("spans exactly 24h from 00:00 IST for a single day", () => {
+    const { startMs, endMs } = resolveDateBounds({
+      ...DEFAULT_DASHBOARD_FILTERS,
+      dateFrom: "2026-03-08",
+      dateTo: "2026-03-08",
+    });
+    expect(startMs).toBe(Date.UTC(2026, 2, 7, 18, 30));
+    expect(endMs).toBe(Date.UTC(2026, 2, 8, 18, 30));
+  });
+});
 
 function tx(partial: Partial<SyncTransaction> & Pick<SyncTransaction, "id">): SyncTransaction {
   return {

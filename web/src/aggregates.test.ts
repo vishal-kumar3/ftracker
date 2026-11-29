@@ -104,6 +104,12 @@ describe("aggregates", () => {
     expect(projectedMonthSpend(100000, now, 2026, 5)).toBe(100000);
   });
 
+  it("projects using the IST day at 00:30 IST on the 1st", () => {
+    const now = new Date(Date.UTC(2026, 6, 31, 19, 0)); // 2026-08-01 00:30 IST
+    expect(projectedMonthSpend(100000, now, 2026, 7)).toBe(3100000); // day 1 of 31
+    expect(projectedMonthSpend(100000, now, 2026, 6)).toBe(100000); // July is no longer current
+  });
+
   it("marks category burns over, at_risk, and on_track", () => {
     const now = new Date(2026, 6, 10);
     const burns = categoryBurns(

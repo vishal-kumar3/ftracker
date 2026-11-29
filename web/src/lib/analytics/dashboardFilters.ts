@@ -1,5 +1,5 @@
 import type { SyncTransaction } from "../api/types";
-import { spendContributionMinor } from "./aggregates";
+import { istDayStartMs, spendContributionMinor } from "./aggregates";
 import { matchesLedgerSearch } from "./ledgerSearch";
 
 export type DashboardFilters = {
@@ -42,24 +42,18 @@ export type MerchantSpend = {
   count: number;
 };
 
-function parseDayStartMs(isoDate: string): number | null {
+function parseDayStartMs(isoDate: string, dayOffset: number = 0): number | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) {
     return null;
   }
-  const [yearText, monthText, dayText] = isoDate.split("-");
-  const year: number = Number(yearText);
-  const month: number = Number(monthText) - 1;
-  const day: number = Number(dayText);
-  const ms: number = new Date(year, month, day).getTime();
+  const [year, month, day] = isoDate.split("-").map(Number);
+  const ms: number = istDayStartMs(year, month - 1, day + dayOffset);
   return Number.isFinite(ms) ? ms : null;
 }
 
+/** Exclusive end: 00:00 IST of the next day. */
 function parseDayEndMs(isoDate: string): number | null {
-  const start: number | null = parseDayStartMs(isoDate);
-  if (start === null) {
-    return null;
-  }
-  return start + 24 * 60 * 60 * 1000;
+  return parseDayStartMs(isoDate, 1);
 }
 
 /** Resolved `[startMs, endMs)` window; null means no date bound on that side. */
