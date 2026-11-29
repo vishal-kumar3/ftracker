@@ -1,11 +1,10 @@
 package com.ftracker.mobile.feature.home.domain
 
-import com.ftracker.mobile.core.transactions.MoneyInSignals
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 import com.ftracker.mobile.feature.accounts.data.local.CardStatementEntity
 import com.ftracker.mobile.feature.accounts.domain.AccountMetrics
 import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
-import com.ftracker.mobile.feature.transactions.domain.TransactionTags
+import com.ftracker.mobile.feature.insights.domain.SpendFilter
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -47,22 +46,12 @@ object PeriodSpend {
         var spendMinor: Long = 0L
         for (row: TransactionEntity in transactions) {
             if (
-                row.deletedAtEpochMs != null ||
-                !row.isReviewed ||
-                row.possibleDuplicateOfId != null ||
                 row.occurredAtEpochMs < startMs ||
                 row.occurredAtEpochMs >= endMs
             ) {
                 continue
             }
-            when (row.type) {
-                "DEBIT" -> if (!isNonSpendDebit(row)) {
-                    spendMinor += row.amountMinor
-                }
-                "CREDIT" -> if (isSpendOffsetCredit(row)) {
-                    spendMinor -= row.amountMinor
-                }
-            }
+            spendMinor += SpendFilter.contributionMinor(row)
         }
         spendMinor = spendMinor.coerceAtLeast(0L)
         if (budgetTotalMinor > 0L) {
@@ -107,17 +96,5 @@ object PeriodSpend {
         return date.month.name.lowercase(Locale.ROOT).replaceFirstChar { ch ->
             ch.titlecase(Locale.ROOT)
         }
-    }
-
-    private fun isSpendOffsetCredit(row: TransactionEntity): Boolean {
-        val tags: List<String> = TransactionTags.decode(row.tagsJson)
-        return tags.contains(MoneyInSignals.TAG_REFUND) ||
-            tags.contains(MoneyInSignals.TAG_CASHBACK)
-    }
-
-    private fun isNonSpendDebit(row: TransactionEntity): Boolean {
-        val tags: List<String> = TransactionTags.decode(row.tagsJson)
-        return tags.contains(MoneyInSignals.TAG_REPAYMENT) ||
-            tags.contains(MoneyInSignals.TAG_BILL_PAYMENT)
     }
 }
