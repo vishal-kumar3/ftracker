@@ -2,6 +2,8 @@ package com.ftracker.mobile.feature.insights.domain
 
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 import kotlin.math.abs
 
 sealed interface ComparisonBasis {
@@ -45,10 +47,10 @@ object SpendComparison {
         nowEpochMs: Long,
         sameDayToDate: Boolean = true
     ): SpendComparisonResult {
-        val today: java.time.LocalDate = SpendPeriod.istDate(nowEpochMs)
+        val today: LocalDate = SpendPeriod.istDate(nowEpochMs)
         val isOpen: Boolean = today < current.endDateExclusive
         val elapsedDays: Int = if (isOpen) {
-            (java.time.temporal.ChronoUnit.DAYS.between(current.startDate, today) + 1)
+            (ChronoUnit.DAYS.between(current.startDate, today) + 1)
                 .toInt().coerceIn(0, current.dayCount)
         } else {
             current.dayCount

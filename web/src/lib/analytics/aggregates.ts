@@ -12,18 +12,30 @@ export type MonthBounds = {
   endMs: number;
 };
 
+/** Asia/Kolkata is fixed +05:30 with no DST, so IST month math is UTC math shifted by the offset. */
+const IST_OFFSET_MS: number = 330 * 60 * 1000;
+
+function istYearMonth(now: Date): { year: number; monthIndex: number } {
+  const ist = new Date(now.getTime() + IST_OFFSET_MS);
+  return { year: ist.getUTCFullYear(), monthIndex: ist.getUTCMonth() };
+}
+
+/** IST calendar month `[startMs, endMs)`; monthIndex may overflow (Date.UTC normalises). */
 export function monthBounds(year: number, monthIndex: number): MonthBounds {
-  const startMs: number = new Date(year, monthIndex, 1).getTime();
-  const endMs: number = new Date(year, monthIndex + 1, 1).getTime();
-  return { startMs, endMs };
+  return {
+    startMs: Date.UTC(year, monthIndex, 1) - IST_OFFSET_MS,
+    endMs: Date.UTC(year, monthIndex + 1, 1) - IST_OFFSET_MS,
+  };
 }
 
 export function currentMonthBounds(now: Date = new Date()): MonthBounds {
-  return monthBounds(now.getFullYear(), now.getMonth());
+  const { year, monthIndex } = istYearMonth(now);
+  return monthBounds(year, monthIndex);
 }
 
 export function previousMonthBounds(now: Date = new Date()): MonthBounds {
-  return monthBounds(now.getFullYear(), now.getMonth() - 1);
+  const { year, monthIndex } = istYearMonth(now);
+  return monthBounds(year, monthIndex - 1);
 }
 
 function hasTag(row: SyncTransaction, tag: string): boolean {
@@ -235,15 +247,16 @@ export function monthlySpendSeries(
   monthCount: number = 6
 ): MonthSpend[] {
   const series: MonthSpend[] = [];
+  const current = istYearMonth(now);
   for (let offset: number = monthCount - 1; offset >= 0; offset -= 1) {
-    const cursor = new Date(now.getFullYear(), now.getMonth() - offset, 1);
-    const year: number = cursor.getFullYear();
-    const monthIndex: number = cursor.getMonth();
+    const cursor = new Date(Date.UTC(current.year, current.monthIndex - offset, 1));
+    const year: number = cursor.getUTCFullYear();
+    const monthIndex: number = cursor.getUTCMonth();
     const { startMs, endMs } = monthBounds(year, monthIndex);
     series.push({
       year,
       monthIndex,
-      label: cursor.toLocaleString("en-IN", { month: "short", year: "2-digit" }),
+      label: cursor.toLocaleString("en-IN", { month: "short", year: "2-digit", timeZone: "UTC" }),
       amountMinor: monthlyBurn(rows, startMs, endMs),
     });
   }

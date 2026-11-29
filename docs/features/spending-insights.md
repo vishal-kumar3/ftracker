@@ -74,7 +74,7 @@ Rules:
 
 | Scope | Default period | Card cycles? |
 | --- | --- | --- |
-| **Combined** (all approved accounts + cash) | Calendar month | No: cycles differ per card, so combined uses calendar, rolling, or custom. |
+| **Combined** (all accounts + cash, same rows as Home and web Overview) | Calendar month | No: cycles differ per card, so combined uses calendar, rolling, or custom. |
 | **One account / card** | Calendar month for bank/UPI; cycle for credit cards with a known statement day | Yes |
 | **Selected set** (e.g. two cards) | Calendar month | No |
 
@@ -92,7 +92,7 @@ Order on Home:
 
 1. **What changed (3–5 insights).** One sentence each, plus a link to the transactions. Picked by priority: biggest change with cause → one-offs → budget pace → card cycle / due → upcoming recurring.
 2. **Real spend for the period.** One number, tappable into the bridge.
-3. **Compared with {comparison}.** Change in rupees, then the top 3 causes by category and merchant.
+3. **Compared with {comparison}.** Change in rupees, then the top 3 causes by category and merchant. Category causes count gross spend only (refund and cashback show as their own lines); merchant causes stay net.
 4. **Budgets as pace.** The existing budget bar and pace marker, plus the 2–3 categories running ahead.
 5. **Cards.** One row per card for its current cycle (per-card scope or a card strip in combined scope).
 6. **Ledger.** The existing list, filtered by whichever insight was tapped.
@@ -204,7 +204,7 @@ From reading `origin/main` at `9d16fb3` (no device run).
 
 **Already there**
 
-- `PeriodSpend.forCurrentMonth` (phone) and `spendContributionMinor` / `monthBounds` / `previousMonthBounds` (web `aggregates.ts`): calendar-month spend = reviewed DEBIT (except `repayment` / `bill_payment`) − CREDIT tagged `refund` / `cashback`; unreviewed and possible-duplicate rows excluded.
+- `PeriodSpend.forCurrentMonth` (phone) and `spendContributionMinor` / `monthBounds` / `previousMonthBounds` (web `aggregates.ts`, IST like the phone): calendar-month spend = reviewed DEBIT (except `repayment` / `bill_payment`) − CREDIT tagged `refund` / `cashback`; unreviewed and possible-duplicate rows excluded.
 - Home hero with budget pace (`HomeUiModels.pace`) and safe-to-spend; web Overview % change only for a custom range vs the previous equal range (`previousEqualRange`).
 - `MoneyInSignals` classifies refund / cashback / repayment / bill payment at capture, tags and auto-approves them; `generic-cashback` pattern in `IndianBankTransactionPatterns`; built-in `cashback` and `refund` categories.
 - Rewards estimate (`AccountMetrics.estimateRewardsMtd`, web `estimateRewardsMinor`) now uses the shared spend filter (`SpendFilter` on the phone; `spendContributionMinor` on web) and IST month bounds. It still uses the calendar month, not the card cycle.
