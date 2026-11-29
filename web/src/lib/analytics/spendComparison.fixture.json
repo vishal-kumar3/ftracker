@@ -2768,6 +2768,46 @@
           }
         ]
       }
+    },
+    {
+      "name": "card cycle across year end vs same cycle last year",
+      "nowEpochMs": 1797748200000,
+      "choice": {
+        "scope": {
+          "kind": "account",
+          "accountId": "acct-c"
+        },
+        "period": {
+          "kind": "this_cycle"
+        },
+        "comparison": {
+          "kind": "last_year"
+        },
+        "sameDayToDate": false
+      },
+      "expected": {
+        "current": {
+          "gross": 0,
+          "refund": 0,
+          "cashback": 0,
+          "net": 0
+        },
+        "comparison": {
+          "gross": 0,
+          "refund": 0,
+          "cashback": 0,
+          "net": 0
+        },
+        "deltaMinor": 0,
+        "currentDays": 16,
+        "comparisonDays": 31,
+        "currentPerDayMinor": 0,
+        "comparisonPerDayMinor": 0,
+        "isClamped": false,
+        "showPerDay": true,
+        "topCategory": [],
+        "topMerchant": []
+      }
     }
   ],
   "accounts": [

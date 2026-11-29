@@ -33,7 +33,7 @@ class SpendComparisonParityTest {
         val statements: List<CardStatementEntity> =
             root.getValue("statements").jsonArray.map { s -> toStatement(s.jsonObject) }
         val scenarios: JsonArray = root.getValue("scenarios").jsonArray
-        assertEquals(25, scenarios.size)
+        assertEquals(26, scenarios.size)
         for (element: JsonElement in scenarios) {
             val scenario: JsonObject = element.jsonObject
             val name: String = scenario.getValue("name").jsonPrimitive.content

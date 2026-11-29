@@ -1,7 +1,7 @@
 package com.ftracker.mobile.core.network
 
-import com.ftracker.mobile.feature.accounts.domain.AccountStatementDay
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
 
 @Serializable
 data class HealthResponse(
@@ -90,8 +90,11 @@ data class AccountUpdateRequest(
     val isArchived: Boolean,
     val isApproved: Boolean,
     val updatedAtEpochMs: Long,
-    /** Absent = unchanged (older clients); null = clear; 1–31 = set. */
-    val statementDay: Int? = AccountStatementDay.UNCHANGED
+    /**
+     * Read by key presence in SyncApi (absent = unchanged, null = clear, 1–31 = set). Typed loosely so any
+     * other value gets the statementDay 400, not a generic decode error.
+     */
+    val statementDay: JsonElement? = null
 )
 
 @Serializable

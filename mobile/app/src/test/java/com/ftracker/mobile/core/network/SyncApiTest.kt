@@ -123,6 +123,12 @@ class SyncApiTest {
         assertEquals(HttpStatusCode.OK, put(",\"statementDay\":5"))
         assertEquals(5, accounts.lastUpdate?.statementDay)
         assertEquals(HttpStatusCode.BadRequest, put(",\"statementDay\":40"))
+        // The internal UNCHANGED sentinel (0) and other non-days never pass as "unchanged".
+        assertEquals(HttpStatusCode.BadRequest, put(",\"statementDay\":0"))
+        assertEquals(HttpStatusCode.BadRequest, put(",\"statementDay\":-1"))
+        assertEquals(HttpStatusCode.BadRequest, put(",\"statementDay\":\"5\""))
+        assertEquals(HttpStatusCode.BadRequest, put(",\"statementDay\":5.5"))
+        assertEquals(5, accounts.lastUpdate?.statementDay)
         suspend fun post(day: Int): HttpStatusCode = client.post("/api/v1/accounts/$transactionId") {
             header(HttpHeaders.Authorization, "Bearer $pinValue")
             contentType(ContentType.Application.Json)
