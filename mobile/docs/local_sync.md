@@ -193,7 +193,7 @@ Body:
 
 ### `POST /api/v1/imports/statements`
 
-Bulk-import reviewed ledger rows from a browser-parsed bank statement. Accepts `sourceBankCode` **SBI** (savings) or **HDFC** (credit card text/PDF via dashboard parsers).
+Bulk-import reviewed ledger rows from a browser-parsed bank statement. Accepts `sourceBankCode` **SBI** (savings), **HDFC** or **SLICE** (credit card text/PDF via dashboard parsers).
 
 The dashboard **Import** page (`#/import`) unlocks the PDF in-browser (password defaults to the filename stem, overrideable), runs the statement parser registry, previews rows, then posts structured transactions here. The PDF bytes never leave the browser; only parsed fields cross Sync Mode.
 

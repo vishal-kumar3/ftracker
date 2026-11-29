@@ -589,7 +589,7 @@ fun Application.configureSyncApi(
                 install(createSyncPinPlugin(syncPin))
                 post("/statements") {
                     val body: StatementImportBody = call.receive()
-                    val allowedImportBanks: Set<String> = setOf("SBI", "HDFC")
+                    val allowedImportBanks: Set<String> = setOf("SBI", "HDFC", "SLICE")
                     require(body.sourceBankCode.trim().uppercase() in allowedImportBanks) {
                         "sourceBankCode must be one of ${allowedImportBanks.joinToString()}"
                     }

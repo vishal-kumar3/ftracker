@@ -311,6 +311,36 @@
           <dd>{parseResult.balanceChainOk ? "OK" : "Warning"}</dd>
         </div>
       </dl>
+      {#if parseResult.rewards}
+        {@const rewards = parseResult.rewards}
+        <h3 class="section-title rewards-title">Rewards and charges on this statement</h3>
+        <p class="section-hint">
+          Read from the statement for this preview. Importing saves the transactions only; these figures are not
+          saved to the phone yet. "Not shown" means this statement does not print that figure.
+        </p>
+        <dl class="facts">
+          <div>
+            <dt>Cashback credited</dt>
+            <dd class="tabular">{rewards.cashbackMinor === null ? "Not shown" : formatInrMajor(rewards.cashbackMinor)}</dd>
+          </div>
+          <div>
+            <dt>{rewards.pointsLabel === null ? "Points earned" : `${rewards.pointsLabel} earned`}</dt>
+            <dd class="tabular">{rewards.pointsEarned === null ? "Not shown" : rewards.pointsEarned.toLocaleString("en-IN")}</dd>
+          </div>
+          <div>
+            <dt>Interest</dt>
+            <dd class="tabular">{rewards.interestMinor === null ? "Not shown" : formatInrMajor(rewards.interestMinor)}</dd>
+          </div>
+          <div>
+            <dt>Fees and surcharges</dt>
+            <dd class="tabular">{rewards.feesMinor === null ? "Not shown" : formatInrMajor(rewards.feesMinor)}</dd>
+          </div>
+          <div>
+            <dt>GST</dt>
+            <dd class="tabular">{rewards.gstMinor === null ? "Not shown" : formatInrMajor(rewards.gstMinor)}</dd>
+          </div>
+        </dl>
+      {/if}
       {#if parseResult.warnings.length > 0}
         <ul class="warnings">
           {#each parseResult.warnings as warning}
@@ -414,6 +444,9 @@
     color: var(--c-status-warning);
   }
 
+  .rewards-title {
+    margin-top: calc(var(--space) * 2);
+  }
   .facts {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));

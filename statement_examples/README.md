@@ -4,7 +4,8 @@ All data here is synthetic. Names, addresses, account/CIF/CKYCR numbers, IFSC/MI
 
 - `SBI_SAVING_ACCOUNT/sample.txt` — layout-preserved savings statement text.
 - `SBI_SAVING_ACCOUNT/sample.pdf` — generated from `sample.txt` with `node statement_examples/make_sample_pdf.mjs statement_examples/SBI_SAVING_ACCOUNT/sample.txt`. The password is the filename stem: `sample`.
-- `HDFC_CREDIT_CARD/sample.txt` — synthetic credit-card statement text.
+- `HDFC_CREDIT_CARD/sample.txt` — synthetic HDFC credit-card statement text in the real `pdftotext -layout` shape (`DD/MM/YYYY| HH:MM`, `C` for the rupee sign, `+ C` credits, dues equation, Cash Back Summary).
+- `SLICE_CREDIT_CARD/sample.txt` — synthetic slice credit-card statement text in the real layout (two-line rows per section, statement summary, GST details, monies earned).
 
 ## Adding a new sample
 
