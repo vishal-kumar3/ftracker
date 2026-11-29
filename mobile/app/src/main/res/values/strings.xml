@@ -600,6 +600,10 @@
     <string name="home_insight_due_card_fallback">Card</string>
     <string name="home_insight_open_card">Open card</string>
     <string name="home_insight_show_rows">Show transactions</string>
+    <string name="home_insight_change_category">Change category</string>
+    <string name="home_insight_category_saved">Category changed</string>
+    <string name="home_insight_not_recurring">Not recurring</string>
+    <string name="home_insight_not_recurring_saved">Won\'t show as recurring again</string>
     <string name="home_insight_due_detail">Ftracker does not pay banks. Pay in your bank app, then mark it paid on the card.</string>
     <plurals name="home_insight_due_more">
         <item quantity="one">%d more card bill needs attention.</item>

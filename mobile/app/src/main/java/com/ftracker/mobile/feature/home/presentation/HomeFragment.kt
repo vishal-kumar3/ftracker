@@ -39,6 +39,9 @@ import com.ftracker.mobile.databinding.ItemComparisonCauseBinding
 import com.ftracker.mobile.databinding.ItemInsightBinding
 import com.ftracker.mobile.feature.insights.domain.Insight
 import com.ftracker.mobile.feature.insights.domain.InsightKind
+import com.ftracker.mobile.feature.transactions.domain.TransactionTags
+import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
+import com.ftracker.mobile.feature.insights.domain.MoneyKindTags
 import com.ftracker.mobile.feature.home.domain.PeriodSpendComparison
 import com.ftracker.mobile.feature.accounts.presentation.AccountCopy
 import com.ftracker.mobile.feature.accounts.presentation.CardDetailFragment
@@ -312,11 +315,39 @@ class HomeFragment : Fragment() {
                     rows = insight.rowIds.mapNotNull { id: String -> state.insightRows[id] },
                     onSetTags = { id: String, note: String?, tags: List<String> ->
                         viewModel.onEvent(HomeEvent.SetTags(id, note, tags))
-                    }
+                    },
+                    actions = insightActions(insight, state)
                 )
             }
             viewBinding.insightList.addView(row.root)
         }
+    }
+
+    /** "Change category" on every listed row (with Undo), and "Not recurring" on a recurring insight. */
+    private fun insightActions(insight: Insight, state: HomeUiState): SpendBridgeSheet.InsightActions {
+        val rows: List<TransactionEntity> = insight.rowIds.mapNotNull { id: String -> state.insightRows[id] }
+        val target: TransactionEntity? = MoneyKindTags.notRecurringTarget(rows)
+            .takeIf { insight.kind == InsightKind.RECURRING }
+        return SpendBridgeSheet.InsightActions(
+            categories = state.categories,
+            onSetCategory = { row: TransactionEntity, categoryId: String ->
+                viewModel.onEvent(
+                    HomeEvent.SetCategory(row.id, categoryId, undo = HomeEvent.SetCategory(row.id, row.categoryId))
+                )
+            },
+            onNotRecurring = target?.let { row: TransactionEntity ->
+                {
+                    val tags: List<String> = TransactionTags.decode(row.tagsJson)
+                    viewModel.onEvent(
+                        HomeEvent.SetTags(
+                            row.id, row.note, tags + MoneyKindTags.NOT_RECURRING,
+                            messageResId = R.string.home_insight_not_recurring_saved,
+                            undo = HomeEvent.SetTags(row.id, row.note, tags)
+                        )
+                    )
+                }
+            }
+        )
     }
 
     private fun insightTitle(
@@ -897,6 +928,9 @@ class HomeFragment : Fragment() {
     private fun handleEffect(effect: HomeEffect): Unit {
         when (effect) {
             is HomeEffect.OpenIntent -> startActivity(effect.intent)
+            is HomeEffect.ShowUndo -> showAnchoredSnackbar(effect.messageResId, R.string.action_undo) {
+                viewModel.onEvent(effect.undo)
+            }
             is HomeEffect.ShowMessage -> if (effect.messageResId == R.string.home_spend_added) {
                 binding?.homeToast?.show(ToastModel(ToastType.SUCCESS, getString(effect.messageResId), null), null)
             } else {

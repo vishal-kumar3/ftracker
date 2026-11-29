@@ -29,6 +29,7 @@ import com.ftracker.mobile.feature.insights.domain.Insight
 import com.ftracker.mobile.feature.insights.domain.InsightStrip
 import com.ftracker.mobile.feature.insights.domain.SpendBridge
 import com.ftracker.mobile.feature.transactions.domain.AnnotationsSyncUpdate
+import com.ftracker.mobile.feature.transactions.domain.CategorySyncUpdate
 import com.ftracker.mobile.feature.transactions.domain.SyncMutationResult
 import com.ftracker.mobile.feature.insights.domain.SpendChoice
 import com.ftracker.mobile.feature.insights.domain.SpendComparison
@@ -257,16 +258,28 @@ class HomeViewModel(
                 val result = repository.updateAnnotationsIfNewer(
                     AnnotationsSyncUpdate(event.transactionId, event.note, event.tags, System.currentTimeMillis())
                 )
-                mutableEffects.emit(
-                    HomeEffect.ShowMessage(
-                        if (result is SyncMutationResult.Applied) R.string.home_bridge_saved else R.string.notification_action_failed
-                    )
+                emitSaved(result, event.messageResId, event.undo)
+            }
+            is HomeEvent.SetCategory -> viewModelScope.launch {
+                val result = repository.updateCategoryIfNewer(
+                    CategorySyncUpdate(event.transactionId, event.categoryId, System.currentTimeMillis())
                 )
+                emitSaved(result, R.string.home_insight_category_saved, event.undo)
             }
             is HomeEvent.LedgerQueryChanged -> mutableUiState.update { currentState ->
                 applyLedger(currentState.copy(ledgerQuery = event.query))
             }
         }
+    }
+
+    private suspend fun emitSaved(result: SyncMutationResult, messageResId: Int, undo: HomeEvent?): Unit {
+        mutableEffects.emit(
+            when {
+                result !is SyncMutationResult.Applied -> HomeEffect.ShowMessage(R.string.notification_action_failed)
+                undo == null -> HomeEffect.ShowMessage(messageResId)
+                else -> HomeEffect.ShowUndo(messageResId, undo)
+            }
+        )
     }
 
     private fun applyLedger(state: HomeUiState): HomeUiState {
