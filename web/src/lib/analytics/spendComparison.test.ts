@@ -66,7 +66,7 @@ const strip = (b: SpendBreakdown) => ({
 // The Kotlin SpendComparisonParityTest reads this same fixture, so phone and web agree by construction.
 describe("phone/web comparison parity (shared fixture, runs under any TZ)", () => {
   it("has every scenario the Kotlin parity test counts", () => {
-    expect(fixture.scenarios).toHaveLength(25);
+    expect(fixture.scenarios).toHaveLength(26);
   });
 
   for (const scenario of fixture.scenarios) {
@@ -293,6 +293,22 @@ describe("card cycles", () => {
     expect(withScope(DEFAULT_SPEND_CHOICE, { kind: "account", accountId: "acct-b" }, null).period).toEqual({
       kind: "this_month",
     });
+  });
+
+  it("falls back to combined + this month for an archived or unapproved scoped account", () => {
+    const stored: SpendChoice = {
+      ...DEFAULT_SPEND_CHOICE,
+      scope: { kind: "account", accountId: "acct-c" },
+      period: { kind: "this_cycle" },
+    };
+    for (const patch of [{ isArchived: true }, { isApproved: false }]) {
+      const scoped: SyncAccount[] = accounts.map((a) => (a.id === "acct-c" ? { ...a, ...patch } : a));
+      const eff = effectiveSpendChoice(stored, scoped, statements);
+      expect(eff.choice).toEqual(DEFAULT_SPEND_CHOICE);
+      expect(eff.account).toBeNull();
+      expect(eff.statementDay).toBeNull();
+    }
+    expect(effectiveSpendChoice(stored, accounts, statements).choice).toEqual(stored);
   });
 
   it("stores scope and cycle period; unknown scope falls back to combined", () => {

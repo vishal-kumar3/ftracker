@@ -1,11 +1,13 @@
 package com.ftracker.mobile.feature.insights.domain
 
+import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class SpendChoiceTest {
@@ -121,6 +123,28 @@ class SpendChoiceTest {
             SpendChoice(period = PeriodChoice.LastCycle).sanitize(accountExists = false, statementDay = 4).period
         )
         assertEquals(gone, gone.sanitize(accountExists = true, statementDay = 4))
+    }
+
+    @Test
+    fun archivedOrUnapprovedScopeFallsBackToCombinedThisMonth(): Unit {
+        fun card(isArchived: Boolean, isApproved: Boolean): AccountEntity = AccountEntity(
+            id = "acct-c", displayName = "AXIS ••••1234", kind = "CREDIT_CARD", bankCode = "AXIS", lastDigits = "1234",
+            currencyCode = "INR", creditLimitMinor = 10_000_000L, rewardBaseBps = null, rewardCategoryJson = null,
+            colorHex = null, isArchived = isArchived, isApproved = isApproved, createdAtEpochMs = 1L,
+            updatedAtEpochMs = 1L, deletedAtEpochMs = null, statementDay = 4
+        )
+        val stored: SpendChoice = SpendChoice(period = PeriodChoice.ThisCycle, scope = SpendScope.Account("acct-c"))
+        val hidden: List<AccountEntity> = listOf(
+            card(isArchived = true, isApproved = true),
+            card(isArchived = false, isApproved = false)
+        )
+        for (account: AccountEntity in hidden) {
+            val actual: EffectiveSpendChoice = stored.effective(listOf(account), emptyList())
+            assertEquals(SpendChoice(), actual.choice)
+            assertNull(actual.account)
+            assertNull(actual.statementDay)
+        }
+        assertEquals(stored, stored.effective(listOf(card(isArchived = false, isApproved = true)), emptyList()).choice)
     }
 
     @Test

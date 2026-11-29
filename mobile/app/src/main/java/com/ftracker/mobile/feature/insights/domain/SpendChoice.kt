@@ -72,7 +72,7 @@ data class SpendChoice(
         return ResolvedSpendChoice(current, basis)
     }
 
-    /** Gone account → Combined + This month. Cycle with no resolvable day (Combined, or unknown day) → This month. */
+    /** Gone, archived, or unapproved account → Combined + This month. Cycle with no resolvable day (Combined, or unknown day) → This month. */
     fun sanitize(accountExists: Boolean, statementDay: Int?): SpendChoice = when {
         scope is SpendScope.Account && !accountExists ->
             copy(scope = SpendScope.Combined, period = PeriodChoice.ThisMonth)
@@ -80,9 +80,12 @@ data class SpendChoice(
         else -> this
     }
 
+    /** Only a live, approved, unarchived account can be scoped (the pickers' list); anything else falls back. */
     fun effective(accounts: List<AccountEntity>, statements: List<CardStatementEntity>): EffectiveSpendChoice {
         val account: AccountEntity? = (scope as? SpendScope.Account)?.let { s: SpendScope.Account ->
-            accounts.firstOrNull { row: AccountEntity -> row.id == s.accountId && row.deletedAtEpochMs == null }
+            accounts.firstOrNull { row: AccountEntity ->
+                row.id == s.accountId && row.deletedAtEpochMs == null && row.isApproved && !row.isArchived
+            }
         }
         val day: Int? = account?.let { row: AccountEntity -> AccountStatementDay.resolve(row, statements) }
         return EffectiveSpendChoice(sanitize(account != null, day), account, day)
