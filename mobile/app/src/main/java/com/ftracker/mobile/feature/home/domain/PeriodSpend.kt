@@ -5,6 +5,7 @@ import com.ftracker.mobile.feature.accounts.data.local.CardStatementEntity
 import com.ftracker.mobile.feature.accounts.domain.AccountMetrics
 import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
 import com.ftracker.mobile.feature.insights.domain.SpendFilter
+import com.ftracker.mobile.feature.insights.domain.SpendPeriod
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -31,7 +32,7 @@ object PeriodSpend {
         statements: List<CardStatementEntity>,
         budgetTotalMinor: Long,
         nowEpochMs: Long,
-        zoneId: ZoneId = ZoneId.systemDefault()
+        zoneId: ZoneId = SpendPeriod.IST
     ): PeriodSpendSummary {
         val nowDate: LocalDate = Instant.ofEpochMilli(nowEpochMs).atZone(zoneId).toLocalDate()
         val startMs: Long = nowDate.withDayOfMonth(1)

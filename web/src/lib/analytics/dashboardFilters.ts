@@ -1,5 +1,5 @@
 import type { SyncTransaction } from "../api/types";
-import { monthBounds, spendContributionMinor } from "./aggregates";
+import { spendContributionMinor } from "./aggregates";
 import { matchesLedgerSearch } from "./ledgerSearch";
 
 export type DashboardFilters = {
@@ -73,41 +73,27 @@ export function resolveDateBounds(filters: DashboardFilters): {
   };
 }
 
+/** `YYYY-MM` → inclusive `YYYY-MM-01`..last day. Pure string/UTC math, independent of browser TZ. */
 export function monthPresetToDates(monthValue: string): { dateFrom: string; dateTo: string } {
-  if (monthValue === "all" || !/^\d{4}-\d{2}$/.test(monthValue)) {
+  if (!/^\d{4}-\d{2}$/.test(monthValue)) {
     return { dateFrom: "", dateTo: "" };
   }
   const [yearText, monthText] = monthValue.split("-");
-  const year: number = Number(yearText);
-  const monthIndex: number = Number(monthText) - 1;
-  const { startMs, endMs } = monthBounds(year, monthIndex);
-  const start = new Date(startMs);
-  const lastDay = new Date(endMs - 1);
-  const pad = (n: number): string => String(n).padStart(2, "0");
-  return {
-    dateFrom: `${start.getFullYear()}-${pad(start.getMonth() + 1)}-${pad(start.getDate())}`,
-    dateTo: `${lastDay.getFullYear()}-${pad(lastDay.getMonth() + 1)}-${pad(lastDay.getDate())}`,
-  };
+  const month: number = Number(monthText);
+  if (month < 1 || month > 12) {
+    return { dateFrom: "", dateTo: "" };
+  }
+  const lastDay: number = new Date(Date.UTC(Number(yearText), month, 0)).getUTCDate();
+  return { dateFrom: `${monthValue}-01`, dateTo: `${monthValue}-${String(lastDay).padStart(2, "0")}` };
 }
 
 export function datesToMonthPreset(dateFrom: string, dateTo: string): string {
   if (!dateFrom || !dateTo) {
     return "all";
   }
-  const start: number | null = parseDayStartMs(dateFrom);
-  const endExclusive: number | null = parseDayEndMs(dateTo);
-  if (start === null || endExclusive === null) {
-    return "all";
-  }
-  const startDate = new Date(start);
-  if (startDate.getDate() !== 1) {
-    return "all";
-  }
-  const { startMs, endMs } = monthBounds(startDate.getFullYear(), startDate.getMonth());
-  if (start === startMs && endExclusive === endMs) {
-    return `${startDate.getFullYear()}-${String(startDate.getMonth() + 1).padStart(2, "0")}`;
-  }
-  return "all";
+  const preset: string = dateFrom.slice(0, 7);
+  const dates = monthPresetToDates(preset);
+  return dates.dateFrom === dateFrom && dates.dateTo === dateTo ? preset : "all";
 }
 
 export function hasActiveDashboardFilters(filters: DashboardFilters): boolean {
@@ -245,15 +231,14 @@ export function previousEqualRange(
   if (startMs === null || endMs === null || endMs <= startMs) {
     return null;
   }
-  const duration: number = endMs - startMs;
-  const prevEnd: number = startMs;
-  const prevStart: number = prevEnd - duration;
-  const pad = (n: number): string => String(n).padStart(2, "0");
-  const from = new Date(prevStart);
-  const to = new Date(prevEnd - 1);
+  // Whole-day UTC math on the date strings: local-time ms differ across DST changes.
+  const dayMs: number = 86_400_000;
+  const utcDay = (iso: string): number => Date.parse(`${iso}T00:00:00Z`);
+  const days: number = Math.round((utcDay(dateTo) - utcDay(dateFrom)) / dayMs) + 1;
+  const iso = (ms: number): string => new Date(ms).toISOString().slice(0, 10);
   return {
-    dateFrom: `${from.getFullYear()}-${pad(from.getMonth() + 1)}-${pad(from.getDate())}`,
-    dateTo: `${to.getFullYear()}-${pad(to.getMonth() + 1)}-${pad(to.getDate())}`,
+    dateFrom: iso(utcDay(dateFrom) - days * dayMs),
+    dateTo: iso(utcDay(dateFrom) - dayMs),
   };
 }
 

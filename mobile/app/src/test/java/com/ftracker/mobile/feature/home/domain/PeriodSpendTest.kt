@@ -2,6 +2,8 @@ package com.ftracker.mobile.feature.home.domain
 
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
+import com.ftracker.mobile.feature.insights.domain.SpendPeriod
+import java.time.LocalDate
 import java.time.ZoneOffset
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -211,4 +213,22 @@ class PeriodSpendTest {
             tagsJson = tagsJson
         )
     }
+
+    @Test
+    fun defaultZoneIsIstAtMonthEdges(): Unit {
+        val late: TransactionEntity = txn(id = "late", amountMinor = 100_00L, occurredAtEpochMs = ist(2026, 7, 31, 23, 30))
+        val early: TransactionEntity = txn(id = "early", amountMinor = 200_00L, occurredAtEpochMs = ist(2026, 8, 1, 0, 30))
+        fun spend(now: Long): Long = PeriodSpend.forCurrentMonth(
+            transactions = listOf(late, early),
+            accounts = emptyList(),
+            statements = emptyList(),
+            budgetTotalMinor = 0L,
+            nowEpochMs = now
+        ).spendMinor
+        assertEquals(100_00L, spend(ist(2026, 7, 15, 12, 0)))
+        assertEquals(200_00L, spend(ist(2026, 8, 15, 12, 0)))
+    }
+
+    private fun ist(y: Int, m: Int, d: Int, h: Int, min: Int): Long =
+        LocalDate.of(y, m, d).atTime(h, min).atZone(SpendPeriod.IST).toInstant().toEpochMilli()
 }
