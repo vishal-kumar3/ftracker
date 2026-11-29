@@ -9,6 +9,7 @@ import {
   monthlySpendSeries,
   sumSpendByCategory,
 } from "./aggregates";
+import { estimateRewardsMinor } from "./cardMetrics";
 import { sumPeriodTotals, topMerchantsByDebit } from "./dashboardFilters";
 
 const rows: SyncTransaction[] = fixture.rows as SyncTransaction[];
@@ -65,5 +66,17 @@ describe("phone/web spend parity", () => {
       .toEqual([{ merchantName: "SWIGGY", amountMinor: 105376, count: 1 }]);
     expect(sumPeriodTotals(rows.filter((row) => row.occurredAtEpochMs >= startMs && row.occurredAtEpochMs < endMs)).debitCount).toBe(4);
     expect(monthlySpendSeries(rows, new Date(2026, 6, 15), 6).at(-1)?.amountMinor).toBe(93632);
+  });
+
+  it("rewards estimate uses the same exclusions as spend (parity with Kotlin AccountMetricsTest)", () => {
+    const account = { id: "acc-r", rewardBaseBps: 100, rewardCategoryJson: null } as never;
+    const base = { ...rows[0], accountId: "acc-r", type: "DEBIT", amountMinor: 100000, occurredAtEpochMs: startMs + 1, deletedAtEpochMs: null, categoryId: null };
+    const set: SyncTransaction[] = [
+      { ...base, id: "k" },
+      { ...base, id: "rp", tags: ["repayment"] },
+      { ...base, id: "bp", tags: ["bill_payment"] },
+      { ...base, id: "du", isPossibleDuplicate: true },
+    ];
+    expect(estimateRewardsMinor(account, set, startMs, endMs)).toBe(1000);
   });
 });
