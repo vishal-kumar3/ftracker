@@ -2,6 +2,8 @@ package com.ftracker.mobile.feature.accounts.domain
 
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 import com.ftracker.mobile.feature.accounts.data.local.CardStatementEntity
+import com.ftracker.mobile.feature.insights.domain.SpendFilter
+import com.ftracker.mobile.feature.insights.domain.SpendPeriod
 import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
 import java.time.Instant
 import java.time.LocalDate
@@ -65,7 +67,7 @@ object AccountMetrics {
         account: AccountEntity,
         transactions: List<TransactionEntity>,
         nowEpochMs: Long,
-        zoneId: ZoneId = ZoneId.systemDefault()
+        zoneId: ZoneId = SpendPeriod.IST
     ): Long {
         val nowDate: LocalDate = Instant.ofEpochMilli(nowEpochMs).atZone(zoneId).toLocalDate()
         val startMs: Long = nowDate.withDayOfMonth(1)
@@ -91,9 +93,8 @@ object AccountMetrics {
         var total: Long = 0L
         for (row in transactions) {
             if (
-                row.deletedAtEpochMs != null ||
-                row.type != "DEBIT" ||
                 row.accountId != account.id ||
+                SpendFilter.kindOf(row) != SpendFilter.Kind.GROSS ||
                 row.occurredAtEpochMs < startMs ||
                 row.occurredAtEpochMs >= endMs
             ) {

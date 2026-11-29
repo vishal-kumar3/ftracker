@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SyncAccount, SyncStatement, SyncTransaction } from "../api/types";
-import { buildCardStack, compareCardAttention, spendMtdForAccount } from "./cardMetrics";
+import { buildCardStack, compareCardAttention, estimateRewardsMinor, spendMtdForAccount } from "./cardMetrics";
 
 function account(overrides: Partial<SyncAccount> = {}): SyncAccount {
   return {
@@ -183,5 +183,25 @@ describe("spendMtdForAccount", () => {
       endMs
     );
     expect(actual).toBe(400_00);
+  });
+});
+
+describe("estimateRewardsMinor", () => {
+  it("skips repayment, bill_payment, duplicate and deleted debits", () => {
+    const startMs = Date.UTC(2026, 6, 1);
+    const endMs = Date.UTC(2026, 7, 1);
+    const actual = estimateRewardsMinor(
+      account({ rewardBaseBps: 100 }),
+      [
+        txn({ id: "a", amountMinor: 1_000_00 }),
+        txn({ id: "r", amountMinor: 1_000_00, tags: ["repayment"] }),
+        txn({ id: "b", amountMinor: 1_000_00, tags: ["bill_payment"] }),
+        txn({ id: "d", amountMinor: 1_000_00, isPossibleDuplicate: true }),
+        txn({ id: "x", amountMinor: 1_000_00, deletedAtEpochMs: 2 }),
+      ],
+      startMs,
+      endMs
+    );
+    expect(actual).toBe(1_000);
   });
 });

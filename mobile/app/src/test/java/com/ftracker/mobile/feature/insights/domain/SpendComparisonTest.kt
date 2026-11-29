@@ -1,0 +1,247 @@
+package com.ftracker.mobile.feature.insights.domain
+
+import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
+import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
+import java.time.LocalDate
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+class SpendComparisonTest {
+    private val card: AccountEntity = account("card", "CREDIT_CARD")
+    private val bank: AccountEntity = account("bank", "BANK_ACCOUNT")
+    private val accounts: List<AccountEntity> = listOf(card, bank)
+
+    @Test
+    fun combinedVsSingleAccountAndCashCount(): Unit {
+        val rows: List<TransactionEntity> = listOf(
+            txn("a", 100_00L, ms(2026, 3, 5), accountId = "card"),
+            txn("b", 50_00L, ms(2026, 3, 5), accountId = "bank"),
+            txn("c", 25_00L, ms(2026, 3, 5), accountId = null),
+            txn("d", 999_00L, ms(2026, 3, 5), accountId = "gone")
+        )
+        val s: Long = ms(2026, 3, 1)
+        val e: Long = ms(2026, 4, 1)
+        assertEquals(175_00L, SpendBreakdown.compute(rows, accounts, SpendScope.Combined, s, e).netMinor)
+        assertEquals(100_00L, SpendBreakdown.compute(rows, accounts, SpendScope.Account("card"), s, e).netMinor)
+    }
+
+    @Test
+    fun cardPurchaseCountedOnceAndBillPaymentIgnored(): Unit {
+        val rows: List<TransactionEntity> = listOf(
+            txn("p", 100_00L, ms(2026, 3, 5), accountId = "card"),
+            txn("bill", 100_00L, ms(2026, 3, 20), accountId = "bank", tagsJson = """["bill_payment"]"""),
+            txn("rep", 100_00L, ms(2026, 3, 20), accountId = "card", type = "CREDIT", tagsJson = """["repayment"]""")
+        )
+        val b: SpendBreakdown = SpendBreakdown.compute(
+            rows, accounts, SpendScope.Combined, ms(2026, 3, 1), ms(2026, 4, 1)
+        )
+        assertEquals(100_00L, b.grossMinor)
+        assertEquals(100_00L, b.netMinor)
+    }
+
+    @Test
+    fun refundAndCashbackLowerNetNotGross(): Unit {
+        val rows: List<TransactionEntity> = listOf(
+            txn("p", 100_00L, ms(2026, 3, 5)),
+            txn("r", 20_00L, ms(2026, 3, 6), type = "CREDIT", tagsJson = """["refund"]"""),
+            txn("c", 5_00L, ms(2026, 3, 7), type = "CREDIT", tagsJson = """["cashback"]"""),
+            txn("i", 500_00L, ms(2026, 3, 8), type = "CREDIT"),
+            txn("u", 70_00L, ms(2026, 3, 8), isReviewed = false),
+            txn("dup", 70_00L, ms(2026, 3, 8), dupOf = "p")
+        )
+        val b: SpendBreakdown = SpendBreakdown.compute(
+            rows, accounts, SpendScope.Combined, ms(2026, 3, 1), ms(2026, 4, 1)
+        )
+        assertEquals(100_00L, b.grossMinor)
+        assertEquals(20_00L, b.refundMinor)
+        assertEquals(5_00L, b.cashbackMinor)
+        assertEquals(75_00L, b.netMinor)
+    }
+
+    @Test
+    fun sameDayToDateTruncatesComparison(): Unit {
+        val rows: List<TransactionEntity> = listOf(
+            txn("m1", 10_00L, ms(2026, 4, 3)),
+            txn("m2", 30_00L, ms(2026, 4, 25)),
+            txn("c1", 40_00L, ms(2026, 5, 2))
+        )
+        val r: SpendComparisonResult = SpendComparison.compare(
+            rows, accounts, SpendScope.Combined,
+            SpendPeriod.CalendarMonth(2026, 5),
+            ComparisonBasis.Single(SpendPeriod.CalendarMonth(2026, 4)),
+            nowEpochMs = ms(2026, 5, 10)
+        )
+        assertEquals(10, r.currentDays)
+        assertEquals(10, r.comparisonDays)
+        assertEquals(10_00L, r.comparison.netMinor)
+        assertEquals(30_00L, r.deltaMinor)
+        assertFalse(r.showPerDay)
+        val full: SpendComparisonResult = SpendComparison.compare(
+            rows, accounts, SpendScope.Combined,
+            SpendPeriod.CalendarMonth(2026, 5),
+            ComparisonBasis.Single(SpendPeriod.CalendarMonth(2026, 4)),
+            nowEpochMs = ms(2026, 5, 10), sameDayToDate = false
+        )
+        assertEquals(40_00L, full.comparison.netMinor)
+        assertEquals(30, full.comparisonDays)
+        assertTrue(full.showPerDay)
+    }
+
+    @Test
+    fun clampsWhenCurrentDayExceedsShorterPeriod(): Unit {
+        val rows: List<TransactionEntity> = listOf(
+            txn("f", 280_00L, ms(2026, 2, 28)),
+            txn("m", 300_00L, ms(2026, 3, 29))
+        )
+        val r: SpendComparisonResult = SpendComparison.compare(
+            rows, accounts, SpendScope.Combined,
+            SpendPeriod.CalendarMonth(2026, 3),
+            ComparisonBasis.Single(SpendPeriod.CalendarMonth(2026, 2)),
+            nowEpochMs = ms(2026, 3, 30)
+        )
+        assertEquals(30, r.currentDays)
+        assertEquals(28, r.comparisonDays)
+        assertTrue(r.isClamped)
+        assertTrue(r.showPerDay)
+        assertEquals(280_00L, r.comparison.netMinor)
+        assertEquals(10_00L, r.currentPerDayMinor)
+        assertEquals(10_00L, r.comparisonPerDayMinor)
+    }
+
+    @Test
+    fun febVsMarClosedMonthsShowDayCountsAndPerDay(): Unit {
+        val rows: List<TransactionEntity> = listOf(
+            txn("f", 280_00L, ms(2026, 2, 10)),
+            txn("m", 310_00L, ms(2026, 3, 10))
+        )
+        val r: SpendComparisonResult = SpendComparison.compare(
+            rows, accounts, SpendScope.Combined,
+            SpendPeriod.CalendarMonth(2026, 3),
+            ComparisonBasis.Single(SpendPeriod.CalendarMonth(2026, 2)),
+            nowEpochMs = ms(2026, 6, 1)
+        )
+        assertEquals(31, r.currentDays)
+        assertEquals(28, r.comparisonDays)
+        assertFalse(r.isClamped)
+        assertTrue(r.showPerDay)
+        assertEquals(10_00L, r.currentPerDayMinor)
+        assertEquals(10_00L, r.comparisonPerDayMinor)
+        assertEquals(30_00L, r.deltaMinor)
+    }
+
+    @Test
+    fun periodNavigation(): Unit {
+        val mar = SpendPeriod.CalendarMonth(2026, 3)
+        assertEquals(SpendPeriod.CalendarMonth(2026, 2), mar.previousEquivalent())
+        assertEquals(SpendPeriod.CalendarMonth(2025, 3), mar.samePeriodLastYear())
+        assertEquals(
+            listOf(SpendPeriod.CalendarMonth(2026, 2), SpendPeriod.CalendarMonth(2026, 1), SpendPeriod.CalendarMonth(2025, 12)),
+            mar.lastNEquivalentPeriods(3)
+        )
+        val range = SpendPeriod.CustomRange(LocalDate.of(2026, 3, 10), LocalDate.of(2026, 3, 20))
+        assertEquals(
+            SpendPeriod.CustomRange(LocalDate.of(2026, 2, 28), LocalDate.of(2026, 3, 10)),
+            range.previousEquivalent()
+        )
+        assertEquals(10, range.dayCount)
+        assertEquals(ms(2026, 3, 10, 0), range.startEpochMs)
+    }
+
+    @Test
+    fun threePeriodAverageAndSameLastYear(): Unit {
+        val rows: List<TransactionEntity> = listOf(
+            txn("j", 100_00L, ms(2026, 1, 5)),
+            txn("f", 200_00L, ms(2026, 2, 5)),
+            txn("d", 300_00L, ms(2025, 12, 5)),
+            txn("n", 500_00L, ms(2026, 4, 5)),
+            txn("ly", 90_00L, ms(2025, 4, 5))
+        )
+        val cur = SpendPeriod.CalendarMonth(2026, 4)
+        val avg: SpendComparisonResult = SpendComparison.compare(
+            rows, accounts, SpendScope.Combined, cur,
+            ComparisonBasis.Average(cur.lastNEquivalentPeriods(3)),
+            nowEpochMs = ms(2026, 6, 1)
+        )
+        // Mar(0), Feb(200), Jan(100) -> 100
+        assertEquals(100_00L, avg.comparison.netMinor)
+        val ly: SpendComparisonResult = SpendComparison.compare(
+            rows, accounts, SpendScope.Combined, cur,
+            ComparisonBasis.Single(cur.samePeriodLastYear()), nowEpochMs = ms(2026, 6, 1)
+        )
+        assertEquals(90_00L, ly.comparison.netMinor)
+    }
+
+    @Test
+    fun rollingWindowEndsTodayAndPreviousIsAdjacent(): Unit {
+        val now: Long = ms(2026, 3, 10)
+        val w: SpendPeriod.RollingWindow = SpendPeriod.rollingEndingToday(7, now)
+        assertEquals(LocalDate.of(2026, 3, 4), w.startDate)
+        assertEquals(LocalDate.of(2026, 3, 11), w.endDateExclusive)
+        assertEquals(LocalDate.of(2026, 2, 25), w.previousEquivalent().startDate)
+        val rows: List<TransactionEntity> = listOf(
+            txn("a", 70_00L, ms(2026, 3, 9)),
+            txn("b", 14_00L, ms(2026, 3, 1))
+        )
+        val r: SpendComparisonResult = SpendComparison.compare(
+            rows, accounts, SpendScope.Combined, w,
+            ComparisonBasis.Single(w.previousEquivalent()), now
+        )
+        assertEquals(7, r.currentDays)
+        assertEquals(70_00L, r.current.netMinor)
+        assertEquals(14_00L, r.comparison.netMinor)
+    }
+
+    @Test
+    fun topCausesOrderedByAbsoluteDeltaWithUnknownMerchant(): Unit {
+        val rows: List<TransactionEntity> = listOf(
+            txn("a", 500_00L, ms(2026, 3, 5), merchant = " QuickMart ", categoryId = "groceries"),
+            txn("b", 100_00L, ms(2026, 3, 5), merchant = null, categoryId = "dining"),
+            txn("c", 300_00L, ms(2026, 2, 5), merchant = "quickmart", categoryId = "groceries"),
+            txn("d", 400_00L, ms(2026, 2, 5), merchant = "Gym", categoryId = "health"),
+            txn("e", 10_00L, ms(2026, 3, 5), merchant = "Tea", categoryId = null),
+            txn("f", 1_00L, ms(2026, 3, 5), merchant = "Pen", categoryId = "misc")
+        )
+        val r: SpendComparisonResult = SpendComparison.compare(
+            rows, accounts, SpendScope.Combined,
+            SpendPeriod.CalendarMonth(2026, 3),
+            ComparisonBasis.Single(SpendPeriod.CalendarMonth(2026, 2)),
+            nowEpochMs = ms(2026, 6, 1)
+        )
+        assertEquals(listOf("health", "groceries", "dining"), r.topCategoryCauses.map { it.key })
+        assertEquals(listOf(-400_00L, 200_00L, 100_00L), r.topCategoryCauses.map { it.deltaMinor })
+        assertEquals(listOf("gym", "quickmart", "unknown"), r.topMerchantCauses.map { it.key })
+    }
+
+    private fun ms(y: Int, m: Int, d: Int, h: Int = 12): Long =
+        LocalDate.of(y, m, d).atStartOfDay(SpendPeriod.IST).plusHours(h.toLong()).toInstant().toEpochMilli()
+
+    private fun account(id: String, kind: String): AccountEntity = AccountEntity(
+        id = id, displayName = "HDFC ••••1234", kind = kind, bankCode = "HDFC", lastDigits = "1234",
+        currencyCode = "INR", creditLimitMinor = null, rewardBaseBps = null, rewardCategoryJson = null,
+        colorHex = null, isArchived = false, isApproved = true, createdAtEpochMs = 1L,
+        updatedAtEpochMs = 1L, deletedAtEpochMs = null
+    )
+
+    private fun txn(
+        id: String,
+        amountMinor: Long,
+        at: Long,
+        type: String = "DEBIT",
+        accountId: String? = "card",
+        merchant: String? = "QuickMart",
+        categoryId: String? = null,
+        tagsJson: String? = null,
+        isReviewed: Boolean = true,
+        dupOf: String? = null
+    ): TransactionEntity = TransactionEntity(
+        id = id, sourceAlertId = "alert-$id", sourceBankCode = "HDFC", type = type,
+        amountMinor = amountMinor, currencyCode = "INR", channel = "UPI", instrumentType = "CREDIT_CARD",
+        instrumentLastDigits = "1234", merchantName = merchant, reference = null,
+        availableBalanceMinor = null, confidence = 1.0, occurredAtEpochMs = at, createdAtEpochMs = at,
+        updatedAtEpochMs = at, deletedAtEpochMs = null, isReviewed = isReviewed,
+        possibleDuplicateOfId = dupOf, categoryId = categoryId, accountId = accountId,
+        transferCounterpartyAccountId = null, tagsJson = tagsJson
+    )
+}
