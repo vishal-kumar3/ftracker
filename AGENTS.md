@@ -67,6 +67,7 @@ There is no root Gradle or npm workspace. `mobile/` and `web/` are sibling proje
 | Plan vs implementation gaps | `docs/canvases/plan-implementation-gaps.canvas.tsx` |
 | Real-user phone UX audit | `docs/canvases/real-user-ux-audit.canvas.tsx` |
 | Parser accuracy findings and first-fix plan | `docs/features/parser-accuracy-plan.md` |
+| Spending insights (periods, combined vs card, rewards) | `docs/features/spending-insights.md` |
 
 ## Runtime architecture
 
