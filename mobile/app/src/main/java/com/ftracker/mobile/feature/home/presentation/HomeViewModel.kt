@@ -264,7 +264,7 @@ class HomeViewModel(
                 val result = repository.updateCategoryIfNewer(
                     CategorySyncUpdate(event.transactionId, event.categoryId, System.currentTimeMillis())
                 )
-                emitSaved(result, R.string.home_insight_category_saved, event.undo)
+                emitSaved(result, event.messageResId, event.undo)
             }
             is HomeEvent.LedgerQueryChanged -> mutableUiState.update { currentState ->
                 applyLedger(currentState.copy(ledgerQuery = event.query))

@@ -332,7 +332,10 @@ class HomeFragment : Fragment() {
             categories = state.categories,
             onSetCategory = { row: TransactionEntity, categoryId: String ->
                 viewModel.onEvent(
-                    HomeEvent.SetCategory(row.id, categoryId, undo = HomeEvent.SetCategory(row.id, row.categoryId))
+                    HomeEvent.SetCategory(
+                        row.id, categoryId,
+                        undo = HomeEvent.SetCategory(row.id, row.categoryId, R.string.home_insight_change_undone)
+                    )
                 )
             },
             onNotRecurring = target?.let { row: TransactionEntity ->
@@ -342,7 +345,7 @@ class HomeFragment : Fragment() {
                         HomeEvent.SetTags(
                             row.id, row.note, tags + MoneyKindTags.NOT_RECURRING,
                             messageResId = R.string.home_insight_not_recurring_saved,
-                            undo = HomeEvent.SetTags(row.id, row.note, tags)
+                            undo = HomeEvent.SetTags(row.id, row.note, tags, R.string.home_insight_change_undone)
                         )
                     )
                 }
