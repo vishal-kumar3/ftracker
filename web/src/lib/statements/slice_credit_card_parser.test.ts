@@ -86,6 +86,14 @@ describe("parseSliceCreditCardStatementText", () => {
     expect(parseSliceCreditCardStatementText(text).periodLabel).toBe("05/10/2026 → 04/11/2026");
   });
 
+  it("keeps a December cycle in its year when a row is dated early January", () => {
+    const text: string = fixtureText
+      .replace("5 OCT - 4 NOV", "1 DEC - 31 DEC")
+      .replace(/(\d{1,2}) (Oct|Nov) '26/g, "$1 Dec '26")
+      .replace("     2 Dec '26\n", "     2 Jan '27\n");
+    expect(parseSliceCreditCardStatementText(text).periodLabel).toBe("01/12/2026 → 31/12/2026");
+  });
+
   it("parses the pdf.js text shape, including an avatar on its own line or joined to the name", () => {
     const expected = parseSliceCreditCardStatementText(fixtureText);
     const loneInitial: string = pdfjsText.replace(/^S (\d)/gm, "S\n$1");
