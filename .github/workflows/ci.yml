@@ -1,6 +1,8 @@
 name: CI
 on:
+  # PR CI runs only when the PR has the `READY TO MERGE` label; push to main always runs.
   pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
   push:
     branches: [main]
 
@@ -13,6 +15,7 @@ concurrency:
 
 jobs:
   mobile:
+    if: github.event_name == 'push' || contains(github.event.pull_request.labels.*.name, 'READY TO MERGE')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults:
@@ -32,6 +35,7 @@ jobs:
       - run: ./gradlew :app:testDebugUnitTest :app:lintDebug
 
   web:
+    if: github.event_name == 'push' || contains(github.event.pull_request.labels.*.name, 'READY TO MERGE')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults:

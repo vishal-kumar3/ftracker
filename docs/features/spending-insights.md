@@ -1,0 +1,266 @@
+# Feature: spending insights (what changed, and why)
+
+Status: proposed · not shipped  
+Audience: product + implementers  
+Related screens: Home (M1), Budgets (M6), Accounts & card detail (M5), web Overview  
+Prerequisite: [`parser-accuracy-plan.md`](parser-accuracy-plan.md) (dedupe, account matching, statements/cycles)
+
+All examples in this doc are **synthetic fixtures** (fake merchants, amounts, dates, and card masks such as `HDFC ••••1234`). Per [`privacy-fixtures`](../../.cursor/rules/privacy-fixtures.mdc), never replace them with real statement data.
+
+## Why
+
+Today ftracker answers one question: "how much have I spent this month, against my total budget?" Home shows a month total, a budget bar with a pace marker, and the month's list. The web Overview adds a % change only after you pick a custom range.
+
+Real spending does not read well as one total:
+
+- **Own money moves look like spend.** Transfers between your own accounts, savings pots, and card bill payments leave a bank account but are not new spending.
+- **Cards run on cycles, not calendar months.** A card that runs 5th → 4th with a bill due on the 22nd never lines up with "November".
+- **One-offs swamp trends.** A deposit, a trip, or an annual fee makes a month look "high" even when everyday spending fell.
+- **Money comes back.** Refunds, cashback, friends paying back their share, and card rewards all change what a purchase really cost.
+- **"+38%" explains nothing.** People want the cause in rupees: which category, which merchant, which day.
+
+This feature makes Home tell a short, honest story about what changed and why. Totals and budget bars stay, but as support.
+
+## What it is
+
+- 3–5 plain-language **insight cards** at the top of Home (or a Spending tab), each tappable to the transactions behind it.
+- A **bridge** from "money that left your accounts" to "real spend".
+- **Comparisons** for a period the user chooses, against another period the user chooses, with causes in rupees.
+- A **combined** view across all accounts, cards, and cash, plus a **per-account / per-card** view.
+- **Gross vs net** spend: what you paid at checkout vs what it cost after refunds, cashback, and (optionally) rewards.
+- **Reward points** tracked per card: earned, redeemed, balance, and an estimated rupee value, clearly labelled as an estimate.
+
+## What it is not
+
+- Not a credit score, advice engine, or rewards catalog. We do not tell the user which card to apply for or how to redeem points.
+- Not a cloud service. Everything is computed on the phone (the source of truth) and mirrored to the web over Sync Mode.
+- Not a judgement. No "overspent", red verdicts, or shame language. Labels describe what happened: "Spent ₹2,140 more than the last cycle".
+- Not a rewrite of the parser. Insights consume the ledger; fixing the ledger is the parser-accuracy plan.
+
+## Period model
+
+### Period kinds
+
+| Kind | Example label | Notes |
+| --- | --- | --- |
+| Calendar month | "March" | Default for the combined view. IST (`Asia/Kolkata`) boundaries. |
+| Card billing cycle | "HDFC ••••1234 cycle 5 Mar–4 Apr" | Per card only. Needs a known statement day (see prerequisites). |
+| Custom range | "1 Mar–15 Mar" | Any start/end date the user picks. |
+| Rolling window | "Last 30 days" | Convenience preset over custom. |
+
+Open question: a "since payday" period (from the last credit the user marks as salary). Keep it out of v1, but the period model must allow adding it without a schema change.
+
+### User-chosen comparison
+
+The user picks **both** the current period and what to compare against. Comparison options:
+
+1. **Previous equivalent period** (default): previous month, previous cycle, or the equal-length range just before a custom range.
+2. **Same period last year.**
+3. **Average of the last 3 equivalent periods** (smooths one-offs).
+4. **Any other range** the user picks.
+
+Rules:
+
+- **Same-day-to-date by default while a period is still open.** On day 12 of a cycle, compare against days 1–12 of the comparison period, not its full total. A toggle shows "full period" instead.
+  - **Shorter comparison period:** if the current day number exceeds the comparison period's length (day 30 vs February, or day 30 of a 31-day cycle vs a 28-day cycle), clamp to the comparison period's last day. The comparison then covers its full period.
+  - **Always show day counts and per-day figures** when a clamp applies (e.g. "30 days vs 28 days, ₹520/day vs ₹540/day"), so the shorter side is never read as a like-for-like total.
+  - **Closed periods** compare full period against full period; the day-count and per-day rule above still applies when lengths differ.
+- If the two ranges differ in length (e.g. February vs March, or two custom ranges), show the day counts and a per-day figure next to the rupee totals.
+- Every insight and chart names its period, e.g. "calendar month" or "HDFC ••••1234 cycle 5 Mar–4 Apr".
+- The chosen period and comparison persist across restarts (a small preference, not a Room migration).
+- **Web Overview keeps its own per-tab choice** (not mirrored from the phone through Sync; no Sync JSON change). Phone and web use the same period and comparison rules, so for the same choice they compute identical numbers (enforced by `spendParity` tests).
+
+### Combined vs per-account
+
+| Scope | Default period | Card cycles? |
+| --- | --- | --- |
+| **Combined** (all approved accounts + cash) | Calendar month | No: cycles differ per card, so combined uses calendar, rolling, or custom. |
+| **One account / card** | Calendar month for bank/UPI; cycle for credit cards with a known statement day | Yes |
+| **Selected set** (e.g. two cards) | Calendar month | No |
+
+Combined counts each purchase **once**, on the day it happened:
+
+- A card purchase counts on the card on the purchase date.
+- The card bill payment from a bank account is **not** spend (already `repayment` / `bill_payment` tagged).
+- Transfers between the user's own accounts are not spend (needs the own-transfer classification from the prerequisites).
+
+Per-card view adds cycle facts: spend so far this cycle, days left, last bill, due date, paid status, and utilization for the cycle (see [`feature-credit-utilization-awareness.md`](feature-credit-utilization-awareness.md)).
+
+## Home presentation
+
+Order on Home:
+
+1. **What changed (3–5 insights).** One sentence each, plus a link to the transactions. Picked by priority: biggest change with cause → one-offs → budget pace → card cycle / due → upcoming recurring.
+2. **Real spend for the period.** One number, tappable into the bridge.
+3. **Compared with {comparison}.** Change in rupees, then the top 3 causes by category and merchant.
+4. **Budgets as pace.** The existing budget bar and pace marker, plus the 2–3 categories running ahead.
+5. **Cards.** One row per card for its current cycle (per-card scope or a card strip in combined scope).
+6. **Ledger.** The existing list, filtered by whichever insight was tapped.
+
+### The bridge (synthetic example, combined, calendar month)
+
+| Step | Amount |
+| --- | --- |
+| Money out of all accounts and cards | ₹62,400 |
+| − Moved to your own accounts / savings | −₹20,000 |
+| − Card bill payments (purchases already counted on the cards) | −₹9,800 |
+| − Investments (if the user hides them from spend) | −₹5,000 |
+| **= Gross spend** | **₹27,600** |
+| − Refunds | −₹1,200 |
+| − Cashback credited | −₹450 |
+| − Friends paid back their share (once linked) | −₹2,300 |
+| **= Net spend** | **₹23,650** |
+| of which one-offs (marked by user or flagged) | ₹8,000 |
+| **= Everyday spend** | **₹15,650** |
+
+Each line is tappable. A text table is always shown alongside any waterfall chart (AGENTS.md: charts need a text takeaway plus a table/list alternative; colour is never the only signal).
+
+### How a comparison should read (synthetic)
+
+| `AXIS ••••5678` | Cycle ending 4 Mar | Cycle ending 4 Apr | Change |
+| --- | --- | --- | --- |
+| Groceries | ₹2,900 | ₹6,150 | +₹3,250 |
+| Eating out | ₹1,400 | ₹1,820 | +₹420 |
+| Local transport | ₹0 | ₹360 | +₹360 |
+| Shopping | ₹3,100 | ₹2,240 | −₹860 |
+| **Total** | **₹7,400** | **₹10,570** | **+₹3,170** |
+
+Reads as: "₹3,170 more than last cycle. Most of it is one QuickMart trip on 18 Mar (₹3,600). Without it, you spent ₹430 less. New this cycle: 12 Metro Bus rides, ₹360."
+
+Not: "+43%".
+
+### Example insight cards (synthetic)
+
+| Type | Title | Detail | Period chip |
+| --- | --- | --- | --- |
+| Change | ₹3,170 more on AXIS ••••5678 than last cycle | Mostly QuickMart on 18 Mar, ₹3,600. Without it, ₹430 less. | Cycle 5 Mar–4 Apr |
+| One-off | One big payment kept out of your trend | ₹8,000 to Sample Stays on 2 Mar. Tap if this repeats. | March |
+| Money back | Friends sent back ₹2,300 | 9 payments, counted against your share, not as income. | March |
+| Rewards | ₹520 back this month across cards | ₹450 cashback credited + about ₹70 in points (estimate). | March |
+| Card | HDFC ••••1234 bill ₹4,210, due 22 Apr | Paid ₹4,210 on 15 Apr. | Cycle 18 Feb–17 Mar |
+
+Every insight has a correction action: "Not a one-off", "This is a transfer", "Split with friends", "Wrong category". Corrections are stored on the transaction (tags/category) so the next computation respects them.
+
+### Recurring vs one-off
+
+- **Recurring:** same merchant (normalized) at a regular cadence: monthly, quarterly, yearly. Show the real cadence ("about every 3 months"), not forced monthly.
+- **One-off:** a single debit that is large relative to the user's own history (e.g. above 3× the median transaction in the scope and above a floor), or a user-marked `one_off` tag.
+- **New habit:** a merchant or category that appears in the current period with repeated rows and was absent in the comparison.
+- One-offs stay in gross and net spend. They are only separated in "everyday spend" and in trend lines.
+
+## Budgets relationship
+
+- Budgets stay as they are today: per-category caps in `category_budgets`, per calendar month. The Home total is the sum of caps.
+- Budgets are **support** for insights, not the headline. Insight "budget pace" cards only appear when a category is running ahead of pace.
+- For a card cycle or custom period, budget pace uses a **prorated** cap and says so ("prorated for 15 days").
+- Budget bars use **net spend** (refunds and credited cashback already reduce spend, matching `PeriodSpend` today). Points estimates never reduce budget usage.
+- Figma M6 (per-category bars, "Where it went", 3-month average when setting a cap) is the visual target.
+
+## Rewards, cashback, discounts, and points
+
+### Gross vs net
+
+| Term | Meaning | Counts toward budgets? |
+| --- | --- | --- |
+| **Gross spend** | What left the account/card for purchases (the charged amount). | — |
+| **Refunds** | Money returned for a purchase (`refund` tag). | Reduces spend (today). |
+| **Cashback credited** | Cash credited to an account or card (`cashback` tag). | Reduces spend (today). |
+| **Instant discounts** | Discount at checkout. The alert only shows the charged amount, so the discount is invisible unless entered or parsed from a statement/offer line. | Never: the charged amount is already the spend. Shown only as "saved". |
+| **Points earned** | Issuer reward points for a purchase or cycle. Not cash until redeemed. | Never. |
+| **Points redeemed as statement credit / cashback** | Becomes a credit. | Reduces spend when credited (as cashback). |
+
+Default comparisons use **net spend**. A toggle shows gross. Points are shown **beside** spend as "rewards value (estimate)", never silently subtracted, so a card's net spend is never inflated by unredeemed points.
+
+### Rewards per card and combined
+
+Per card, for the chosen period:
+
+- Cashback credited (₹), points earned, points redeemed, points balance (as of the last statement), and expiring points if the issuer reports them.
+- **Estimated rupee value of points** = points × user-set value per point (e.g. ₹0.25). Issuers differ (points, miles, coins, cashback-only), so the value per point is a per-card user setting, defaulting to unset ("value unknown").
+- **Effective return rate** = (cashback credited + estimated points value) ÷ eligible spend on that card.
+
+Combined:
+
+- Total cashback credited, total estimated points value (only for cards with a value set), and a combined return rate.
+- Points are never added across cards as a raw number (1 point on one card ≠ 1 point on another). Combined shows rupee values only.
+
+### Data sources for rewards (in order of trust)
+
+1. **Card statement summary** (opening balance, earned, redeemed, expired, closing balance). Best source; needs browser statement parsers to extract the rewards block.
+2. **Notification alerts** mentioning points earned/redeemed or cashback credited.
+3. **Estimate** from the card's reward rate (`rewardBaseBps`, `rewardCategoryJson`) × eligible spend. Always labelled "estimate".
+4. **Manual entry** of a balance or a redemption on card detail.
+
+### Product questions (open)
+
+- Issuer reward types differ: points vs cashback-only vs co-branded coins. Do we model "reward currency" per card (name + value per unit) or keep v1 to points + cashback?
+- Should cashback that arrives in a later cycle be attributed to the original purchase's period or to the credit date? Proposal: credit date by default (matches statements), with an optional link to the purchase.
+- Should instant discounts be captured at all in v1? Proposal: no automatic capture; allow a manual "saved ₹X" field later.
+- Should fees, interest, GST on fees, and fuel surcharge show as their own line ("cost of the card") against rewards? Proposal: yes, in the per-card rewards block, once statements parse them.
+
+## What the app has today vs what is missing
+
+From reading `origin/main` at `9d16fb3` (no device run).
+
+**Already there**
+
+- `PeriodSpend.forCurrentMonth` (phone) and `spendContributionMinor` / `monthBounds` / `previousMonthBounds` (web `aggregates.ts`): calendar-month spend = reviewed DEBIT (except `repayment` / `bill_payment`) − CREDIT tagged `refund` / `cashback`; unreviewed and possible-duplicate rows excluded.
+- Home hero with budget pace (`HomeUiModels.pace`) and safe-to-spend; web Overview % change only for a custom range vs the previous equal range (`previousEqualRange`).
+- `MoneyInSignals` classifies refund / cashback / repayment / bill payment at capture, tags and auto-approves them; `generic-cashback` pattern in `IndianBankTransactionPatterns`; built-in `cashback` and `refund` categories.
+- `AccountEntity.rewardBaseBps` and `rewardCategoryJson`; card detail shows `estimateRewardsMtd` (phone `AccountMetrics`, web `cardMetrics.estimateRewardsMinor`). The add/edit account dialog sets the base %; category overrides are never set from the UI (written as `null`).
+- `card_statements` with total/min due, due date, `statementDateEpochMs`, paid and status.
+
+**Missing or wrong**
+
+- No period model beyond the current calendar month on the phone; no cycle periods, custom ranges, or user-chosen comparison.
+- No per-category or per-merchant deltas, no one-off / recurring detection, no insight selection.
+- No own-transfer, investment, split-payback, or one-off tags; untagged credits are ignored (correct for income, but split paybacks are not netted).
+- Rewards estimate does not use the spend filter: it counts every DEBIT on the card in the calendar month, including `repayment` / `bill_payment` tagged rows and possible duplicates (the phone version also does not check `isReviewed`). It uses calendar month, not the card cycle.
+- `AccountMetrics.estimateRewardsMtd` uses `ZoneId.systemDefault()` instead of IST (`Asia/Kolkata`), so month bounds can shift on a phone set to another time zone.
+- The phone's account save paths (`AccountsViewModel.kt:69,101`, `CardDetailViewModel.kt:87`) write `rewardCategoryJson = null`. Once category overrides become settable (slice 6), every edit through these paths would wipe them; they must preserve the existing value.
+- No points balance, earned, redeemed, or expiry anywhere (Room, Sync, or statement parsers). `ParsedBankStatement` has no rewards or fees block.
+- No capture of instant discounts, fees, interest, or GST as distinct kinds.
+- No account-level statement day; cycle boundaries would have to be derived from `card_statements.statementDateEpochMs`, which is empty when statement alerts don't parse.
+- Cashback is not linked to the purchase that earned it.
+
+## Data prerequisites
+
+Insights are only as honest as the ledger. Before cause-level comparisons ship as trustworthy, the following from [`parser-accuracy-plan.md`](parser-accuracy-plan.md) must land:
+
+1. **Dedupe** (duplicate notifications for one transaction), otherwise "more than last month" double-counts.
+2. **Account matching** so card rows land on the right card (per-card and cycle views depend on it).
+3. **Statement and repayment parsing** so `card_statements` exist and each card has a cycle.
+4. **Money-kind classification**: own transfer, card bill, investment, split payback, refund/cashback, income.
+5. **Merchant normalization** so causes and recurring detection group the same merchant.
+
+Until then, any insight UI must carry an honest label such as "Counts reviewed spends only" and must not claim cycle facts for cards without statements.
+
+## Build sequence (first slices)
+
+| # | Slice | Depends on | Cursor model / mode |
+| --- | --- | --- | --- |
+| 1 | **Period + comparison engine (domain only).** `SpendPeriod` (calendar month, custom range), scope (combined / one account), gross/refund/cashback/net breakdown, same-day-to-date comparison, per-category and per-merchant rupee deltas. Pure Kotlin + unit tests. **1b (same slice): rewards estimate parity fix.** Fix `estimateRewardsMinor` in both `mobile/app/src/main/java/com/ftracker/mobile/feature/accounts/domain/AccountMetrics.kt` and `web/src/lib/analytics/cardMetrics.ts`. Both reuse the `spendContributionMinor` exclusions (deleted, `isPossibleDuplicate`, `repayment` / `bill_payment` tags; reviewed-only on the phone). Adds a parity case to `web/src/lib/analytics/spendParity.test.ts` and a matching Kotlin unit test. No Room, Sync, or UI changes; the only non-domain edit is the web analytics change in 1b. Also covers the rolling window and the comparisons same period last year and average of the last 3 equivalent periods. | — | Sonnet 5.5 medium, Build |
+| 2 | **Home comparison card (UI revamp).** Period (calendar month, custom, rolling) + comparison picker (previous, same last year, 3-period average, custom), "₹X more/less than {period}" with top 3 causes, honest data label. Web Overview parity using the same rules (`spendParity` tests). | 1 | Sonnet 5.5 medium, Build |
+| 3 | **Card cycle periods.** Derive cycle from statements (or a per-card statement day with a Room migration + Sync field), cycle scope in the engine, per-card cycle row. | Parser plan statements | Opus 5.5 medium, Plan → Build |
+| 4 | **Money-kind tags + bridge.** `own_transfer`, `investment`, `split_payback`, `one_off` tags; bridge view; correction actions on insights. | Parser plan classification | Opus 5.5 medium, Plan → Build |
+| 5 | **Insight strip.** Rules that pick 3–5 insights; one-off, new-habit, and recurring detection. | 1–4 | Opus 5.5 medium, Plan → Build |
+| 6 | **Rewards block.** Value per point per card, statement rewards/fees parsing, points ledger, effective return rate per card and combined. Likely a Room migration + Sync fields. | 3 | Opus 5.5 medium, Plan → Build |
+
+## Acceptance criteria (feature as a whole)
+
+- [ ] User can choose the current period (calendar month, card cycle, custom, rolling) and the comparison (previous, same last year, 3-period average, custom); choice persists. Delivered by slices 1 and 2 (calendar, custom, rolling, all four comparisons) and slice 3 (card cycle).
+- [ ] When comparison periods differ in length, the shorter one is clamped and day counts and per-day figures are shown.
+- [ ] Phone and web compute identical numbers for the same period and comparison; web keeps its own choice.
+- [ ] Combined and per-account scopes both work; combined never double-counts a card purchase and its bill payment.
+- [ ] Every comparison shows the change in rupees and the top causes; percentages are secondary.
+- [ ] Net spend is the default; gross is one tap away; points are shown as an estimate beside spend and never reduce budgets.
+- [ ] Every insight names its period, links to its transactions, and offers a correction.
+- [ ] Every chart has a text takeaway and a table/list alternative.
+- [ ] Money stays `Long` paise; IST boundaries; unit tests use synthetic fixtures only.
+
+## Later / out of scope
+
+- **Optional link to fcatalogue (FCollection).** ftracker and fcatalogue are related products, and a future optional link is intended: one transaction could map to several purchased items, linked to fcatalogue owned items and buying plans. This is explicitly **not** part of v1 or this feature. No API, schema, sync, or build work is planned now; any future link must stay optional and local-first.
+- Item-level purchase tracking inside ftracker (deferred).
+- "Since payday" period (open question above).
+- Bureau scores, card recommendations, redemption advice, or any cloud aggregation.
