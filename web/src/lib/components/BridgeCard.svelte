@@ -167,6 +167,6 @@
   .rows li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space); padding: calc(var(--space) * 0.5) 0; }
   .kinds { flex-basis: 100%; border: 0; padding: 0; margin: 0; display: grid; gap: calc(var(--space) * 0.5); }
   .hide { display: flex; gap: var(--space); align-items: center; margin-top: calc(var(--space) * 1.5); min-height: 44px; }
-  .link { background: none; border: 0; color: var(--c-accent, inherit); text-decoration: underline; cursor: pointer; font: inherit; min-height: 44px; }
+  .link { background: none; border: 0; color: var(--c-accent-default); text-decoration: underline; cursor: pointer; font: inherit; min-height: 44px; }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 </style>

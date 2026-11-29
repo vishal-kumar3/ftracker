@@ -2,6 +2,7 @@ package com.ftracker.mobile.feature.insights.domain
 
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 import com.ftracker.mobile.feature.accounts.data.local.CardStatementEntity
+import com.ftracker.mobile.feature.budgets.domain.CategoryBudgetRow
 import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
 import com.ftracker.mobile.feature.transactions.domain.TransactionTags
 import kotlinx.serialization.json.Json
@@ -18,6 +19,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
 import java.io.File
+import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -104,26 +106,52 @@ class SpendComparisonParityTest {
         val insights: JsonObject = root.getValue("insights").jsonObject
         val rows: List<TransactionEntity> = insights.getValue("rows").jsonArray.map { row -> toEntity(row.jsonObject) }
         val scenarios: JsonArray = insights.getValue("scenarios").jsonArray
-        assertEquals(2, scenarios.size)
+        assertEquals(10, scenarios.size)
         for (element: JsonElement in scenarios) {
             val sc: JsonObject = element.jsonObject
             val name: String = sc.getValue("name").jsonPrimitive.content
-            val period: SpendPeriod = SpendPeriod.CalendarMonth(sc.int("year"), sc.int("month"))
+            val custom: JsonArray? = sc["custom"]?.jsonArray
+            val rolling: JsonArray? = sc["rolling"]?.jsonArray
+            val period: SpendPeriod = if (rolling != null) {
+                SpendPeriod.RollingWindow(rolling[0].jsonPrimitive.int, LocalDate.parse(rolling[1].jsonPrimitive.content))
+            } else if (custom != null) {
+                SpendPeriod.CustomRange(
+                    LocalDate.parse(custom[0].jsonPrimitive.content), LocalDate.parse(custom[1].jsonPrimitive.content)
+                )
+            } else {
+                SpendPeriod.CalendarMonth(sc.int("year"), sc.int("month"))
+            }
             val now: Long = sc.long("nowMs")
+            val scope: SpendScope = sc["scopeAccountId"]?.jsonPrimitive?.content
+                ?.let { id: String -> SpendScope.Account(id) } ?: SpendScope.Combined
+            val accounts: List<AccountEntity> = sc["accounts"]?.jsonArray?.map { a -> toAccount(a.jsonObject) } ?: emptyList()
+            val statements: List<CardStatementEntity> =
+                sc["statements"]?.jsonArray?.map { x -> toStatement(x.jsonObject) } ?: emptyList()
+            val budgets: List<CategoryBudgetRow> = sc["budgets"]?.jsonArray?.map { b ->
+                CategoryBudgetRow(b.jsonObject.getValue("categoryId").jsonPrimitive.content, b.jsonObject.long("amountMinor"), 1L)
+            } ?: emptyList()
             val result: SpendComparisonResult = SpendComparison.compare(
-                rows, emptyList(), SpendScope.Combined, period, ComparisonBasis.Single(period.previousEquivalent()), now
+                rows, accounts, scope, period, ComparisonBasis.Single(period.previousEquivalent()), now
             )
             val bridge: SpendBridge = SpendBridge.compute(
-                rows, emptyList(), SpendScope.Combined, period.startEpochMs, period.endEpochMs
+                rows, accounts, scope, period.startEpochMs, period.endEpochMs
             )
-            val actual: List<List<Any?>> = InsightStrip.pick(rows, emptyList(), SpendScope.Combined, period, result, bridge, now)
-                .map { i -> listOf(i.kind.name, i.merchantKey, i.amountMinor, i.causeMinor, i.count, i.cadenceDays, i.rowIds) }
+            val actual: List<List<Any?>> = InsightStrip.pick(
+                rows, accounts, scope, period, result, bridge, now, budgets = budgets, statements = statements
+            ).map { i ->
+                listOf(
+                    i.kind.name, i.merchantKey, i.amountMinor, i.causeMinor, i.count, i.cadenceDays, i.rowIds,
+                    i.subjectId, i.capMinor, i.isOverdue
+                )
+            }
             val expected: List<List<Any?>> = sc.getValue("expected").jsonArray.map { x ->
                 val o: JsonObject = x.jsonObject
                 listOf(
-                    o.getValue("kind").jsonPrimitive.content, o.getValue("merchantKey").jsonPrimitive.content,
+                    o.getValue("kind").jsonPrimitive.content, o.getValue("merchantKey").jsonPrimitive.contentOrNull,
                     o.long("amountMinor"), o.long("causeMinor"), o.int("count"), o.int("cadenceDays"),
-                    o.getValue("rowIds").jsonArray.map { id -> id.jsonPrimitive.content }
+                    o.getValue("rowIds").jsonArray.map { id -> id.jsonPrimitive.content },
+                    o.getValue("subjectId").jsonPrimitive.contentOrNull, o.long("capMinor"),
+                    o.getValue("isOverdue").jsonPrimitive.boolean
                 )
             }
             assertEquals(expected, actual, name)
@@ -165,16 +193,20 @@ class SpendComparisonParityTest {
         id = a.getValue("id").jsonPrimitive.content, displayName = "AXIS ••••1234",
         kind = a.getValue("kind").jsonPrimitive.content, bankCode = "AXIS", lastDigits = "1234",
         currencyCode = "INR", creditLimitMinor = 10_000_000L, rewardBaseBps = null, rewardCategoryJson = null,
-        colorHex = null, isArchived = false, isApproved = true, createdAtEpochMs = 1L, updatedAtEpochMs = 1L,
-        deletedAtEpochMs = null, statementDay = a["statementDay"]?.takeIf { it !is JsonNull }?.jsonPrimitive?.int
+        colorHex = null, isArchived = a["isArchived"]?.jsonPrimitive?.boolean ?: false,
+        isApproved = a["isApproved"]?.jsonPrimitive?.boolean ?: true, createdAtEpochMs = 1L, updatedAtEpochMs = 1L,
+        deletedAtEpochMs = a["deletedAtEpochMs"]?.takeIf { it !is JsonNull }?.jsonPrimitive?.long,
+        statementDay = a["statementDay"]?.takeIf { it !is JsonNull }?.jsonPrimitive?.int
     )
 
     private fun toStatement(s: JsonObject): CardStatementEntity {
         val date: Long = s.long("statementDateEpochMs")
         return CardStatementEntity(
             id = s.getValue("id").jsonPrimitive.content, accountId = s.getValue("accountId").jsonPrimitive.content,
-            sourceAlertId = null, totalDueMinor = 100_000L, minimumDueMinor = null, dueDateEpochMs = date,
-            statementDateEpochMs = date, paidMinor = 0L, status = "OPEN", createdAtEpochMs = 1L,
+            sourceAlertId = null, totalDueMinor = s["totalDueMinor"]?.jsonPrimitive?.long ?: 100_000L,
+            minimumDueMinor = null, dueDateEpochMs = s["dueDateEpochMs"]?.jsonPrimitive?.long ?: date,
+            statementDateEpochMs = date, paidMinor = s["paidMinor"]?.jsonPrimitive?.long ?: 0L,
+            status = s["status"]?.jsonPrimitive?.content ?: "OPEN", createdAtEpochMs = 1L,
             updatedAtEpochMs = 1L,
             deletedAtEpochMs = s["deletedAtEpochMs"]?.takeIf { it !is JsonNull }?.jsonPrimitive?.long
         )

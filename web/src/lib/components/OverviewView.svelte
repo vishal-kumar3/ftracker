@@ -48,6 +48,7 @@
   const istNow = istYearMonth(now);
   const fallbackMonth = currentMonthBounds(now);
 
+  // ponytail: browser copy of budgets, refreshed from the phone only when BudgetsView opens; load them on sync if this lags.
   const budgets = $derived(loadBudgets());
   const merchants = $derived(uniqueMerchantNames(ledger.activeRows));
   const filteredRows = $derived(
@@ -239,6 +240,8 @@
     rows={ledger.activeRows}
     accounts={ledger.activeAccounts}
     statements={ledger.activeStatements}
+    {budgets}
+    catalog={ledger.categories}
     choice={spendChoice.choice}
     nowMs={now.getTime()}
     onSetTags={(id, note, tags) => void ledger.setAnnotations(id, note, tags)}
