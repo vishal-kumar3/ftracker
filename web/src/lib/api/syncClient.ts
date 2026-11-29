@@ -20,6 +20,8 @@ import type {
   CreateTransactionRequest,
   RewardEntryCreateRequest,
   SyncRewardEntriesResponse,
+  SyncStatementSummariesResponse,
+  SyncStatementSummary,
   SyncRewardEntry,
 } from "./types";
 
@@ -330,6 +332,19 @@ export async function fetchRewardEntries(session: Session): Promise<SyncRewardEn
       session,
       "/api/v1/rewards?afterUpdatedAtEpochMs=0"
     );
+    return body.items;
+  } catch (err) {
+    if (err instanceof SyncApiError && err.status === 404) {
+      return [];
+    }
+    throw err;
+  }
+}
+
+/** Saved statement summaries. Phones without the route (404) read as none. */
+export async function fetchStatementSummaries(session: Session): Promise<SyncStatementSummary[]> {
+  try {
+    const body: SyncStatementSummariesResponse = await request(session, "/api/v1/rewards/statements");
     return body.items;
   } catch (err) {
     if (err instanceof SyncApiError && err.status === 404) {

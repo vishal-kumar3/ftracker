@@ -2,6 +2,7 @@ import {
   deleteAccount,
   deleteRewardEntry,
   fetchRewardEntries,
+  fetchStatementSummaries,
   postRewardEntry,
   putPointValue,
   deleteTransaction,
@@ -24,6 +25,7 @@ import type {
   SyncConflict,
   SyncLedgerCategory,
   SyncRewardEntry,
+  SyncStatementSummary,
   SyncStatement,
   SyncTransaction,
 } from "../api/types";
@@ -47,6 +49,8 @@ class LedgerStore {
   statements = $state<Map<string, SyncStatement>>(new Map());
   /** Includes tombstones (deletedAtEpochMs set); read live ones through activeRewardEntries. */
   rewardEntries = $state<SyncRewardEntry[]>([]);
+  /** Rewards and charges saved from imported card statements. */
+  statementSummaries = $state<SyncStatementSummary[]>([]);
   categories = $state<SyncLedgerCategory[]>([]);
   isLoading = $state(false);
   lastSyncedAtEpochMs = $state<number | null>(null);
@@ -120,6 +124,7 @@ class LedgerStore {
     this.accounts = new Map();
     this.statements = new Map();
     this.rewardEntries = [];
+    this.statementSummaries = [];
     this.categories = [];
     this.error = null;
     this.toast = null;
@@ -164,14 +169,16 @@ class LedgerStore {
   }
 
   private async loadAll(session: Session): Promise<void> {
-    const [items, accounts, statements, categories, rewardEntries] = await Promise.all([
+    const [items, accounts, statements, categories, rewardEntries, statementSummaries] = await Promise.all([
       pullAllTransactions(session),
       pullAllAccounts(session),
       pullAllStatements(session),
       fetchCategories(session),
       fetchRewardEntries(session),
+      fetchStatementSummaries(session),
     ]);
     this.rewardEntries = rewardEntries;
+    this.statementSummaries = statementSummaries;
     this.rows = new Map(items.map((item) => [item.id, item]));
     this.accounts = new Map(accounts.map((item) => [item.id, item]));
     this.statements = new Map(statements.map((item) => [item.id, item]));

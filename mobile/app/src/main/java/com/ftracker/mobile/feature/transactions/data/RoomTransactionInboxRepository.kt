@@ -13,6 +13,10 @@ import com.ftracker.mobile.core.transactions.TransactionType
 import com.ftracker.mobile.feature.accounts.data.local.AccountDao
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 import com.ftracker.mobile.feature.accounts.data.local.CardStatementEntity
+import com.ftracker.mobile.feature.accounts.data.local.RewardEntryEntity
+import com.ftracker.mobile.feature.accounts.domain.StatementRewards
+import com.ftracker.mobile.feature.accounts.domain.StatementSummaries
+import com.ftracker.mobile.feature.accounts.domain.StatementSummaryUpsert
 import com.ftracker.mobile.feature.rules.domain.MerchantRuleMatcher
 import com.ftracker.mobile.feature.rules.domain.MerchantRuleRow
 import com.ftracker.mobile.feature.rules.domain.MerchantRuleStore
@@ -559,6 +563,14 @@ class RoomTransactionInboxRepository(
         val account: AccountEntity = accountDao.findAccountById(request.accountId)
             ?: throw IllegalArgumentException("accountId not found")
         require(account.deletedAtEpochMs == null) { "accountId not found" }
+        val rewards: StatementRewards? = request.rewards
+        if (rewards != null) {
+            require(account.kind == "CREDIT_CARD") { "rewards are only accepted for a credit card" }
+            require(request.statementFromEpochMs != null && request.statementToEpochMs != null) {
+                "rewards need statementFromEpochMs and statementToEpochMs"
+            }
+            StatementSummaries.validate(rewards)
+        }
         val nowEpochMs: Long = clock.millis()
         var inserted: Int = 0
         var matched: Int = 0
@@ -664,6 +676,20 @@ class RoomTransactionInboxRepository(
                         )
                     )
                 }
+            }
+            if (rewards != null && request.statementFromEpochMs != null && request.statementToEpochMs != null) {
+                val upsert: StatementSummaryUpsert = StatementSummaries.upsert(
+                    existing = accountDao.findStatementSummary(request.accountId, request.statementToEpochMs),
+                    accountId = request.accountId,
+                    sourceBankCode = request.sourceBankCode,
+                    periodStartEpochMs = request.statementFromEpochMs,
+                    periodEndEpochMs = request.statementToEpochMs,
+                    rewards = rewards,
+                    nowEpochMs = nowEpochMs,
+                    newId = { UUID.randomUUID().toString() }
+                )
+                upsert.newRewardEntry?.let { entry: RewardEntryEntity -> accountDao.insertRewardEntry(entry) }
+                accountDao.upsertStatementSummary(upsert.summary)
             }
         }
         return StatementImportResult(

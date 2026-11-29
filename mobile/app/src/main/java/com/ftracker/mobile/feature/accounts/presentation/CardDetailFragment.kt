@@ -30,6 +30,8 @@ import com.ftracker.mobile.feature.accounts.data.local.RewardEntryEntity
 import com.ftracker.mobile.feature.accounts.domain.AccountApproval
 import com.ftracker.mobile.feature.accounts.domain.CardRewards
 import com.ftracker.mobile.feature.accounts.domain.RewardsSummary
+import com.ftracker.mobile.feature.accounts.domain.StatementCost
+import com.ftracker.mobile.feature.accounts.data.local.StatementSummaryEntity
 import com.ftracker.mobile.feature.insights.domain.SpendLabels
 import com.ftracker.mobile.feature.insights.domain.SpendPeriod
 import com.google.android.material.datepicker.MaterialDatePicker
@@ -251,6 +253,7 @@ class CardDetailFragment : Fragment() {
             else -> getString(R.string.rewards_balance_no_value_format, points.format(balance))
         }
         viewBinding.rewardsValueHint.isVisible = rewards.pointsEarned > 0L && rewards.earnedValueMinor == null
+        renderLastStatement(viewBinding, state, currency, locale, points)
         val container: LinearLayout = viewBinding.rewardEntriesContainer
         container.removeAllViews()
         container.isVisible = state.rewardEntries.isNotEmpty()
@@ -270,6 +273,66 @@ class CardDetailFragment : Fragment() {
                 viewModel.onEvent(AccountsEvent.DeleteRewardEntry(entry.id))
             }
         }
+    }
+
+    private fun renderLastStatement(
+        viewBinding: FragmentCardDetailBinding,
+        state: CardDetailUiState,
+        currency: String,
+        locale: Locale,
+        points: NumberFormat
+    ): Unit {
+        val summary: StatementSummaryEntity? = state.lastStatement
+        val cost: StatementCost? = state.lastStatementCost
+        viewBinding.rewardsStatementGroup.isVisible = summary != null && cost != null
+        if (summary == null || cost == null) {
+            return
+        }
+        val notShown: String = getString(R.string.rewards_statement_not_shown)
+        val money: (Long?) -> String = { minor: Long? ->
+            minor?.let { value: Long -> MoneyFormats.formatAbsolute(value, currency) } ?: notShown
+        }
+        viewBinding.rewardsStatementTitle.text = getString(
+            R.string.rewards_statement_title,
+            SpendLabels.range(
+                SpendPeriod.istDate(summary.periodStartEpochMs),
+                SpendPeriod.istDate(summary.periodEndEpochMs),
+                SpendPeriod.istDate(System.currentTimeMillis()),
+                locale
+            )
+        )
+        viewBinding.rewardsStatementCostText.text = getString(
+            R.string.rewards_statement_cost_format,
+            money(cost.costMinor),
+            money(summary.interestMinor),
+            money(summary.feesMinor),
+            money(summary.gstMinor)
+        )
+        val earned: Long? = summary.pointsEarned
+        val unit: String = summary.pointsLabel ?: getString(R.string.rewards_statement_points_word)
+        val pointsText: String = when {
+            earned == null -> getString(R.string.rewards_statement_points_not_shown)
+            cost.hasUnvaluedPoints -> getString(
+                R.string.rewards_statement_points_no_value_format,
+                points.format(earned),
+                unit
+            )
+            else -> getString(
+                R.string.rewards_statement_points_value_format,
+                points.format(earned),
+                unit,
+                MoneyFormats.formatAbsolute(
+                    state.account?.pointValueMilliRupees?.let { v: Int -> RewardsSummary.pointsValueMinor(earned, v) } ?: 0L,
+                    currency
+                )
+            )
+        }
+        viewBinding.rewardsStatementBackText.text = getString(
+            R.string.rewards_statement_back_format,
+            money(cost.rewardsMinor),
+            money(summary.cashbackMinor),
+            pointsText
+        )
     }
 
     private fun kindLabel(kind: String): String = getString(

@@ -3,6 +3,7 @@ import {
   deleteRewardEntry,
   fetchCategories,
   fetchRewardEntries,
+  fetchStatementSummaries,
   postRewardEntry,
   putCategories,
   putPointValue,
@@ -98,3 +99,32 @@ describe("rewards sync", () => {
     await expect(putPointValue(session, "card-a", 0)).rejects.toMatchObject({ status: 400 });
   });
 });
+
+describe("statement summaries sync", () => {
+  it("lists saved summaries and reads a missing route as none", async () => {
+    const summary = {
+      id: "s1",
+      accountId: "card-a",
+      sourceBankCode: "SLICE",
+      periodStartEpochMs: 1,
+      periodEndEpochMs: 2,
+      cashbackMinor: 2500,
+      pointsEarned: 120,
+      pointsLabel: "monies",
+      interestMinor: null,
+      feesMinor: 1000,
+      gstMinor: 180,
+      rewardEntryId: null,
+      updatedAtEpochMs: 3,
+    };
+    const fetchMock = vi
+      .fn(async (_url: string, _init?: RequestInit): Promise<Response> => new Response(null, { status: 204 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ items: [summary] }), { status: 200 }))
+      .mockResolvedValueOnce(new Response("", { status: 404, statusText: "Not Found" }));
+    vi.stubGlobal("fetch", fetchMock);
+    expect(await fetchStatementSummaries(session)).toEqual([summary]);
+    expect(String(fetchMock.mock.calls[0][0])).toBe("http://phone.test:8080/api/v1/rewards/statements");
+    expect(await fetchStatementSummaries(session)).toEqual([]);
+  });
+});
+
