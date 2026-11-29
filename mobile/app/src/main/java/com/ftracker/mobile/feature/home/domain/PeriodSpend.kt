@@ -4,7 +4,9 @@ import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 import com.ftracker.mobile.feature.accounts.data.local.CardStatementEntity
 import com.ftracker.mobile.feature.accounts.domain.AccountMetrics
 import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
+import com.ftracker.mobile.feature.insights.domain.SpendBreakdown
 import com.ftracker.mobile.feature.insights.domain.SpendFilter
+import com.ftracker.mobile.feature.insights.domain.SpendScope
 import com.ftracker.mobile.feature.insights.domain.SpendPeriod
 import java.time.Instant
 import java.time.LocalDate
@@ -83,6 +85,15 @@ object PeriodSpend {
             if (isProrated) period.dayCount else null
         )
     }
+
+    /** Hero total: the whole period, so it matches the ledger list (the comparison card stops at today). */
+    fun fullPeriodSpendMinor(
+        transactions: List<TransactionEntity>,
+        accounts: List<AccountEntity>,
+        period: SpendPeriod
+    ): Long = SpendBreakdown.compute(
+        transactions, accounts, SpendScope.Combined, period.startEpochMs, period.endEpochMs
+    ).netMinor
 
     private const val PRORATE_DAYS: Int = 30
 

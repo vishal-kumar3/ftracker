@@ -65,6 +65,15 @@ describe("phone/web comparison parity (shared fixture, runs under any TZ)", () =
     });
   });
 
+  it("edge scenarios keep their hand-checked shape", () => {
+    const by = (n: string) => fixture.scenarios.find((x) => x.name === n)!.expected;
+    expect(by("net floored at zero").current).toMatchObject({ gross: 10000, refund: 50000, net: 0 });
+    expect(by("repayment-tagged debit excluded").current.gross).toBe(0);
+    expect(by("custom period starting in the future")).toMatchObject({ currentDays: 0, currentPerDayMinor: 0 });
+    expect(by("exact zero delta")).toMatchObject({ deltaMinor: 0, topCategory: [], topMerchant: [] });
+    expect(by("empty comparison period").comparison.net).toBe(0);
+  });
+
   it("puts 23:30 IST on the old month and 00:30 IST on the new one", () => {
     const now = Date.parse("2026-12-05T12:00:00+05:30");
     const nov = compareSpend(rows, calendarMonth(2026, 11), { kind: "single", period: calendarMonth(2026, 10) }, now);
@@ -123,6 +132,14 @@ describe("stored choice", () => {
         JSON.stringify({ period: { kind: "custom", start: "2026-10-09", end: "2026-10-01" }, comparison: { kind: "x" } })
       )
     ).toEqual(DEFAULT_SPEND_CHOICE);
+  });
+
+  it("rejects impossible calendar dates instead of rolling them over", () => {
+    for (const [start, end] of [["2026-02-31", "2026-03-05"], ["2026-03-01", "2026-04-31"]]) {
+      expect(
+        parseStoredSpendChoice(JSON.stringify({ period: { kind: "custom", start, end }, comparison: { kind: "previous" } }))
+      ).toEqual(DEFAULT_SPEND_CHOICE);
+    }
   });
 
   it("round-trips a saved choice", () => {

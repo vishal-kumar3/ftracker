@@ -13,7 +13,9 @@ import com.ftracker.mobile.core.ui.components.TransactionRowModel
 import com.ftracker.mobile.feature.home.domain.PeriodSpendComparison
 import com.ftracker.mobile.feature.home.domain.PeriodSpendSummary
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
+import com.ftracker.mobile.feature.insights.domain.SpendPeriod
 import java.time.LocalDate
+import kotlin.math.abs
 
 enum class HomePaceStatus { ON_TRACK, AHEAD, OVER }
 
@@ -42,7 +44,19 @@ data class HomeHeroModel(
     val proratedDays: Int? = null
 )
 
+/** A cause delta as a string resource (carries the sign) plus the absolute amount to format into it. */
+data class CauseDeltaText(val stringRes: Int, val absMinor: Long)
+
 object HomeUiModels {
+    fun causeDeltaText(deltaMinor: Long): CauseDeltaText = CauseDeltaText(
+        stringRes = if (deltaMinor < 0L) R.string.home_compare_cause_down else R.string.home_compare_cause_up,
+        absMinor = abs(deltaMinor)
+    )
+
+    /** A rolling window always ends today, so it is never "open" with days left to pace against. */
+    fun isHeroOpen(period: SpendPeriod, today: LocalDate): Boolean =
+        period !is SpendPeriod.RollingWindow && today < period.endDateExclusive
+
     /** [elapsedDays] / [totalDays] default to today's place in its calendar month. */
     fun hero(
         summary: PeriodSpendSummary?,
