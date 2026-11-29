@@ -13,11 +13,14 @@ import com.ftracker.mobile.core.ui.components.TransactionRowModel
 import com.ftracker.mobile.feature.home.domain.PeriodSpendComparison
 import com.ftracker.mobile.feature.home.domain.PeriodSpendSummary
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
+import com.ftracker.mobile.feature.insights.domain.ComparisonBasis
 import com.ftracker.mobile.feature.insights.domain.SpendPeriod
 import java.time.LocalDate
 import kotlin.math.abs
 
 enum class HomePaceStatus { ON_TRACK, AHEAD, OVER }
+
+enum class OnTrackChip { UNDER_TODAYS_PACE, CLOSED_UNDER_BUDGET }
 
 data class HomeBudgetPace(
     val capMinor: Long,
@@ -56,6 +59,31 @@ object HomeUiModels {
     /** A rolling window always ends today, so it is never "open" with days left to pace against. */
     fun isHeroOpen(period: SpendPeriod, today: LocalDate): Boolean =
         period !is SpendPeriod.RollingWindow && today < period.endDateExclusive
+
+    /** A rolling window's label already carries its day count ("Last 30 days"), so the closed eyebrow omits it. */
+    fun closedEyebrowIsLabelOnly(period: SpendPeriod?): Boolean = period is SpendPeriod.RollingWindow
+
+    fun onTrackChip(isOpen: Boolean): OnTrackChip =
+        if (isOpen) OnTrackChip.UNDER_TODAYS_PACE else OnTrackChip.CLOSED_UNDER_BUDGET
+
+    /**
+     * Headline label for the comparison. Only the first [comparisonDays] of a calendar/custom single period
+     * were counted when that is fewer than its days, so say "the same days of" instead of naming the whole period.
+     */
+    fun comparisonHeadlineLabel(
+        basis: ComparisonBasis,
+        comparisonDays: Int,
+        fullLabel: String,
+        sameDaysOf: (String) -> String
+    ): String =
+        if (basis is ComparisonBasis.Single &&
+            basis.period !is SpendPeriod.RollingWindow &&
+            comparisonDays < basis.period.dayCount
+        ) {
+            sameDaysOf(fullLabel)
+        } else {
+            fullLabel
+        }
 
     /** [elapsedDays] / [totalDays] default to today's place in its calendar month. */
     fun hero(

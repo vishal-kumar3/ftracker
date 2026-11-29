@@ -8,7 +8,7 @@
     type PeriodChoice,
     type SpendChoice,
   } from "../analytics/spendChoice";
-  import { compareSpend, dayCount, merchantKey, type CauseDelta } from "../analytics/spendComparison";
+  import { compareSpend, comparisonHeadlineLabel, merchantKey, type CauseDelta } from "../analytics/spendComparison";
   import { labelCategory } from "../categories";
   import { formatInrMajor, formatInrWhole } from "../format/money";
   import type { SyncTransaction } from "../api/types";
@@ -35,13 +35,8 @@
     result.topCategoryCauses.length > 0 || result.topMerchantCauses.length > 0
   );
 
-  // Only some days of a calendar/custom comparison were counted: say so instead of naming the whole period.
   const headlineAgainst = $derived(
-    resolved.basis.kind === "single" &&
-      resolved.basis.period.kind !== "rolling" &&
-      result.comparisonDays < dayCount(resolved.basis.period)
-      ? `the same days of ${againstLabel}`
-      : againstLabel
+    comparisonHeadlineLabel(resolved.basis, result.comparisonDays, againstLabel)
   );
   const headline = $derived(
     result.deltaMinor > 0

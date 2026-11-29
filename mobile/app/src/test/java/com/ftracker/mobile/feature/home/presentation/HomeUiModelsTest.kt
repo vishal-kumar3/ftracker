@@ -7,6 +7,7 @@ import com.ftracker.mobile.core.ui.components.TransactionKind
 import com.ftracker.mobile.feature.home.domain.PeriodSpendComparison
 import com.ftracker.mobile.feature.home.domain.PeriodSpendSummary
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
+import com.ftracker.mobile.feature.insights.domain.ComparisonBasis
 import com.ftracker.mobile.feature.insights.domain.SpendPeriod
 import java.time.LocalDate
 import java.time.ZonedDateTime
@@ -247,5 +248,36 @@ class HomeUiModelsTest {
             accountDisplayName = accountName,
             tags = tags
         )
+    }
+
+    @Test
+    fun closedEyebrow_rollingIsLabelOnly_calendarKeepsDays(): Unit {
+        val rolling = SpendPeriod.RollingWindow(30, LocalDate.of(2026, 11, 29))
+        assertTrue(HomeUiModels.closedEyebrowIsLabelOnly(rolling))
+        assertTrue(!HomeUiModels.closedEyebrowIsLabelOnly(SpendPeriod.CalendarMonth(2026, 10)))
+        assertTrue(!HomeUiModels.closedEyebrowIsLabelOnly(SpendPeriod.CustomRange(LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 9))))
+        assertTrue(!HomeUiModels.closedEyebrowIsLabelOnly(null))
+    }
+
+    @Test
+    fun comparisonHeadlineLabel_sameDaysOnlyWhenPartial(): Unit {
+        val fmt: (String) -> String = { "the same days of $it" }
+        val oct = ComparisonBasis.Single(SpendPeriod.CalendarMonth(2026, 10))
+        assertEquals("the same days of October", HomeUiModels.comparisonHeadlineLabel(oct, 15, "October", fmt))
+        assertEquals("October", HomeUiModels.comparisonHeadlineLabel(oct, 31, "October", fmt))
+        val feb = ComparisonBasis.Single(SpendPeriod.CalendarMonth(2026, 2))
+        assertEquals("February", HomeUiModels.comparisonHeadlineLabel(feb, 28, "February", fmt))
+        val rolling = ComparisonBasis.Single(SpendPeriod.RollingWindow(30, LocalDate.of(2026, 11, 29)))
+        assertEquals("Last 30 days", HomeUiModels.comparisonHeadlineLabel(rolling, 10, "Last 30 days", fmt))
+    }
+
+    @Test
+    fun onTrackChip_closedNeverUsesTodaysPace(): Unit {
+        assertEquals(OnTrackChip.UNDER_TODAYS_PACE, HomeUiModels.onTrackChip(true))
+        assertEquals(OnTrackChip.CLOSED_UNDER_BUDGET, HomeUiModels.onTrackChip(false))
+        val today = LocalDate.of(2026, 11, 29)
+        assertTrue(!HomeUiModels.isHeroOpen(SpendPeriod.RollingWindow(30, today), today))
+        assertTrue(!HomeUiModels.isHeroOpen(SpendPeriod.CalendarMonth(2026, 10), today))
+        assertTrue(HomeUiModels.isHeroOpen(SpendPeriod.CalendarMonth(2026, 11), today))
     }
 }

@@ -203,6 +203,8 @@ class HomeFragment : Fragment() {
         }
         viewBinding.periodSpendLabel.text = if (hero.isOpen) {
             getString(R.string.home_hero_eyebrow, hero.monthLabel, hero.dayOfMonth, hero.daysInMonth)
+        } else if (HomeUiModels.closedEyebrowIsLabelOnly(period)) {
+            hero.monthLabel
         } else {
             resources.getQuantityString(
                 R.plurals.home_hero_eyebrow_closed, hero.daysInMonth, hero.monthLabel, hero.daysInMonth
@@ -258,16 +260,9 @@ class HomeFragment : Fragment() {
         val labelText: SpendLabelText = ResSpendLabelText(resources)
         val currentLabel: String = SpendLabels.period(resolved.period, today, Locale.getDefault(), labelText)
         val fullLabel: String = SpendLabels.comparison(resolved.basis, today, Locale.getDefault(), labelText)
-        val basis: ComparisonBasis = resolved.basis
-        // Only the first N days of a calendar/custom comparison were counted: do not name the whole period.
-        val comparisonLabel: String = if (basis is ComparisonBasis.Single &&
-            basis.period !is SpendPeriod.RollingWindow &&
-            result.comparisonDays < basis.period.dayCount
-        ) {
-            getString(R.string.home_compare_same_days_of, fullLabel)
-        } else {
-            fullLabel
-        }
+        val comparisonLabel: String = HomeUiModels.comparisonHeadlineLabel(
+            resolved.basis, result.comparisonDays, fullLabel
+        ) { label: String -> getString(R.string.home_compare_same_days_of, label) }
         viewBinding.comparisonHeadline.text = when {
             result.deltaMinor > 0L -> getString(R.string.home_compare_more, money(result.deltaMinor), comparisonLabel)
             result.deltaMinor < 0L -> getString(R.string.home_compare_less, money(-result.deltaMinor), comparisonLabel)
@@ -464,10 +459,11 @@ class HomeFragment : Fragment() {
             marker.translationX = signed - marker.width / 2f
         }
         val iconAndLabel: Pair<Int, String> = when (budget.status) {
-            HomePaceStatus.ON_TRACK -> R.drawable.ic_sparkles to if (isOpen) {
-                getString(R.string.home_pace_on_track, wholeRupees(budget.underPaceMinor))
-            } else {
-                getString(R.string.home_hero_closed_under_budget, wholeRupees(budget.remainingMinor))
+            HomePaceStatus.ON_TRACK -> R.drawable.ic_sparkles to when (HomeUiModels.onTrackChip(isOpen)) {
+                OnTrackChip.UNDER_TODAYS_PACE ->
+                    getString(R.string.home_pace_on_track, wholeRupees(budget.underPaceMinor))
+                OnTrackChip.CLOSED_UNDER_BUDGET ->
+                    getString(R.string.home_hero_closed_under_budget, wholeRupees(budget.remainingMinor))
             }
             HomePaceStatus.AHEAD -> R.drawable.ic_clock to resources.getQuantityString(
                 R.plurals.home_pace_ahead,
