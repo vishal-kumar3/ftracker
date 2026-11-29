@@ -65,6 +65,19 @@ class CardCycleTest {
     }
 
     @Test
+    fun day4CycleAcrossYearEnd(): Unit {
+        val c: SpendPeriod.CardCycle = SpendPeriod.CardCycle.containing(4, d("2026-12-20"))
+        assertEquals(SpendPeriod.CardCycle(4, 2027, 1), c)
+        assertEquals(d("2026-12-05") to d("2027-01-05"), c.startDate to c.endDateExclusive)
+        val previous: SpendPeriod = c.previousEquivalent()
+        assertEquals(SpendPeriod.CardCycle(4, 2026, 12), previous)
+        assertEquals(d("2026-12-05"), previous.endDateExclusive) // last day 2026-12-04
+        val lastYear: SpendPeriod = c.samePeriodLastYear()
+        assertEquals(SpendPeriod.CardCycle(4, 2026, 1), lastYear)
+        assertEquals(d("2025-12-05") to d("2026-01-05"), lastYear.startDate to lastYear.endDateExclusive)
+    }
+
+    @Test
     fun day5CycleAcrossFebruaryIs28Days(): Unit {
         val c: SpendPeriod.CardCycle = SpendPeriod.CardCycle(5, 2026, 3)
         assertEquals(d("2026-02-06"), c.startDate)

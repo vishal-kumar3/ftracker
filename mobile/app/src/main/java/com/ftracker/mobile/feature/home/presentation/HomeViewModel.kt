@@ -138,7 +138,9 @@ class HomeViewModel(
                         Locale.getDefault(),
                         ResSpendLabelText(getApplication<Application>().resources),
                         scopeName
-                    )
+                    ),
+                    scope = active.scope,
+                    scopeAccount = effective.account
                 )
                 val isCombined: Boolean = active.scope == SpendScope.Combined
                 val scopeAccounts: List<AccountEntity> = base.accounts.filter { account -> account.isApproved }

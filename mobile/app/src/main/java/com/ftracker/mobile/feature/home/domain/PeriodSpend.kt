@@ -65,8 +65,9 @@ object PeriodSpend {
     }
 
     /**
-     * Hero summary for any [SpendPeriod]. [spendMinor] comes from SpendBreakdown (net). The monthly
-     * cap is prorated by period length for anything but a calendar month.
+     * Hero summary for any [SpendPeriod]. [spendMinor] comes from SpendBreakdown (net). Combined: the monthly
+     * cap is prorated by period length for anything but a calendar month. One-account scope never uses the
+     * combined category budget: a credit card compares against its own available credit, anything else has none.
      */
     fun forPeriod(
         transactions: List<TransactionEntity>,
@@ -75,8 +76,13 @@ object PeriodSpend {
         spendMinor: Long,
         monthlyBudgetMinor: Long,
         period: SpendPeriod,
-        label: String
+        label: String,
+        scope: SpendScope = SpendScope.Combined,
+        scopeAccount: AccountEntity? = null
     ): PeriodSpendSummary {
+        if (scope is SpendScope.Account) {
+            return forAccount(transactions, statements, spendMinor, label, scopeAccount)
+        }
         val isProrated: Boolean = period !is SpendPeriod.CalendarMonth && monthlyBudgetMinor > 0L
         // ponytail: a "month" for proration is a flat 30 days; swap for per-month lengths if that drifts.
         val cap: Long = if (isProrated) monthlyBudgetMinor * period.dayCount / PRORATE_DAYS else monthlyBudgetMinor
@@ -97,6 +103,25 @@ object PeriodSpend {
     ).netMinor
 
     private const val PRORATE_DAYS: Int = 30
+
+    /** [account] is the scoped account; AccountMetrics yields available only for a credit card with a limit. */
+    private fun forAccount(
+        transactions: List<TransactionEntity>,
+        statements: List<CardStatementEntity>,
+        spendMinor: Long,
+        label: String,
+        account: AccountEntity?
+    ): PeriodSpendSummary {
+        val available: Long? = account?.let { row: AccountEntity ->
+            AccountMetrics.forAccount(row, statements, transactions).availableMinor
+        }
+        return PeriodSpendSummary(
+            spendMinor = spendMinor,
+            comparisonMinor = available,
+            comparison = if (available != null) PeriodSpendComparison.AVAILABLE else PeriodSpendComparison.NONE,
+            monthLabel = label
+        )
+    }
 
     private fun summarize(
         transactions: List<TransactionEntity>,
