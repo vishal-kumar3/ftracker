@@ -40,9 +40,9 @@ export function estimateRewardsMinor(
   let total: number = 0;
   for (const row of rows) {
     if (
-      row.deletedAtEpochMs !== null ||
-      row.type !== "DEBIT" ||
       row.accountId !== account.id ||
+      row.type !== "DEBIT" ||
+      spendContributionMinor(row) <= 0 ||
       row.occurredAtEpochMs < startMs ||
       row.occurredAtEpochMs >= endMs
     ) {

@@ -170,6 +170,25 @@ class AccountMetricsTest {
     }
 
     @Test
+    fun estimateRewardsIgnoresRepaymentDuplicateUnreviewedAndUsesIstMonth(): Unit {
+        val account: AccountEntity = creditCard(creditLimitMinor = 100_000_00L).copy(rewardBaseBps = 100)
+        val ist: java.time.ZoneId = java.time.ZoneId.of("Asia/Kolkata")
+        // 2026-03-31 20:00 UTC is 2026-04-01 01:30 IST: April in IST, March in UTC.
+        val aprilIst: Long = java.time.Instant.parse("2026-03-31T20:00:00Z").toEpochMilli()
+        val rows: List<TransactionEntity> = listOf(
+            txn(id = "ok", amountMinor = 1_000_00L, occurredAtEpochMs = aprilIst),
+            txn(id = "rp", amountMinor = 1_000_00L, occurredAtEpochMs = aprilIst).copy(tagsJson = """["repayment"]"""),
+            txn(id = "bp", amountMinor = 1_000_00L, occurredAtEpochMs = aprilIst).copy(tagsJson = """["bill_payment"]"""),
+            txn(id = "du", amountMinor = 1_000_00L, occurredAtEpochMs = aprilIst).copy(possibleDuplicateOfId = "ok"),
+            txn(id = "un", amountMinor = 1_000_00L, occurredAtEpochMs = aprilIst).copy(isReviewed = false)
+        )
+        val now: Long = java.time.Instant.parse("2026-04-15T06:00:00Z").toEpochMilli()
+        assertEquals(1_000L, AccountMetrics.estimateRewardsMtd(account, rows, now))
+        assertEquals(1_000L, AccountMetrics.estimateRewardsMtd(account, rows, now, ist))
+        assertEquals(0L, AccountMetrics.estimateRewardsMtd(account, rows, now, java.time.ZoneOffset.UTC))
+    }
+
+    @Test
     fun estimateRewardsMinorIsZeroWithoutBps(): Unit {
         val account: AccountEntity = creditCard(creditLimitMinor = 100_000_00L)
         val actual: Long = AccountMetrics.estimateRewardsMinor(
