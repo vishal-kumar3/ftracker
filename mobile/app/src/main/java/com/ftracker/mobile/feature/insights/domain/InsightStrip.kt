@@ -129,7 +129,8 @@ object InsightStrip {
 
     /**
      * Budgeted categories over their cap, or ahead of today's pace by at least [BUDGET_AHEAD_MIN_PERCENT] of it.
-     * Spend is gross to date. The monthly cap is prorated for anything but a calendar month. Shows the furthest ahead.
+     * Spend is gross to date (like the category causes). The monthly cap is prorated for anything but a calendar
+     * month. Shows an over-cap category first, then the one furthest ahead.
      */
     private fun budgetPace(
         inWindow: List<TransactionEntity>,
@@ -160,19 +161,27 @@ object InsightStrip {
             )
         }
         val top: Insight = ahead
-            .sortedWith(compareByDescending<Insight> { i -> i.amountMinor - i.causeMinor }.thenBy { i -> i.subjectId })
+            .sortedWith(
+                compareByDescending<Insight> { i -> i.amountMinor > i.capMinor }
+                    .thenByDescending { i -> i.amountMinor - i.causeMinor }.thenBy { i -> i.subjectId }
+            )
             .firstOrNull() ?: return null
         return top.copy(count = ahead.size)
     }
 
-    /** The first overdue, else due-soon, card bill with money still owed, in scope; never for an unknown account. */
+    /**
+     * The first overdue, else due-soon, card bill with money still owed, in scope. Only live, approved, unarchived
+     * credit cards (the same set as CardCycles), so an archived or unknown card never leads the strip.
+     */
     private fun cardDue(
         statements: List<CardStatementEntity>,
         accounts: List<AccountEntity>,
         scope: SpendScope,
         nowEpochMs: Long
     ): Insight? {
-        val known: Set<String> = accounts.filter { a -> a.deletedAtEpochMs == null }.map { a -> a.id }.toSet()
+        val known: Set<String> = accounts.filter { a ->
+            a.kind == "CREDIT_CARD" && a.deletedAtEpochMs == null && !a.isArchived && a.isApproved
+        }.map { a -> a.id }.toSet()
         val open: List<Pair<CardStatementEntity, DueGroupId>> = statements
             .filter { s -> s.deletedAtEpochMs == null && s.accountId in known && s.totalDueMinor - s.paidMinor > 0L }
             .filter { s -> scope !is SpendScope.Account || s.accountId == scope.accountId }

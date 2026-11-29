@@ -3777,6 +3777,28 @@
           "one_off"
         ],
         "transferCounterpartyAccountId": null
+      },
+      {
+        "id": "i13",
+        "sourceBankCode": "HDFC",
+        "type": "DEBIT",
+        "amountMinor": 20000,
+        "currencyCode": "INR",
+        "channel": "UPI",
+        "instrumentType": "CREDIT_CARD",
+        "instrumentLastDigits": "1234",
+        "merchantName": "Sample Cafe",
+        "reference": "i13",
+        "availableBalanceMinor": null,
+        "occurredAtEpochMs": 1936333800000,
+        "createdAtEpochMs": 1936333800000,
+        "updatedAtEpochMs": 1936333800000,
+        "deletedAtEpochMs": null,
+        "categoryId": "dining",
+        "accountId": "acct-b",
+        "isPossibleDuplicate": false,
+        "tags": [],
+        "transferCounterpartyAccountId": null
       }
     ],
     "scenarios": [
@@ -3789,7 +3811,7 @@
           {
             "kind": "CHANGE",
             "merchantKey": "sample stays",
-            "amountMinor": 562000,
+            "amountMinor": 582000,
             "causeMinor": 400000,
             "count": 0,
             "cadenceDays": 0,
@@ -3876,19 +3898,33 @@
             "id": "acct-b",
             "kind": "CREDIT_CARD",
             "statementDay": null,
-            "deletedAtEpochMs": null
+            "deletedAtEpochMs": null,
+            "isApproved": true,
+            "isArchived": false
           },
           {
             "id": "acct-c",
             "kind": "CREDIT_CARD",
             "statementDay": null,
-            "deletedAtEpochMs": null
+            "deletedAtEpochMs": null,
+            "isApproved": true,
+            "isArchived": false
           },
           {
             "id": "acct-d",
             "kind": "CREDIT_CARD",
             "statementDay": null,
-            "deletedAtEpochMs": 1936161000000
+            "deletedAtEpochMs": 1936161000000,
+            "isApproved": true,
+            "isArchived": false
+          },
+          {
+            "id": "acct-e",
+            "kind": "CREDIT_CARD",
+            "statementDay": null,
+            "deletedAtEpochMs": null,
+            "isApproved": true,
+            "isArchived": true
           }
         ],
         "statements": [
@@ -3961,13 +3997,23 @@
             "paidMinor": 0,
             "status": "OPEN",
             "deletedAtEpochMs": null
+          },
+          {
+            "id": "archived-card",
+            "accountId": "acct-e",
+            "statementDateEpochMs": 1934692200000,
+            "dueDateEpochMs": 1936420200000,
+            "totalDueMinor": 260000,
+            "paidMinor": 0,
+            "status": "OPEN",
+            "deletedAtEpochMs": null
           }
         ],
         "expected": [
           {
             "kind": "CHANGE",
             "merchantKey": "sample stays",
-            "amountMinor": 562000,
+            "amountMinor": 582000,
             "causeMinor": 400000,
             "count": 0,
             "cadenceDays": 0,
@@ -4063,19 +4109,33 @@
             "id": "acct-b",
             "kind": "CREDIT_CARD",
             "statementDay": null,
-            "deletedAtEpochMs": null
+            "deletedAtEpochMs": null,
+            "isApproved": true,
+            "isArchived": false
           },
           {
             "id": "acct-c",
             "kind": "CREDIT_CARD",
             "statementDay": null,
-            "deletedAtEpochMs": null
+            "deletedAtEpochMs": null,
+            "isApproved": true,
+            "isArchived": false
           },
           {
             "id": "acct-d",
             "kind": "CREDIT_CARD",
             "statementDay": null,
-            "deletedAtEpochMs": 1936161000000
+            "deletedAtEpochMs": 1936161000000,
+            "isApproved": true,
+            "isArchived": false
+          },
+          {
+            "id": "acct-e",
+            "kind": "CREDIT_CARD",
+            "statementDay": null,
+            "deletedAtEpochMs": null,
+            "isApproved": true,
+            "isArchived": true
           }
         ],
         "statements": [
@@ -4148,13 +4208,23 @@
             "paidMinor": 0,
             "status": "OPEN",
             "deletedAtEpochMs": null
+          },
+          {
+            "id": "archived-card",
+            "accountId": "acct-e",
+            "statementDateEpochMs": 1934692200000,
+            "dueDateEpochMs": 1936420200000,
+            "totalDueMinor": 260000,
+            "paidMinor": 0,
+            "status": "OPEN",
+            "deletedAtEpochMs": null
           }
         ],
         "expected": [
           {
             "kind": "CHANGE",
             "merchantKey": "sample stays",
-            "amountMinor": 562000,
+            "amountMinor": 582000,
             "causeMinor": 400000,
             "count": 0,
             "cadenceDays": 0,
@@ -4241,7 +4311,7 @@
           {
             "kind": "CHANGE",
             "merchantKey": "sample stays",
-            "amountMinor": 562000,
+            "amountMinor": 582000,
             "causeMinor": 400000,
             "count": 0,
             "cadenceDays": 0,
@@ -4337,7 +4407,7 @@
           {
             "kind": "CHANGE",
             "merchantKey": "sample stays",
-            "amountMinor": 612100,
+            "amountMinor": 632100,
             "causeMinor": 400000,
             "count": 0,
             "cadenceDays": 0,
@@ -4431,7 +4501,177 @@
           {
             "kind": "CHANGE",
             "merchantKey": "sample stays",
-            "amountMinor": 562000,
+            "amountMinor": 582000,
+            "causeMinor": 400000,
+            "count": 0,
+            "cadenceDays": 0,
+            "rowIds": [
+              "i12"
+            ],
+            "subjectId": null,
+            "capMinor": 0,
+            "isOverdue": false
+          },
+          {
+            "kind": "ONE_OFF",
+            "merchantKey": "sample stays",
+            "amountMinor": 400000,
+            "causeMinor": 0,
+            "count": 1,
+            "cadenceDays": 0,
+            "rowIds": [
+              "i12"
+            ],
+            "subjectId": null,
+            "capMinor": 0,
+            "isOverdue": false
+          },
+          {
+            "kind": "NEW_HABIT",
+            "merchantKey": "metro bus",
+            "amountMinor": 12000,
+            "causeMinor": 0,
+            "count": 4,
+            "cadenceDays": 0,
+            "rowIds": [
+              "i08",
+              "i09",
+              "i10",
+              "i11"
+            ],
+            "subjectId": null,
+            "capMinor": 0,
+            "isOverdue": false
+          },
+          {
+            "kind": "RECURRING",
+            "merchantKey": "sample stream",
+            "amountMinor": 49900,
+            "causeMinor": 0,
+            "count": 3,
+            "cadenceDays": 30,
+            "rowIds": [
+              "i01",
+              "i02",
+              "i03"
+            ],
+            "subjectId": null,
+            "capMinor": 0,
+            "isOverdue": false
+          }
+        ]
+      },
+      {
+        "name": "open May: an over-cap category outranks a bigger one only ahead of pace",
+        "nowMs": 1937025000000,
+        "year": 2031,
+        "month": 5,
+        "budgets": [
+          {
+            "categoryId": "shopping",
+            "amountMinor": 1000000
+          },
+          {
+            "categoryId": "dining",
+            "amountMinor": 15000
+          }
+        ],
+        "expected": [
+          {
+            "kind": "CHANGE",
+            "merchantKey": "sample stays",
+            "amountMinor": 582000,
+            "causeMinor": 400000,
+            "count": 0,
+            "cadenceDays": 0,
+            "rowIds": [
+              "i12"
+            ],
+            "subjectId": null,
+            "capMinor": 0,
+            "isOverdue": false
+          },
+          {
+            "kind": "ONE_OFF",
+            "merchantKey": "sample stays",
+            "amountMinor": 400000,
+            "causeMinor": 0,
+            "count": 1,
+            "cadenceDays": 0,
+            "rowIds": [
+              "i12"
+            ],
+            "subjectId": null,
+            "capMinor": 0,
+            "isOverdue": false
+          },
+          {
+            "kind": "BUDGET_PACE",
+            "merchantKey": null,
+            "amountMinor": 20000,
+            "causeMinor": 9677,
+            "count": 2,
+            "cadenceDays": 0,
+            "rowIds": [
+              "i13"
+            ],
+            "subjectId": "dining",
+            "capMinor": 15000,
+            "isOverdue": false
+          },
+          {
+            "kind": "NEW_HABIT",
+            "merchantKey": "metro bus",
+            "amountMinor": 12000,
+            "causeMinor": 0,
+            "count": 4,
+            "cadenceDays": 0,
+            "rowIds": [
+              "i08",
+              "i09",
+              "i10",
+              "i11"
+            ],
+            "subjectId": null,
+            "capMinor": 0,
+            "isOverdue": false
+          },
+          {
+            "kind": "RECURRING",
+            "merchantKey": "sample stream",
+            "amountMinor": 49900,
+            "causeMinor": 0,
+            "count": 3,
+            "cadenceDays": 30,
+            "rowIds": [
+              "i01",
+              "i02",
+              "i03"
+            ],
+            "subjectId": null,
+            "capMinor": 0,
+            "isOverdue": false
+          }
+        ]
+      },
+      {
+        "name": "rolling last 30 days: no budget pace even over the cap",
+        "nowMs": 1937025000000,
+        "rolling": [
+          30,
+          "2031-05-21"
+        ],
+        "budgets": [
+          {
+            "categoryId": "shopping",
+            "amountMinor": 100000
+          }
+        ],
+        "expected": [
+          {
+            "kind": "CHANGE",
+            "merchantKey": "sample stays",
+            "amountMinor": 582000,
             "causeMinor": 400000,
             "count": 0,
             "cadenceDays": 0,
@@ -4511,19 +4751,33 @@
             "id": "acct-b",
             "kind": "CREDIT_CARD",
             "statementDay": null,
-            "deletedAtEpochMs": null
+            "deletedAtEpochMs": null,
+            "isApproved": true,
+            "isArchived": false
           },
           {
             "id": "acct-c",
             "kind": "CREDIT_CARD",
             "statementDay": null,
-            "deletedAtEpochMs": null
+            "deletedAtEpochMs": null,
+            "isApproved": true,
+            "isArchived": false
           },
           {
             "id": "acct-d",
             "kind": "CREDIT_CARD",
             "statementDay": null,
-            "deletedAtEpochMs": 1936161000000
+            "deletedAtEpochMs": 1936161000000,
+            "isApproved": true,
+            "isArchived": false
+          },
+          {
+            "id": "acct-e",
+            "kind": "CREDIT_CARD",
+            "statementDay": null,
+            "deletedAtEpochMs": null,
+            "isApproved": true,
+            "isArchived": true
           }
         ],
         "statements": [
@@ -4593,6 +4847,16 @@
             "statementDateEpochMs": 1934778600000,
             "dueDateEpochMs": 1936506600000,
             "totalDueMinor": 250000,
+            "paidMinor": 0,
+            "status": "OPEN",
+            "deletedAtEpochMs": null
+          },
+          {
+            "id": "archived-card",
+            "accountId": "acct-e",
+            "statementDateEpochMs": 1934692200000,
+            "dueDateEpochMs": 1936420200000,
+            "totalDueMinor": 260000,
             "paidMinor": 0,
             "status": "OPEN",
             "deletedAtEpochMs": null

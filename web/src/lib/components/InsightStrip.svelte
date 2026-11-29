@@ -159,6 +159,7 @@
             <a class="due" href={hrefFor({ name: "card", accountId: insight.subjectId })}>
               <span class="title">{title(insight)}</span>
               <span class="detail">{detail(insight)}</span>
+              <span class="open">Open card ›</span>
             </a>
           {:else}
           <details>
@@ -194,6 +195,7 @@
   .insights > li { border-bottom: 1px solid var(--c-border-subtle); }
   summary, .due { display: grid; gap: calc(var(--space) * 0.25); padding: calc(var(--space) * 0.75) 0; cursor: pointer; min-height: 44px; }
   .due { color: inherit; text-decoration: none; }
+  .open { color: var(--c-accent, inherit); font-size: 0.9rem; }
   .title { font-weight: 600; }
   .detail { color: var(--c-text-secondary); font-size: 0.9rem; }
   .rows li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space); padding: calc(var(--space) * 0.5) 0; }
