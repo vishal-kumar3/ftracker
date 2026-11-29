@@ -24,6 +24,8 @@ import com.ftracker.mobile.feature.insights.domain.CardCycleRow
 import com.ftracker.mobile.feature.insights.domain.CardCycles
 import com.ftracker.mobile.feature.insights.domain.EffectiveSpendChoice
 import com.ftracker.mobile.feature.insights.domain.ResolvedSpendChoice
+import com.ftracker.mobile.feature.insights.domain.Insight
+import com.ftracker.mobile.feature.insights.domain.InsightStrip
 import com.ftracker.mobile.feature.insights.domain.SpendBridge
 import com.ftracker.mobile.feature.transactions.domain.AnnotationsSyncUpdate
 import com.ftracker.mobile.feature.transactions.domain.SyncMutationResult
@@ -146,6 +148,15 @@ class HomeViewModel(
                     scope = active.scope,
                     scopeAccount = effective.account
                 )
+                val bridge: SpendBridge = SpendBridge.compute(
+                    base.transactions, base.allAccounts, active.scope,
+                    resolved.period.startEpochMs, resolved.period.endEpochMs, active.hideInvestments
+                )
+                val insights: List<Insight> = InsightStrip.pick(
+                    base.transactions, base.allAccounts, active.scope, resolved.period, comparison, bridge,
+                    base.nowEpochMs, active.hideInvestments
+                )
+                val insightIds: Set<String> = insights.flatMap { insight -> insight.rowIds }.toSet()
                 val isCombined: Boolean = active.scope == SpendScope.Combined
                 val scopeAccounts: List<AccountEntity> = base.accounts.filter { account -> account.isApproved }
                 base.copy(
@@ -153,10 +164,9 @@ class HomeViewModel(
                     spendChoice = active,
                     resolvedChoice = resolved,
                     comparison = comparison,
-                    bridge = SpendBridge.compute(
-                        base.transactions, base.allAccounts, active.scope,
-                        resolved.period.startEpochMs, resolved.period.endEpochMs, active.hideInvestments
-                    ),
+                    bridge = bridge,
+                    insights = insights,
+                    insightRows = base.transactions.filter { row -> row.id in insightIds }.associateBy { row -> row.id },
                     scopeName = scopeName,
                     scopeAccounts = scopeAccounts,
                     statementDays = scopeAccounts.mapNotNull { account ->
@@ -188,6 +198,8 @@ class HomeViewModel(
                             resolvedChoice = result.resolvedChoice,
                             comparison = result.comparison,
                             bridge = result.bridge,
+                            insights = result.insights,
+                            insightRows = result.insightRows,
                             scopeName = result.scopeName,
                             scopeAccounts = result.scopeAccounts,
                             statementDays = result.statementDays,
@@ -339,6 +351,8 @@ class HomeViewModel(
         val periodSpend: com.ftracker.mobile.feature.home.domain.PeriodSpendSummary? = null,
         val spendChoice: SpendChoice = SpendChoice(),
         val bridge: SpendBridge? = null,
+        val insights: List<Insight> = emptyList(),
+        val insightRows: Map<String, TransactionEntity> = emptyMap(),
         val resolvedChoice: ResolvedSpendChoice? = null,
         val comparison: SpendComparisonResult? = null,
         val scopeName: String? = null,

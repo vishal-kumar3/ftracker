@@ -114,6 +114,15 @@ object SpendBridgeSheet {
         sheet.show()
     }
 
+    /** A list of transactions; tapping one opens the money-kind correction. Also used by the insight strip. */
+    fun showRows(
+        fragment: Fragment,
+        title: String,
+        bridge: SpendBridge,
+        rows: List<TransactionEntity>,
+        onSetTags: (String, String?, List<String>) -> Unit
+    ): Unit = showRows(fragment, title, bridge, rows, DateFormat.getDateInstance(DateFormat.MEDIUM), onSetTags)
+
     private fun showRows(
         fragment: Fragment,
         title: String,
