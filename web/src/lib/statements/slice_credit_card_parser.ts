@@ -9,7 +9,9 @@ const PERIOD = /^\s*(\d{1,2})\s+([A-Za-z]{3})\s*-\s*(\d{1,2})\s+([A-Za-z]{3})\s*
 /** First row line: optional avatar initial, name, amount. */
 const NAME_AMOUNT = new RegExp(String.raw`^\s*(.+?)\s+${AMOUNT}\s*$`);
 /** Second row line: optional avatar initial, `12 Nov '26`, optional `• UPI`. */
-const ROW_DATE = /^\s*(?:[A-Z]\s+)?(\d{1,2})\s+([A-Za-z]{3})\s+'(\d{2})(?:\s+•\s+(\S+))?\s*$/;
+const ROW_DATE = /^\s*(?:[A-Z]\s+)?(\d{1,2})\s+([A-Za-z]{3})\s+['’](\d{2})(?:\s+•\s+(\S+))?\s*$/;
+/** pdf.js can put the round avatar initial on a line of its own between name and date. */
+const LONE_INITIAL = /^\s*[A-Z]\s*$/;
 const MONIES = /\bmonies\s+Earned\s+([0-9,]+)\b/i;
 
 function summaryMinor(text: string, label: string): number | null {
@@ -46,6 +48,12 @@ function looksLikeSliceCreditCard(text: string): boolean {
   );
 }
 
+/** Drop an avatar initial joined to the name ("S Sample cafe"); it repeats the name's first letter. */
+function withoutAvatar(name: string): string {
+  const avatar: RegExpMatchArray | null = name.match(/^([A-Z]) (\S)/);
+  return avatar !== null && avatar[2].toUpperCase() === avatar[1] ? name.slice(2) : name;
+}
+
 function sumMinor(transactions: readonly ParsedStatementTxn[], prefix: string): number {
   return transactions
     .filter((txn: ParsedStatementTxn): boolean => txn.descriptionRaw.startsWith(prefix))
@@ -65,7 +73,9 @@ function parseRows(lines: readonly string[]): ParsedStatementTxn[] {
       continue;
     }
     const head: RegExpMatchArray | null = lines[index].match(NAME_AMOUNT);
-    const dateLine: string | undefined = lines.slice(index + 1).find((line: string) => line.trim() !== "");
+    const dateLine: string | undefined = lines
+      .slice(index + 1)
+      .find((line: string) => line.trim() !== "" && !LONE_INITIAL.test(line));
     const date: RegExpMatchArray | null = dateLine?.match(ROW_DATE) ?? null;
     if (head === null || date === null) {
       continue;
@@ -75,7 +85,7 @@ function parseRows(lines: readonly string[]): ParsedStatementTxn[] {
     if (displayDate === null || amountMinor <= 0) {
       continue;
     }
-    const name: string = head[1].replace(/^[A-Z]\s{2,}/, "").replace(/\s*…$/, "").replace(/\s+/g, " ").trim();
+    const name: string = withoutAvatar(head[1].replace(/\s*…$/, "").replace(/\s+/g, " ").trim());
     const label: string = section === "spends" ? "Spend" : section === "refunds" ? "Refund or repayment" : "Cashback";
     transactions.push({
       occurredAtEpochMs: hdfcDateToEpochMs(displayDate),
@@ -94,9 +104,9 @@ function parseRows(lines: readonly string[]): ParsedStatementTxn[] {
 }
 
 /**
- * Period lines carry no year. Take it from the latest row, move the end a year on when that row
- * falls after it (a December row in a cycle ending in January), and step the start back across
- * a new year.
+ * Period lines carry no year. Take it from the latest row. When the cycle crosses a new year and
+ * that row is in the start month's year (a December row in a cycle ending in January), the end
+ * is a year later. A row a few days after the end (a late cashback) never moves the year.
  */
 function periodDates(
   period: RegExpMatchArray,
@@ -106,18 +116,17 @@ function periodDates(
     b.occurredAtEpochMs > a.occurredAtEpochMs ? b : a
   );
   const latestYear: number = Number(latest.displayDate.slice(6));
-  const toLatestYear: string | null = dayMonthYearToDdMmYyyy(period[3], period[4], String(latestYear));
-  if (toLatestYear === null) {
+  const latestMonth: number = Number(latest.displayDate.slice(3, 5));
+  const fromProbe: string | null = dayMonthYearToDdMmYyyy(period[1], period[2], String(latestYear));
+  const toProbe: string | null = dayMonthYearToDdMmYyyy(period[3], period[4], String(latestYear));
+  if (fromProbe === null || toProbe === null) {
     return null;
   }
-  const endYear: number = hdfcDateToEpochMs(toLatestYear) < latest.occurredAtEpochMs ? latestYear + 1 : latestYear;
-  const to: string | null = dayMonthYearToDdMmYyyy(period[3], period[4], String(endYear));
-  const fromSameYear: string | null = dayMonthYearToDdMmYyyy(period[1], period[2], String(endYear));
-  if (to === null || fromSameYear === null) {
-    return null;
-  }
-  const crossesYear: boolean = Number(fromSameYear.slice(3, 5)) > Number(to.slice(3, 5));
-  const from: string = crossesYear ? `${fromSameYear.slice(0, 6)}${endYear - 1}` : fromSameYear;
+  const startMonth: number = Number(fromProbe.slice(3, 5));
+  const crossesYear: boolean = startMonth > Number(toProbe.slice(3, 5));
+  const endYear: number = crossesYear && latestMonth >= startMonth ? latestYear + 1 : latestYear;
+  const to: string = `${toProbe.slice(0, 6)}${endYear}`;
+  const from: string = `${fromProbe.slice(0, 6)}${crossesYear ? endYear - 1 : endYear}`;
   return { from, to };
 }
 
@@ -139,12 +148,16 @@ export function parseSliceCreditCardStatementText(text: string): ParsedBankState
   }
   const spendsMinor: number | null = summaryMinor(text, "Spends");
   const refundsMinor: number | null = summaryMinor(text, "Refunds & repayments");
-  const cashbackMinor: number | null = summaryMinor(text, "Cashback");
+  const printedCashbackMinor: number | null = summaryMinor(text, "Cashback");
+  const cashbackRowsMinor: number = sumMinor(transactions, "Cashback · ");
+  // Fall back to the rows when the summary omits the line but cashback rows exist.
+  const cashbackMinor: number | null =
+    printedCashbackMinor ?? (cashbackRowsMinor > 0 ? cashbackRowsMinor : null);
   // Row totals must match the printed summary; a mismatch means a row was missed or misread.
   const checks: Array<[string, number | null, string]> = [
     ["Spends", spendsMinor, "Spend · "],
     ["Refunds & repayments", refundsMinor, "Refund or repayment · "],
-    ["Cashback", cashbackMinor, "Cashback · "],
+    ["Cashback", printedCashbackMinor, "Cashback · "],
   ];
   let balanceChainOk: boolean = true;
   for (const [label, printed, prefix] of checks) {

@@ -66,16 +66,35 @@ describe("parseHdfcCreditCardStatementText", () => {
       "05/11/2026| 10:00 SAMPLE SHOP ₹ 1,299.50",
       "06/11/2026| 00:00 5% SAMPLE CARD CB + ₹ 64.98",
       "07/11/2026| 11:00 CB SAMPLE TRADERS ₹ 500.00",
+      "08/11/2026| 00:00 CB SAMPLE ELECTRONICS REFUND + ₹ 999.00",
     ].join("\n");
     const actual = parseHdfcCreditCardStatementText(text);
     expect(actual.transactions.map((txn) => [txn.type, txn.amountMinor])).toEqual([
       ["DEBIT", 129950],
       ["CREDIT", 6498],
       ["DEBIT", 50000],
+      ["CREDIT", 99900],
     ]);
     expect(actual.rewards?.interestMinor).toBeNull();
     expect(actual.rewards?.cashbackMinor).toBe(6498);
     expect(actual.warnings).toEqual(["Billing period not found", "Finance charges not found"]);
+  });
+
+  it("parses the pdf.js text shape, also with the rupee glyph and the minus sign dropped", () => {
+    const expected = parseHdfcCreditCardStatementText(fixtureText);
+    const pdfjsText: string = fixtureText
+      .split("\n")
+      .map((line: string) => line.trim().replace(/\s+/g, " "))
+      .join("\n");
+    const noGlyph: string = pdfjsText.replace(/C ?(?=[0-9][0-9,]*\.\d{2})/g, "").replace("_ ", "");
+    for (const text of [pdfjsText, noGlyph]) {
+      const actual = parseHdfcCreditCardStatementText(text);
+      expect(actual.transactions.map((txn) => [txn.type, txn.amountMinor])).toEqual(
+        expected.transactions.map((txn) => [txn.type, txn.amountMinor])
+      );
+      expect(actual.balanceChainOk).toBe(true);
+      expect(actual.rewards).toEqual(expected.rewards);
+    }
   });
 
   it("converts printed rupees to exact paise", () => {

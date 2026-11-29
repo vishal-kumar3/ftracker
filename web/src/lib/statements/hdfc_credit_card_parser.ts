@@ -1,7 +1,10 @@
 import type { ParsedBankStatement, ParsedStatementTxn, StatementRewardsSummary } from "./types";
 
-/** HDFC prints the rupee sign in a font that text extraction reads as "C"; accept ₹ too. */
-const RUPEE = String.raw`(?:C|₹)\s?`;
+/**
+ * HDFC prints the rupee sign in a font that text extraction reads as "C"; accept ₹, or no glyph
+ * at all in case an extractor drops it (the amount is still anchored at the end of the line).
+ */
+const RUPEE = String.raw`(?:C|₹)?\s?`;
 const AMOUNT = String.raw`([0-9,]+\.\d{2})`;
 const CARD_DIGITS = /Credit\s+Card\s+No\.?\s+([0-9]{0,6}[Xx*•]{2,}[0-9]{4})\b/i;
 const BILLING_PERIOD =
@@ -12,9 +15,10 @@ const TXN_ROW = new RegExp(
 );
 /** `_ C2,056.50 + C3,462.10 + C45.00 = C2,450.60`: payments, purchases, finance charges, total. */
 const DUES_EQUATION = new RegExp(
-  String.raw`[_\-–]\s*${RUPEE}${AMOUNT}\s*\+\s*${RUPEE}${AMOUNT}\s*\+\s*${RUPEE}${AMOUNT}\s*=\s*${RUPEE}${AMOUNT}`
+  String.raw`(?:[_\-–]\s*)?${RUPEE}${AMOUNT}\s*\+\s*${RUPEE}${AMOUNT}\s*\+\s*${RUPEE}${AMOUNT}\s*=\s*${RUPEE}${AMOUNT}`
 );
-const CASHBACK_ROW = /cashback|\bCB\b/i;
+/** "1% … Cashback", "5% … CB", "… Cashback Reversal"; not a merchant that merely contains "CB". */
+const CASHBACK_ROW = /cashback|\bCB(?:\s+reversal)?$/i;
 const GST_ROW = /^(?:IGST|CGST|SGST)\b/i;
 const MONTHS: readonly string[] = [
   "jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec",
