@@ -41,6 +41,9 @@ sealed interface SpendPeriod {
         override val startDate: LocalDate,
         override val endDateExclusive: LocalDate
     ) : SpendPeriod {
+        init {
+            require(endDateExclusive > startDate) { "CustomRange must be at least one day" }
+        }
         override fun previousEquivalent(): SpendPeriod =
             CustomRange(startDate.minusDays(dayCount.toLong()), startDate)
         override fun samePeriodLastYear(): SpendPeriod =
@@ -52,6 +55,9 @@ sealed interface SpendPeriod {
         val days: Int,
         override val endDateExclusive: LocalDate
     ) : SpendPeriod {
+        init {
+            require(days > 0) { "RollingWindow days must be positive" }
+        }
         override val startDate: LocalDate get() = endDateExclusive.minusDays(days.toLong())
         override fun previousEquivalent(): SpendPeriod = RollingWindow(days, startDate)
         override fun samePeriodLastYear(): SpendPeriod =
