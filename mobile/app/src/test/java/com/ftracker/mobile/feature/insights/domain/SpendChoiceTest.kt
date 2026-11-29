@@ -1,0 +1,79 @@
+package com.ftracker.mobile.feature.insights.domain
+
+import java.time.LocalDate
+import java.time.ZoneId
+import java.util.Locale
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
+
+class SpendChoiceTest {
+    private val now: Long = LocalDate.of(2026, 11, 15).atTime(12, 0).atZone(ZoneId.of("Asia/Kolkata")).toInstant().toEpochMilli()
+
+    @Test
+    fun defaultsToThisMonthPreviousSameDay(): Unit {
+        val resolved: ResolvedSpendChoice = SpendChoice().resolve(now)
+        assertEquals(SpendPeriod.CalendarMonth(2026, 11), resolved.period)
+        assertEquals(ComparisonBasis.Single(SpendPeriod.CalendarMonth(2026, 10)), resolved.basis)
+        assertTrue(SpendChoice().sameDayToDate)
+    }
+
+    @Test
+    fun customInclusiveDatesBecomeHalfOpenRange(): Unit {
+        val choice: SpendChoice = SpendChoice(
+            period = PeriodChoice.Custom(LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 20))
+        )
+        val period: SpendPeriod = choice.resolve(now).period
+        assertEquals(SpendPeriod.CustomRange(LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 21)), period)
+        assertEquals(20, period.dayCount)
+    }
+
+    @Test
+    fun rollingAndAverageResolve(): Unit {
+        val resolved: ResolvedSpendChoice = SpendChoice(PeriodChoice.Last30Days, ComparisonChoice.Average3).resolve(now)
+        assertEquals(LocalDate.of(2026, 10, 17), resolved.period.startDate)
+        assertEquals(3, (resolved.basis as ComparisonBasis.Average).periods.size)
+    }
+
+    @Test
+    fun storedValuesFallBackToDefaultsWhenInvalid(): Unit {
+        assertEquals(SpendChoice(), SpendChoice.fromStored(null, null, null, null, null, null, null))
+        assertEquals(
+            SpendChoice(),
+            SpendChoice.fromStored("custom", "2026-10-09", "2026-10-01", "nope", null, null, null)
+        )
+        assertEquals(
+            SpendChoice(PeriodChoice.LastMonth, ComparisonChoice.SameLastYear, false),
+            SpendChoice.fromStored("last_month", null, null, "last_year", null, null, false)
+        )
+    }
+
+    @Test
+    fun customRoundTripsThroughStoredKeys(): Unit {
+        val saved: SpendChoice = SpendChoice(
+            PeriodChoice.Custom(LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 20)),
+            ComparisonChoice.Custom(LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9, 10)),
+            false
+        )
+        val restored: SpendChoice = SpendChoice.fromStored(
+            SpendChoice.periodKey(saved.period), "2026-10-01", "2026-10-20",
+            SpendChoice.comparisonKey(saved.comparison), "2026-09-01", "2026-09-10", false
+        )
+        assertEquals(saved, restored)
+    }
+
+    @Test
+    fun labelsReadInPlainLanguage(): Unit {
+        val today: LocalDate = LocalDate.of(2026, 11, 15)
+        val resolved: ResolvedSpendChoice = SpendChoice(comparison = ComparisonChoice.SameLastYear).resolve(now)
+        assertEquals("November", SpendLabels.period(resolved.period, today, Locale.ENGLISH))
+        assertEquals("November 2025", SpendLabels.comparison(resolved.basis, today, Locale.ENGLISH))
+        val rolling: SpendPeriod = SpendPeriod.rollingEndingToday(30, now)
+        assertEquals("Last 30 days", SpendLabels.period(rolling, today, Locale.ENGLISH))
+        assertEquals("1 Oct–20 Oct", SpendLabels.range(LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 20), today, Locale.ENGLISH))
+        val avg: ComparisonBasis = SpendChoice(comparison = ComparisonChoice.Average3).resolve(now).basis
+        assertEquals("the average of the last 3 months", SpendLabels.comparison(avg, today, Locale.ENGLISH))
+        assertFailsWith<IllegalArgumentException> { SpendPeriod.CustomRange(today, today) }
+    }
+}

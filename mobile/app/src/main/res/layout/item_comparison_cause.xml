@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:minHeight="@dimen/size_touch_min"
+    android:orientation="horizontal">
+
+    <TextView
+        android:id="@+id/causeLabel"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:textAppearance="@style/TextAppearance.Ftracker.Body.M"
+        android:textColor="@color/c_text_primary" />
+
+    <TextView
+        android:id="@+id/causeDelta"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/space_8"
+        android:textAppearance="@style/TextAppearance.Ftracker.Label.L"
+        android:textColor="@color/c_text_primary" />
+</LinearLayout>

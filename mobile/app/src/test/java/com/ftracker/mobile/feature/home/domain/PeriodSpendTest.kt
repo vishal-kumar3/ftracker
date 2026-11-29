@@ -229,6 +229,22 @@ class PeriodSpendTest {
         assertEquals(200_00L, spend(ist(2026, 8, 15, 12, 0)))
     }
 
+    @Test
+    fun forPeriodProratesCapForNonMonthAndLeavesCalendarMonthWhole(): Unit {
+        val rolling: SpendPeriod = SpendPeriod.RollingWindow(15, java.time.LocalDate.of(2026, 11, 16))
+        val prorated: PeriodSpendSummary = PeriodSpend.forPeriod(
+            emptyList(), emptyList(), emptyList(), 100_00L, 300_00L, rolling, "Last 15 days"
+        )
+        assertEquals(150_00L, prorated.comparisonMinor)
+        assertEquals(50_00L, prorated.remainingMinor)
+        assertEquals(15, prorated.proratedDays)
+        val month: PeriodSpendSummary = PeriodSpend.forPeriod(
+            emptyList(), emptyList(), emptyList(), 100_00L, 300_00L, SpendPeriod.CalendarMonth(2026, 11), "November"
+        )
+        assertEquals(300_00L, month.comparisonMinor)
+        assertEquals(null, month.proratedDays)
+    }
+
     private fun ist(y: Int, m: Int, d: Int, h: Int, min: Int): Long =
         LocalDate.of(y, m, d).atTime(h, min).atZone(SpendPeriod.IST).toInstant().toEpochMilli()
 }

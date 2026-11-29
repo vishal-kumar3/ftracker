@@ -18,6 +18,15 @@ import com.ftracker.mobile.feature.accounts.domain.DueTimelineItem
 import com.ftracker.mobile.feature.budgets.domain.CategoryBudgetStore
 import com.ftracker.mobile.feature.home.domain.HomeLedgerItems
 import com.ftracker.mobile.feature.home.domain.PeriodSpend
+import com.ftracker.mobile.feature.insights.data.SpendChoicePreferences
+import com.ftracker.mobile.feature.insights.domain.ResolvedSpendChoice
+import com.ftracker.mobile.feature.insights.domain.SpendChoice
+import com.ftracker.mobile.feature.insights.domain.SpendComparison
+import com.ftracker.mobile.feature.insights.domain.SpendComparisonResult
+import com.ftracker.mobile.feature.insights.domain.SpendLabels
+import com.ftracker.mobile.feature.insights.domain.SpendPeriod
+import com.ftracker.mobile.feature.insights.domain.SpendScope
+import java.util.Locale
 import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxRepository
@@ -46,11 +55,14 @@ class HomeViewModel(
     private val mutableEffects: MutableSharedFlow<HomeEffect> = MutableSharedFlow()
     val effects: SharedFlow<HomeEffect> = mutableEffects.asSharedFlow()
     private var ledgerSource: List<TransactionEntity> = emptyList()
+    private val choicePreferences: SpendChoicePreferences = SpendChoicePreferences(application)
+    private val choiceFlow: MutableStateFlow<SpendChoice> = MutableStateFlow(choicePreferences.get())
 
     init {
         refreshListenerStatus()
         viewModelScope.launch {
             combine(
+                combine(
                 repository.observeInbox(),
                 accountRepository.observeAccounts(),
                 accountRepository.observeStatements(),
@@ -79,21 +91,45 @@ class HomeViewModel(
                 }
                 val editableAccounts = accounts.filter { account -> !account.isArchived }
                 val budgetTotalMinor: Long = budgets.sumOf { row -> row.amountMinor }
-                val periodSpend = PeriodSpend.forCurrentMonth(
-                    transactions = transactions,
-                    accounts = accounts,
-                    statements = statements,
-                    budgetTotalMinor = budgetTotalMinor,
-                    nowEpochMs = nowEpochMs
-                )
                 HomeCombineResult(
                     pendingCount = pendingCount,
                     transactions = transactions,
+                    statements = statements,
+                    allAccounts = accounts,
+                    budgetTotalMinor = budgetTotalMinor,
                     dueAttentionCount = dueAttentionCount,
                     nextDue = nextDue,
                     accounts = editableAccounts,
-                    periodSpend = periodSpend,
                     nowEpochMs = nowEpochMs
+                )
+                },
+                choiceFlow
+            ) { base, choice ->
+                val resolved: ResolvedSpendChoice = choice.resolve(base.nowEpochMs)
+                val comparison: SpendComparisonResult = SpendComparison.compare(
+                    rows = base.transactions,
+                    accounts = base.allAccounts,
+                    scope = SpendScope.Combined,
+                    current = resolved.period,
+                    comparison = resolved.basis,
+                    nowEpochMs = base.nowEpochMs,
+                    sameDayToDate = choice.sameDayToDate
+                )
+                val labelDate = SpendPeriod.istDate(base.nowEpochMs)
+                val periodSpend = PeriodSpend.forPeriod(
+                    transactions = base.transactions,
+                    accounts = base.allAccounts,
+                    statements = base.statements,
+                    spendMinor = comparison.current.netMinor,
+                    monthlyBudgetMinor = base.budgetTotalMinor,
+                    period = resolved.period,
+                    label = SpendLabels.period(resolved.period, labelDate, Locale.getDefault())
+                )
+                base.copy(
+                    periodSpend = periodSpend,
+                    spendChoice = choice,
+                    resolvedChoice = resolved,
+                    comparison = comparison
                 )
             }.collect { result ->
                 ledgerSource = result.transactions
@@ -105,7 +141,10 @@ class HomeViewModel(
                             nextDue = result.nextDue,
                             accounts = result.accounts,
                             periodSpend = result.periodSpend,
-                            nowEpochMs = result.nowEpochMs
+                            nowEpochMs = result.nowEpochMs,
+                            spendChoice = result.spendChoice,
+                            resolvedChoice = result.resolvedChoice,
+                            comparison = result.comparison
                         )
                     )
                 }
@@ -148,6 +187,10 @@ class HomeViewModel(
                     mutableEffects.emit(HomeEffect.ShowMessage(R.string.notification_action_failed))
                 }
             }
+            is HomeEvent.SetSpendChoice -> {
+                choicePreferences.set(event.choice)
+                choiceFlow.value = event.choice
+            }
             is HomeEvent.LedgerQueryChanged -> mutableUiState.update { currentState ->
                 applyLedger(currentState.copy(ledgerQuery = event.query))
             }
@@ -158,10 +201,13 @@ class HomeViewModel(
         val labels: Map<String, String> = state.categories.associate { category ->
             category.id to category.label
         }
-        val rows: List<TransactionInboxItem> = HomeLedgerItems.forCurrentMonth(
+        val nowEpochMs: Long = if (state.nowEpochMs > 0L) state.nowEpochMs else System.currentTimeMillis()
+        val period: SpendPeriod = state.resolvedChoice?.period ?: SpendPeriod.currentMonth(nowEpochMs)
+        val rows: List<TransactionInboxItem> = HomeLedgerItems.forPeriod(
             transactions = ledgerSource,
             query = state.ledgerQuery,
-            nowEpochMs = if (state.nowEpochMs > 0L) state.nowEpochMs else System.currentTimeMillis(),
+            startMs = period.startEpochMs,
+            endMs = period.endEpochMs,
             categoryLabels = labels
         ).map { row -> toLedgerItem(row, state.accounts) }
         return state.copy(ledgerItems = rows)
@@ -224,10 +270,16 @@ class HomeViewModel(
     private data class HomeCombineResult(
         val pendingCount: Int,
         val transactions: List<TransactionEntity>,
+        val statements: List<com.ftracker.mobile.feature.accounts.data.local.CardStatementEntity>,
+        val allAccounts: List<AccountEntity>,
+        val budgetTotalMinor: Long,
         val dueAttentionCount: Int,
         val nextDue: HomeNextDue?,
         val accounts: List<AccountEntity>,
-        val periodSpend: com.ftracker.mobile.feature.home.domain.PeriodSpendSummary,
-        val nowEpochMs: Long
+        val nowEpochMs: Long,
+        val periodSpend: com.ftracker.mobile.feature.home.domain.PeriodSpendSummary? = null,
+        val spendChoice: SpendChoice = SpendChoice(),
+        val resolvedChoice: ResolvedSpendChoice? = null,
+        val comparison: SpendComparisonResult? = null
     )
 }

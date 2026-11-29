@@ -31,9 +31,25 @@ import com.ftracker.mobile.core.ui.components.ToastModel
 import com.ftracker.mobile.core.ui.components.ToastType
 import com.ftracker.mobile.core.ui.components.bindStatus
 import com.ftracker.mobile.core.ui.showAnchoredSnackbar
+import com.ftracker.mobile.databinding.DialogSpendPeriodBinding
 import com.ftracker.mobile.databinding.FragmentHomeBinding
+import com.ftracker.mobile.databinding.ItemComparisonCauseBinding
 import com.ftracker.mobile.feature.home.domain.PeriodSpendComparison
+import com.ftracker.mobile.feature.insights.domain.CauseDelta
+import com.ftracker.mobile.feature.insights.domain.ComparisonChoice
+import com.ftracker.mobile.feature.insights.domain.PeriodChoice
+import com.ftracker.mobile.feature.insights.domain.ResolvedSpendChoice
+import com.ftracker.mobile.feature.insights.domain.SpendBreakdown
+import com.ftracker.mobile.feature.insights.domain.SpendChoice
+import com.ftracker.mobile.feature.insights.domain.SpendComparisonResult
+import com.ftracker.mobile.feature.insights.domain.SpendLabels
 import com.ftracker.mobile.feature.insights.domain.SpendPeriod
+import com.ftracker.mobile.feature.transactions.domain.LedgerCategories
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.datepicker.MaterialDatePicker
+import java.time.Instant
+import java.time.ZoneOffset
+import java.util.Locale
 import com.ftracker.mobile.feature.transactions.presentation.EditTransactionDialog
 import com.google.android.material.chip.Chip
 import com.google.android.material.progressindicator.LinearProgressIndicator
@@ -157,6 +173,7 @@ class HomeFragment : Fragment() {
         viewBinding.firstRunGroup.isVisible = isFirstRun
         viewBinding.addSpendButton.isVisible = !isFirstRun
         renderHero(viewBinding, state, isFirstRun)
+        renderComparison(viewBinding, state, isFirstRun)
         renderNeeds(viewBinding, state, isFirstRun)
         renderLedger(viewBinding, state, isFirstRun)
         (activity as? MainActivity)?.updateInboxBadge(state.pendingCount)
@@ -165,17 +182,28 @@ class HomeFragment : Fragment() {
 
     private fun renderHero(viewBinding: FragmentHomeBinding, state: HomeUiState, isFirstRun: Boolean): Unit {
         val today: LocalDate = SpendPeriod.istDate(state.nowEpochMs)
-        val hero: HomeHeroModel? = HomeUiModels.hero(state.periodSpend, today)
+        val period: SpendPeriod? = state.resolvedChoice?.period
+        val isOpen: Boolean = period == null || today < period.endDateExclusive
+        val hero: HomeHeroModel? = if (period == null) {
+            HomeUiModels.hero(state.periodSpend, today)
+        } else {
+            HomeUiModels.hero(
+                state.periodSpend,
+                today,
+                elapsedDays = state.comparison?.currentDays ?: period.dayCount,
+                totalDays = period.dayCount,
+                isOpen = isOpen
+            )
+        }
         viewBinding.periodSpendCard.isVisible = hero != null && !isFirstRun
         if (hero == null) {
             return
         }
-        viewBinding.periodSpendLabel.text = getString(
-            R.string.home_hero_eyebrow,
-            hero.monthLabel,
-            hero.dayOfMonth,
-            hero.daysInMonth
-        )
+        viewBinding.periodSpendLabel.text = if (hero.isOpen) {
+            getString(R.string.home_hero_eyebrow, hero.monthLabel, hero.dayOfMonth, hero.daysInMonth)
+        } else {
+            getString(R.string.home_hero_eyebrow_closed, hero.monthLabel, hero.daysInMonth)
+        }
         viewBinding.periodSpendAmount.bind(hero.amount)
         val budget: HomeBudgetPace? = hero.budget
         val comparisonMinor: Long? = hero.comparisonMinor
@@ -185,6 +213,8 @@ class HomeFragment : Fragment() {
                 money(budget.overMinor),
                 money(budget.capMinor)
             )
+            budget != null && hero.proratedDays != null ->
+                getString(R.string.home_hero_prorated_of_budget, money(budget.capMinor), hero.proratedDays)
             budget != null -> getString(R.string.home_hero_of_budget, money(budget.capMinor))
             hero.comparison == PeriodSpendComparison.AVAILABLE && comparisonMinor != null ->
                 getString(R.string.home_period_spend_vs_available, money(comparisonMinor))
@@ -209,6 +239,192 @@ class HomeFragment : Fragment() {
                 ?.let { value: String -> getString(R.string.home_safe_to_spend) + " " + value },
             viewBinding.heroCountedNote.text?.toString()
         ).joinToString(". ")
+    }
+
+    private fun renderComparison(viewBinding: FragmentHomeBinding, state: HomeUiState, isFirstRun: Boolean): Unit {
+        val result: SpendComparisonResult? = state.comparison
+        val resolved: ResolvedSpendChoice? = state.resolvedChoice
+        viewBinding.comparisonCard.isVisible = !isFirstRun && result != null && resolved != null
+        if (result == null || resolved == null) {
+            return
+        }
+        val today: LocalDate = SpendPeriod.istDate(state.nowEpochMs)
+        val currentLabel: String = SpendLabels.period(resolved.period, today, Locale.getDefault())
+        val comparisonLabel: String = SpendLabels.comparison(resolved.basis, today, Locale.getDefault())
+        viewBinding.comparisonHeadline.text = when {
+            result.deltaMinor > 0L -> getString(R.string.home_compare_more, money(result.deltaMinor), comparisonLabel)
+            result.deltaMinor < 0L -> getString(R.string.home_compare_less, money(-result.deltaMinor), comparisonLabel)
+            else -> getString(R.string.home_compare_same, comparisonLabel)
+        }
+        viewBinding.comparisonPeriods.text = getString(R.string.home_compare_periods, currentLabel, comparisonLabel)
+        viewBinding.comparisonPerDay.isVisible = result.showPerDay
+        if (result.showPerDay) {
+            viewBinding.comparisonPerDay.text = getString(
+                R.string.home_compare_per_day,
+                resources.getQuantityString(R.plurals.home_compare_days, result.currentDays, result.currentDays),
+                resources.getQuantityString(R.plurals.home_compare_days, result.comparisonDays, result.comparisonDays),
+                wholeRupees(result.currentPerDayMinor),
+                wholeRupees(result.comparisonPerDayMinor)
+            )
+        }
+        val hasCauses: Boolean = result.topCategoryCauses.isNotEmpty() || result.topMerchantCauses.isNotEmpty()
+        fillCauses(viewBinding.comparisonCategoryCauses, result.topCategoryCauses) { key: String? ->
+            categoryCauseLabel(key, state)
+        }
+        fillCauses(viewBinding.comparisonMerchantCauses, result.topMerchantCauses) { key: String ->
+            merchantCauseLabel(key)
+        }
+        viewBinding.comparisonCausesTitle.isVisible = result.topCategoryCauses.isNotEmpty()
+        viewBinding.comparisonMerchantTitle.isVisible = result.topMerchantCauses.isNotEmpty()
+        if (!hasCauses) {
+            viewBinding.comparisonCausesTitle.isVisible = true
+            viewBinding.comparisonCausesTitle.setText(R.string.home_compare_no_causes)
+        } else {
+            viewBinding.comparisonCausesTitle.setText(R.string.home_compare_causes_category)
+        }
+        viewBinding.comparisonChangeButton.setOnClickListener { button: View ->
+            HapticFeedbacks.performClick(button)
+            showSpendSheet(state.spendChoice)
+        }
+    }
+
+    private fun <K> fillCauses(container: ViewGroup, causes: List<CauseDelta<K>>, labelOf: (K) -> String): Unit {
+        container.removeAllViews()
+        for (cause: CauseDelta<K> in causes) {
+            val row: ItemComparisonCauseBinding = ItemComparisonCauseBinding.inflate(layoutInflater, container, false)
+            row.causeLabel.text = labelOf(cause.key)
+            row.causeDelta.text = (if (cause.deltaMinor > 0L) "+" else "\u2212") + money(cause.deltaMinor)
+            container.addView(row.root)
+        }
+    }
+
+    private fun categoryCauseLabel(key: String?, state: HomeUiState): String {
+        if (key == null) {
+            return getString(R.string.home_compare_uncategorized)
+        }
+        return state.categories.firstOrNull { category -> category.id == key }?.label ?: LedgerCategories.label(key)
+    }
+
+    private fun merchantCauseLabel(key: String): String {
+        if (key == SpendBreakdown.UNKNOWN_MERCHANT) {
+            return getString(R.string.home_compare_unknown_merchant)
+        }
+        return key.split(" ").joinToString(" ") { word: String ->
+            word.replaceFirstChar { ch: Char -> ch.titlecase(Locale.getDefault()) }
+        }
+    }
+
+    private fun showSpendSheet(initial: SpendChoice): Unit {
+        val sheet: BottomSheetDialog = BottomSheetDialog(
+            requireContext(),
+            R.style.ThemeOverlay_Ftracker_BottomSheetDialog
+        )
+        val sheetBinding: DialogSpendPeriodBinding = DialogSpendPeriodBinding.inflate(layoutInflater)
+        sheet.setContentView(sheetBinding.root)
+        var choice: SpendChoice = initial
+        lateinit var refresh: () -> Unit
+        fun apply(next: SpendChoice): Unit {
+            choice = next
+            viewModel.onEvent(HomeEvent.SetSpendChoice(next))
+            refresh()
+        }
+        refresh = { bindSpendSheet(sheetBinding, choice, ::apply) }
+        refresh()
+        sheetBinding.spendSheetClose.setOnClickListener { sheet.dismiss() }
+        sheet.show()
+    }
+
+    private fun bindSpendSheet(
+        sheetBinding: DialogSpendPeriodBinding,
+        choice: SpendChoice,
+        onChange: (SpendChoice) -> Unit
+    ): Unit {
+        val now: Long = viewModel.uiState.value.nowEpochMs.takeIf { value: Long -> value > 0L }
+            ?: System.currentTimeMillis()
+        val today: LocalDate = SpendPeriod.istDate(now)
+        val locale: Locale = Locale.getDefault()
+        val period: PeriodChoice = choice.period
+        val comparison: ComparisonChoice = choice.comparison
+        val periodGroup = sheetBinding.spendPeriodChips
+        periodGroup.removeAllViews()
+        addChoiceChip(periodGroup, getString(R.string.home_compare_period_this_month), period == PeriodChoice.ThisMonth) {
+            onChange(choice.copy(period = PeriodChoice.ThisMonth))
+        }
+        addChoiceChip(periodGroup, getString(R.string.home_compare_period_last_month), period == PeriodChoice.LastMonth) {
+            onChange(choice.copy(period = PeriodChoice.LastMonth))
+        }
+        addChoiceChip(periodGroup, getString(R.string.home_compare_period_last_30), period == PeriodChoice.Last30Days) {
+            onChange(choice.copy(period = PeriodChoice.Last30Days))
+        }
+        addChoiceChip(
+            periodGroup,
+            (period as? PeriodChoice.Custom)?.let { custom: PeriodChoice.Custom ->
+                SpendLabels.range(custom.start, custom.endInclusive, today, locale)
+            } ?: getString(R.string.home_compare_period_custom),
+            period is PeriodChoice.Custom
+        ) {
+            showRangePicker(R.string.home_compare_pick_period) { start: LocalDate, end: LocalDate ->
+                onChange(choice.copy(period = PeriodChoice.Custom(start, end)))
+            }
+        }
+        val comparisonGroup = sheetBinding.spendComparisonChips
+        comparisonGroup.removeAllViews()
+        addChoiceChip(comparisonGroup, getString(R.string.home_compare_against_previous), comparison == ComparisonChoice.Previous) {
+            onChange(choice.copy(comparison = ComparisonChoice.Previous))
+        }
+        addChoiceChip(comparisonGroup, getString(R.string.home_compare_against_last_year), comparison == ComparisonChoice.SameLastYear) {
+            onChange(choice.copy(comparison = ComparisonChoice.SameLastYear))
+        }
+        addChoiceChip(comparisonGroup, getString(R.string.home_compare_against_average), comparison == ComparisonChoice.Average3) {
+            onChange(choice.copy(comparison = ComparisonChoice.Average3))
+        }
+        addChoiceChip(
+            comparisonGroup,
+            (comparison as? ComparisonChoice.Custom)?.let { custom: ComparisonChoice.Custom ->
+                SpendLabels.range(custom.start, custom.endInclusive, today, locale)
+            } ?: getString(R.string.home_compare_against_custom),
+            comparison is ComparisonChoice.Custom
+        ) {
+            showRangePicker(R.string.home_compare_pick_against) { start: LocalDate, end: LocalDate ->
+                onChange(choice.copy(comparison = ComparisonChoice.Custom(start, end)))
+            }
+        }
+        val isOpen: Boolean = today < choice.resolve(now).period.endDateExclusive
+        sheetBinding.spendDaysGroup.isVisible = isOpen
+        val daysGroup = sheetBinding.spendDaysChips
+        daysGroup.removeAllViews()
+        addChoiceChip(daysGroup, getString(R.string.home_compare_days_same), choice.sameDayToDate) {
+            onChange(choice.copy(sameDayToDate = true))
+        }
+        addChoiceChip(daysGroup, getString(R.string.home_compare_days_full), !choice.sameDayToDate) {
+            onChange(choice.copy(sameDayToDate = false))
+        }
+    }
+
+    private fun addChoiceChip(
+        group: com.google.android.material.chip.ChipGroup,
+        label: String,
+        isChecked: Boolean,
+        onClick: () -> Unit
+    ): Unit {
+        val chip: Chip = layoutInflater.inflate(R.layout.view_filter_chip, group, false) as Chip
+        chip.text = label
+        chip.isChecked = isChecked
+        chip.setOnClickListener { onClick() }
+        group.addView(chip)
+    }
+
+    private fun showRangePicker(titleRes: Int, onPicked: (LocalDate, LocalDate) -> Unit): Unit {
+        val picker: MaterialDatePicker<androidx.core.util.Pair<Long, Long>> =
+            MaterialDatePicker.Builder.dateRangePicker().setTitleText(titleRes).build()
+        picker.addOnPositiveButtonClickListener { selection ->
+            val first: Long = selection.first ?: return@addOnPositiveButtonClickListener
+            val second: Long = selection.second ?: first
+            // The picker returns UTC midnight for each picked day.
+            fun day(ms: Long): LocalDate = Instant.ofEpochMilli(ms).atZone(ZoneOffset.UTC).toLocalDate()
+            onPicked(day(first), day(second))
+        }
+        picker.show(parentFragmentManager, "home_spend_range")
     }
 
     private fun renderBudgetPace(viewBinding: FragmentHomeBinding, budget: HomeBudgetPace): Unit {
@@ -340,6 +556,12 @@ class HomeFragment : Fragment() {
 
     private fun renderLedger(viewBinding: FragmentHomeBinding, state: HomeUiState, isFirstRun: Boolean): Unit {
         viewBinding.recentTitle.isVisible = !isFirstRun
+        val resolved: ResolvedSpendChoice? = state.resolvedChoice
+        viewBinding.recentTitle.text = if (resolved == null || state.spendChoice.period == PeriodChoice.ThisMonth) {
+            getString(R.string.home_recent_title)
+        } else {
+            SpendLabels.period(resolved.period, SpendPeriod.istDate(state.nowEpochMs), Locale.getDefault())
+        }
         viewBinding.ledgerSearchLayout.isVisible = !isFirstRun && (isSearchOpen || state.ledgerQuery.isNotBlank())
         val searchText: String = viewBinding.ledgerSearchInput.text?.toString().orEmpty()
         if (searchText != state.ledgerQuery) {

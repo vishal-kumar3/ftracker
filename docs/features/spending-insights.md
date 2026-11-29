@@ -1,6 +1,6 @@
 # Feature: spending insights (what changed, and why)
 
-Status: proposed · not shipped  
+Status: in progress · slices 1 and 2 shipped (calendar, custom, rolling periods and all four comparisons on Home and web Overview); slices 3–6 not shipped  
 Audience: product + implementers  
 Related screens: Home (M1), Budgets (M6), Accounts & card detail (M5), web Overview  
 Prerequisite: [`parser-accuracy-plan.md`](parser-accuracy-plan.md) (dedupe, account matching, statements/cycles)
@@ -200,10 +200,14 @@ Combined:
 
 ## What the app has today vs what is missing
 
-From reading `origin/main` at `9d16fb3` (no device run).
+From reading `origin/main` after slice 1 plus the slice 2 change (no device run).
 
 **Already there**
 
+- Slice 1 engine (phone, pure Kotlin): `SpendPeriod` (calendar month, custom range, rolling window), `SpendBreakdown` (gross / refund / cashback / net, per category and merchant), `SpendComparison.compare` (same-day-to-date, clamp, `showPerDay`, top 3 causes; category causes gross, merchant causes net), `SpendScope.Combined`.
+- Slice 2, Home: a comparison card under the hero ("₹X more than {label}", top 3 category and merchant causes, day counts and per-day figures when `showPerDay`, "Counts reviewed spends only"). A bottom sheet picks the period (This month, Last month, Last 30 days, Custom range) and the comparison (Previous period, Same period last year, Average of last 3, Custom range), plus Same days so far / Full period while the period is open. The choice persists in `ftracker_prefs` (`SpendChoicePreferences`). The hero total, label, and the ledger list follow the chosen period; the budget cap is prorated by period length (30-day month) for anything but a calendar month and says so.
+- Slice 2, web Overview: the same card and pickers (`ComparisonCard.svelte`), using `analytics/spendComparison.ts` (a mirror of the phone engine) and its own `localStorage` choice (`ftracker.overview.spendChoice`, not synced from the phone). It reads all active rows (Combined scope), not the Overview filter bar. The existing % change and `sumSpendByCategory` stay net and secondary.
+- Phone and web agree on the shared `spendComparison.fixture.json` (Kotlin `SpendComparisonParityTest`, web `spendComparison.test.ts`), including a March 31 vs February clamp and a 23:30 / 00:30 IST month edge, under the default zone, `TZ=UTC`, and `TZ=America/Los_Angeles`.
 - `PeriodSpend.forCurrentMonth` (phone) and `spendContributionMinor` / `monthBounds` / `previousMonthBounds` (web `aggregates.ts`, IST like the phone): calendar-month spend = reviewed DEBIT (except `repayment` / `bill_payment`) − CREDIT tagged `refund` / `cashback`; unreviewed and possible-duplicate rows excluded.
 - Home hero with budget pace (`HomeUiModels.pace`) and safe-to-spend; web Overview % change only for a custom range vs the previous equal range (`previousEqualRange`).
 - `MoneyInSignals` classifies refund / cashback / repayment / bill payment at capture, tags and auto-approves them; `generic-cashback` pattern in `IndianBankTransactionPatterns`; built-in `cashback` and `refund` categories.
@@ -213,7 +217,7 @@ From reading `origin/main` at `9d16fb3` (no device run).
 
 **Missing or wrong**
 
-- No period model beyond the current calendar month on the phone; no cycle periods, custom ranges, or user-chosen comparison.
+- No card-cycle periods and no per-account scope picker (both Combined-only today); the period choices are calendar month (this or last), last 30 days, and a custom range.
 - No per-category or per-merchant deltas, no one-off / recurring detection, no insight selection.
 - No own-transfer, investment, split-payback, or one-off tags; untagged credits are ignored (correct for income, but split paybacks are not netted).
 - The phone's account save paths (`AccountsViewModel.kt:69,101`, `CardDetailViewModel.kt:87`) write `rewardCategoryJson = null`. Once category overrides become settable (slice 6), every edit through these paths would wipe them; they must preserve the existing value.
@@ -239,7 +243,7 @@ Until then, any insight UI must carry an honest label such as "Counts reviewed s
 | # | Slice | Depends on | Cursor model / mode |
 | --- | --- | --- | --- |
 | 1 | **Period + comparison engine (domain only).** `SpendPeriod` (calendar month, custom range, rolling window), scope (combined / one account), gross/refund/cashback/net breakdown, same-day-to-date comparison, per-category and per-merchant rupee deltas. Pure Kotlin + unit tests. **1b (same slice): rewards estimate parity fix.** Fix `estimateRewardsMinor` in both `mobile/app/src/main/java/com/ftracker/mobile/feature/accounts/domain/AccountMetrics.kt` and `web/src/lib/analytics/cardMetrics.ts`. Both reuse the `spendContributionMinor` exclusions (deleted, `isPossibleDuplicate`, `repayment` / `bill_payment` tags; reviewed-only on the phone). Adds a parity case to `web/src/lib/analytics/spendParity.test.ts` and a matching Kotlin unit test. No Room, Sync, or UI changes; the only non-domain edit is the web analytics change in 1b. Also covers the rolling window and the comparisons same period last year and average of the last 3 equivalent periods. | — | Sonnet 5.5 medium, Build |
-| 2 | **Home comparison card (UI revamp).** Period (calendar month, custom, rolling) + comparison picker (previous, same last year, 3-period average, custom), "₹X more/less than {period}" with top 3 causes, honest data label. Web Overview parity using the same rules (`spendParity` tests). | 1 | Sonnet 5.5 medium, Build |
+| 2 | **Home comparison card (UI revamp). Shipped.** Period (calendar month, custom, rolling) + comparison picker (previous, same last year, 3-period average, custom), "₹X more/less than {period}" with top 3 causes, honest data label. Web Overview parity using the same rules (`spendParity` tests). | 1 | Sonnet 5.5 medium, Build |
 | 3 | **Card cycle periods.** Derive cycle from statements (or a per-card statement day with a Room migration + Sync field), cycle scope in the engine, per-card cycle row. | Parser plan statements | Opus 5.5 medium, Plan → Build |
 | 4 | **Money-kind tags + bridge.** `own_transfer`, `investment`, `split_payback`, `one_off` tags; bridge view; correction actions on insights. | Parser plan classification | Opus 5.5 medium, Plan → Build |
 | 5 | **Insight strip.** Rules that pick 3–5 insights; one-off, new-habit, and recurring detection. | 1–4 | Opus 5.5 medium, Plan → Build |
