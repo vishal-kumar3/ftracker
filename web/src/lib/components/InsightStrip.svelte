@@ -195,9 +195,9 @@
   .insights > li { border-bottom: 1px solid var(--c-border-subtle); }
   summary, .due { display: grid; gap: calc(var(--space) * 0.25); padding: calc(var(--space) * 0.75) 0; cursor: pointer; min-height: 44px; }
   .due { color: inherit; text-decoration: none; }
-  .open { color: var(--c-accent, inherit); font-size: 0.9rem; }
+  .open { color: var(--c-accent-default); font-size: 0.9rem; }
   .title { font-weight: 600; }
   .detail { color: var(--c-text-secondary); font-size: 0.9rem; }
   .rows li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space); padding: calc(var(--space) * 0.5) 0; }
-  .link { background: none; border: 0; color: var(--c-accent, inherit); text-decoration: underline; cursor: pointer; font: inherit; min-height: 44px; }
+  .link { background: none; border: 0; color: var(--c-accent-default); text-decoration: underline; cursor: pointer; font: inherit; min-height: 44px; }
 </style>

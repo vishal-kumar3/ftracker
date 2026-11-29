@@ -3925,6 +3925,14 @@
             "deletedAtEpochMs": null,
             "isApproved": true,
             "isArchived": true
+          },
+          {
+            "id": "acct-u",
+            "kind": "CREDIT_CARD",
+            "statementDay": null,
+            "deletedAtEpochMs": null,
+            "isApproved": false,
+            "isArchived": false
           }
         ],
         "statements": [
@@ -4004,6 +4012,16 @@
             "statementDateEpochMs": 1934692200000,
             "dueDateEpochMs": 1936420200000,
             "totalDueMinor": 260000,
+            "paidMinor": 0,
+            "status": "OPEN",
+            "deletedAtEpochMs": null
+          },
+          {
+            "id": "unapproved-card",
+            "accountId": "acct-u",
+            "statementDateEpochMs": 1934605800000,
+            "dueDateEpochMs": 1936333800000,
+            "totalDueMinor": 270000,
             "paidMinor": 0,
             "status": "OPEN",
             "deletedAtEpochMs": null
@@ -4136,6 +4154,14 @@
             "deletedAtEpochMs": null,
             "isApproved": true,
             "isArchived": true
+          },
+          {
+            "id": "acct-u",
+            "kind": "CREDIT_CARD",
+            "statementDay": null,
+            "deletedAtEpochMs": null,
+            "isApproved": false,
+            "isArchived": false
           }
         ],
         "statements": [
@@ -4215,6 +4241,16 @@
             "statementDateEpochMs": 1934692200000,
             "dueDateEpochMs": 1936420200000,
             "totalDueMinor": 260000,
+            "paidMinor": 0,
+            "status": "OPEN",
+            "deletedAtEpochMs": null
+          },
+          {
+            "id": "unapproved-card",
+            "accountId": "acct-u",
+            "statementDateEpochMs": 1934605800000,
+            "dueDateEpochMs": 1936333800000,
+            "totalDueMinor": 270000,
             "paidMinor": 0,
             "status": "OPEN",
             "deletedAtEpochMs": null
@@ -4778,6 +4814,14 @@
             "deletedAtEpochMs": null,
             "isApproved": true,
             "isArchived": true
+          },
+          {
+            "id": "acct-u",
+            "kind": "CREDIT_CARD",
+            "statementDay": null,
+            "deletedAtEpochMs": null,
+            "isApproved": false,
+            "isArchived": false
           }
         ],
         "statements": [
@@ -4857,6 +4901,16 @@
             "statementDateEpochMs": 1934692200000,
             "dueDateEpochMs": 1936420200000,
             "totalDueMinor": 260000,
+            "paidMinor": 0,
+            "status": "OPEN",
+            "deletedAtEpochMs": null
+          },
+          {
+            "id": "unapproved-card",
+            "accountId": "acct-u",
+            "statementDateEpochMs": 1934605800000,
+            "dueDateEpochMs": 1936333800000,
+            "totalDueMinor": 270000,
             "paidMinor": 0,
             "status": "OPEN",
             "deletedAtEpochMs": null
