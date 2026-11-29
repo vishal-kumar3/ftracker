@@ -59,7 +59,9 @@ function rewardsFrom(
   let gstMinor: number = 0;
   for (const txn of transactions) {
     const sign: number = txn.type === "CREDIT" ? 1 : -1;
-    if (CASHBACK_ROW.test(txn.descriptionRaw)) {
+    const isCashback: boolean = CASHBACK_ROW.test(txn.descriptionRaw);
+    // A debit only lowers cashback when it is a reversal, not a merchant that happens to say "CB".
+    if (isCashback && (txn.type === "CREDIT" || /reversal/i.test(txn.descriptionRaw))) {
       cashbackMinor += sign * txn.amountMinor;
     } else if (GST_ROW.test(txn.descriptionRaw)) {
       gstMinor -= sign * txn.amountMinor;

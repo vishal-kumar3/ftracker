@@ -65,11 +65,13 @@ describe("parseHdfcCreditCardStatementText", () => {
       "Credit Card No. 400000XXXXXX5521",
       "05/11/2026| 10:00 SAMPLE SHOP ₹ 1,299.50",
       "06/11/2026| 00:00 5% SAMPLE CARD CB + ₹ 64.98",
+      "07/11/2026| 11:00 CB SAMPLE TRADERS ₹ 500.00",
     ].join("\n");
     const actual = parseHdfcCreditCardStatementText(text);
     expect(actual.transactions.map((txn) => [txn.type, txn.amountMinor])).toEqual([
       ["DEBIT", 129950],
       ["CREDIT", 6498],
+      ["DEBIT", 50000],
     ]);
     expect(actual.rewards?.interestMinor).toBeNull();
     expect(actual.rewards?.cashbackMinor).toBe(6498);

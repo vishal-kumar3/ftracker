@@ -62,6 +62,20 @@ describe("parseSliceCreditCardStatementText", () => {
     expect(actual.periodLabel).toBe("13/12/2026 → 12/01/2027");
   });
 
+  it("moves the period end a year on when a January cycle has only December rows", () => {
+    const text: string = fixtureText
+      .replace("5 OCT - 4 NOV", "13 DEC - 12 JAN")
+      .replace(/(\d{1,2}) (Oct|Nov) '26/g, "$1 Dec '26");
+    expect(parseSliceCreditCardStatementText(text).periodLabel).toBe("13/12/2026 → 12/01/2027");
+  });
+
+  it("still parses a statement with no monies section", () => {
+    const text: string = fixtureText.replace(/monies\s+Earned\s+3,176/, "");
+    const actual = parseSliceCreditCardStatementText(text);
+    expect(tryParseSliceCreditCardStatement(text)).not.toBeNull();
+    expect(actual.rewards).toMatchObject({ pointsEarned: null, pointsLabel: null, cashbackMinor: 4250 });
+  });
+
   it("flags rows that do not add up to the printed summary", () => {
     const actual = parseSliceCreditCardStatementText(fixtureText.replace("₹3,176.06", "₹3,216.06"));
     expect(actual.balanceChainOk).toBe(false);
