@@ -33,6 +33,7 @@
   import { spendChoice } from "../store/spendChoice.svelte";
   import BurnTable from "./BurnTable.svelte";
   import BridgeCard from "./BridgeCard.svelte";
+  import InsightStrip from "./InsightStrip.svelte";
   import ComparisonCard from "./ComparisonCard.svelte";
   import ChartPanel from "./ChartPanel.svelte";
   import EmptyState from "./EmptyState.svelte";
@@ -233,6 +234,15 @@
       </p>
     {/if}
   </header>
+
+  <InsightStrip
+    rows={ledger.activeRows}
+    accounts={ledger.activeAccounts}
+    statements={ledger.activeStatements}
+    choice={spendChoice.choice}
+    nowMs={now.getTime()}
+    onSetTags={(id, note, tags) => void ledger.setAnnotations(id, note, tags)}
+  />
 
   <BridgeCard
     rows={ledger.activeRows}

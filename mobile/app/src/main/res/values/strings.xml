@@ -523,6 +523,24 @@
     <string name="home_bridge_hide_investments">Hide investments from spend</string>
     <string name="home_bridge_hide_investments_hint">Off by default. Applies to your total, comparison and this table.</string>
     <string name="home_bridge_counts_note">Counts reviewed spends only. Points are an estimate and never reduce spend.</string>
+    <string name="home_insight_title">What changed</string>
+    <string name="home_insight_counts_note">Counts reviewed spends only. Tap an insight to see its transactions.</string>
+    <string name="home_insight_cause_more">Mostly %1$s, %2$s. Without it, %3$s more.</string>
+    <string name="home_insight_cause_less">Mostly %1$s, %2$s. Without it, %3$s less.</string>
+    <string name="home_insight_cause_same">Mostly %1$s, %2$s. Nothing else changed.</string>
+    <string name="home_insight_no_cause">No single merchant explains it.</string>
+    <plurals name="home_insight_one_off_title">
+        <item quantity="one">One big payment kept out of your everyday spend</item>
+        <item quantity="other">%d big payments kept out of your everyday spend</item>
+    </plurals>
+    <string name="home_insight_one_off_detail">%1$s in total, largest to %2$s on %3$s. Tap if this repeats.</string>
+    <string name="home_insight_new_habit_title">New this period: %1$s</string>
+    <string name="home_insight_new_habit_detail">%1$d payments, %2$s, and none in %3$s.</string>
+    <string name="home_insight_recurring_weekly">%1$s comes every week</string>
+    <string name="home_insight_recurring_monthly">%1$s comes every month</string>
+    <string name="home_insight_recurring_quarterly">%1$s comes about every 3 months</string>
+    <string name="home_insight_recurring_yearly">%1$s comes every year</string>
+    <string name="home_insight_recurring_detail">About %1$s, next around %2$s. Seen %3$d times.</string>
     <string name="home_bridge_close">Close</string>
     <string name="home_bridge_rows_empty">No transactions on this line.</string>
     <string name="home_bridge_row_title">Correct this transaction</string>

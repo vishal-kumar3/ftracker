@@ -4,6 +4,8 @@ import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 import com.ftracker.mobile.feature.home.domain.PeriodSpendSummary
 import com.ftracker.mobile.feature.insights.domain.CardCycleRow
 import com.ftracker.mobile.feature.insights.domain.ResolvedSpendChoice
+import com.ftracker.mobile.feature.insights.domain.Insight
+import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
 import com.ftracker.mobile.feature.insights.domain.SpendBridge
 import com.ftracker.mobile.feature.insights.domain.SpendChoice
 import com.ftracker.mobile.feature.insights.domain.SpendComparisonResult
@@ -34,6 +36,9 @@ data class HomeUiState(
     val resolvedChoice: ResolvedSpendChoice? = null,
     val comparison: SpendComparisonResult? = null,
     val bridge: SpendBridge? = null,
+    val insights: List<Insight> = emptyList(),
+    /** Transactions behind [insights], by id. */
+    val insightRows: Map<String, TransactionEntity> = emptyMap(),
     /** Set when the spend scope is one account: its display name. */
     val scopeName: String? = null,
     val scopeAccounts: List<AccountEntity> = emptyList(),

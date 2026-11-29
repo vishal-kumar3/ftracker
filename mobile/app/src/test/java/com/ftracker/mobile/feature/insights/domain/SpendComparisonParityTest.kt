@@ -96,6 +96,40 @@ class SpendComparisonParityTest {
         }
     }
 
+    @Test
+    fun phoneInsightStripMatchesSharedWebFixture(): Unit {
+        val root: JsonObject = Json.parseToJsonElement(
+            File("../../web/src/lib/analytics/spendComparison.fixture.json").readText()
+        ).jsonObject
+        val insights: JsonObject = root.getValue("insights").jsonObject
+        val rows: List<TransactionEntity> = insights.getValue("rows").jsonArray.map { row -> toEntity(row.jsonObject) }
+        val scenarios: JsonArray = insights.getValue("scenarios").jsonArray
+        assertEquals(2, scenarios.size)
+        for (element: JsonElement in scenarios) {
+            val sc: JsonObject = element.jsonObject
+            val name: String = sc.getValue("name").jsonPrimitive.content
+            val period: SpendPeriod = SpendPeriod.CalendarMonth(sc.int("year"), sc.int("month"))
+            val now: Long = sc.long("nowMs")
+            val result: SpendComparisonResult = SpendComparison.compare(
+                rows, emptyList(), SpendScope.Combined, period, ComparisonBasis.Single(period.previousEquivalent()), now
+            )
+            val bridge: SpendBridge = SpendBridge.compute(
+                rows, emptyList(), SpendScope.Combined, period.startEpochMs, period.endEpochMs
+            )
+            val actual: List<List<Any?>> = InsightStrip.pick(rows, emptyList(), SpendScope.Combined, period, result, bridge, now)
+                .map { i -> listOf(i.kind.name, i.merchantKey, i.amountMinor, i.causeMinor, i.count, i.cadenceDays, i.rowIds) }
+            val expected: List<List<Any?>> = sc.getValue("expected").jsonArray.map { x ->
+                val o: JsonObject = x.jsonObject
+                listOf(
+                    o.getValue("kind").jsonPrimitive.content, o.getValue("merchantKey").jsonPrimitive.content,
+                    o.long("amountMinor"), o.long("causeMinor"), o.int("count"), o.int("cadenceDays"),
+                    o.getValue("rowIds").jsonArray.map { id -> id.jsonPrimitive.content }
+                )
+            }
+            assertEquals(expected, actual, name)
+        }
+    }
+
     private fun JsonObject.long(key: String): Long = getValue(key).jsonPrimitive.long
 
     private fun JsonObject.int(key: String): Int = getValue(key).jsonPrimitive.int
