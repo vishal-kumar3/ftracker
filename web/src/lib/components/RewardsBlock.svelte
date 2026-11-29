@@ -4,8 +4,11 @@
   import {
     cardRewards,
     formatRatePct,
+    latestStatementSummary,
     parsePointValueInput,
+    pointsValueMinor,
     rewardsPeriod,
+    statementCost,
     type CardRewards,
   } from "../analytics/cardMetrics";
   import { istDateIso } from "../analytics/spendComparison";
@@ -39,6 +42,15 @@
   const hasValue: boolean = $derived(
     account.pointValueMilliRupees !== null && account.pointValueMilliRupees !== undefined
   );
+
+  const lastStatement = $derived(latestStatementSummary(account.id, ledger.statementSummaries));
+  const lastCost = $derived(
+    lastStatement === null ? null : statementCost(lastStatement, account.pointValueMilliRupees)
+  );
+
+  function moneyOrNotShown(minor: number | null): string {
+    return minor === null ? "Not shown" : formatInrMajor(minor);
+  }
 
   function pts(n: number): string {
     return n.toLocaleString("en-IN");
@@ -186,6 +198,33 @@
     {#if summary.pointsEarned > 0 && !hasValue}
       <p class="line note">Points are left out of the rate until you set a value per point.</p>
     {/if}
+    {#if lastStatement !== null && lastCost !== null}
+      <h3 class="statement-title">
+        Last statement · {formatDateOnly(lastStatement.periodStartEpochMs)} – {formatDateOnly(
+          lastStatement.periodEndEpochMs
+        )}
+      </h3>
+      <p class="line tabular">
+        Cost of the card {moneyOrNotShown(lastCost.costMinor)} · interest {moneyOrNotShown(
+          lastStatement.interestMinor
+        )} · fees {moneyOrNotShown(lastStatement.feesMinor)} · GST {moneyOrNotShown(lastStatement.gstMinor)}
+      </p>
+      <p class="line tabular">
+        Back from the card {moneyOrNotShown(lastCost.rewardsMinor)} · cashback {moneyOrNotShown(
+          lastStatement.cashbackMinor
+        )} ·
+        {#if lastStatement.pointsEarned === null}
+          points Not shown
+        {:else if lastCost.hasUnvaluedPoints}
+          {pts(lastStatement.pointsEarned)} {lastStatement.pointsLabel ?? "points"} earned, value per point not set
+        {:else}
+          {pts(lastStatement.pointsEarned)} {lastStatement.pointsLabel ?? "points"} earned ≈ {formatInrMajor(
+            pointsValueMinor(lastStatement.pointsEarned, account.pointValueMilliRupees ?? 0)
+          )}
+        {/if}
+      </p>
+      <p class="line note">From the imported statement. Not shown means the statement does not print it.</p>
+    {/if}
   </div>
 
   <div class="forms responsive-grid responsive-grid--insights">
@@ -321,6 +360,13 @@
     display: grid;
     gap: calc(var(--space) * 1.25);
     align-content: start;
+  }
+
+  .statement-title {
+    margin: calc(var(--space) * 0.5) 0 0;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--c-text-primary);
   }
 
   .form-title {

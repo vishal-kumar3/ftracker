@@ -376,6 +376,18 @@ interface AccountDao {
     @Query("UPDATE reward_entries SET deletedAtEpochMs = NULL, updatedAtEpochMs = :now WHERE id = :id AND deletedAtEpochMs IS NOT NULL")
     suspend fun restoreRewardEntry(id: String, now: Long): Int
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertStatementSummary(summary: StatementSummaryEntity): Long
+
+    @Query("SELECT * FROM statement_summaries WHERE accountId = :accountId AND periodEndEpochMs = :periodEndEpochMs LIMIT 1")
+    suspend fun findStatementSummary(accountId: String, periodEndEpochMs: Long): StatementSummaryEntity?
+
+    @Query("SELECT * FROM statement_summaries ORDER BY periodEndEpochMs DESC")
+    fun observeStatementSummaries(): Flow<List<StatementSummaryEntity>>
+
+    @Query("SELECT * FROM statement_summaries ORDER BY updatedAtEpochMs ASC")
+    suspend fun listStatementSummaries(): List<StatementSummaryEntity>
+
     @Query("UPDATE accounts SET pointValueMilliRupees = :value, updatedAtEpochMs = :now WHERE id = :id AND deletedAtEpochMs IS NULL AND kind = 'CREDIT_CARD'")
     suspend fun setPointValue(id: String, value: Int?, now: Long): Int
 }

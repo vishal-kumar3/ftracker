@@ -6,10 +6,12 @@ import {
   combinedRewardsThisMonth,
   combineRewards,
   formatRatePct,
+  latestStatementSummary,
   parsePointValueInput,
   pointsValueMinor,
   rewardBalanceAt,
   rewardsPeriod,
+  statementCost,
 } from "./cardMetrics";
 
 function account(a: (typeof fixture.accounts)[number]): SyncAccount {
@@ -129,5 +131,35 @@ describe("rewards period", () => {
     const combined = combinedRewardsThisMonth(accounts, [], inMonth, nowMs);
     expect(combined.eligibleSpendMinor).toBe(1_020_000); // r1 + r5 on card-a; card-b archived
     expect(combined.cardsWithoutValue).toBe(0);
+  });
+});
+
+describe("statement cost (shared fixture statementCosts)", () => {
+  for (const c of fixture.statementCosts) {
+    it(c.name, () => {
+      expect(statementCost(c.summary, c.pointValueMilliRupees)).toEqual(c.expected);
+    });
+  }
+
+  it("picks the latest period end for that card only", () => {
+    const base = {
+      sourceBankCode: "HDFC",
+      periodStartEpochMs: 1,
+      cashbackMinor: null,
+      pointsEarned: null,
+      pointsLabel: null,
+      interestMinor: null,
+      feesMinor: null,
+      gstMinor: null,
+      rewardEntryId: null,
+      updatedAtEpochMs: 1,
+    };
+    const rows = [
+      { ...base, id: "old", accountId: "card-a", periodEndEpochMs: 100 },
+      { ...base, id: "new", accountId: "card-a", periodEndEpochMs: 300 },
+      { ...base, id: "other", accountId: "card-b", periodEndEpochMs: 900 },
+    ];
+    expect(latestStatementSummary("card-a", rows)?.id).toBe("new");
+    expect(latestStatementSummary("card-c", rows)).toBeNull();
   });
 });

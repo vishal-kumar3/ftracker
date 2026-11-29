@@ -1,5 +1,7 @@
 package com.ftracker.mobile.feature.transactions.domain
 
+import com.ftracker.mobile.feature.accounts.domain.StatementRewards
+
 data class TransactionSyncCursor(
     val updatedAtEpochMs: Long = 0L,
     val id: String = ""
@@ -79,7 +81,9 @@ data class StatementImportRequest(
     val accountId: String,
     val statementFromEpochMs: Long?,
     val statementToEpochMs: Long?,
-    val transactions: List<StatementImportTxn>
+    val transactions: List<StatementImportTxn>,
+    /** Card statements only; saved as a statement summary (and an EARNED points entry) with the import. */
+    val rewards: StatementRewards? = null
 )
 
 data class StatementImportMiss(

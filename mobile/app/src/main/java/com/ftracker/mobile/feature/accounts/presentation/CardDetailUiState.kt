@@ -3,6 +3,8 @@ package com.ftracker.mobile.feature.accounts.presentation
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 import com.ftracker.mobile.feature.accounts.data.local.CardStatementEntity
 import com.ftracker.mobile.feature.accounts.data.local.RewardEntryEntity
+import com.ftracker.mobile.feature.accounts.data.local.StatementSummaryEntity
+import com.ftracker.mobile.feature.accounts.domain.StatementCost
 import com.ftracker.mobile.feature.accounts.domain.AccountGlanceMetrics
 import com.ftracker.mobile.feature.accounts.domain.CardRewards
 import com.ftracker.mobile.feature.insights.domain.SpendPeriod
@@ -19,5 +21,8 @@ data class CardDetailUiState(
     val rewards: CardRewards? = null,
     val rewardsCycle: SpendPeriod.CardCycle? = null,
     /** This card's live entries, newest first. */
-    val rewardEntries: List<RewardEntryEntity> = emptyList()
+    val rewardEntries: List<RewardEntryEntity> = emptyList(),
+    /** Credit cards only: the latest imported statement's charges beside its rewards. */
+    val lastStatement: StatementSummaryEntity? = null,
+    val lastStatementCost: StatementCost? = null
 )

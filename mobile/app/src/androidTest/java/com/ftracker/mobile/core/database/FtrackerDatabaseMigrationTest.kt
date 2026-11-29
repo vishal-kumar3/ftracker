@@ -419,6 +419,42 @@ class FtrackerDatabaseMigrationTest {
     }
 
     @Test
+    @Throws(IOException::class)
+    fun migrate17To18CreatesStatementSummaries(): Unit {
+        helper.createDatabase(TEST_DB_V17, 17).apply {
+            execSQL(
+                """
+                INSERT INTO accounts (id, displayName, kind, bankCode, lastDigits, currencyCode, creditLimitMinor,
+                    rewardBaseBps, rewardCategoryJson, colorHex, isArchived, isApproved, createdAtEpochMs,
+                    updatedAtEpochMs, deletedAtEpochMs, statementDay, pointValueMilliRupees)
+                VALUES ('acc-1', 'SLICE ••••1234', 'CREDIT_CARD', 'SLICE', '1234', 'INR', 10000000,
+                    NULL, NULL, NULL, 0, 1, 1, 1, NULL, NULL, 250)
+                """.trimIndent()
+            )
+            close()
+        }
+        helper.runMigrationsAndValidate(TEST_DB_V17, 18, true, FtrackerDatabase.MIGRATION_17_18).use { db ->
+            db.execSQL(
+                """
+                INSERT INTO statement_summaries (id, accountId, sourceBankCode, periodStartEpochMs, periodEndEpochMs,
+                    cashbackMinor, pointsEarned, pointsLabel, interestMinor, feesMinor, gstMinor, rewardEntryId,
+                    createdAtEpochMs, updatedAtEpochMs)
+                VALUES ('s1', 'acc-1', 'SLICE', 1, 2, 2500, 120, 'monies', NULL, 1000, 180, NULL, 3, 3)
+                """.trimIndent()
+            )
+            db.query("SELECT pointValueMilliRupees FROM accounts WHERE id = 'acc-1'").use { cursor ->
+                assert(cursor.moveToFirst())
+                assert(cursor.getInt(0) == 250)
+            }
+            db.query("SELECT interestMinor, gstMinor FROM statement_summaries WHERE id = 's1'").use { cursor ->
+                assert(cursor.moveToFirst())
+                assert(cursor.isNull(0))
+                assert(cursor.getLong(1) == 180L)
+            }
+        }
+    }
+
+    @Test
     fun categoryUsageSinceCountsReviewedLiveRowsInWindow(): Unit = runTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val database: FtrackerDatabase = Room.inMemoryDatabaseBuilder(context, FtrackerDatabase::class.java)
@@ -488,5 +524,6 @@ class FtrackerDatabaseMigrationTest {
         private const val TEST_DB_V14: String = "migration-test-v14"
         private const val TEST_DB_V15: String = "migration-test-v15"
         private const val TEST_DB_V16: String = "migration-test-v16"
+        private const val TEST_DB_V17: String = "migration-test-v17"
     }
 }

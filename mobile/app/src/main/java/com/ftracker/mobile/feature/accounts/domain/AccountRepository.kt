@@ -6,6 +6,7 @@ import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
 import com.ftracker.mobile.feature.transactions.domain.SyncMutationResult
 import com.ftracker.mobile.feature.transactions.domain.TransactionSyncCursor
 import com.ftracker.mobile.feature.accounts.data.local.RewardEntryEntity
+import com.ftracker.mobile.feature.accounts.data.local.StatementSummaryEntity
 import kotlinx.coroutines.flow.Flow
 
 data class AccountSyncItem(
@@ -126,4 +127,7 @@ interface AccountRepository {
     suspend fun deleteRewardEntry(id: String): Boolean
     /** Undo for [deleteRewardEntry]: clears the tombstone with a newer updatedAt. */
     suspend fun restoreRewardEntry(id: String): Boolean
+    fun observeStatementSummaries(): Flow<List<StatementSummaryEntity>>
+    /** All statement summaries (no tombstones: a re-import updates a row in place). */
+    suspend fun listStatementSummaries(): List<StatementSummaryEntity>
 }
