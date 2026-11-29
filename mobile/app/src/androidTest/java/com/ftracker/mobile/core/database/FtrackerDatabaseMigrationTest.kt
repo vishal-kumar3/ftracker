@@ -392,6 +392,33 @@ class FtrackerDatabaseMigrationTest {
     }
 
     @Test
+    @Throws(IOException::class)
+    fun migrate16To17AddsPointValueAndRewardEntries(): Unit {
+        helper.createDatabase(TEST_DB_V16, 16).apply {
+            execSQL(
+                """
+                INSERT INTO accounts (id, displayName, kind, bankCode, lastDigits, currencyCode, creditLimitMinor,
+                    rewardBaseBps, rewardCategoryJson, colorHex, isArchived, isApproved, createdAtEpochMs,
+                    updatedAtEpochMs, deletedAtEpochMs, statementDay)
+                VALUES ('acc-1', 'HDFC ••••1234', 'CREDIT_CARD', 'HDFC', '1234', 'INR', 10000000,
+                    100, NULL, NULL, 0, 1, 1, 1, NULL, 4)
+                """.trimIndent()
+            )
+            close()
+        }
+        helper.runMigrationsAndValidate(TEST_DB_V16, 17, true, FtrackerDatabase.MIGRATION_16_17).use { db ->
+            db.execSQL(
+                "INSERT INTO reward_entries (id, accountId, kind, points, occurredAtEpochMs, note, createdAtEpochMs, updatedAtEpochMs, deletedAtEpochMs) VALUES ('r1', 'acc-1', 'EARNED', 120, 5, NULL, 5, 5, NULL)"
+            )
+            db.query("SELECT statementDay, pointValueMilliRupees FROM accounts WHERE id = 'acc-1'").use { cursor ->
+                assert(cursor.moveToFirst())
+                assert(cursor.getInt(0) == 4)
+                assert(cursor.isNull(1))
+            }
+        }
+    }
+
+    @Test
     fun categoryUsageSinceCountsReviewedLiveRowsInWindow(): Unit = runTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val database: FtrackerDatabase = Room.inMemoryDatabaseBuilder(context, FtrackerDatabase::class.java)
@@ -460,5 +487,6 @@ class FtrackerDatabaseMigrationTest {
         private const val TEST_DB_V13: String = "migration-test-v13"
         private const val TEST_DB_V14: String = "migration-test-v14"
         private const val TEST_DB_V15: String = "migration-test-v15"
+        private const val TEST_DB_V16: String = "migration-test-v16"
     }
 }

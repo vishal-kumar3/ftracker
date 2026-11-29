@@ -50,7 +50,8 @@ data class SyncAccountResponse(
     val isApproved: Boolean,
     val updatedAtEpochMs: Long,
     val deletedAtEpochMs: Long?,
-    val statementDay: Int? = null
+    val statementDay: Int? = null,
+    val pointValueMilliRupees: Int? = null
 )
 
 @Serializable
@@ -113,6 +114,34 @@ data class AccountCreateBody(
     val updatedAtEpochMs: Long,
     val statementDay: Int? = null
 )
+
+@Serializable
+data class SyncRewardEntryResponse(
+    val id: String,
+    val accountId: String,
+    val kind: String,
+    val points: Long,
+    val occurredAtEpochMs: Long,
+    val note: String?,
+    val updatedAtEpochMs: Long,
+    val deletedAtEpochMs: Long?
+)
+
+@Serializable
+data class SyncRewardEntriesResponse(val items: List<SyncRewardEntryResponse>)
+
+@Serializable
+data class RewardEntryBody(
+    val accountId: String,
+    val kind: String,
+    val points: Long,
+    val occurredAtEpochMs: Long,
+    val note: String? = null
+)
+
+/** Absent or null clears the value. */
+@Serializable
+data class PointValueBody(val pointValueMilliRupees: Int? = null)
 
 @Serializable
 data class DeleteAccountRequest(

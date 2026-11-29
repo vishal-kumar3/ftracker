@@ -1,5 +1,8 @@
-import type { SyncAccount, SyncStatement, SyncTransaction } from "../api/types";
-import { currentMonthBounds, spendContributionMinor } from "./aggregates";
+import type { SyncAccount, SyncRewardEntry, SyncStatement, SyncTransaction } from "../api/types";
+import { currentMonthBounds, istDayStartMs, spendContributionMinor, spendKindOf } from "./aggregates";
+import { statementDayOf } from "./cardCycles";
+import { periodLabel } from "./spendChoice";
+import { currentCycle, currentMonth, type SpendPeriod } from "./spendComparison";
 
 export type CardStackRow = {
   account: SyncAccount;
@@ -249,4 +252,173 @@ export function compareCardAttention(a: CardStackRow, b: CardStackRow): number {
 
 export function totalOutstandingMinor(rows: readonly CardStackRow[]): number {
   return rows.reduce((sum, row) => sum + (row.outstandingMinor ?? 0), 0);
+}
+
+// --- rewards (mirrors the phone's RewardsSummary; shared fixture rewards.fixture.json) ---
+
+export type CardRewards = {
+  accountId: string;
+  eligibleSpendMinor: number;
+  cashbackMinor: number;
+  pointsEarned: number;
+  pointsRedeemed: number;
+  pointsExpired: number;
+  /** Latest BALANCE snapshot plus net entries after it; null when the card has no entries at all. */
+  pointsBalance: number | null;
+  /** Null while the card has no value per point. */
+  earnedValueMinor: number | null;
+  balanceValueMinor: number | null;
+  /** (cashback + earned points value) / eligible spend in basis points; null with no eligible spend. */
+  returnRateBps: number | null;
+};
+
+export type CombinedRewards = {
+  eligibleSpendMinor: number;
+  cashbackMinor: number;
+  /** Only cards with a value per point; points are never summed across cards. */
+  earnedValueMinor: number;
+  cardsWithoutValue: number;
+  returnRateBps: number | null;
+};
+
+/** points × milli-rupees per point = paise / 10, floored to a whole paisa. */
+export function pointsValueMinor(points: number, milliRupeesPerPoint: number): number {
+  return Math.floor((points * milliRupeesPerPoint) / 10);
+}
+
+function rateBps(numeratorMinor: number, eligibleMinor: number): number | null {
+  return eligibleMinor <= 0 ? null : Math.floor((numeratorMinor * 10_000) / eligibleMinor);
+}
+
+/** Latest BALANCE snapshot at or before nowMs, plus net movements after it; never below zero. */
+export function rewardBalanceAt(entries: readonly SyncRewardEntry[], nowMs: number): number | null {
+  const live = entries.filter((e) => e.occurredAtEpochMs <= nowMs);
+  if (live.length === 0) {
+    return null;
+  }
+  let snapshot: SyncRewardEntry | null = null;
+  for (const e of live) {
+    if (e.kind === "BALANCE" && (snapshot === null || e.occurredAtEpochMs > snapshot.occurredAtEpochMs)) {
+      snapshot = e;
+    }
+  }
+  let total: number = snapshot?.points ?? 0;
+  for (const e of live) {
+    if (e.kind === "BALANCE" || (snapshot !== null && e.occurredAtEpochMs <= snapshot.occurredAtEpochMs)) {
+      continue;
+    }
+    total += e.kind === "EARNED" ? e.points : -e.points;
+  }
+  return Math.max(0, total);
+}
+
+export function cardRewards(
+  account: SyncAccount,
+  entries: readonly SyncRewardEntry[],
+  rows: readonly SyncTransaction[],
+  startMs: number,
+  endMs: number,
+  nowMs: number
+): CardRewards {
+  let eligible: number = 0;
+  let cashback: number = 0;
+  for (const row of rows) {
+    if (row.accountId !== account.id || row.occurredAtEpochMs < startMs || row.occurredAtEpochMs >= endMs) {
+      continue;
+    }
+    const kind = spendKindOf(row);
+    if (kind === "gross") {
+      eligible += row.amountMinor;
+    } else if (kind === "cashback") {
+      cashback += row.amountMinor;
+    }
+  }
+  const mine = entries.filter((e) => e.accountId === account.id && e.deletedAtEpochMs === null);
+  const sum = (kind: string): number =>
+    mine
+      .filter((e) => e.kind === kind && e.occurredAtEpochMs >= startMs && e.occurredAtEpochMs < endMs)
+      .reduce((total, e) => total + e.points, 0);
+  const earned: number = sum("EARNED");
+  const balance: number | null = rewardBalanceAt(mine, nowMs);
+  const value: number | null = account.pointValueMilliRupees ?? null;
+  const earnedValue: number | null = value === null ? null : pointsValueMinor(earned, value);
+  return {
+    accountId: account.id,
+    eligibleSpendMinor: eligible,
+    cashbackMinor: cashback,
+    pointsEarned: earned,
+    pointsRedeemed: sum("REDEEMED"),
+    pointsExpired: sum("EXPIRED"),
+    pointsBalance: balance,
+    earnedValueMinor: earnedValue,
+    balanceValueMinor: balance !== null && value !== null ? pointsValueMinor(balance, value) : null,
+    returnRateBps: rateBps(cashback + (earnedValue ?? 0), eligible),
+  };
+}
+
+export function combineRewards(cards: readonly CardRewards[]): CombinedRewards {
+  const eligible: number = cards.reduce((t, c) => t + c.eligibleSpendMinor, 0);
+  const cashback: number = cards.reduce((t, c) => t + c.cashbackMinor, 0);
+  const value: number = cards.reduce((t, c) => t + (c.earnedValueMinor ?? 0), 0);
+  return {
+    eligibleSpendMinor: eligible,
+    cashbackMinor: cashback,
+    earnedValueMinor: value,
+    cardsWithoutValue: cards.filter((c) => c.earnedValueMinor === null && c.pointsEarned > 0).length,
+    returnRateBps: rateBps(cashback + value, eligible),
+  };
+}
+
+/** "3.5" for 350 bps, one decimal (same as Kotlin "%.1f".format(bps / 100.0)). */
+export function formatRatePct(bps: number): string {
+  return (bps / 100).toFixed(1);
+}
+
+/** Parses a rupees-per-point input ("0.25") to milli-rupees; "" = clear (null); invalid = undefined. */
+export function parsePointValueInput(text: string): number | null | undefined {
+  const t: string = text.trim();
+  if (t === "") {
+    return null;
+  }
+  if (!/^\d+(\.\d{1,3})?$/.test(t)) {
+    return undefined;
+  }
+  const [whole, frac = ""] = t.split(".");
+  const milli: number = Number(whole) * 1000 + Number(frac.padEnd(3, "0"));
+  return milli >= 1 && milli <= 100_000 ? milli : undefined;
+}
+
+function isoStartMs(iso: string): number {
+  const [y, m, d] = iso.split("-").map(Number);
+  return istDayStartMs(y, m - 1, d);
+}
+
+/** This card cycle when the statement day is known, else the IST calendar month; label reads "this cycle 5 Nov–4 Dec" / "this month". */
+export function rewardsPeriod(
+  account: SyncAccount,
+  statements: readonly SyncStatement[],
+  nowMs: number
+): { startMs: number; endMs: number; label: string } {
+  const day: number | null = statementDayOf(account, statements);
+  const period: SpendPeriod = day === null ? currentMonth(nowMs) : currentCycle(day, nowMs);
+  return {
+    startMs: isoStartMs(period.startDate),
+    endMs: isoStartMs(period.endDateExclusive),
+    label: day === null ? "this month" : `this ${periodLabel(period, nowMs)}`,
+  };
+}
+
+/** IST calendar month across live, approved, unarchived credit cards. */
+export function combinedRewardsThisMonth(
+  accounts: readonly SyncAccount[],
+  entries: readonly SyncRewardEntry[],
+  rows: readonly SyncTransaction[],
+  nowMs: number
+): CombinedRewards {
+  const { startMs, endMs } = currentMonthBounds(new Date(nowMs));
+  return combineRewards(
+    accounts
+      .filter((a) => a.kind === "CREDIT_CARD" && a.deletedAtEpochMs === null && !a.isArchived && a.isApproved)
+      .map((a) => cardRewards(a, entries, rows, startMs, endMs, nowMs))
+  );
 }

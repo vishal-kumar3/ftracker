@@ -79,6 +79,40 @@ class SyncApiTest {
     }
 
     @Test
+    fun rewardRoutesValidateAndReturnTheEntry(): Unit = testApplication {
+        val pin: SyncPin = SyncPin(clock = fixedClock)
+        val pinValue: String = pin.rotate()
+        val accounts: FakeAccountRepository = FakeAccountRepository()
+        application {
+            configureSyncApi(repository = FakeRepository(), accountRepository = accounts, syncPin = pin, clock = fixedClock)
+        }
+        assertEquals(HttpStatusCode.Unauthorized, client.get("/api/v1/rewards").status)
+        suspend fun post(kind: String): io.ktor.client.statement.HttpResponse = client.post("/api/v1/rewards") {
+            header(HttpHeaders.Authorization, "Bearer $pinValue")
+            contentType(ContentType.Application.Json)
+            setBody("""{"accountId":"$transactionId","kind":"$kind","points":800,"occurredAtEpochMs":5}""")
+        }
+        val created = post("EARNED")
+        assertEquals(HttpStatusCode.Created, created.status)
+        assertTrue(created.bodyAsText().contains("\"id\":\"33333333-3333-3333-3333-333333333333\""))
+        assertEquals(HttpStatusCode.BadRequest, post("BONUS").status)
+        suspend fun putValue(body: String): HttpStatusCode = client.put("/api/v1/rewards/value/$transactionId") {
+            header(HttpHeaders.Authorization, "Bearer $pinValue")
+            contentType(ContentType.Application.Json)
+            setBody(body)
+        }.status
+        assertEquals(HttpStatusCode.NoContent, putValue("""{"pointValueMilliRupees":250}"""))
+        assertEquals(250, accounts.lastPointValue)
+        assertEquals(HttpStatusCode.BadRequest, putValue("""{"pointValueMilliRupees":0}"""))
+        assertEquals(HttpStatusCode.NoContent, putValue("{}"))
+        assertNull(accounts.lastPointValue)
+        val deleted = client.delete("/api/v1/rewards/$transactionId") {
+            header(HttpHeaders.Authorization, "Bearer $pinValue")
+        }
+        assertEquals(HttpStatusCode.NotFound, deleted.status)
+    }
+
+    @Test
     fun accountStatementDayIsOptionalOnSync(): Unit = testApplication {
         val pin: SyncPin = SyncPin(clock = fixedClock)
         val pinValue: String = pin.rotate()
@@ -751,6 +785,31 @@ class SyncApiTest {
         override suspend fun listOpenStatements() = emptyList<com.ftracker.mobile.feature.accounts.data.local.CardStatementEntity>()
         override suspend fun backfillAccountsFromTransactions(): Unit = Unit
         override suspend fun refreshOverdueStatuses(): Unit = Unit
+        override fun observeRewardEntries() = kotlinx.coroutines.flow.flowOf(emptyList<com.ftracker.mobile.feature.accounts.data.local.RewardEntryEntity>())
+        override suspend fun listRewardEntriesForSync(afterUpdatedAtEpochMs: Long) = emptyList<com.ftracker.mobile.feature.accounts.data.local.RewardEntryEntity>()
+        var lastPointValue: Int? = null
+        override suspend fun setPointValue(accountId: String, pointValueMilliRupees: Int?): Boolean {
+            // Mirrors RoomAccountRepository validation so the route's 400 mapping is exercised.
+            require(pointValueMilliRupees == null || pointValueMilliRupees in 1..100_000)
+            lastPointValue = pointValueMilliRupees
+            return true
+        }
+        override suspend fun addRewardEntry(
+            accountId: String,
+            kind: String,
+            points: Long,
+            occurredAtEpochMs: Long,
+            note: String?
+        ): com.ftracker.mobile.feature.accounts.data.local.RewardEntryEntity {
+            require(kind in com.ftracker.mobile.feature.accounts.domain.RewardsSummary.KINDS)
+            return com.ftracker.mobile.feature.accounts.data.local.RewardEntryEntity(
+                id = "33333333-3333-3333-3333-333333333333", accountId = accountId, kind = kind, points = points,
+                occurredAtEpochMs = occurredAtEpochMs, note = note, createdAtEpochMs = 7L, updatedAtEpochMs = 7L,
+                deletedAtEpochMs = null
+            )
+        }
+        override suspend fun deleteRewardEntry(id: String): Boolean = false
+        override suspend fun restoreRewardEntry(id: String): Boolean = false
     }
 
     private class FakeRepository(

@@ -168,6 +168,19 @@ Account rows carry an optional `statementDay` (credit-card cycle closing day, 1�
 
 When no user value is set, the phone and dashboard learn the day from the latest live statement's `statementDateEpochMs` (IST day of month). They never guess it from the due date.
 
+Account rows also carry an optional `pointValueMilliRupees` (value of one reward point in milli-rupees, ₹0.25 = `250`; `null` = not set). Account `PUT` never changes it; use the rewards route below.
+
+### `GET` / `POST /api/v1/rewards`, `DELETE /api/v1/rewards/{id}`, `PUT /api/v1/rewards/value/{accountId}`
+
+Manual points ledger for credit cards (`reward_entries`). PIN-guarded like every other route.
+
+- `GET ?afterUpdatedAtEpochMs=0` returns `{ "items": [{ id, accountId, kind, points, occurredAtEpochMs, note, updatedAtEpochMs, deletedAtEpochMs }] }`, tombstones included. `kind` is `EARNED`, `REDEEMED`, `EXPIRED`, or `BALANCE` (a statement balance snapshot).
+- `POST` body `{ accountId, kind, points, occurredAtEpochMs, note? }` returns `201` with the created entry. Unknown kind or points outside 0–100,000,000 is `400`; a missing, deleted, or non-credit-card account is `404`.
+- `DELETE` soft-deletes (`204`, or `404`). The phone's Undo restores it with a newer `updatedAtEpochMs`.
+- `PUT /value/{accountId}` body `{ "pointValueMilliRupees": 250 }` sets the value; `null` or `{}` clears it; outside 1–100,000 is `400`; unknown account is `404`.
+
+The balance is the latest `BALANCE` snapshot at or before now plus later earned minus redeemed and expired, floored at 0. Points are never added across cards.
+
 ### `PUT /api/v1/statements/{id}/payment`
 
 Body:

@@ -278,7 +278,8 @@ fun Application.configureSyncApi(
                                     isApproved = item.isApproved,
                                     updatedAtEpochMs = item.updatedAtEpochMs,
                                     deletedAtEpochMs = item.deletedAtEpochMs,
-                                    statementDay = item.statementDay
+                                    statementDay = item.statementDay,
+                                    pointValueMilliRupees = item.pointValueMilliRupees
                                 )
                             },
                             nextCursor = page.nextCursor?.let { cursor ->
@@ -365,6 +366,51 @@ fun Application.configureSyncApi(
                             updatedAtEpochMs = request.updatedAtEpochMs
                         )
                     )
+                }
+            }
+            route("/rewards") {
+                install(createSyncPinPlugin(syncPin))
+                get {
+                    val after: Long = call.request.queryParameters["afterUpdatedAtEpochMs"]?.toLongOrNull() ?: 0L
+                    val rows = accountRepository.listRewardEntriesForSync(after)
+                    call.respond(
+                        HttpStatusCode.OK,
+                        SyncRewardEntriesResponse(
+                            rows.map { r ->
+                                SyncRewardEntryResponse(
+                                    r.id, r.accountId, r.kind, r.points, r.occurredAtEpochMs,
+                                    r.note, r.updatedAtEpochMs, r.deletedAtEpochMs
+                                )
+                            }
+                        )
+                    )
+                }
+                post {
+                    val body: RewardEntryBody = call.receive()
+                    requireValidUuid(body.accountId)
+                    val entry = accountRepository.addRewardEntry(
+                        body.accountId, body.kind, body.points, body.occurredAtEpochMs, body.note
+                    ) ?: return@post call.respond(HttpStatusCode.NotFound)
+                    call.respond(
+                        HttpStatusCode.Created,
+                        SyncRewardEntryResponse(
+                            entry.id, entry.accountId, entry.kind, entry.points, entry.occurredAtEpochMs,
+                            entry.note, entry.updatedAtEpochMs, entry.deletedAtEpochMs
+                        )
+                    )
+                }
+                delete("/{id}") {
+                    val id: String = call.parameters["id"] ?: throw IllegalArgumentException("Missing id")
+                    requireValidUuid(id)
+                    val removed: Boolean = accountRepository.deleteRewardEntry(id)
+                    call.respond(if (removed) HttpStatusCode.NoContent else HttpStatusCode.NotFound)
+                }
+                put("/value/{accountId}") {
+                    val accountId: String = call.parameters["accountId"] ?: throw IllegalArgumentException("Missing id")
+                    requireValidUuid(accountId)
+                    val body: PointValueBody = call.receive()
+                    val ok: Boolean = accountRepository.setPointValue(accountId, body.pointValueMilliRupees)
+                    call.respond(if (ok) HttpStatusCode.NoContent else HttpStatusCode.NotFound)
                 }
             }
             route("/budgets") {

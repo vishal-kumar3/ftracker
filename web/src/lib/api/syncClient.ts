@@ -18,6 +18,9 @@ import type {
   SyncStatementsPage,
   SyncTransaction,
   CreateTransactionRequest,
+  RewardEntryCreateRequest,
+  SyncRewardEntriesResponse,
+  SyncRewardEntry,
 } from "./types";
 
 export type Session = {
@@ -317,5 +320,47 @@ export function putCategories(
   return request(session, "/api/v1/categories", {
     method: "PUT",
     body: JSON.stringify(body),
+  });
+}
+
+/** Includes tombstones. Phones without the rewards route (404) read as no entries. */
+export async function fetchRewardEntries(session: Session): Promise<SyncRewardEntry[]> {
+  try {
+    const body: SyncRewardEntriesResponse = await request(
+      session,
+      "/api/v1/rewards?afterUpdatedAtEpochMs=0"
+    );
+    return body.items;
+  } catch (err) {
+    if (err instanceof SyncApiError && err.status === 404) {
+      return [];
+    }
+    throw err;
+  }
+}
+
+export function postRewardEntry(
+  session: Session,
+  body: RewardEntryCreateRequest
+): Promise<SyncRewardEntry> {
+  return request(session, "/api/v1/rewards", {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+}
+
+export async function deleteRewardEntry(session: Session, id: string): Promise<void> {
+  await request(session, `/api/v1/rewards/${encodeURIComponent(id)}`, { method: "DELETE" });
+}
+
+/** null clears the value per point. */
+export async function putPointValue(
+  session: Session,
+  accountId: string,
+  pointValueMilliRupees: number | null
+): Promise<void> {
+  await request(session, `/api/v1/rewards/value/${encodeURIComponent(accountId)}`, {
+    method: "PUT",
+    body: JSON.stringify({ pointValueMilliRupees }),
   });
 }

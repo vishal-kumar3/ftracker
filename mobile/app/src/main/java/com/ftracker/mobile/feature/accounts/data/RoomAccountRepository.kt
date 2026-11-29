@@ -6,6 +6,8 @@ import com.ftracker.mobile.core.transactions.PaymentInstrumentType
 import com.ftracker.mobile.feature.accounts.data.local.AccountDao
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 import com.ftracker.mobile.feature.accounts.data.local.CardStatementEntity
+import com.ftracker.mobile.feature.accounts.data.local.RewardEntryEntity
+import com.ftracker.mobile.feature.accounts.domain.RewardsSummary
 import com.ftracker.mobile.feature.accounts.domain.AccountCreateRequest
 import com.ftracker.mobile.feature.accounts.domain.AccountApproval
 import com.ftracker.mobile.feature.accounts.domain.AccountMatcher
@@ -24,6 +26,7 @@ import com.ftracker.mobile.feature.transactions.domain.SyncMutationResult
 import com.ftracker.mobile.feature.transactions.domain.TransactionSyncCursor
 import kotlinx.coroutines.flow.Flow
 import java.time.Clock
+import java.util.UUID
 
 class RoomAccountRepository(
     private val database: FtrackerDatabase,
@@ -31,6 +34,51 @@ class RoomAccountRepository(
     private val transactionInboxDao: TransactionInboxDao = database.transactionInboxDao(),
     private val clock: Clock = Clock.systemUTC()
 ) : AccountRepository {
+    override fun observeRewardEntries(): Flow<List<RewardEntryEntity>> = dao.observeRewardEntries()
+
+    override suspend fun listRewardEntriesForSync(afterUpdatedAtEpochMs: Long): List<RewardEntryEntity> =
+        dao.listRewardEntriesForSync(afterUpdatedAtEpochMs)
+
+    override suspend fun setPointValue(accountId: String, pointValueMilliRupees: Int?): Boolean {
+        require(pointValueMilliRupees == null || pointValueMilliRupees in 1..MAX_POINT_VALUE_MILLI_RUPEES) {
+            "pointValueMilliRupees must be 1-$MAX_POINT_VALUE_MILLI_RUPEES or null"
+        }
+        return dao.setPointValue(accountId, pointValueMilliRupees, clock.millis()) > 0
+    }
+
+    override suspend fun addRewardEntry(
+        accountId: String,
+        kind: String,
+        points: Long,
+        occurredAtEpochMs: Long,
+        note: String?
+    ): RewardEntryEntity? {
+        require(kind in RewardsSummary.KINDS) { "kind must be one of ${RewardsSummary.KINDS}" }
+        require(points in 0L..MAX_REWARD_POINTS) { "points must be 0-$MAX_REWARD_POINTS" }
+        val account: AccountEntity = dao.findAccountById(accountId) ?: return null
+        if (account.deletedAtEpochMs != null || account.kind != "CREDIT_CARD") {
+            return null
+        }
+        val now: Long = clock.millis()
+        val entry: RewardEntryEntity = RewardEntryEntity(
+            id = UUID.randomUUID().toString(),
+            accountId = accountId,
+            kind = kind,
+            points = points,
+            occurredAtEpochMs = occurredAtEpochMs,
+            note = note?.trim()?.take(MAX_NOTE_CHARS)?.ifEmpty { null },
+            createdAtEpochMs = now,
+            updatedAtEpochMs = now,
+            deletedAtEpochMs = null
+        )
+        dao.insertRewardEntry(entry)
+        return entry
+    }
+
+    override suspend fun deleteRewardEntry(id: String): Boolean = dao.softDeleteRewardEntry(id, clock.millis()) > 0
+
+    override suspend fun restoreRewardEntry(id: String): Boolean = dao.restoreRewardEntry(id, clock.millis()) > 0
+
     override fun observeAccounts(): Flow<List<AccountEntity>> {
         return dao.observeAccounts()
     }
@@ -260,7 +308,8 @@ class RoomAccountRepository(
                 isApproved = row.isApproved,
                 updatedAtEpochMs = row.updatedAtEpochMs,
                 deletedAtEpochMs = row.deletedAtEpochMs,
-                statementDay = row.statementDay
+                statementDay = row.statementDay,
+                pointValueMilliRupees = row.pointValueMilliRupees
             )
         }
         val nextCursor: TransactionSyncCursor? = if (items.size < limit) {
@@ -425,6 +474,9 @@ class RoomAccountRepository(
         private val ALLOWED_KINDS: Set<String> = setOf("CREDIT_CARD", "DEBIT_CARD", "BANK")
         private val ALLOWED_STATEMENT_STATUSES: Set<String> =
             setOf("OPEN", "PARTIAL", "OVERDUE", "PAID")
+        const val MAX_POINT_VALUE_MILLI_RUPEES: Int = 100_000
+        const val MAX_REWARD_POINTS: Long = 100_000_000L
+        const val MAX_NOTE_CHARS: Int = 120
         private val LAST_DIGITS_PATTERN: Regex = Regex("^[0-9]{3,6}$")
     }
 }

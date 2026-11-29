@@ -7,6 +7,7 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.ftracker.mobile.feature.accounts.data.local.AccountDao
+import com.ftracker.mobile.feature.accounts.data.local.RewardEntryEntity
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 import com.ftracker.mobile.feature.accounts.data.local.CardStatementEntity
 import com.ftracker.mobile.feature.budgets.data.local.CategoryBudgetDao
@@ -27,9 +28,10 @@ import com.ftracker.mobile.feature.transactions.data.local.TransactionInboxDao
         CardStatementEntity::class,
         CategoryBudgetEntity::class,
         MerchantRuleEntity::class,
-        LedgerCategoryEntity::class
+        LedgerCategoryEntity::class,
+        RewardEntryEntity::class
     ],
-    version = 16,
+    version = 17,
     exportSchema = true
 )
 abstract class FtrackerDatabase : RoomDatabase() {
@@ -317,6 +319,29 @@ abstract class FtrackerDatabase : RoomDatabase() {
                 db.execSQL("ALTER TABLE accounts ADD COLUMN statementDay INTEGER")
             }
         }
+        val MIGRATION_16_17: Migration = object : Migration(16, 17) {
+            override fun migrate(db: SupportSQLiteDatabase): Unit {
+                db.execSQL("ALTER TABLE accounts ADD COLUMN pointValueMilliRupees INTEGER")
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS reward_entries (
+                        id TEXT NOT NULL PRIMARY KEY,
+                        accountId TEXT NOT NULL,
+                        kind TEXT NOT NULL,
+                        points INTEGER NOT NULL,
+                        occurredAtEpochMs INTEGER NOT NULL,
+                        note TEXT,
+                        createdAtEpochMs INTEGER NOT NULL,
+                        updatedAtEpochMs INTEGER NOT NULL,
+                        deletedAtEpochMs INTEGER,
+                        FOREIGN KEY(accountId) REFERENCES accounts(id) ON UPDATE NO ACTION ON DELETE RESTRICT
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_reward_entries_accountId_occurredAtEpochMs ON reward_entries (accountId, occurredAtEpochMs)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_reward_entries_updatedAtEpochMs ON reward_entries (updatedAtEpochMs)")
+            }
+        }
         val SEED_CATEGORIES_CALLBACK: RoomDatabase.Callback = object : RoomDatabase.Callback() {
             override fun onCreate(db: SupportSQLiteDatabase): Unit {
                 seedBuiltInLedgerCategories(db)
@@ -349,7 +374,8 @@ abstract class FtrackerDatabase : RoomDatabase() {
                     MIGRATION_12_13,
                     MIGRATION_13_14,
                     MIGRATION_14_15,
-                    MIGRATION_15_16
+                    MIGRATION_15_16,
+                    MIGRATION_16_17
                 )
                 .addCallback(SEED_CATEGORIES_CALLBACK)
                 .build()
