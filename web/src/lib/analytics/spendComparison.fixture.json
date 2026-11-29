@@ -1313,6 +1313,116 @@
       "isPossibleDuplicate": false,
       "tags": [],
       "transferCounterpartyAccountId": null
+    },
+    {
+      "id": "y1",
+      "sourceBankCode": "HDFC",
+      "type": "DEBIT",
+      "amountMinor": 30000,
+      "currencyCode": "INR",
+      "channel": "UPI",
+      "instrumentType": "CREDIT_CARD",
+      "instrumentLastDigits": "1234",
+      "merchantName": "Cycle Mart",
+      "reference": "y1",
+      "availableBalanceMinor": null,
+      "occurredAtEpochMs": 1796365800000,
+      "createdAtEpochMs": 1796365800000,
+      "updatedAtEpochMs": 1796365800000,
+      "deletedAtEpochMs": null,
+      "categoryId": "groceries",
+      "accountId": "acct-c",
+      "isPossibleDuplicate": false,
+      "tags": [],
+      "transferCounterpartyAccountId": null
+    },
+    {
+      "id": "y2",
+      "sourceBankCode": "HDFC",
+      "type": "DEBIT",
+      "amountMinor": 70000,
+      "currencyCode": "INR",
+      "channel": "UPI",
+      "instrumentType": "CREDIT_CARD",
+      "instrumentLastDigits": "1234",
+      "merchantName": "Cycle Mart",
+      "reference": "y2",
+      "availableBalanceMinor": null,
+      "occurredAtEpochMs": 1796452200000,
+      "createdAtEpochMs": 1796452200000,
+      "updatedAtEpochMs": 1796452200000,
+      "deletedAtEpochMs": null,
+      "categoryId": "groceries",
+      "accountId": "acct-c",
+      "isPossibleDuplicate": false,
+      "tags": [],
+      "transferCounterpartyAccountId": null
+    },
+    {
+      "id": "y3",
+      "sourceBankCode": "HDFC",
+      "type": "DEBIT",
+      "amountMinor": 45000,
+      "currencyCode": "INR",
+      "channel": "UPI",
+      "instrumentType": "CREDIT_CARD",
+      "instrumentLastDigits": "1234",
+      "merchantName": "Cycle Mart",
+      "reference": "y3",
+      "availableBalanceMinor": null,
+      "occurredAtEpochMs": 1799044200000,
+      "createdAtEpochMs": 1799044200000,
+      "updatedAtEpochMs": 1799044200000,
+      "deletedAtEpochMs": null,
+      "categoryId": "groceries",
+      "accountId": "acct-c",
+      "isPossibleDuplicate": false,
+      "tags": [],
+      "transferCounterpartyAccountId": null
+    },
+    {
+      "id": "y4",
+      "sourceBankCode": "HDFC",
+      "type": "DEBIT",
+      "amountMinor": 25000,
+      "currencyCode": "INR",
+      "channel": "UPI",
+      "instrumentType": "CREDIT_CARD",
+      "instrumentLastDigits": "1234",
+      "merchantName": "Cycle Mart",
+      "reference": "y4",
+      "availableBalanceMinor": null,
+      "occurredAtEpochMs": 1799130600000,
+      "createdAtEpochMs": 1799130600000,
+      "updatedAtEpochMs": 1799130600000,
+      "deletedAtEpochMs": null,
+      "categoryId": "groceries",
+      "accountId": "acct-c",
+      "isPossibleDuplicate": false,
+      "tags": [],
+      "transferCounterpartyAccountId": null
+    },
+    {
+      "id": "y5",
+      "sourceBankCode": "HDFC",
+      "type": "DEBIT",
+      "amountMinor": 110000,
+      "currencyCode": "INR",
+      "channel": "UPI",
+      "instrumentType": "CREDIT_CARD",
+      "instrumentLastDigits": "1234",
+      "merchantName": "Year Ago Cafe",
+      "reference": "y5",
+      "availableBalanceMinor": null,
+      "occurredAtEpochMs": 1766212200000,
+      "createdAtEpochMs": 1766212200000,
+      "updatedAtEpochMs": 1766212200000,
+      "deletedAtEpochMs": null,
+      "categoryId": "dining",
+      "accountId": "acct-c",
+      "isPossibleDuplicate": false,
+      "tags": [],
+      "transferCounterpartyAccountId": null
     }
   ],
   "scenarios": [
@@ -2058,26 +2168,26 @@
           "net": 274000
         },
         "comparison": {
-          "gross": 77666,
+          "gross": 134333,
           "refund": 0,
           "cashback": 0,
-          "net": 77666
+          "net": 134333
         },
-        "deltaMinor": 196334,
+        "deltaMinor": 139667,
         "currentDays": 31,
         "comparisonDays": 30,
         "currentPerDayMinor": 8838,
-        "comparisonPerDayMinor": 2588,
+        "comparisonPerDayMinor": 4477,
         "isClamped": true,
         "showPerDay": true,
         "topCategory": [
           {
-            "key": "groceries",
-            "deltaMinor": 116667
-          },
-          {
             "key": "travel",
             "deltaMinor": 81000
+          },
+          {
+            "key": "groceries",
+            "deltaMinor": 60000
           },
           {
             "key": "dining",
@@ -2094,8 +2204,8 @@
             "deltaMinor": 81000
           },
           {
-            "key": "spice hub",
-            "deltaMinor": 8667
+            "key": "cycle mart",
+            "deltaMinor": -56666
           }
         ]
       }
@@ -2787,26 +2897,44 @@
       },
       "expected": {
         "current": {
-          "gross": 0,
+          "gross": 70000,
           "refund": 0,
           "cashback": 0,
-          "net": 0
+          "net": 70000
         },
         "comparison": {
-          "gross": 0,
+          "gross": 110000,
           "refund": 0,
           "cashback": 0,
-          "net": 0
+          "net": 110000
         },
-        "deltaMinor": 0,
+        "deltaMinor": -40000,
         "currentDays": 16,
         "comparisonDays": 31,
-        "currentPerDayMinor": 0,
-        "comparisonPerDayMinor": 0,
+        "currentPerDayMinor": 4375,
+        "comparisonPerDayMinor": 3548,
         "isClamped": false,
         "showPerDay": true,
-        "topCategory": [],
-        "topMerchant": []
+        "topCategory": [
+          {
+            "key": "dining",
+            "deltaMinor": -110000
+          },
+          {
+            "key": "groceries",
+            "deltaMinor": 70000
+          }
+        ],
+        "topMerchant": [
+          {
+            "key": "year ago cafe",
+            "deltaMinor": -110000
+          },
+          {
+            "key": "cycle mart",
+            "deltaMinor": 70000
+          }
+        ]
       }
     }
   ],
@@ -2846,5 +2974,540 @@
       "statementDateEpochMs": 1896060600000,
       "deletedAtEpochMs": 1896060600001
     }
-  ]
+  ],
+  "bridge": {
+    "rows": [
+      {
+        "id": "x01",
+        "sourceBankCode": "HDFC",
+        "type": "DEBIT",
+        "amountMinor": 1000000,
+        "currencyCode": "INR",
+        "channel": "UPI",
+        "instrumentType": "CREDIT_CARD",
+        "instrumentLastDigits": "1234",
+        "merchantName": "Bridge Mart",
+        "reference": "x01",
+        "availableBalanceMinor": null,
+        "occurredAtEpochMs": 1943505000000,
+        "createdAtEpochMs": 1943505000000,
+        "updatedAtEpochMs": 1943505000000,
+        "deletedAtEpochMs": null,
+        "categoryId": "shopping",
+        "accountId": "acct-b",
+        "isPossibleDuplicate": false,
+        "tags": [
+          "own_transfer"
+        ],
+        "transferCounterpartyAccountId": null
+      },
+      {
+        "id": "x02",
+        "sourceBankCode": "HDFC",
+        "type": "DEBIT",
+        "amountMinor": 600000,
+        "currencyCode": "INR",
+        "channel": "UPI",
+        "instrumentType": "CREDIT_CARD",
+        "instrumentLastDigits": "1234",
+        "merchantName": "Bridge Mart",
+        "reference": "x02",
+        "availableBalanceMinor": null,
+        "occurredAtEpochMs": 1943591400000,
+        "createdAtEpochMs": 1943591400000,
+        "updatedAtEpochMs": 1943591400000,
+        "deletedAtEpochMs": null,
+        "categoryId": "shopping",
+        "accountId": "acct-b",
+        "isPossibleDuplicate": false,
+        "tags": [
+          "bill_payment"
+        ],
+        "transferCounterpartyAccountId": null
+      },
+      {
+        "id": "x03",
+        "sourceBankCode": "HDFC",
+        "type": "DEBIT",
+        "amountMinor": 400000,
+        "currencyCode": "INR",
+        "channel": "UPI",
+        "instrumentType": "CREDIT_CARD",
+        "instrumentLastDigits": "1234",
+        "merchantName": "Bridge Mart",
+        "reference": "x03",
+        "availableBalanceMinor": null,
+        "occurredAtEpochMs": 1943677800000,
+        "createdAtEpochMs": 1943677800000,
+        "updatedAtEpochMs": 1943677800000,
+        "deletedAtEpochMs": null,
+        "categoryId": "shopping",
+        "accountId": "acct-b",
+        "isPossibleDuplicate": false,
+        "tags": [
+          "repayment"
+        ],
+        "transferCounterpartyAccountId": null
+      },
+      {
+        "id": "x04",
+        "sourceBankCode": "HDFC",
+        "type": "DEBIT",
+        "amountMinor": 450000,
+        "currencyCode": "INR",
+        "channel": "UPI",
+        "instrumentType": "CREDIT_CARD",
+        "instrumentLastDigits": "1234",
+        "merchantName": "Bridge Mart",
+        "reference": "x04",
+        "availableBalanceMinor": null,
+        "occurredAtEpochMs": 1943764200000,
+        "createdAtEpochMs": 1943764200000,
+        "updatedAtEpochMs": 1943764200000,
+        "deletedAtEpochMs": null,
+        "categoryId": "shopping",
+        "accountId": "acct-b",
+        "isPossibleDuplicate": false,
+        "tags": [
+          "investment"
+        ],
+        "transferCounterpartyAccountId": null
+      },
+      {
+        "id": "x05",
+        "sourceBankCode": "HDFC",
+        "type": "DEBIT",
+        "amountMinor": 120000,
+        "currencyCode": "INR",
+        "channel": "UPI",
+        "instrumentType": "CREDIT_CARD",
+        "instrumentLastDigits": "1234",
+        "merchantName": "Bridge Mart",
+        "reference": "x05",
+        "availableBalanceMinor": null,
+        "occurredAtEpochMs": 1943850600000,
+        "createdAtEpochMs": 1943850600000,
+        "updatedAtEpochMs": 1943850600000,
+        "deletedAtEpochMs": null,
+        "categoryId": "groceries",
+        "accountId": "acct-c",
+        "isPossibleDuplicate": false,
+        "tags": [],
+        "transferCounterpartyAccountId": null
+      },
+      {
+        "id": "x06",
+        "sourceBankCode": "HDFC",
+        "type": "DEBIT",
+        "amountMinor": 80000,
+        "currencyCode": "INR",
+        "channel": "UPI",
+        "instrumentType": "CREDIT_CARD",
+        "instrumentLastDigits": "1234",
+        "merchantName": "Bridge Mart",
+        "reference": "x06",
+        "availableBalanceMinor": null,
+        "occurredAtEpochMs": 1943937000000,
+        "createdAtEpochMs": 1943937000000,
+        "updatedAtEpochMs": 1943937000000,
+        "deletedAtEpochMs": null,
+        "categoryId": "dining",
+        "accountId": "acct-c",
+        "isPossibleDuplicate": false,
+        "tags": [],
+        "transferCounterpartyAccountId": null
+      },
+      {
+        "id": "x07",
+        "sourceBankCode": "HDFC",
+        "type": "DEBIT",
+        "amountMinor": 60000,
+        "currencyCode": "INR",
+        "channel": "UPI",
+        "instrumentType": "CREDIT_CARD",
+        "instrumentLastDigits": "1234",
+        "merchantName": "Bridge Mart",
+        "reference": "x07",
+        "availableBalanceMinor": null,
+        "occurredAtEpochMs": 1944023400000,
+        "createdAtEpochMs": 1944023400000,
+        "updatedAtEpochMs": 1944023400000,
+        "deletedAtEpochMs": null,
+        "categoryId": "shopping",
+        "accountId": "acct-b",
+        "isPossibleDuplicate": false,
+        "tags": [],
+        "transferCounterpartyAccountId": null
+      },
+      {
+        "id": "x08",
+        "sourceBankCode": "HDFC",
+        "type": "DEBIT",
+        "amountMinor": 50000,
+        "currencyCode": "INR",
+        "channel": "UPI",
+        "instrumentType": "CREDIT_CARD",
+        "instrumentLastDigits": "1234",
+        "merchantName": "Bridge Mart",
+        "reference": "x08",
+        "availableBalanceMinor": null,
+        "occurredAtEpochMs": 1944109800000,
+        "createdAtEpochMs": 1944109800000,
+        "updatedAtEpochMs": 1944109800000,
+        "deletedAtEpochMs": null,
+        "categoryId": "shopping",
+        "accountId": "acct-c",
+        "isPossibleDuplicate": false,
+        "tags": [
+          "one_off"
+        ],
+        "transferCounterpartyAccountId": null
+      },
+      {
+        "id": "x09",
+        "sourceBankCode": "HDFC",
+        "type": "DEBIT",
+        "amountMinor": 40000,
+        "currencyCode": "INR",
+        "channel": "UPI",
+        "instrumentType": "CREDIT_CARD",
+        "instrumentLastDigits": "1234",
+        "merchantName": "Bridge Mart",
+        "reference": "x09",
+        "availableBalanceMinor": null,
+        "occurredAtEpochMs": 1944196200000,
+        "createdAtEpochMs": 1944196200000,
+        "updatedAtEpochMs": 1944196200000,
+        "deletedAtEpochMs": null,
+        "categoryId": "shopping",
+        "accountId": "acct-b",
+        "isPossibleDuplicate": false,
+        "tags": [],
+        "transferCounterpartyAccountId": null
+      },
+      {
+        "id": "x10",
+        "sourceBankCode": "HDFC",
+        "type": "CREDIT",
+        "amountMinor": 30000,
+        "currencyCode": "INR",
+        "channel": "UPI",
+        "instrumentType": "CREDIT_CARD",
+        "instrumentLastDigits": "1234",
+        "merchantName": "Bridge Mart",
+        "reference": "x10",
+        "availableBalanceMinor": null,
+        "occurredAtEpochMs": 1944282600000,
+        "createdAtEpochMs": 1944282600000,
+        "updatedAtEpochMs": 1944282600000,
+        "deletedAtEpochMs": null,
+        "categoryId": "shopping",
+        "accountId": "acct-c",
+        "isPossibleDuplicate": false,
+        "tags": [
+          "refund"
+        ],
+        "transferCounterpartyAccountId": null
+      },
+      {
+        "id": "x11",
+        "sourceBankCode": "HDFC",
+        "type": "CREDIT",
+        "amountMinor": 10000,
+        "currencyCode": "INR",
+        "channel": "UPI",
+        "instrumentType": "CREDIT_CARD",
+        "instrumentLastDigits": "1234",
+        "merchantName": "Bridge Mart",
+        "reference": "x11",
+        "availableBalanceMinor": null,
+        "occurredAtEpochMs": 1944369000000,
+        "createdAtEpochMs": 1944369000000,
+        "updatedAtEpochMs": 1944369000000,
+        "deletedAtEpochMs": null,
+        "categoryId": "shopping",
+        "accountId": "acct-c",
+        "isPossibleDuplicate": false,
+        "tags": [
+          "cashback"
+        ],
+        "transferCounterpartyAccountId": null
+      },
+      {
+        "id": "x12",
+        "sourceBankCode": "HDFC",
+        "type": "CREDIT",
+        "amountMinor": 70000,
+        "currencyCode": "INR",
+        "channel": "UPI",
+        "instrumentType": "CREDIT_CARD",
+        "instrumentLastDigits": "1234",
+        "merchantName": "Bridge Mart",
+        "reference": "x12",
+        "availableBalanceMinor": null,
+        "occurredAtEpochMs": 1944455400000,
+        "createdAtEpochMs": 1944455400000,
+        "updatedAtEpochMs": 1944455400000,
+        "deletedAtEpochMs": null,
+        "categoryId": "shopping",
+        "accountId": "acct-b",
+        "isPossibleDuplicate": false,
+        "tags": [
+          "split_payback"
+        ],
+        "transferCounterpartyAccountId": null
+      },
+      {
+        "id": "x13",
+        "sourceBankCode": "HDFC",
+        "type": "CREDIT",
+        "amountMinor": 900000,
+        "currencyCode": "INR",
+        "channel": "UPI",
+        "instrumentType": "CREDIT_CARD",
+        "instrumentLastDigits": "1234",
+        "merchantName": "Bridge Mart",
+        "reference": "x13",
+        "availableBalanceMinor": null,
+        "occurredAtEpochMs": 1944541800000,
+        "createdAtEpochMs": 1944541800000,
+        "updatedAtEpochMs": 1944541800000,
+        "deletedAtEpochMs": null,
+        "categoryId": "shopping",
+        "accountId": "acct-b",
+        "isPossibleDuplicate": false,
+        "tags": [],
+        "transferCounterpartyAccountId": null
+      },
+      {
+        "id": "x14",
+        "sourceBankCode": "HDFC",
+        "type": "DEBIT",
+        "amountMinor": 300000,
+        "currencyCode": "INR",
+        "channel": "UPI",
+        "instrumentType": "CREDIT_CARD",
+        "instrumentLastDigits": "1234",
+        "merchantName": "Bridge Mart",
+        "reference": "x14",
+        "availableBalanceMinor": null,
+        "occurredAtEpochMs": 1944628200000,
+        "createdAtEpochMs": 1944628200000,
+        "updatedAtEpochMs": 1944628200000,
+        "deletedAtEpochMs": null,
+        "categoryId": "shopping",
+        "accountId": "acct-b",
+        "isPossibleDuplicate": false,
+        "tags": [
+          "own_transfer",
+          "investment"
+        ],
+        "transferCounterpartyAccountId": null
+      },
+      {
+        "id": "x15",
+        "sourceBankCode": "HDFC",
+        "type": "DEBIT",
+        "amountMinor": 999999,
+        "currencyCode": "INR",
+        "channel": "UPI",
+        "instrumentType": "CREDIT_CARD",
+        "instrumentLastDigits": "1234",
+        "merchantName": "Bridge Mart",
+        "reference": "x15",
+        "availableBalanceMinor": null,
+        "occurredAtEpochMs": 1944714600000,
+        "createdAtEpochMs": 1944714600000,
+        "updatedAtEpochMs": 1944714600000,
+        "deletedAtEpochMs": 1944801000000,
+        "categoryId": "shopping",
+        "accountId": "acct-b",
+        "isPossibleDuplicate": false,
+        "tags": [],
+        "transferCounterpartyAccountId": null
+      },
+      {
+        "id": "x16",
+        "sourceBankCode": "HDFC",
+        "type": "DEBIT",
+        "amountMinor": 888888,
+        "currencyCode": "INR",
+        "channel": "UPI",
+        "instrumentType": "CREDIT_CARD",
+        "instrumentLastDigits": "1234",
+        "merchantName": "Bridge Mart",
+        "reference": "x16",
+        "availableBalanceMinor": null,
+        "occurredAtEpochMs": 1944887400000,
+        "createdAtEpochMs": 1944887400000,
+        "updatedAtEpochMs": 1944887400000,
+        "deletedAtEpochMs": null,
+        "categoryId": "shopping",
+        "accountId": "acct-b",
+        "isPossibleDuplicate": true,
+        "tags": [],
+        "transferCounterpartyAccountId": null
+      },
+      {
+        "id": "x17",
+        "sourceBankCode": "HDFC",
+        "type": "DEBIT",
+        "amountMinor": 700000,
+        "currencyCode": "INR",
+        "channel": "UPI",
+        "instrumentType": "CREDIT_CARD",
+        "instrumentLastDigits": "1234",
+        "merchantName": "Bridge Mart",
+        "reference": "x17",
+        "availableBalanceMinor": null,
+        "occurredAtEpochMs": 1944973800000,
+        "createdAtEpochMs": 1944973800000,
+        "updatedAtEpochMs": 1944973800000,
+        "deletedAtEpochMs": null,
+        "categoryId": "shopping",
+        "accountId": "acct-b",
+        "isPossibleDuplicate": false,
+        "tags": [],
+        "transferCounterpartyAccountId": null
+      },
+      {
+        "id": "x18",
+        "sourceBankCode": "HDFC",
+        "type": "DEBIT",
+        "amountMinor": 650000,
+        "currencyCode": "INR",
+        "channel": "UPI",
+        "instrumentType": "CREDIT_CARD",
+        "instrumentLastDigits": "1234",
+        "merchantName": "Bridge Mart",
+        "reference": "x18",
+        "availableBalanceMinor": null,
+        "occurredAtEpochMs": 1945060200000,
+        "createdAtEpochMs": 1945060200000,
+        "updatedAtEpochMs": 1945060200000,
+        "deletedAtEpochMs": null,
+        "categoryId": "shopping",
+        "accountId": "acct-b",
+        "isPossibleDuplicate": false,
+        "tags": [
+          "not_one_off"
+        ],
+        "transferCounterpartyAccountId": null
+      },
+      {
+        "id": "x19",
+        "sourceBankCode": "HDFC",
+        "type": "DEBIT",
+        "amountMinor": 200000,
+        "currencyCode": "INR",
+        "channel": "UPI",
+        "instrumentType": "CREDIT_CARD",
+        "instrumentLastDigits": "1234",
+        "merchantName": "Bridge Mart",
+        "reference": "x19",
+        "availableBalanceMinor": null,
+        "occurredAtEpochMs": 1946097000000,
+        "createdAtEpochMs": 1946097000000,
+        "updatedAtEpochMs": 1946097000000,
+        "deletedAtEpochMs": null,
+        "categoryId": "shopping",
+        "accountId": "acct-c",
+        "isPossibleDuplicate": false,
+        "tags": [],
+        "transferCounterpartyAccountId": null
+      }
+    ],
+    "scenarios": [
+      {
+        "name": "combined, investments kept",
+        "scope": {
+          "kind": "combined"
+        },
+        "hideInvestments": false,
+        "startMs": 1943289000000,
+        "endMs": 1945967400000,
+        "expected": {
+          "moneyOut": 4450000,
+          "ownTransfer": 1300000,
+          "billPayment": 1000000,
+          "investment": 450000,
+          "gross": 2150000,
+          "refund": 30000,
+          "cashback": 10000,
+          "splitPayback": 70000,
+          "net": 2040000,
+          "oneOff": 750000,
+          "everyday": 1290000
+        }
+      },
+      {
+        "name": "combined, investments hidden",
+        "scope": {
+          "kind": "combined"
+        },
+        "hideInvestments": true,
+        "startMs": 1943289000000,
+        "endMs": 1945967400000,
+        "expected": {
+          "moneyOut": 4450000,
+          "ownTransfer": 1300000,
+          "billPayment": 1000000,
+          "investment": 450000,
+          "gross": 1700000,
+          "refund": 30000,
+          "cashback": 10000,
+          "splitPayback": 70000,
+          "net": 1590000,
+          "oneOff": 750000,
+          "everyday": 840000
+        }
+      },
+      {
+        "name": "card only: one tagged one-off, too little history to auto-flag",
+        "scope": {
+          "kind": "account",
+          "accountId": "acct-c"
+        },
+        "hideInvestments": false,
+        "startMs": 1943289000000,
+        "endMs": 1945967400000,
+        "expected": {
+          "moneyOut": 250000,
+          "ownTransfer": 0,
+          "billPayment": 0,
+          "investment": 0,
+          "gross": 250000,
+          "refund": 30000,
+          "cashback": 10000,
+          "splitPayback": 0,
+          "net": 210000,
+          "oneOff": 50000,
+          "everyday": 160000
+        }
+      },
+      {
+        "name": "bank only: median is scope-relative, nothing auto-flagged",
+        "scope": {
+          "kind": "account",
+          "accountId": "acct-b"
+        },
+        "hideInvestments": false,
+        "startMs": 1943289000000,
+        "endMs": 1945967400000,
+        "expected": {
+          "moneyOut": 4200000,
+          "ownTransfer": 1300000,
+          "billPayment": 1000000,
+          "investment": 450000,
+          "gross": 1900000,
+          "refund": 0,
+          "cashback": 0,
+          "splitPayback": 70000,
+          "net": 1830000,
+          "oneOff": 0,
+          "everyday": 1830000
+        }
+      }
+    ]
+  }
 }

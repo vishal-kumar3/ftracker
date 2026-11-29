@@ -22,7 +22,8 @@ class SpendChoicePreferences(context: Context) {
             comparisonStart = preferences.getString(KEY_COMPARISON_START, null),
             comparisonEnd = preferences.getString(KEY_COMPARISON_END, null),
             sameDayToDate = if (preferences.contains(KEY_SAME_DAY)) preferences.getBoolean(KEY_SAME_DAY, true) else null,
-            scopeAccountId = preferences.getString(KEY_SCOPE_ACCOUNT, null)
+            scopeAccountId = preferences.getString(KEY_SCOPE_ACCOUNT, null),
+            hideInvestments = if (preferences.contains(KEY_HIDE_INVESTMENTS)) preferences.getBoolean(KEY_HIDE_INVESTMENTS, false) else null
         )
     }
 
@@ -38,6 +39,7 @@ class SpendChoicePreferences(context: Context) {
             putString(KEY_COMPARISON_END, (comparison as? ComparisonChoice.Custom)?.endInclusive?.toString())
             putBoolean(KEY_SAME_DAY, choice.sameDayToDate)
             putString(KEY_SCOPE_ACCOUNT, (choice.scope as? SpendScope.Account)?.accountId)
+            putBoolean(KEY_HIDE_INVESTMENTS, choice.hideInvestments)
         }
     }
 
@@ -51,5 +53,6 @@ class SpendChoicePreferences(context: Context) {
         private const val KEY_COMPARISON_END: String = "insights_comparison_end"
         private const val KEY_SAME_DAY: String = "insights_same_day_to_date"
         private const val KEY_SCOPE_ACCOUNT: String = "insights_scope_account"
+        private const val KEY_HIDE_INVESTMENTS: String = "insights_hide_investments"
     }
 }

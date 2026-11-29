@@ -45,7 +45,8 @@ object SpendComparison {
         current: SpendPeriod,
         comparison: ComparisonBasis,
         nowEpochMs: Long,
-        sameDayToDate: Boolean = true
+        sameDayToDate: Boolean = true,
+        hideInvestments: Boolean = false
     ): SpendComparisonResult {
         val today: LocalDate = SpendPeriod.istDate(nowEpochMs)
         val isOpen: Boolean = today < current.endDateExclusive
@@ -58,7 +59,7 @@ object SpendComparison {
         val curEndMs: Long = current.startDate.plusDays(elapsedDays.toLong())
             .atStartOfDay(SpendPeriod.IST).toInstant().toEpochMilli()
         val cur: SpendBreakdown = SpendBreakdown.compute(
-            rows, accounts, scope, current.startEpochMs, curEndMs
+            rows, accounts, scope, current.startEpochMs, curEndMs, hideInvestments
         )
         val periods: List<SpendPeriod> = when (comparison) {
             is ComparisonBasis.Single -> listOf(comparison.period)
@@ -78,7 +79,7 @@ object SpendComparison {
             }
             val endMs: Long = p.startDate.plusDays(days.toLong())
                 .atStartOfDay(SpendPeriod.IST).toInstant().toEpochMilli()
-            parts.add(SpendBreakdown.compute(rows, accounts, scope, p.startEpochMs, endMs))
+            parts.add(SpendBreakdown.compute(rows, accounts, scope, p.startEpochMs, endMs, hideInvestments))
             totalDays += days
             if (days != elapsedDays) anyLengthDiffers = true
         }
@@ -119,7 +120,8 @@ object SpendComparison {
             cashbackMinor = parts.sumOf { it.cashbackMinor } / n,
             netMinor = parts.sumOf { it.netMinor } / n,
             byCategory = merge(parts.map { it.byCategory }),
-            byMerchant = merge(parts.map { it.byMerchant })
+            byMerchant = merge(parts.map { it.byMerchant }),
+            splitPaybackMinor = parts.sumOf { it.splitPaybackMinor } / n
         )
     }
 

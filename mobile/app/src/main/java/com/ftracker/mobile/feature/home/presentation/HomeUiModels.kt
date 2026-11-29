@@ -15,6 +15,7 @@ import com.ftracker.mobile.feature.home.domain.PeriodSpendSummary
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
 import com.ftracker.mobile.feature.insights.domain.ComparisonBasis
 import com.ftracker.mobile.feature.insights.domain.SpendPeriod
+import com.ftracker.mobile.feature.insights.domain.SpendScope
 import java.time.LocalDate
 import kotlin.math.abs
 
@@ -51,6 +52,10 @@ data class HomeHeroModel(
 data class CauseDeltaText(val stringRes: Int, val absMinor: Long)
 
 object HomeUiModels {
+    /** Hero line for a credit figure: one card says "on this card", Combined keeps "across cards". */
+    fun availableStringRes(scope: SpendScope): Int =
+        if (scope is SpendScope.Account) R.string.home_period_spend_vs_available_card else R.string.home_period_spend_vs_available
+
     fun causeDeltaText(deltaMinor: Long): CauseDeltaText = CauseDeltaText(
         stringRes = if (deltaMinor < 0L) R.string.home_compare_cause_down else R.string.home_compare_cause_up,
         absMinor = abs(deltaMinor)
