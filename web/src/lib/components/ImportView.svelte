@@ -169,6 +169,13 @@
           availableBalanceMinor: txn.availableBalanceMinor,
           descriptionRaw: txn.descriptionRaw,
         })),
+        // The phone keys a summary by card and period end, so both bounds are needed to save it.
+        rewards:
+          parseResult.rewards !== null &&
+          parseResult.statementFromEpochMs !== null &&
+          parseResult.statementToEpochMs !== null
+            ? parseResult.rewards
+            : null,
       };
       const result = await importStatement(session, body);
       await ledger.refresh();
@@ -315,8 +322,9 @@
         {@const rewards = parseResult.rewards}
         <h3 class="section-title rewards-title">Rewards and charges on this statement</h3>
         <p class="section-hint">
-          Read from the statement for this preview. Importing saves the transactions only; these figures are not
-          saved to the phone yet. "Not shown" means this statement does not print that figure.
+          Read from the statement. Importing saves these figures on the phone with the transactions, and points
+          earned become one Earned entry on the card (once, even if you import this statement again). "Not shown"
+          means this statement does not print that figure.
         </p>
         <dl class="facts">
           <div>

@@ -371,8 +371,8 @@ const GAPS: Gap[] = [
     track: "ux",
     title: "Per-category reward bps JSON has no editor; CSV is buried in Inbox overflow",
     dailyUse:
-      "Account edit can set rewardBaseBps; phone edits keep the stored rewardCategoryJson but nothing edits it. Estimated rewards MTD shows when bps is set. Card detail now has a rewards block (value per point, manual points ledger, return rate per card and combined; slice 6a); HDFC and slice statements now yield cashback, points earned, interest, fees, and GST on the Import preview (6b-1); storing them on the phone is still missing (6b-2). CSV export is Inbox menu, not Settings.",
-    evidence: "AccountRepository.updateAccount keeps rewardCategoryJson. AccountMetrics.estimateRewardsMinor. RewardsSummary + CardDetailFragment rewards block. NotificationsViewModel.ExportCsv.",
+      "Account edit can set rewardBaseBps; phone edits keep the stored rewardCategoryJson but nothing edits it. Estimated rewards MTD shows when bps is set. Card detail now has a rewards block (value per point, manual points ledger, return rate per card and combined; slice 6a); HDFC and slice statements yield cashback, points earned, interest, fees, and GST (6b-1), saved on the phone with the import, points as one Earned entry, and card detail shows the last statement's cost beside its rewards (6b-2). CSV export is Inbox menu, not Settings.",
+    evidence: "AccountRepository.updateAccount keeps rewardCategoryJson. AccountMetrics.estimateRewardsMinor. RewardsSummary + StatementSummaries + CardDetailFragment rewards block. NotificationsViewModel.ExportCsv.",
     plan: "design/card_stack.design.md: rewards estimate if available — estimate exists; category overrides do not. csv_export.md flow starts at Inbox overflow.",
   },
 ];

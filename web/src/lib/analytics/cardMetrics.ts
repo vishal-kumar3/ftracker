@@ -1,4 +1,10 @@
-import type { SyncAccount, SyncRewardEntry, SyncStatement, SyncTransaction } from "../api/types";
+import type {
+  SyncAccount,
+  SyncRewardEntry,
+  SyncStatement,
+  SyncStatementSummary,
+  SyncTransaction,
+} from "../api/types";
 import { currentMonthBounds, istDayStartMs, spendContributionMinor, spendKindOf } from "./aggregates";
 import { statementDayOf } from "./cardCycles";
 import { periodLabel } from "./spendChoice";
@@ -421,4 +427,55 @@ export function combinedRewardsThisMonth(
       .filter((a) => a.kind === "CREDIT_CARD" && a.deletedAtEpochMs === null && !a.isArchived && a.isApproved)
       .map((a) => cardRewards(a, entries, rows, startMs, endMs, nowMs))
   );
+}
+
+// --- statement cost (mirrors the phone's StatementSummaries.costOf; fixture rewards.fixture.json statementCosts) ---
+
+export type StatementCost = {
+  /** Interest + fees + GST that the statement prints; null when it prints none of them. */
+  costMinor: number | null;
+  /** Cashback + points value; null when neither is known. */
+  rewardsMinor: number | null;
+  /** Points were earned but the card has no value per point, so they are left out of rewardsMinor. */
+  hasUnvaluedPoints: boolean;
+};
+
+type StatementFigures = Pick<
+  SyncStatementSummary,
+  "cashbackMinor" | "pointsEarned" | "interestMinor" | "feesMinor" | "gstMinor"
+>;
+
+export function statementCost(
+  summary: StatementFigures,
+  pointValueMilliRupees: number | null | undefined
+): StatementCost {
+  const charges: number[] = [summary.interestMinor, summary.feesMinor, summary.gstMinor].filter(
+    (v): v is number => v !== null
+  );
+  const points: number = summary.pointsEarned ?? 0;
+  const value: number | null = pointValueMilliRupees ?? null;
+  const pointsValue: number | null = points > 0 && value !== null ? pointsValueMinor(points, value) : null;
+  const rewardsMinor: number | null =
+    summary.cashbackMinor === null && pointsValue === null
+      ? null
+      : (summary.cashbackMinor ?? 0) + (pointsValue ?? 0);
+  return {
+    costMinor: charges.length === 0 ? null : charges.reduce((a, b) => a + b, 0),
+    rewardsMinor,
+    hasUnvaluedPoints: points > 0 && value === null,
+  };
+}
+
+/** The statement with the latest period end for this card, or null. */
+export function latestStatementSummary(
+  accountId: string,
+  summaries: readonly SyncStatementSummary[]
+): SyncStatementSummary | null {
+  let latest: SyncStatementSummary | null = null;
+  for (const s of summaries) {
+    if (s.accountId === accountId && (latest === null || s.periodEndEpochMs > latest.periodEndEpochMs)) {
+      latest = s;
+    }
+  }
+  return latest;
 }

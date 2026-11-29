@@ -181,6 +181,8 @@ Manual points ledger for credit cards (`reward_entries`). PIN-guarded like every
 
 The balance is the latest `BALANCE` snapshot at or before now plus later earned minus redeemed and expired, floored at 0. Points are never added across cards.
 
+`GET /api/v1/rewards/statements` returns `{ "items": [{ id, accountId, sourceBankCode, periodStartEpochMs, periodEndEpochMs, cashbackMinor, pointsEarned, pointsLabel, interestMinor, feesMinor, gstMinor, rewardEntryId, updatedAtEpochMs }] }`: the rewards and charges saved from imported card statements (`statement_summaries`). Each figure is `null` when the statement does not print it. There is no delete; a re-import of the same statement updates its row. Older phones answer `404`, which the dashboard reads as none.
+
 ### `PUT /api/v1/statements/{id}/payment`
 
 Body:
@@ -232,6 +234,7 @@ Rules:
   1. Same statement fingerprint → `skippedDuplicate` (idempotent re-import).
   2. Else match a **non-import** notification txn: unique `reference`+`type`+`amountMinor`, else unique `accountId`+`type`+`amountMinor` on the same Asia/Kolkata calendar day → `matched` (no insert).
   3. Else insert with tag `statement_only` (capture miss) → `inserted` / `missed` (list capped at 50).
+- Optional `rewards` (card statements): `{ cashbackMinor, pointsEarned, pointsLabel, interestMinor, feesMinor, gstMinor }`, each `null` when not printed. It needs `statementFromEpochMs` ≤ `statementToEpochMs` and a credit-card `accountId`; amounts must be ≥ 0, points 0–100,000,000, and `pointsLabel` at most 32 characters, else `400`. In the same Room transaction as the rows, the phone upserts one `statement_summaries` row per card and `statementToEpochMs`. The first time a statement with points > 0 is saved, it also adds one `EARNED` points entry dated at the period end (never in the future), note "From statement". A re-import updates the figures but never adds points again or brings back an entry the user deleted. Absent or `null` saves no summary.
 
 Response:
 

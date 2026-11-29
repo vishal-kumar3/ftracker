@@ -1,6 +1,8 @@
 package com.ftracker.mobile.core.network
 
+import com.ftracker.mobile.feature.accounts.data.local.StatementSummaryEntity
 import com.ftracker.mobile.feature.accounts.domain.AccountStatementDay
+import com.ftracker.mobile.feature.accounts.domain.StatementRewards
 import com.ftracker.mobile.feature.accounts.domain.AccountCreateRequest
 import com.ftracker.mobile.feature.accounts.domain.AccountMetadataUpdate
 import com.ftracker.mobile.feature.accounts.domain.AccountRepository
@@ -405,6 +407,31 @@ fun Application.configureSyncApi(
                     val removed: Boolean = accountRepository.deleteRewardEntry(id)
                     call.respond(if (removed) HttpStatusCode.NoContent else HttpStatusCode.NotFound)
                 }
+                get("/statements") {
+                    val rows: List<StatementSummaryEntity> = accountRepository.listStatementSummaries()
+                    call.respond(
+                        HttpStatusCode.OK,
+                        SyncStatementSummariesResponse(
+                            rows.map { r: StatementSummaryEntity ->
+                                SyncStatementSummaryResponse(
+                                    id = r.id,
+                                    accountId = r.accountId,
+                                    sourceBankCode = r.sourceBankCode,
+                                    periodStartEpochMs = r.periodStartEpochMs,
+                                    periodEndEpochMs = r.periodEndEpochMs,
+                                    cashbackMinor = r.cashbackMinor,
+                                    pointsEarned = r.pointsEarned,
+                                    pointsLabel = r.pointsLabel,
+                                    interestMinor = r.interestMinor,
+                                    feesMinor = r.feesMinor,
+                                    gstMinor = r.gstMinor,
+                                    rewardEntryId = r.rewardEntryId,
+                                    updatedAtEpochMs = r.updatedAtEpochMs
+                                )
+                            }
+                        )
+                    )
+                }
                 put("/value/{accountId}") {
                     val accountId: String = call.parameters["accountId"] ?: throw IllegalArgumentException("Missing id")
                     requireValidUuid(accountId)
@@ -595,6 +622,14 @@ fun Application.configureSyncApi(
                     }
                     requireValidUuid(body.accountId)
                     require(body.transactions.isNotEmpty()) { "transactions must not be empty" }
+                    if (body.rewards != null) {
+                        require(body.statementFromEpochMs != null && body.statementToEpochMs != null) {
+                            "rewards need statementFromEpochMs and statementToEpochMs"
+                        }
+                        require(body.statementFromEpochMs <= body.statementToEpochMs) {
+                            "statementFromEpochMs must not be after statementToEpochMs"
+                        }
+                    }
                     require(body.transactions.size <= MAX_IMPORT_TXNS) {
                         "transactions must be at most $MAX_IMPORT_TXNS"
                     }
@@ -633,6 +668,16 @@ fun Application.configureSyncApi(
                                     reference = txn.reference?.trim()?.ifBlank { null },
                                     availableBalanceMinor = txn.availableBalanceMinor,
                                     descriptionRaw = txn.descriptionRaw
+                                )
+                            },
+                            rewards = body.rewards?.let { r: StatementRewardsBody ->
+                                StatementRewards(
+                                    cashbackMinor = r.cashbackMinor,
+                                    pointsEarned = r.pointsEarned,
+                                    pointsLabel = r.pointsLabel,
+                                    interestMinor = r.interestMinor,
+                                    feesMinor = r.feesMinor,
+                                    gstMinor = r.gstMinor
                                 )
                             }
                         )

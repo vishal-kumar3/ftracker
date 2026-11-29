@@ -7,6 +7,7 @@ import com.ftracker.mobile.feature.accounts.data.local.AccountDao
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 import com.ftracker.mobile.feature.accounts.data.local.CardStatementEntity
 import com.ftracker.mobile.feature.accounts.data.local.RewardEntryEntity
+import com.ftracker.mobile.feature.accounts.data.local.StatementSummaryEntity
 import com.ftracker.mobile.feature.accounts.domain.RewardsSummary
 import com.ftracker.mobile.feature.accounts.domain.AccountCreateRequest
 import com.ftracker.mobile.feature.accounts.domain.AccountApproval
@@ -35,6 +36,10 @@ class RoomAccountRepository(
     private val clock: Clock = Clock.systemUTC()
 ) : AccountRepository {
     override fun observeRewardEntries(): Flow<List<RewardEntryEntity>> = dao.observeRewardEntries()
+
+    override fun observeStatementSummaries(): Flow<List<StatementSummaryEntity>> = dao.observeStatementSummaries()
+
+    override suspend fun listStatementSummaries(): List<StatementSummaryEntity> = dao.listStatementSummaries()
 
     override suspend fun listRewardEntriesForSync(afterUpdatedAtEpochMs: Long): List<RewardEntryEntity> =
         dao.listRewardEntriesForSync(afterUpdatedAtEpochMs)

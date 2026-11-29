@@ -237,8 +237,41 @@ data class StatementImportBody(
     val accountId: String,
     val statementFromEpochMs: Long? = null,
     val statementToEpochMs: Long? = null,
-    val transactions: List<StatementImportTxnBody>
+    val transactions: List<StatementImportTxnBody>,
+    /** Card statements only. Absent or null saves no summary (older dashboards). */
+    val rewards: StatementRewardsBody? = null
 )
+
+/** Each figure null when the statement does not print it. */
+@Serializable
+data class StatementRewardsBody(
+    val cashbackMinor: Long? = null,
+    val pointsEarned: Long? = null,
+    val pointsLabel: String? = null,
+    val interestMinor: Long? = null,
+    val feesMinor: Long? = null,
+    val gstMinor: Long? = null
+)
+
+@Serializable
+data class SyncStatementSummaryResponse(
+    val id: String,
+    val accountId: String,
+    val sourceBankCode: String,
+    val periodStartEpochMs: Long,
+    val periodEndEpochMs: Long,
+    val cashbackMinor: Long?,
+    val pointsEarned: Long?,
+    val pointsLabel: String?,
+    val interestMinor: Long?,
+    val feesMinor: Long?,
+    val gstMinor: Long?,
+    val rewardEntryId: String?,
+    val updatedAtEpochMs: Long
+)
+
+@Serializable
+data class SyncStatementSummariesResponse(val items: List<SyncStatementSummaryResponse>)
 
 @Serializable
 data class StatementImportMissBody(

@@ -87,6 +87,32 @@ export type RewardEntryCreateRequest = {
   note?: string | null;
 };
 
+/** Rewards and charges printed on one card statement; each null when not printed. */
+export type StatementRewardsBody = {
+  cashbackMinor: number | null;
+  pointsEarned: number | null;
+  pointsLabel: string | null;
+  interestMinor: number | null;
+  feesMinor: number | null;
+  gstMinor: number | null;
+};
+
+/** One saved statement summary (GET /api/v1/rewards/statements). One per card and period end. */
+export type SyncStatementSummary = StatementRewardsBody & {
+  id: string;
+  accountId: string;
+  sourceBankCode: string;
+  periodStartEpochMs: number;
+  periodEndEpochMs: number;
+  /** The EARNED points entry this statement created, if any. */
+  rewardEntryId: string | null;
+  updatedAtEpochMs: number;
+};
+
+export type SyncStatementSummariesResponse = {
+  items: SyncStatementSummary[];
+};
+
 export type SyncStatement = {
   id: string;
   accountId: string;
@@ -187,6 +213,8 @@ export type StatementImportRequest = {
   statementFromEpochMs: number | null;
   statementToEpochMs: number | null;
   transactions: StatementImportTxn[];
+  /** Card statements only; needs both period bounds. Saved on the phone with the import. */
+  rewards?: StatementRewardsBody | null;
 };
 
 export type StatementImportMiss = {

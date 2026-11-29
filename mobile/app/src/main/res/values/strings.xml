@@ -133,6 +133,14 @@
     <string name="rewards_balance_no_value_format">Balance %1$s points · value per point not set</string>
     <string name="rewards_no_points">No points recorded yet.</string>
     <string name="rewards_value_missing_hint">Points are left out of the rate until you set a value per point.</string>
+    <string name="rewards_statement_title">Last statement · %1$s</string>
+    <string name="rewards_statement_cost_format">Cost of the card %1$s · interest %2$s · fees %3$s · GST %4$s</string>
+    <string name="rewards_statement_back_format">Back from the card %1$s · cashback %2$s · %3$s</string>
+    <string name="rewards_statement_points_value_format">%1$s %2$s earned ≈ %3$s</string>
+    <string name="rewards_statement_points_no_value_format">%1$s %2$s earned, value per point not set</string>
+    <string name="rewards_statement_points_word">points</string>
+    <string name="rewards_statement_not_shown">Not shown</string>
+    <string name="rewards_statement_hint">From the imported statement. Not shown means the statement does not print it.</string>
     <string name="rewards_set_value">Set point value</string>
     <string name="rewards_add_entry">Add points</string>
     <string name="rewards_value_title">Value of one point</string>

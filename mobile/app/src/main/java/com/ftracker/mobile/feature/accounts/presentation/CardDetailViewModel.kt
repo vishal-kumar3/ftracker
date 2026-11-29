@@ -11,6 +11,8 @@ import com.ftracker.mobile.feature.accounts.domain.AccountRepository
 import com.ftracker.mobile.feature.accounts.domain.AccountStatementDay
 import com.ftracker.mobile.feature.accounts.domain.CardRewards
 import com.ftracker.mobile.feature.accounts.domain.RewardsSummary
+import com.ftracker.mobile.feature.accounts.domain.StatementSummaries
+import com.ftracker.mobile.feature.accounts.data.local.StatementSummaryEntity
 import com.ftracker.mobile.feature.insights.domain.SpendPeriod
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -40,8 +42,9 @@ class CardDetailViewModel(
                 accountRepository.observeAccounts(),
                 accountRepository.observeStatements(),
                 accountRepository.observeActiveTransactions(),
-                accountRepository.observeRewardEntries()
-            ) { accounts, statements, transactions, rewardEntries ->
+                accountRepository.observeRewardEntries(),
+                accountRepository.observeStatementSummaries()
+            ) { accounts, statements, transactions, rewardEntries, summaries ->
                 val account = accounts.firstOrNull { row -> row.id == accountId }
                 val metrics = account?.let { row ->
                     AccountMetrics.forAccount(row, statements, transactions)
@@ -83,6 +86,11 @@ class CardDetailViewModel(
                 } else {
                     null
                 }
+                val lastStatement: StatementSummaryEntity? = if (account != null && isCard) {
+                    StatementSummaries.latestFor(account.id, summaries)
+                } else {
+                    null
+                }
                 CardDetailUiState(
                     isReady = true,
                     account = account,
@@ -93,7 +101,11 @@ class CardDetailViewModel(
                     rewards = rewards,
                     rewardsCycle = cycle,
                     rewardEntries = rewardEntries.filter { row -> row.accountId == accountId }
-                        .take(REWARD_ENTRY_LIMIT)
+                        .take(REWARD_ENTRY_LIMIT),
+                    lastStatement = lastStatement,
+                    lastStatementCost = lastStatement?.let { row: StatementSummaryEntity ->
+                        StatementSummaries.costOf(row, account?.pointValueMilliRupees)
+                    }
                 )
             }.collect { state ->
                 mutableUiState.value = state
