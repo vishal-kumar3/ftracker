@@ -411,7 +411,7 @@ describe("insight strip (shared fixture, phone parity)", () => {
   const insightRows = fixture.insights.rows as SyncTransaction[];
 
   it("has every scenario the Kotlin parity test counts", () => {
-    expect(fixture.insights.scenarios).toHaveLength(8);
+    expect(fixture.insights.scenarios).toHaveLength(10);
   });
 
   type InsightScenario = {
@@ -420,6 +420,7 @@ describe("insight strip (shared fixture, phone parity)", () => {
     year?: number;
     month?: number;
     custom?: [string, string];
+    rolling?: [number, string];
     scopeAccountId?: string;
     budgets?: { categoryId: string; amountMinor: number }[];
     accounts?: SyncAccount[];
@@ -429,7 +430,11 @@ describe("insight strip (shared fixture, phone parity)", () => {
 
   for (const sc of fixture.insights.scenarios as unknown as InsightScenario[]) {
     it(sc.name, () => {
-      const period = sc.custom ? customRange(sc.custom[0], sc.custom[1]) : calendarMonth(sc.year!, sc.month!);
+      const period = sc.rolling
+        ? rollingWindow(sc.rolling[0], sc.rolling[1])
+        : sc.custom
+          ? customRange(sc.custom[0], sc.custom[1])
+          : calendarMonth(sc.year!, sc.month!);
       const scopeAccountId: string | null = sc.scopeAccountId ?? null;
       const scoped = scopeAccountId === null ? insightRows : insightRows.filter((r) => r.accountId === scopeAccountId);
       const result = compareSpend(scoped, period, { kind: "single", period: previousEquivalent(period) }, sc.nowMs);

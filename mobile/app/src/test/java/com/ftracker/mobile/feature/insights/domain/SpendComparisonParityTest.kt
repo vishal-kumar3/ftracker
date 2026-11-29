@@ -106,12 +106,15 @@ class SpendComparisonParityTest {
         val insights: JsonObject = root.getValue("insights").jsonObject
         val rows: List<TransactionEntity> = insights.getValue("rows").jsonArray.map { row -> toEntity(row.jsonObject) }
         val scenarios: JsonArray = insights.getValue("scenarios").jsonArray
-        assertEquals(8, scenarios.size)
+        assertEquals(10, scenarios.size)
         for (element: JsonElement in scenarios) {
             val sc: JsonObject = element.jsonObject
             val name: String = sc.getValue("name").jsonPrimitive.content
             val custom: JsonArray? = sc["custom"]?.jsonArray
-            val period: SpendPeriod = if (custom != null) {
+            val rolling: JsonArray? = sc["rolling"]?.jsonArray
+            val period: SpendPeriod = if (rolling != null) {
+                SpendPeriod.RollingWindow(rolling[0].jsonPrimitive.int, LocalDate.parse(rolling[1].jsonPrimitive.content))
+            } else if (custom != null) {
                 SpendPeriod.CustomRange(
                     LocalDate.parse(custom[0].jsonPrimitive.content), LocalDate.parse(custom[1].jsonPrimitive.content)
                 )
@@ -190,7 +193,8 @@ class SpendComparisonParityTest {
         id = a.getValue("id").jsonPrimitive.content, displayName = "AXIS ••••1234",
         kind = a.getValue("kind").jsonPrimitive.content, bankCode = "AXIS", lastDigits = "1234",
         currencyCode = "INR", creditLimitMinor = 10_000_000L, rewardBaseBps = null, rewardCategoryJson = null,
-        colorHex = null, isArchived = false, isApproved = true, createdAtEpochMs = 1L, updatedAtEpochMs = 1L,
+        colorHex = null, isArchived = a["isArchived"]?.jsonPrimitive?.boolean ?: false,
+        isApproved = a["isApproved"]?.jsonPrimitive?.boolean ?: true, createdAtEpochMs = 1L, updatedAtEpochMs = 1L,
         deletedAtEpochMs = a["deletedAtEpochMs"]?.takeIf { it !is JsonNull }?.jsonPrimitive?.long,
         statementDay = a["statementDay"]?.takeIf { it !is JsonNull }?.jsonPrimitive?.int
     )

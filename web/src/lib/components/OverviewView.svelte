@@ -48,6 +48,7 @@
   const istNow = istYearMonth(now);
   const fallbackMonth = currentMonthBounds(now);
 
+  // ponytail: browser copy of budgets, refreshed from the phone only when BudgetsView opens; load them on sync if this lags.
   const budgets = $derived(loadBudgets());
   const merchants = $derived(uniqueMerchantNames(ledger.activeRows));
   const filteredRows = $derived(

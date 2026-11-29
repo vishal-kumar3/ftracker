@@ -161,7 +161,8 @@ function pickOneOff(bridge: SpendBridge): Insight | null {
 
 /**
  * Budgeted categories over their cap, or ahead of today's pace by at least BUDGET_AHEAD_MIN_PERCENT of it.
- * Spend is gross to date. The monthly cap is prorated for anything but a calendar month. Shows the furthest ahead.
+ * Spend is gross to date (like the category causes). The monthly cap is prorated for anything but a calendar
+ * month. Shows an over-cap category first, then the one furthest ahead.
  */
 function pickBudgetPace(
   inWindow: readonly SyncTransaction[],
@@ -193,20 +194,31 @@ function pickBudgetPace(
       isOverdue: false,
     });
   }
+  const over = (i: Insight): number => (i.amountMinor > (i.capMinor ?? 0) ? 1 : 0);
   ahead.sort(
-    (a, b) => b.amountMinor - b.causeMinor - (a.amountMinor - a.causeMinor) || (a.subjectId! < b.subjectId! ? -1 : 1)
+    (a, b) =>
+      over(b) - over(a) ||
+      b.amountMinor - b.causeMinor - (a.amountMinor - a.causeMinor) ||
+      (a.subjectId! < b.subjectId! ? -1 : 1)
   );
   return ahead.length === 0 ? null : { ...ahead[0], count: ahead.length };
 }
 
-/** The first overdue, else due-soon, card bill with money still owed, in scope; never for an unknown account. */
+/**
+ * The first overdue, else due-soon, card bill with money still owed, in scope. Only live, approved, unarchived
+ * credit cards (the same set as cardCycleRows), so an archived or unknown card never leads the strip.
+ */
 function pickCardDue(
   statements: readonly SyncStatement[],
   accounts: readonly SyncAccount[],
   scopeAccountId: string | null,
   nowMs: number
 ): Insight | null {
-  const known = new Set(accounts.filter((a) => a.deletedAtEpochMs === null).map((a) => a.id));
+  const known = new Set(
+    accounts
+      .filter((a) => a.kind === "CREDIT_CARD" && a.deletedAtEpochMs === null && !a.isArchived && a.isApproved)
+      .map((a) => a.id)
+  );
   const rank = { overdue: 0, due_soon: 1 } as const;
   const open = statements
     .filter((s) => s.deletedAtEpochMs === null && known.has(s.accountId) && s.totalDueMinor - s.paidMinor > 0)

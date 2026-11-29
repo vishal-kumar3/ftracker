@@ -7,6 +7,7 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.core.view.doOnLayout
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
@@ -290,6 +291,13 @@ class HomeFragment : Fragment() {
             val row: ItemInsightBinding = ItemInsightBinding.inflate(layoutInflater, viewBinding.insightList, false)
             row.insightTitle.text = insightTitle(insight, against, state, dateFormat)
             row.insightDetail.text = insightDetail(insight, against, dateFormat, resolved.period)
+            ViewCompat.replaceAccessibilityAction(
+                row.root, AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_CLICK,
+                getString(
+                    if (insight.kind == InsightKind.CARD_DUE) R.string.home_insight_open_card else R.string.home_insight_show_rows
+                ),
+                null
+            )
             row.root.setOnClickListener { target: View ->
                 HapticFeedbacks.performClick(target)
                 val cardId: String? = insight.subjectId.takeIf { insight.kind == InsightKind.CARD_DUE }
