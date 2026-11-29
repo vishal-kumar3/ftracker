@@ -245,6 +245,7 @@
     choice={spendChoice.choice}
     nowMs={now.getTime()}
     onSetTags={(id, note, tags) => void ledger.setAnnotations(id, note, tags)}
+    onSetCategory={(id, categoryId) => void ledger.setCategory(id, categoryId)}
   />
 
   <BridgeCard
