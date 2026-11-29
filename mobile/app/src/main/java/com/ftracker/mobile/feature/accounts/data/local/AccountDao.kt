@@ -210,7 +210,8 @@ interface AccountDao {
                isApproved,
                updatedAtEpochMs,
                deletedAtEpochMs,
-               statementDay
+               statementDay,
+               pointValueMilliRupees
         FROM accounts
         WHERE updatedAtEpochMs > :afterUpdatedAtEpochMs
            OR (updatedAtEpochMs = :afterUpdatedAtEpochMs AND id > :afterId)
@@ -359,6 +360,24 @@ interface AccountDao {
         """
     )
     suspend fun listOpenStatements(): List<CardStatementEntity>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertRewardEntry(entry: RewardEntryEntity): Long
+
+    @Query("SELECT * FROM reward_entries WHERE deletedAtEpochMs IS NULL ORDER BY occurredAtEpochMs DESC")
+    fun observeRewardEntries(): Flow<List<RewardEntryEntity>>
+
+    @Query("SELECT * FROM reward_entries WHERE updatedAtEpochMs > :afterUpdatedAtEpochMs ORDER BY updatedAtEpochMs ASC")
+    suspend fun listRewardEntriesForSync(afterUpdatedAtEpochMs: Long): List<RewardEntryEntity>
+
+    @Query("UPDATE reward_entries SET deletedAtEpochMs = :now, updatedAtEpochMs = :now WHERE id = :id AND deletedAtEpochMs IS NULL")
+    suspend fun softDeleteRewardEntry(id: String, now: Long): Int
+
+    @Query("UPDATE reward_entries SET deletedAtEpochMs = NULL, updatedAtEpochMs = :now WHERE id = :id AND deletedAtEpochMs IS NOT NULL")
+    suspend fun restoreRewardEntry(id: String, now: Long): Int
+
+    @Query("UPDATE accounts SET pointValueMilliRupees = :value, updatedAtEpochMs = :now WHERE id = :id AND deletedAtEpochMs IS NULL AND kind = 'CREDIT_CARD'")
+    suspend fun setPointValue(id: String, value: Int?, now: Long): Int
 }
 
 data class AccountSyncRow(
@@ -376,7 +395,8 @@ data class AccountSyncRow(
     val isApproved: Boolean,
     val updatedAtEpochMs: Long,
     val deletedAtEpochMs: Long?,
-    val statementDay: Int?
+    val statementDay: Int?,
+    val pointValueMilliRupees: Int?
 )
 
 data class StatementSyncRow(

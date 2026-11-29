@@ -21,10 +21,27 @@ import com.ftracker.mobile.core.ui.HapticFeedbacks
 import com.ftracker.mobile.core.ui.MoneyFormats
 import com.ftracker.mobile.core.ui.showAnchoredSnackbar
 import com.ftracker.mobile.databinding.DialogEditAccountBinding
+import com.ftracker.mobile.databinding.DialogPointValueBinding
+import com.ftracker.mobile.databinding.DialogRewardEntryBinding
 import com.ftracker.mobile.databinding.FragmentCardDetailBinding
+import com.ftracker.mobile.databinding.ItemRewardEntryBinding
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
+import com.ftracker.mobile.feature.accounts.data.local.RewardEntryEntity
 import com.ftracker.mobile.feature.accounts.domain.AccountApproval
+import com.ftracker.mobile.feature.accounts.domain.CardRewards
+import com.ftracker.mobile.feature.accounts.domain.RewardsSummary
+import com.ftracker.mobile.feature.insights.domain.SpendLabels
+import com.ftracker.mobile.feature.insights.domain.SpendPeriod
+import com.google.android.material.datepicker.MaterialDatePicker
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import java.text.NumberFormat
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import android.widget.LinearLayout
+import java.util.Locale
 import kotlinx.coroutines.launch
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -59,6 +76,15 @@ class CardDetailFragment : Fragment() {
             val account: AccountEntity = viewModel.uiState.value.account ?: return@setOnClickListener
             showEditDialog(account)
         }
+        viewBinding.rewardsSetValueButton.setOnClickListener { button ->
+            HapticFeedbacks.performClick(button)
+            val account: AccountEntity = viewModel.uiState.value.account ?: return@setOnClickListener
+            showPointValueDialog(account)
+        }
+        viewBinding.rewardsAddEntryButton.setOnClickListener { button ->
+            HapticFeedbacks.performClick(button)
+            showRewardEntryDialog()
+        }
         viewBinding.markPaidButton.setOnClickListener { button ->
             HapticFeedbacks.performConfirm(button)
             val statementId: String = viewModel.uiState.value.metrics?.openStatementId
@@ -85,6 +111,13 @@ class CardDetailFragment : Fragment() {
                                     }
                                 )
                             }
+                            is AccountsEffect.RewardEntryDeleted -> showAnchoredSnackbar(
+                                messageResId = R.string.rewards_entry_deleted,
+                                actionLabelRes = R.string.action_undo,
+                                onAction = {
+                                    viewModel.onEvent(AccountsEvent.RestoreRewardEntry(effect.entryId))
+                                }
+                            )
                         }
                     }
                 }
@@ -167,6 +200,196 @@ class CardDetailFragment : Fragment() {
         viewBinding.statementsEmptyText.isVisible = state.statements.isEmpty()
         viewBinding.statementsList.isVisible = state.statements.isNotEmpty()
         statementsAdapter.submitList(state.statements)
+        renderRewards(viewBinding, state, account.currencyCode)
+    }
+
+    private fun renderRewards(viewBinding: FragmentCardDetailBinding, state: CardDetailUiState, currency: String): Unit {
+        val rewards: CardRewards? = state.rewards
+        viewBinding.rewardsSection.isVisible = rewards != null
+        if (rewards == null) {
+            return
+        }
+        val locale: Locale = resources.configuration.locales[0]
+        val cycle: SpendPeriod.CardCycle? = state.rewardsCycle
+        viewBinding.rewardsTitle.text = if (cycle != null) {
+            val today: LocalDate = SpendPeriod.istDate(System.currentTimeMillis())
+            getString(
+                R.string.rewards_title_cycle,
+                SpendLabels.range(cycle.startDate, cycle.endDateExclusive.minusDays(1), today, locale)
+            )
+        } else {
+            getString(R.string.rewards_title_month)
+        }
+        val rate: Int? = rewards.returnRateBps
+        viewBinding.rewardsRateText.text = if (rate == null) {
+            getString(R.string.rewards_no_spend)
+        } else {
+            getString(
+                R.string.rewards_rate_format,
+                AccountCopy.returnRate(rate, locale),
+                MoneyFormats.formatAbsolute(rewards.cashbackMinor, currency),
+                MoneyFormats.formatAbsolute(rewards.earnedValueMinor ?: 0L, currency),
+                MoneyFormats.formatAbsolute(rewards.eligibleSpendMinor, currency)
+            )
+        }
+        val points: NumberFormat = NumberFormat.getIntegerInstance(locale)
+        viewBinding.rewardsPointsText.text = getString(
+            R.string.rewards_points_format,
+            points.format(rewards.pointsEarned),
+            points.format(rewards.pointsRedeemed),
+            points.format(rewards.pointsExpired)
+        )
+        val balance: Long? = rewards.pointsBalance
+        val balanceValue: Long? = rewards.balanceValueMinor
+        viewBinding.rewardsBalanceText.text = when {
+            balance == null -> getString(R.string.rewards_no_points)
+            balanceValue != null -> getString(
+                R.string.rewards_balance_value_format,
+                points.format(balance),
+                MoneyFormats.formatAbsolute(balanceValue, currency)
+            )
+            else -> getString(R.string.rewards_balance_no_value_format, points.format(balance))
+        }
+        viewBinding.rewardsValueHint.isVisible = rewards.pointsEarned > 0L && rewards.earnedValueMinor == null
+        val container: LinearLayout = viewBinding.rewardEntriesContainer
+        container.removeAllViews()
+        container.isVisible = state.rewardEntries.isNotEmpty()
+        val dates: DateTimeFormatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
+        for (entry: RewardEntryEntity in state.rewardEntries) {
+            val row: ItemRewardEntryBinding = ItemRewardEntryBinding.inflate(layoutInflater, container, true)
+            val label: String = getString(
+                R.string.rewards_entry_row_format,
+                dates.format(SpendPeriod.istDate(entry.occurredAtEpochMs)),
+                kindLabel(entry.kind),
+                points.format(entry.points)
+            )
+            row.rewardEntryText.text = entry.note?.let { note: String -> "$label\n$note" } ?: label
+            row.rewardEntryDelete.contentDescription = getString(R.string.rewards_entry_delete_content_description, label)
+            row.rewardEntryDelete.setOnClickListener { button: View ->
+                HapticFeedbacks.performClick(button)
+                viewModel.onEvent(AccountsEvent.DeleteRewardEntry(entry.id))
+            }
+        }
+    }
+
+    private fun kindLabel(kind: String): String = getString(
+        when (kind) {
+            RewardsSummary.REDEEMED -> R.string.rewards_kind_redeemed
+            RewardsSummary.EXPIRED -> R.string.rewards_kind_expired
+            RewardsSummary.BALANCE -> R.string.rewards_kind_balance
+            else -> R.string.rewards_kind_earned
+        }
+    )
+
+    private fun showPointValueDialog(account: AccountEntity): Unit {
+        val dialogBinding: DialogPointValueBinding = DialogPointValueBinding.inflate(layoutInflater)
+        dialogBinding.pointValueInput.setText(
+            account.pointValueMilliRupees?.let { milli: Int ->
+                BigDecimal(milli).divide(BigDecimal("1000")).stripTrailingZeros().toPlainString()
+            }.orEmpty()
+        )
+        val dialog: AlertDialog = MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.rewards_value_title)
+            .setView(dialogBinding.root)
+            .setNegativeButton(R.string.edit_cancel, null)
+            .setPositiveButton(R.string.edit_save_account, null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val text: String = dialogBinding.pointValueInput.text?.toString()?.trim().orEmpty()
+                val milli: Int? = if (text.isBlank()) null else parsePointValueMilliRupees(text)
+                if (text.isNotBlank() && milli == null) {
+                    dialogBinding.pointValueLayout.error = getString(R.string.rewards_value_error)
+                    return@setOnClickListener
+                }
+                viewModel.onEvent(AccountsEvent.SetPointValue(milli))
+                HapticFeedbacks.performConfirm(dialog.getButton(AlertDialog.BUTTON_POSITIVE))
+                dialog.dismiss()
+            }
+        }
+        dialog.show()
+    }
+
+    private fun showRewardEntryDialog(): Unit {
+        val dialogBinding: DialogRewardEntryBinding = DialogRewardEntryBinding.inflate(layoutInflater)
+        var date: LocalDate = SpendPeriod.istDate(System.currentTimeMillis())
+        val dates: DateTimeFormatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
+            .withLocale(resources.configuration.locales[0])
+        fun showDate(): Unit {
+            dialogBinding.rewardDateButton.text = getString(R.string.rewards_entry_date_format, dates.format(date))
+        }
+        showDate()
+        dialogBinding.rewardDateButton.setOnClickListener {
+            val picker: MaterialDatePicker<Long> = MaterialDatePicker.Builder.datePicker()
+                .setSelection(date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
+                .setCalendarConstraints(
+                    com.google.android.material.datepicker.CalendarConstraints.Builder()
+                        .setValidator(com.google.android.material.datepicker.DateValidatorPointBackward.now())
+                        .build()
+                )
+                .build()
+            picker.addOnPositiveButtonClickListener { selection: Long ->
+                // The picker returns UTC midnight for the picked day.
+                date = Instant.ofEpochMilli(selection).atZone(ZoneOffset.UTC).toLocalDate()
+                showDate()
+            }
+            picker.show(parentFragmentManager, "reward_entry_date")
+        }
+        val dialog: AlertDialog = MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.rewards_entry_title)
+            .setView(dialogBinding.root)
+            .setNegativeButton(R.string.edit_cancel, null)
+            .setPositiveButton(R.string.edit_save_account, null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val kind: String = when (dialogBinding.rewardKindGroup.checkedChipId) {
+                    R.id.rewardKindRedeemed -> RewardsSummary.REDEEMED
+                    R.id.rewardKindExpired -> RewardsSummary.EXPIRED
+                    R.id.rewardKindBalance -> RewardsSummary.BALANCE
+                    else -> RewardsSummary.EARNED
+                }
+                // A statement balance may be 0; a movement must be at least 1 point.
+                val minPoints: Long = if (kind == RewardsSummary.BALANCE) 0L else 1L
+                val points: Long? = dialogBinding.rewardPointsInput.text?.toString()?.trim()?.toLongOrNull()
+                    ?.takeIf { value: Long -> value in minPoints..MAX_REWARD_POINTS }
+                if (points == null) {
+                    dialogBinding.rewardPointsLayout.error = getString(R.string.rewards_entry_points_error)
+                    return@setOnClickListener
+                }
+                val nowEpochMs: Long = System.currentTimeMillis()
+                val today: LocalDate = SpendPeriod.istDate(nowEpochMs)
+                if (date.isAfter(today)) {
+                    dialogBinding.rewardDateButton.text = getString(R.string.rewards_entry_future_error)
+                    return@setOnClickListener
+                }
+                // Today keeps the current time so same-day entries stay in order; a past day is its IST start.
+                val occurredAtEpochMs: Long = if (date == today) {
+                    nowEpochMs
+                } else {
+                    date.atStartOfDay(SpendPeriod.IST).toInstant().toEpochMilli()
+                }
+                viewModel.onEvent(
+                    AccountsEvent.AddRewardEntry(
+                        kind = kind,
+                        points = points,
+                        occurredAtEpochMs = occurredAtEpochMs,
+                        note = dialogBinding.rewardNoteInput.text?.toString()?.trim()?.ifEmpty { null }
+                    )
+                )
+                HapticFeedbacks.performConfirm(dialog.getButton(AlertDialog.BUTTON_POSITIVE))
+                dialog.dismiss()
+            }
+        }
+        dialog.show()
+    }
+
+    private fun parsePointValueMilliRupees(text: String): Int? {
+        val parsed: BigDecimal = text.toBigDecimalOrNull() ?: return null
+        if (parsed <= BigDecimal.ZERO || parsed > BigDecimal("100") || parsed.stripTrailingZeros().scale() > 3) {
+            return null
+        }
+        return parsed.multiply(BigDecimal("1000")).setScale(0, RoundingMode.UNNECESSARY).intValueExact()
     }
 
     private fun showEditDialog(account: AccountEntity): Unit {
@@ -308,6 +531,7 @@ class CardDetailFragment : Fragment() {
     companion object {
         private val LAST_DIGITS_PATTERN: Regex = Regex("^[0-9]{3,6}$")
         private val MINOR_UNIT_MULTIPLIER: BigDecimal = BigDecimal("100")
+        private const val MAX_REWARD_POINTS: Long = 100_000_000L
 
         fun args(accountId: String): Bundle {
             return bundleOf(CardDetailViewModel.ARG_ACCOUNT_ID to accountId)

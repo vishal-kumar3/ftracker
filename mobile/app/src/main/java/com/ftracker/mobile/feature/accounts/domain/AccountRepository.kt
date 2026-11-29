@@ -5,6 +5,7 @@ import com.ftracker.mobile.feature.accounts.data.local.CardStatementEntity
 import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
 import com.ftracker.mobile.feature.transactions.domain.SyncMutationResult
 import com.ftracker.mobile.feature.transactions.domain.TransactionSyncCursor
+import com.ftracker.mobile.feature.accounts.data.local.RewardEntryEntity
 import kotlinx.coroutines.flow.Flow
 
 data class AccountSyncItem(
@@ -22,7 +23,8 @@ data class AccountSyncItem(
     val isApproved: Boolean,
     val updatedAtEpochMs: Long,
     val deletedAtEpochMs: Long?,
-    val statementDay: Int? = null
+    val statementDay: Int? = null,
+    val pointValueMilliRupees: Int? = null
 )
 
 data class AccountSyncPage(
@@ -116,4 +118,12 @@ interface AccountRepository {
     suspend fun listOpenStatements(): List<CardStatementEntity>
     suspend fun backfillAccountsFromTransactions(): Unit
     suspend fun refreshOverdueStatuses(): Unit
+    fun observeRewardEntries(): Flow<List<RewardEntryEntity>>
+    suspend fun listRewardEntriesForSync(afterUpdatedAtEpochMs: Long): List<RewardEntryEntity>
+    /** Null [pointValueMilliRupees] clears the value; must be null or 1..100000 (up to ₹100 a point). */
+    suspend fun setPointValue(accountId: String, pointValueMilliRupees: Int?): Boolean
+    suspend fun addRewardEntry(accountId: String, kind: String, points: Long, occurredAtEpochMs: Long, note: String?): RewardEntryEntity?
+    suspend fun deleteRewardEntry(id: String): Boolean
+    /** Undo for [deleteRewardEntry]: clears the tombstone with a newer updatedAt. */
+    suspend fun restoreRewardEntry(id: String): Boolean
 }

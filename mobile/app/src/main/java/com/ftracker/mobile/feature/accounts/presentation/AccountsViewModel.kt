@@ -9,7 +9,10 @@ import com.ftracker.mobile.feature.accounts.domain.AccountCreateRequest
 import com.ftracker.mobile.feature.accounts.domain.AccountListItem
 import com.ftracker.mobile.feature.accounts.domain.AccountMetrics
 import com.ftracker.mobile.feature.accounts.domain.AccountRepository
+import com.ftracker.mobile.feature.accounts.domain.CombinedRewards
 import com.ftracker.mobile.feature.accounts.domain.DueTimeline
+import com.ftracker.mobile.feature.accounts.domain.RewardsSummary
+import com.ftracker.mobile.feature.insights.domain.SpendPeriod
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -35,8 +38,9 @@ class AccountsViewModel(
             combine(
                 accountRepository.observeAccounts(),
                 accountRepository.observeStatements(),
-                accountRepository.observeActiveTransactions()
-            ) { accounts, statements, transactions ->
+                accountRepository.observeActiveTransactions(),
+                accountRepository.observeRewardEntries()
+            ) { accounts, statements, transactions, rewardEntries ->
                 val rows: List<AccountListItem> = accounts.map { account ->
                     AccountListItem(
                         account = account,
@@ -48,7 +52,22 @@ class AccountsViewModel(
                     accounts = accounts,
                     nowEpochMs = System.currentTimeMillis()
                 )
-                AccountsUiState(accounts = rows, dueGroups = dueGroups)
+                val nowEpochMs: Long = System.currentTimeMillis()
+                val month: SpendPeriod = SpendPeriod.currentMonth(nowEpochMs)
+                val combined: CombinedRewards = RewardsSummary.combine(
+                    accounts.filter { a ->
+                        a.kind == "CREDIT_CARD" && a.isApproved && !a.isArchived && a.deletedAtEpochMs == null
+                    }.map { a ->
+                        RewardsSummary.forCard(
+                            a, rewardEntries, transactions, month.startEpochMs, month.endEpochMs, nowEpochMs
+                        )
+                    }
+                )
+                AccountsUiState(
+                    accounts = rows,
+                    dueGroups = dueGroups,
+                    combinedRewards = combined.takeIf { c: CombinedRewards -> c.returnRateBps != null }
+                )
             }.collect { state ->
                 _uiState.value = state
             }
@@ -111,6 +130,7 @@ class AccountsViewModel(
             is AccountsEvent.ReopenStatement -> viewModelScope.launch {
                 accountRepository.reopenStatement(event.statementId)
             }
+            else -> Unit
         }
     }
 }

@@ -1,5 +1,9 @@
 import {
   deleteAccount,
+  deleteRewardEntry,
+  fetchRewardEntries,
+  postRewardEntry,
+  putPointValue,
   deleteTransaction,
   getHealth,
   postAccount,
@@ -14,7 +18,15 @@ import {
   SyncApiError,
   type Session,
 } from "../api/syncClient";
-import type { SyncAccount, SyncConflict, SyncLedgerCategory, SyncStatement, SyncTransaction } from "../api/types";
+import type {
+  RewardKind,
+  SyncAccount,
+  SyncConflict,
+  SyncLedgerCategory,
+  SyncRewardEntry,
+  SyncStatement,
+  SyncTransaction,
+} from "../api/types";
 import { accountNeedsApproval } from "../accounts/accountSetup";
 import { loadRules, matchRule } from "../rules/merchantRules";
 import { navigate } from "../router";
@@ -33,6 +45,8 @@ class LedgerStore {
   rows = $state<Map<string, SyncTransaction>>(new Map());
   accounts = $state<Map<string, SyncAccount>>(new Map());
   statements = $state<Map<string, SyncStatement>>(new Map());
+  /** Includes tombstones (deletedAtEpochMs set); read live ones through activeRewardEntries. */
+  rewardEntries = $state<SyncRewardEntry[]>([]);
   categories = $state<SyncLedgerCategory[]>([]);
   isLoading = $state(false);
   lastSyncedAtEpochMs = $state<number | null>(null);
@@ -52,6 +66,10 @@ class LedgerStore {
 
   get activeStatements(): SyncStatement[] {
     return [...this.statements.values()].filter((row) => row.deletedAtEpochMs === null);
+  }
+
+  get activeRewardEntries(): SyncRewardEntry[] {
+    return this.rewardEntries.filter((e) => e.deletedAtEpochMs === null);
   }
 
   get pendingReview(): SyncTransaction[] {
@@ -101,6 +119,7 @@ class LedgerStore {
     this.rows = new Map();
     this.accounts = new Map();
     this.statements = new Map();
+    this.rewardEntries = [];
     this.categories = [];
     this.error = null;
     this.toast = null;
@@ -145,12 +164,14 @@ class LedgerStore {
   }
 
   private async loadAll(session: Session): Promise<void> {
-    const [items, accounts, statements, categories] = await Promise.all([
+    const [items, accounts, statements, categories, rewardEntries] = await Promise.all([
       pullAllTransactions(session),
       pullAllAccounts(session),
       pullAllStatements(session),
       fetchCategories(session),
+      fetchRewardEntries(session),
     ]);
+    this.rewardEntries = rewardEntries;
     this.rows = new Map(items.map((item) => [item.id, item]));
     this.accounts = new Map(accounts.map((item) => [item.id, item]));
     this.statements = new Map(statements.map((item) => [item.id, item]));
@@ -462,6 +483,58 @@ class LedgerStore {
     }
   }
 
+  /** Points are phone records, not a bank balance. Returns true once the phone saved the entry. */
+  async addRewardEntry(input: {
+    accountId: string;
+    kind: RewardKind;
+    points: number;
+    occurredAtEpochMs: number;
+    note: string | null;
+  }): Promise<boolean> {
+    return this.rewardMutation("Points saved", "add these points", async (session) => {
+      await postRewardEntry(session, input);
+      this.rewardEntries = await fetchRewardEntries(session);
+    });
+  }
+
+  async deleteRewardEntry(id: string): Promise<boolean> {
+    return this.rewardMutation("Points entry deleted", "delete this entry", async (session) => {
+      await deleteRewardEntry(session, id);
+      this.rewardEntries = await fetchRewardEntries(session);
+    });
+  }
+
+  /** null clears the value per point. */
+  async setPointValue(accountId: string, pointValueMilliRupees: number | null): Promise<boolean> {
+    const message: string = pointValueMilliRupees === null ? "Point value cleared" : "Point value saved";
+    return this.rewardMutation(message, "save the point value", async (session) => {
+      await putPointValue(session, accountId, pointValueMilliRupees);
+      const accounts = await pullAllAccounts(session);
+      this.accounts = new Map(accounts.map((item) => [item.id, item]));
+    });
+  }
+
+  private async rewardMutation(
+    success: string,
+    action: string,
+    run: (session: Session) => Promise<void>
+  ): Promise<boolean> {
+    const session = this.session;
+    if (session === null) {
+      return false;
+    }
+    this.error = null;
+    try {
+      await run(session);
+      this.showToast({ message: success });
+      return true;
+    } catch (err) {
+      this.handleAuthError(err);
+      this.error = describeRewardError(err, action);
+      return false;
+    }
+  }
+
   scheduleDelete(id: string): void {
     const session = this.session;
     const current = this.rows.get(id);
@@ -648,6 +721,19 @@ function describeError(err: unknown): string {
     return err.message;
   }
   return "Something went wrong";
+}
+
+/** Plain words for reward routes; nothing is changed on the phone when these fail. */
+function describeRewardError(err: unknown, action: string): string {
+  if (err instanceof SyncApiError) {
+    if (err.status === 404) {
+      return `Could not ${action}: the phone no longer has this card or entry, or its app is too old for rewards. Refresh and try again. Nothing was changed.`;
+    }
+    if (err.status === 400) {
+      return `Could not ${action}: the phone rejected the values. Check the numbers and try again. Nothing was changed.`;
+    }
+  }
+  return describeError(err);
 }
 
 export const ledger = new LedgerStore();

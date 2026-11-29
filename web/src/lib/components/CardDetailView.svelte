@@ -19,6 +19,7 @@
   import EmptyState from "./EmptyState.svelte";
   import PageHeader from "./PageHeader.svelte";
   import PaginationBar from "./PaginationBar.svelte";
+  import RewardsBlock from "./RewardsBlock.svelte";
   import TransactionRow from "./TransactionRow.svelte";
 
   type Props = {
@@ -181,6 +182,10 @@
           {/if}
         </p>
       </div>
+    {/if}
+
+    {#if account.kind === "CREDIT_CARD" && !needsApproval}
+      <RewardsBlock {account} />
     {/if}
 
     <section class="section-block">

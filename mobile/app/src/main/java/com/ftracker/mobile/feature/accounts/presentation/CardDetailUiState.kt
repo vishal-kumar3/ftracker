@@ -2,7 +2,10 @@ package com.ftracker.mobile.feature.accounts.presentation
 
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 import com.ftracker.mobile.feature.accounts.data.local.CardStatementEntity
+import com.ftracker.mobile.feature.accounts.data.local.RewardEntryEntity
 import com.ftracker.mobile.feature.accounts.domain.AccountGlanceMetrics
+import com.ftracker.mobile.feature.accounts.domain.CardRewards
+import com.ftracker.mobile.feature.insights.domain.SpendPeriod
 import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
 
 data class CardDetailUiState(
@@ -11,5 +14,10 @@ data class CardDetailUiState(
     val metrics: AccountGlanceMetrics? = null,
     val activity: List<TransactionEntity> = emptyList(),
     val statements: List<CardStatementEntity> = emptyList(),
-    val estimatedRewardsMtdMinor: Long = 0L
+    val estimatedRewardsMtdMinor: Long = 0L,
+    /** Credit cards only. Period is [rewardsCycle] when the statement day is known, else the IST calendar month. */
+    val rewards: CardRewards? = null,
+    val rewardsCycle: SpendPeriod.CardCycle? = null,
+    /** This card's live entries, newest first. */
+    val rewardEntries: List<RewardEntryEntity> = emptyList()
 )
