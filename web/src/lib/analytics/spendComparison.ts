@@ -300,6 +300,22 @@ function topDeltas<K extends string | null>(
     .slice(0, TOP);
 }
 
+/**
+ * Headline label for the comparison. Mirrors HomeUiModels.comparisonHeadlineLabel: when only some days of a
+ * calendar/custom single period were counted, say "the same days of" instead of naming the whole period.
+ */
+export function comparisonHeadlineLabel(
+  basis: ComparisonBasis,
+  comparisonDays: number,
+  fullLabel: string
+): string {
+  return basis.kind === "single" &&
+    basis.period.kind !== "rolling" &&
+    comparisonDays < dayCount(basis.period)
+    ? `the same days of ${fullLabel}`
+    : fullLabel;
+}
+
 export function compareSpend(
   rows: readonly SyncTransaction[],
   current: SpendPeriod,

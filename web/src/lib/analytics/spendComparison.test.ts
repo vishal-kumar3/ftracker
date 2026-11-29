@@ -12,6 +12,7 @@ import {
 import {
   calendarMonth,
   compareSpend,
+  comparisonHeadlineLabel,
   customRange,
   previousEquivalent,
   rollingWindow,
@@ -149,5 +150,17 @@ describe("stored choice", () => {
       sameDayToDate: false,
     };
     expect(parseStoredSpendChoice(JSON.stringify(saved))).toEqual(saved);
+  });
+});
+
+describe("comparisonHeadlineLabel", () => {
+  const single = (p: ReturnType<typeof calendarMonth>) => ({ kind: "single" as const, period: p });
+  it("names the same days only when the comparison was partial", () => {
+    expect(comparisonHeadlineLabel(single(calendarMonth(2026, 10)), 15, "October")).toBe(
+      "the same days of October"
+    );
+    // 31 Mar vs February clamp: all 28 February days counted.
+    expect(comparisonHeadlineLabel(single(calendarMonth(2026, 2)), 28, "February")).toBe("February");
+    expect(comparisonHeadlineLabel(single(calendarMonth(2026, 10)), 31, "October")).toBe("October");
   });
 });
