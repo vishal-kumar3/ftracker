@@ -4,6 +4,14 @@ import android.content.Context
 import com.ftracker.mobile.R
 
 object AccountCopy {
+    /** Basis points as a locale percent with one decimal, e.g. 350 → "3.5%". */
+    fun returnRate(bps: Int, locale: java.util.Locale): String {
+        val format: java.text.NumberFormat = java.text.NumberFormat.getPercentInstance(locale)
+        format.minimumFractionDigits = 1
+        format.maximumFractionDigits = 1
+        return format.format(bps / 10_000.0)
+    }
+
     fun kindLabel(context: Context, kind: String): String {
         val resId: Int = when (kind) {
             "CREDIT_CARD" -> R.string.account_kind_credit_card

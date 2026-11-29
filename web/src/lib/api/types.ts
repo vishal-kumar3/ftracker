@@ -57,6 +57,34 @@ export type SyncAccount = {
   deletedAtEpochMs: number | null;
   /** User-set card cycle closing day (1–31). Older phones omit it. */
   statementDay?: number | null;
+  /** Rupee value of one reward point in milli-rupees (₹0.25 = 250; 1..100000). Null/absent = not set. */
+  pointValueMilliRupees?: number | null;
+};
+
+export type RewardKind = "EARNED" | "REDEEMED" | "EXPIRED" | "BALANCE";
+
+/** BALANCE is a statement balance snapshot; the others are movements. */
+export type SyncRewardEntry = {
+  id: string;
+  accountId: string;
+  kind: RewardKind | string;
+  points: number;
+  occurredAtEpochMs: number;
+  note: string | null;
+  updatedAtEpochMs: number;
+  deletedAtEpochMs: number | null;
+};
+
+export type SyncRewardEntriesResponse = {
+  items: SyncRewardEntry[];
+};
+
+export type RewardEntryCreateRequest = {
+  accountId: string;
+  kind: RewardKind;
+  points: number;
+  occurredAtEpochMs: number;
+  note?: string | null;
 };
 
 export type SyncStatement = {

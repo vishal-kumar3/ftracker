@@ -8,6 +8,10 @@ import com.ftracker.mobile.FtrackerApplication
 import com.ftracker.mobile.R
 import com.ftracker.mobile.feature.accounts.domain.AccountMetrics
 import com.ftracker.mobile.feature.accounts.domain.AccountRepository
+import com.ftracker.mobile.feature.accounts.domain.AccountStatementDay
+import com.ftracker.mobile.feature.accounts.domain.CardRewards
+import com.ftracker.mobile.feature.accounts.domain.RewardsSummary
+import com.ftracker.mobile.feature.insights.domain.SpendPeriod
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -35,8 +39,9 @@ class CardDetailViewModel(
             combine(
                 accountRepository.observeAccounts(),
                 accountRepository.observeStatements(),
-                accountRepository.observeActiveTransactions()
-            ) { accounts, statements, transactions ->
+                accountRepository.observeActiveTransactions(),
+                accountRepository.observeRewardEntries()
+            ) { accounts, statements, transactions, rewardEntries ->
                 val account = accounts.firstOrNull { row -> row.id == accountId }
                 val metrics = account?.let { row ->
                     AccountMetrics.forAccount(row, statements, transactions)
@@ -59,13 +64,36 @@ class CardDetailViewModel(
                         nowEpochMs = System.currentTimeMillis()
                     )
                 }
+                val nowEpochMs: Long = System.currentTimeMillis()
+                // Approved cards only: the web shows the block on the same set.
+                val isCard: Boolean = account?.kind == "CREDIT_CARD" && account.isApproved
+                val statementDay: Int? = if (account != null && isCard) {
+                    AccountStatementDay.resolve(account, statements)
+                } else {
+                    null
+                }
+                val cycle: SpendPeriod.CardCycle? = statementDay?.let { day: Int ->
+                    SpendPeriod.currentCycle(day, nowEpochMs)
+                }
+                val period: SpendPeriod = cycle ?: SpendPeriod.currentMonth(nowEpochMs)
+                val rewards: CardRewards? = if (account != null && isCard) {
+                    RewardsSummary.forCard(
+                        account, rewardEntries, transactions, period.startEpochMs, period.endEpochMs, nowEpochMs
+                    )
+                } else {
+                    null
+                }
                 CardDetailUiState(
                     isReady = true,
                     account = account,
                     metrics = metrics,
                     activity = activity,
                     statements = accountStatements,
-                    estimatedRewardsMtdMinor = estimatedRewardsMtdMinor
+                    estimatedRewardsMtdMinor = estimatedRewardsMtdMinor,
+                    rewards = rewards,
+                    rewardsCycle = cycle,
+                    rewardEntries = rewardEntries.filter { row -> row.accountId == accountId }
+                        .take(REWARD_ENTRY_LIMIT)
                 )
             }.collect { state ->
                 mutableUiState.value = state
@@ -101,6 +129,32 @@ class CardDetailViewModel(
             is AccountsEvent.ReopenStatement -> viewModelScope.launch {
                 accountRepository.reopenStatement(event.statementId)
             }
+            is AccountsEvent.SetPointValue -> viewModelScope.launch {
+                val ok: Boolean = runCatching {
+                    accountRepository.setPointValue(accountId, event.pointValueMilliRupees)
+                }.getOrDefault(false)
+                if (!ok) {
+                    mutableEffects.emit(AccountsEffect.ShowMessage(R.string.rewards_entry_save_failed))
+                }
+            }
+            is AccountsEvent.AddRewardEntry -> viewModelScope.launch {
+                val saved: com.ftracker.mobile.feature.accounts.data.local.RewardEntryEntity? = runCatching {
+                    accountRepository.addRewardEntry(
+                        accountId, event.kind, event.points, event.occurredAtEpochMs, event.note
+                    )
+                }.getOrNull()
+                if (saved == null) {
+                    mutableEffects.emit(AccountsEffect.ShowMessage(R.string.rewards_entry_save_failed))
+                }
+            }
+            is AccountsEvent.DeleteRewardEntry -> viewModelScope.launch {
+                if (accountRepository.deleteRewardEntry(event.entryId)) {
+                    mutableEffects.emit(AccountsEffect.RewardEntryDeleted(event.entryId))
+                }
+            }
+            is AccountsEvent.RestoreRewardEntry -> viewModelScope.launch {
+                accountRepository.restoreRewardEntry(event.entryId)
+            }
             else -> Unit
         }
     }
@@ -108,5 +162,6 @@ class CardDetailViewModel(
     companion object {
         const val ARG_ACCOUNT_ID: String = "accountId"
         private const val ACTIVITY_LIMIT: Int = 50
+        private const val REWARD_ENTRY_LIMIT: Int = 20
     }
 }

@@ -2,11 +2,14 @@ package com.ftracker.mobile.feature.accounts.presentation
 
 import com.ftracker.mobile.feature.accounts.domain.AccountStatementDay
 import com.ftracker.mobile.feature.accounts.domain.AccountListItem
+import com.ftracker.mobile.feature.accounts.domain.CombinedRewards
 import com.ftracker.mobile.feature.accounts.domain.DueTimelineGroup
 
 data class AccountsUiState(
     val accounts: List<AccountListItem> = emptyList(),
-    val dueGroups: List<DueTimelineGroup> = emptyList()
+    val dueGroups: List<DueTimelineGroup> = emptyList(),
+    /** IST calendar month across live approved credit cards; null with no eligible spend. */
+    val combinedRewards: CombinedRewards? = null
 )
 
 sealed interface AccountsEvent {
@@ -45,9 +48,24 @@ sealed interface AccountsEvent {
     data class MarkStatementPaid(val statementId: String) : AccountsEvent
 
     data class ReopenStatement(val statementId: String) : AccountsEvent
+
+    /** Null clears the value. */
+    data class SetPointValue(val pointValueMilliRupees: Int?) : AccountsEvent
+
+    data class AddRewardEntry(
+        val kind: String,
+        val points: Long,
+        val occurredAtEpochMs: Long,
+        val note: String?
+    ) : AccountsEvent
+
+    data class DeleteRewardEntry(val entryId: String) : AccountsEvent
+
+    data class RestoreRewardEntry(val entryId: String) : AccountsEvent
 }
 
 sealed interface AccountsEffect {
     data class ShowMessage(val messageResId: Int) : AccountsEffect
     data class StatementMarkedPaid(val statementId: String) : AccountsEffect
+    data class RewardEntryDeleted(val entryId: String) : AccountsEffect
 }

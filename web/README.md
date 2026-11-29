@@ -328,6 +328,14 @@ Cards / card detail use `DueTimeline`, backed by `buildDueTimeline` (Overdue / D
 
 Rows emphasize outstanding amount first, then date-only due metadata.
 
+## Rewards
+
+Credit card detail has a **Rewards** block (`RewardsBlock.svelte`). Its period is this card cycle when the statement day is known ("Rewards · this cycle 5 Nov–4 Dec"), otherwise the IST calendar month ("Rewards · this month"). It shows an estimated return rate (cashback credits + earned points × value per point, over eligible spend from `spendKindOf`), earned / redeemed / expired points in the period, and the points balance (latest statement-balance snapshot plus later entries). Points without a value per point are left out of the rate and said so. Users can set the value per point (rupees, up to 3 decimals; blank clears), add an entry (Earned / Redeemed / Expired / Statement balance), and delete one after a confirm. Cards lists one combined line for the IST month across live approved credit cards; points are never summed across cards.
+
+Math lives in `analytics/cardMetrics.ts` (`cardRewards`, `combineRewards`, `rewardsPeriod`, `combinedRewardsThisMonth`) and mirrors the phone's `RewardsSummary`; both read `analytics/rewards.fixture.json`.
+
+Endpoints (PIN-guarded): `GET /api/v1/rewards?afterUpdatedAtEpochMs=0` (includes tombstones; 404 on older phones reads as none), `POST /api/v1/rewards`, `DELETE /api/v1/rewards/{id}`, `PUT /api/v1/rewards/value/{accountId}` (`{ pointValueMilliRupees }`, ₹0.25 = 250, null clears). Accounts carry `pointValueMilliRupees`. These are records the user enters; Ftracker does not read a bank's points balance.
+
 ---
 
 ## Connect session

@@ -371,8 +371,8 @@ const GAPS: Gap[] = [
     track: "ux",
     title: "Per-category reward bps JSON has no editor; CSV is buried in Inbox overflow",
     dailyUse:
-      "Account edit can set rewardBaseBps; mobile save forces rewardCategoryJson=null. Estimated rewards MTD shows when bps is set. CSV export is Inbox menu, not Settings.",
-    evidence: "AccountsViewModel rewardCategoryJson=null on create/update. AccountMetrics.estimateRewardsMinor. NotificationsViewModel.ExportCsv.",
+      "Account edit can set rewardBaseBps; phone edits keep the stored rewardCategoryJson but nothing edits it. Estimated rewards MTD shows when bps is set. Card detail now has a rewards block (value per point, manual points ledger, return rate per card and combined; slice 6a); statement rewards/fees parsing is still missing (6b). CSV export is Inbox menu, not Settings.",
+    evidence: "AccountRepository.updateAccount keeps rewardCategoryJson. AccountMetrics.estimateRewardsMinor. RewardsSummary + CardDetailFragment rewards block. NotificationsViewModel.ExportCsv.",
     plan: "design/card_stack.design.md: rewards estimate if available — estimate exists; category overrides do not. csv_export.md flow starts at Inbox overflow.",
   },
 ];
