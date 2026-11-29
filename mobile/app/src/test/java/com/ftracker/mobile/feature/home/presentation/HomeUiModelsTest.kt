@@ -4,6 +4,7 @@ import com.ftracker.mobile.R
 import com.ftracker.mobile.core.transactions.TransactionType
 import com.ftracker.mobile.core.ui.components.AmountTone
 import com.ftracker.mobile.core.ui.components.TransactionKind
+import com.ftracker.mobile.feature.home.domain.PeriodSpend
 import com.ftracker.mobile.feature.home.domain.PeriodSpendComparison
 import com.ftracker.mobile.feature.home.domain.PeriodSpendSummary
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
@@ -279,5 +280,32 @@ class HomeUiModelsTest {
         assertTrue(!HomeUiModels.isHeroOpen(SpendPeriod.RollingWindow(30, today), today))
         assertTrue(!HomeUiModels.isHeroOpen(SpendPeriod.CalendarMonth(2026, 10), today))
         assertTrue(HomeUiModels.isHeroOpen(SpendPeriod.CalendarMonth(2026, 11), today))
+    }
+
+    @Test
+    fun currentCycleIsOpenAndLastCycleIsClosed(): Unit {
+        val today: LocalDate = LocalDate.of(2026, 4, 2)
+        val current: SpendPeriod = SpendPeriod.CardCycle(4, 2026, 4)
+        val last: SpendPeriod = SpendPeriod.CardCycle(4, 2026, 3)
+        assertTrue(HomeUiModels.isHeroOpen(current, today))
+        assertTrue(!HomeUiModels.isHeroOpen(last, today))
+        assertTrue(!HomeUiModels.closedEyebrowIsLabelOnly(last))
+        assertEquals(OnTrackChip.UNDER_TODAYS_PACE, HomeUiModels.onTrackChip(true))
+        assertEquals(OnTrackChip.CLOSED_UNDER_BUDGET, HomeUiModels.onTrackChip(false))
+        val summary: PeriodSpendSummary = PeriodSpend.forPeriod(
+            transactions = emptyList(),
+            accounts = emptyList(),
+            statements = emptyList(),
+            spendMinor = 10_000L,
+            monthlyBudgetMinor = 30_000L,
+            period = current,
+            label = "cycle"
+        )
+        assertEquals(31_000L, summary.comparisonMinor)
+        assertEquals(31, summary.proratedDays)
+        val open: HomeHeroModel? = HomeUiModels.hero(summary, today, elapsedDays = 29, totalDays = 31, isOpen = true)
+        val closed: HomeHeroModel? = HomeUiModels.hero(summary, today, elapsedDays = 28, totalDays = 28, isOpen = false)
+        assertTrue(open?.budget?.perDayMinor != null)
+        assertNull(closed?.budget?.perDayMinor)
     }
 }

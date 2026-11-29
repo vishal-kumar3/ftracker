@@ -13,6 +13,10 @@ import com.ftracker.mobile.feature.transactions.domain.TransactionInboxRepositor
 import com.ftracker.mobile.feature.transactions.domain.TransactionSyncCursor
 import com.ftracker.mobile.feature.transactions.domain.TransactionSyncItem
 import com.ftracker.mobile.feature.transactions.domain.TransactionSyncPage
+import com.ftracker.mobile.feature.accounts.domain.AccountCreateRequest
+import com.ftracker.mobile.feature.accounts.domain.AccountMetadataUpdate
+import com.ftracker.mobile.feature.accounts.domain.AccountStatementDay
+import com.ftracker.mobile.feature.accounts.domain.AccountSyncItem
 import com.ftracker.mobile.feature.accounts.domain.StatementSyncItem
 import com.ftracker.mobile.core.transactions.TransactionAlertInput
 import com.ftracker.mobile.core.transactions.TransactionParseResult
@@ -72,6 +76,64 @@ class SyncApiTest {
         }
         assertEquals(HttpStatusCode.OK, response.status)
         assertTrue(response.bodyAsText().contains("\"updatedAtEpochMs\":42"))
+    }
+
+    @Test
+    fun accountStatementDayIsOptionalOnSync(): Unit = testApplication {
+        val pin: SyncPin = SyncPin(clock = fixedClock)
+        val pinValue: String = pin.rotate()
+        val accounts: FakeAccountRepository = FakeAccountRepository(
+            accountItems = listOf(
+                AccountSyncItem(
+                    id = transactionId, displayName = "AXIS ••••1234", kind = "CREDIT_CARD", bankCode = "AXIS",
+                    lastDigits = "1234", currencyCode = "INR", creditLimitMinor = 10_000_000L, rewardBaseBps = 100,
+                    rewardCategoryJson = "{\"dining\":500}", colorHex = null, isArchived = false, isApproved = true,
+                    updatedAtEpochMs = 1L, deletedAtEpochMs = null, statementDay = 4
+                )
+            ),
+            mutationResult = SyncMutationResult.Applied(updatedAtEpochMs = 50L)
+        )
+        application {
+            configureSyncApi(
+                repository = FakeRepository(),
+                accountRepository = accounts,
+                syncPin = pin,
+                clock = fixedClock
+            )
+        }
+        val now: Long = fixedClock.millis()
+        val listed = client.get("/api/v1/accounts") { header(HttpHeaders.Authorization, "Bearer $pinValue") }
+        assertEquals(HttpStatusCode.OK, listed.status)
+        assertTrue(listed.bodyAsText().contains("\"statementDay\":4"))
+        suspend fun put(extra: String): HttpStatusCode = client.put("/api/v1/accounts/$transactionId") {
+            header(HttpHeaders.Authorization, "Bearer $pinValue")
+            contentType(ContentType.Application.Json)
+            setBody(
+                """{"displayName":"AXIS ••••1234","creditLimitMinor":10000000,"rewardBaseBps":100,""" +
+                    """"rewardCategoryJson":"{\"dining\":500}","colorHex":null,"isArchived":false,""" +
+                    """"isApproved":true,"updatedAtEpochMs":$now$extra}"""
+            )
+        }.status
+        // An older client omits the key: the phone keeps its stored day.
+        assertEquals(HttpStatusCode.OK, put(""))
+        assertEquals(AccountStatementDay.UNCHANGED, accounts.lastUpdate?.statementDay)
+        assertEquals("{\"dining\":500}", accounts.lastUpdate?.rewardCategoryJson)
+        assertEquals(HttpStatusCode.OK, put(",\"statementDay\":null"))
+        assertNull(accounts.lastUpdate?.statementDay)
+        assertEquals(HttpStatusCode.OK, put(",\"statementDay\":5"))
+        assertEquals(5, accounts.lastUpdate?.statementDay)
+        assertEquals(HttpStatusCode.BadRequest, put(",\"statementDay\":40"))
+        suspend fun post(day: Int): HttpStatusCode = client.post("/api/v1/accounts/$transactionId") {
+            header(HttpHeaders.Authorization, "Bearer $pinValue")
+            contentType(ContentType.Application.Json)
+            setBody(
+                """{"displayName":"AXIS ••••1234","kind":"CREDIT_CARD","bankCode":"AXIS","lastDigits":"1234",""" +
+                    """"updatedAtEpochMs":$now,"statementDay":$day}"""
+            )
+        }.status
+        assertEquals(HttpStatusCode.OK, post(5))
+        assertEquals(5, accounts.lastCreate?.statementDay)
+        assertEquals(HttpStatusCode.BadRequest, post(0))
     }
 
     @Test
@@ -630,17 +692,22 @@ class SyncApiTest {
 
     private class FakeAccountRepository(
         private val paymentResult: SyncMutationResult = SyncMutationResult.NotFound,
-        private val statementItems: List<StatementSyncItem> = emptyList()
+        private val statementItems: List<StatementSyncItem> = emptyList(),
+        private val accountItems: List<AccountSyncItem> = emptyList(),
+        private val mutationResult: SyncMutationResult = SyncMutationResult.NotFound
     ) : com.ftracker.mobile.feature.accounts.domain.AccountRepository {
+        var lastUpdate: AccountMetadataUpdate? = null
+        var lastCreate: AccountCreateRequest? = null
         override fun observeAccounts() = flowOf(emptyList<com.ftracker.mobile.feature.accounts.data.local.AccountEntity>())
         override fun observeStatements() =
             flowOf(emptyList<com.ftracker.mobile.feature.accounts.data.local.CardStatementEntity>())
         override fun observeActiveTransactions() =
             flowOf(emptyList<com.ftracker.mobile.feature.transactions.data.local.TransactionEntity>())
         override suspend fun listActiveAccounts() = emptyList<com.ftracker.mobile.feature.accounts.data.local.AccountEntity>()
-        override suspend fun createAccount(
-            request: com.ftracker.mobile.feature.accounts.domain.AccountCreateRequest
-        ): SyncMutationResult = SyncMutationResult.NotFound
+        override suspend fun createAccount(request: AccountCreateRequest): SyncMutationResult {
+            lastCreate = request
+            return mutationResult
+        }
         override suspend fun updateAccount(
             accountId: String,
             displayName: String,
@@ -649,14 +716,14 @@ class SyncApiTest {
             lastDigits: String?,
             creditLimitMinor: Long?,
             rewardBaseBps: Int?,
-            rewardCategoryJson: String?,
-            colorHex: String?,
             isArchived: Boolean,
-            isApproved: Boolean
+            isApproved: Boolean,
+            statementDay: Int?
         ): Boolean = true
-        override suspend fun updateAccountIfNewer(
-            update: com.ftracker.mobile.feature.accounts.domain.AccountMetadataUpdate
-        ): SyncMutationResult = SyncMutationResult.NotFound
+        override suspend fun updateAccountIfNewer(update: AccountMetadataUpdate): SyncMutationResult {
+            lastUpdate = update
+            return mutationResult
+        }
         override suspend fun rejectAccount(accountId: String): Unit = Unit
         override suspend fun rejectAccountIfNewer(
             accountId: String,
@@ -670,7 +737,7 @@ class SyncApiTest {
         override suspend fun listAccountsForSync(
             cursor: TransactionSyncCursor,
             limit: Int
-        ) = com.ftracker.mobile.feature.accounts.domain.AccountSyncPage(items = emptyList(), nextCursor = null)
+        ) = com.ftracker.mobile.feature.accounts.domain.AccountSyncPage(items = accountItems, nextCursor = null)
         override suspend fun listStatementsForSync(
             cursor: TransactionSyncCursor,
             limit: Int

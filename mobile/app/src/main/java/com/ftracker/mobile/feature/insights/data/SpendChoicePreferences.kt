@@ -6,8 +6,9 @@ import androidx.core.content.edit
 import com.ftracker.mobile.feature.insights.domain.ComparisonChoice
 import com.ftracker.mobile.feature.insights.domain.PeriodChoice
 import com.ftracker.mobile.feature.insights.domain.SpendChoice
+import com.ftracker.mobile.feature.insights.domain.SpendScope
 
-/** Home period and comparison choice in `ftracker_prefs` (not Room, not Sync). */
+/** Home scope, period and comparison choice in `ftracker_prefs` (not Room, not Sync). */
 class SpendChoicePreferences(context: Context) {
     private val preferences: SharedPreferences = context.applicationContext
         .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -20,7 +21,8 @@ class SpendChoicePreferences(context: Context) {
             comparison = preferences.getString(KEY_COMPARISON, null),
             comparisonStart = preferences.getString(KEY_COMPARISON_START, null),
             comparisonEnd = preferences.getString(KEY_COMPARISON_END, null),
-            sameDayToDate = if (preferences.contains(KEY_SAME_DAY)) preferences.getBoolean(KEY_SAME_DAY, true) else null
+            sameDayToDate = if (preferences.contains(KEY_SAME_DAY)) preferences.getBoolean(KEY_SAME_DAY, true) else null,
+            scopeAccountId = preferences.getString(KEY_SCOPE_ACCOUNT, null)
         )
     }
 
@@ -35,6 +37,7 @@ class SpendChoicePreferences(context: Context) {
             putString(KEY_COMPARISON_START, (comparison as? ComparisonChoice.Custom)?.start?.toString())
             putString(KEY_COMPARISON_END, (comparison as? ComparisonChoice.Custom)?.endInclusive?.toString())
             putBoolean(KEY_SAME_DAY, choice.sameDayToDate)
+            putString(KEY_SCOPE_ACCOUNT, (choice.scope as? SpendScope.Account)?.accountId)
         }
     }
 
@@ -47,5 +50,6 @@ class SpendChoicePreferences(context: Context) {
         private const val KEY_COMPARISON_START: String = "insights_comparison_start"
         private const val KEY_COMPARISON_END: String = "insights_comparison_end"
         private const val KEY_SAME_DAY: String = "insights_same_day_to_date"
+        private const val KEY_SCOPE_ACCOUNT: String = "insights_scope_account"
     }
 }

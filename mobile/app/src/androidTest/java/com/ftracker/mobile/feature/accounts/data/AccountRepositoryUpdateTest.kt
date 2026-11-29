@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ftracker.mobile.core.database.FtrackerDatabase
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
+import com.ftracker.mobile.feature.accounts.domain.AccountStatementDay
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -72,8 +73,6 @@ class AccountRepositoryUpdateTest {
             lastDigits = "4321",
             creditLimitMinor = 150_000_00L,
             rewardBaseBps = null,
-            rewardCategoryJson = null,
-            colorHex = null,
             isArchived = false,
             isApproved = true
         )
@@ -84,5 +83,54 @@ class AccountRepositoryUpdateTest {
         assertTrue(after.isApproved)
         assertEquals(150_000_00L, after.creditLimitMinor)
         assertEquals("HDFC Millennia", after.displayName)
+    }
+
+    @Test
+    fun updateAccount_keepsRewardCategoryJsonAndEditsStatementDay(): Unit = runTest {
+        database.accountDao().insertAccount(
+            AccountEntity(
+                id = "acc-card",
+                displayName = "AXIS ••••1234",
+                kind = "CREDIT_CARD",
+                bankCode = "AXIS",
+                lastDigits = "1234",
+                currencyCode = "INR",
+                creditLimitMinor = 100_000_00L,
+                rewardBaseBps = 100,
+                rewardCategoryJson = "{\"dining\":500}",
+                colorHex = "#123456",
+                isArchived = false,
+                isApproved = true,
+                createdAtEpochMs = 1L,
+                updatedAtEpochMs = 1L,
+                deletedAtEpochMs = null
+            )
+        )
+        suspend fun save(kind: String = "CREDIT_CARD", statementDay: Int? = AccountStatementDay.UNCHANGED): AccountEntity {
+            assertTrue(
+                repository.updateAccount(
+                    accountId = "acc-card",
+                    displayName = "AXIS ••••1234",
+                    kind = kind,
+                    creditLimitMinor = 100_000_00L,
+                    rewardBaseBps = 150,
+                    isArchived = false,
+                    isApproved = true,
+                    statementDay = statementDay
+                )
+            )
+            return database.accountDao().findAccountById("acc-card")!!
+        }
+        val withDay: AccountEntity = save(statementDay = 4)
+        assertEquals("{\"dining\":500}", withDay.rewardCategoryJson)
+        assertEquals("#123456", withDay.colorHex)
+        assertEquals(150, withDay.rewardBaseBps)
+        assertEquals(4, withDay.statementDay)
+        assertEquals(4, save().statementDay)
+        assertNull(save(statementDay = null).statementDay)
+        save(statementDay = 9)
+        val bank: AccountEntity = save(kind = "BANK")
+        assertNull(bank.statementDay)
+        assertEquals("{\"dining\":500}", bank.rewardCategoryJson)
     }
 }

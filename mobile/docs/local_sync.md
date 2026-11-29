@@ -158,6 +158,16 @@ Body:
 
 Soft-deletes when the incoming timestamp is strictly newer.
 
+### `GET` / `POST` / `PUT /api/v1/accounts[/{id}]`
+
+Account rows carry an optional `statementDay` (credit-card cycle closing day, 1–31, user-set on the phone's card-detail edit dialog; `null` = not set). Older phones omit it and older clients may leave it out:
+
+- `GET` includes `"statementDay": 4` or `null`.
+- `POST` accepts an optional `statementDay` (1–31 or `null`); anything else is `400`.
+- `PUT` without the key keeps the phone's stored value, so an older dashboard never wipes it; `null` clears it; 1–31 sets it; anything else is `400`. Non-credit-card kinds always store `null`.
+
+When no user value is set, the phone and dashboard learn the day from the latest live statement's `statementDateEpochMs` (IST day of month). They never guess it from the due date.
+
 ### `PUT /api/v1/statements/{id}/payment`
 
 Body:

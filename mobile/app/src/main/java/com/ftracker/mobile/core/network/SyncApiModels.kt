@@ -1,5 +1,6 @@
 package com.ftracker.mobile.core.network
 
+import com.ftracker.mobile.feature.accounts.domain.AccountStatementDay
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -48,7 +49,8 @@ data class SyncAccountResponse(
     val isArchived: Boolean,
     val isApproved: Boolean,
     val updatedAtEpochMs: Long,
-    val deletedAtEpochMs: Long?
+    val deletedAtEpochMs: Long?,
+    val statementDay: Int? = null
 )
 
 @Serializable
@@ -87,7 +89,9 @@ data class AccountUpdateRequest(
     val colorHex: String?,
     val isArchived: Boolean,
     val isApproved: Boolean,
-    val updatedAtEpochMs: Long
+    val updatedAtEpochMs: Long,
+    /** Absent = unchanged (older clients); null = clear; 1–31 = set. */
+    val statementDay: Int? = AccountStatementDay.UNCHANGED
 )
 
 @Serializable
@@ -103,7 +107,8 @@ data class AccountCreateBody(
     val colorHex: String? = null,
     val isArchived: Boolean = false,
     val isApproved: Boolean = true,
-    val updatedAtEpochMs: Long
+    val updatedAtEpochMs: Long,
+    val statementDay: Int? = null
 )
 
 @Serializable

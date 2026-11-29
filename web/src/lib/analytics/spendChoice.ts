@@ -1,5 +1,8 @@
+import type { SyncAccount, SyncStatement, SyncTransaction } from "../api/types";
+import { statementDayOf } from "./cardCycles";
 import {
   addDays,
+  currentCycle,
   currentMonth,
   customRange,
   daysBetween,
@@ -13,10 +16,14 @@ import {
 } from "./spendComparison";
 
 /** Overview's own persisted choice (never synced from the phone). Mirrors the phone's SpendChoice. */
+export type ScopeChoice = { kind: "combined" } | { kind: "account"; accountId: string };
+
 export type PeriodChoice =
   | { kind: "this_month" }
   | { kind: "last_month" }
   | { kind: "last_30" }
+  | { kind: "this_cycle" }
+  | { kind: "last_cycle" }
   | { kind: "custom"; start: string; end: string };
 
 export type ComparisonChoice =
@@ -26,12 +33,14 @@ export type ComparisonChoice =
   | { kind: "custom"; start: string; end: string };
 
 export type SpendChoice = {
+  scope: ScopeChoice;
   period: PeriodChoice;
   comparison: ComparisonChoice;
   sameDayToDate: boolean;
 };
 
 export const DEFAULT_SPEND_CHOICE: SpendChoice = {
+  scope: { kind: "combined" },
   period: { kind: "this_month" },
   comparison: { kind: "previous" },
   sameDayToDate: true,
@@ -40,20 +49,34 @@ export const DEFAULT_SPEND_CHOICE: SpendChoice = {
 const ROLLING_DAYS: number = 30;
 const AVERAGE_COUNT: number = 3;
 
-/** Inclusive UI dates map to a half-open range (end + 1 day), like the phone. */
+function resolvePeriod(p: PeriodChoice, nowMs: number, cycleDay: number | null): SpendPeriod {
+  switch (p.kind) {
+    case "this_month":
+      return currentMonth(nowMs);
+    case "last_month":
+      return previousEquivalent(currentMonth(nowMs));
+    case "last_30":
+      return rollingEndingToday(ROLLING_DAYS, nowMs);
+    case "this_cycle":
+      return cycleDay !== null ? currentCycle(cycleDay, nowMs) : currentMonth(nowMs);
+    case "last_cycle":
+      return cycleDay !== null ? previousEquivalent(currentCycle(cycleDay, nowMs)) : currentMonth(nowMs);
+    case "custom":
+      return customRange(p.start, addDays(p.end, 1));
+  }
+}
+
+/**
+ * Inclusive UI dates map to a half-open range (end + 1 day), like the phone. [statementDay] is the scoped
+ * card's resolved day; a cycle without one resolves as this month.
+ */
 export function resolveSpendChoice(
   choice: SpendChoice,
-  nowMs: number
+  nowMs: number,
+  statementDay: number | null = null
 ): { period: SpendPeriod; basis: ComparisonBasis } {
-  const p: PeriodChoice = choice.period;
-  const period: SpendPeriod =
-    p.kind === "this_month"
-      ? currentMonth(nowMs)
-      : p.kind === "last_month"
-        ? previousEquivalent(currentMonth(nowMs))
-        : p.kind === "last_30"
-          ? rollingEndingToday(ROLLING_DAYS, nowMs)
-          : customRange(p.start, addDays(p.end, 1));
+  const cycleDay: number | null = choice.scope.kind === "account" ? statementDay : null;
+  const period: SpendPeriod = resolvePeriod(choice.period, nowMs, cycleDay);
   const c: ComparisonChoice = choice.comparison;
   const basis: ComparisonBasis =
     c.kind === "previous"
@@ -64,6 +87,62 @@ export function resolveSpendChoice(
           ? { kind: "average", periods: lastNEquivalentPeriods(period, AVERAGE_COUNT) }
           : { kind: "single", period: customRange(c.start, addDays(c.end, 1)) };
   return { period, basis };
+}
+
+function isCycle(p: PeriodChoice): boolean {
+  return p.kind === "this_cycle" || p.kind === "last_cycle";
+}
+
+/** Mirrors SpendChoice.sanitize: gone account → combined + this month; unresolvable cycle → this month. */
+export function sanitizeSpendChoice(
+  choice: SpendChoice,
+  accountExists: boolean,
+  statementDay: number | null
+): SpendChoice {
+  if (choice.scope.kind === "account" && !accountExists) {
+    return { ...choice, scope: { kind: "combined" }, period: { kind: "this_month" } };
+  }
+  if (isCycle(choice.period) && (choice.scope.kind !== "account" || statementDay === null)) {
+    return { ...choice, period: { kind: "this_month" } };
+  }
+  return choice;
+}
+
+/** Mirrors SpendChoice.effective. */
+export function effectiveSpendChoice(
+  choice: SpendChoice,
+  accounts: readonly SyncAccount[],
+  statements: readonly SyncStatement[]
+): { choice: SpendChoice; account: SyncAccount | null; statementDay: number | null } {
+  const scope: ScopeChoice = choice.scope;
+  const account: SyncAccount | null =
+    scope.kind === "account"
+      ? (accounts.find((a) => a.id === scope.accountId && a.deletedAtEpochMs === null) ?? null)
+      : null;
+  const statementDay: number | null = account === null ? null : statementDayOf(account, statements);
+  return { choice: sanitizeSpendChoice(choice, account !== null, statementDay), account, statementDay };
+}
+
+/** Mirrors SpendChoice.withScope: a card with a known day defaults to this cycle, anything else to this month. */
+export function withScope(
+  choice: SpendChoice,
+  scope: ScopeChoice,
+  statementDay: number | null
+): SpendChoice {
+  return {
+    ...choice,
+    scope,
+    period:
+      scope.kind === "account" && statementDay !== null ? { kind: "this_cycle" } : { kind: "this_month" },
+  };
+}
+
+/** SpendScope.includes on the web: compareSpend itself stays scope-free. */
+export function scopeRows(
+  rows: readonly SyncTransaction[],
+  scope: ScopeChoice
+): readonly SyncTransaction[] {
+  return scope.kind === "combined" ? rows : rows.filter((r) => r.accountId === scope.accountId);
 }
 
 export function isPeriodOpen(period: SpendPeriod, nowMs: number): boolean {
@@ -94,14 +173,25 @@ export function parseStoredSpendChoice(raw: string | null): SpendChoice {
   }
   try {
     const parsed = JSON.parse(raw) as {
+      scope?: { kind?: string; accountId?: unknown };
       period?: { kind?: string; start?: unknown; end?: unknown };
       comparison?: { kind?: string; start?: unknown; end?: unknown };
       sameDayToDate?: unknown;
     };
+    const sr = parsed.scope;
     const pr = parsed.period;
     const cr = parsed.comparison;
+    const scope: ScopeChoice =
+      sr?.kind === "account" && typeof sr.accountId === "string" && sr.accountId !== ""
+        ? { kind: "account", accountId: sr.accountId }
+        : { kind: "combined" };
     let period: PeriodChoice = { kind: "this_month" };
-    if (pr?.kind === "last_month" || pr?.kind === "last_30") {
+    if (
+      pr?.kind === "last_month" ||
+      pr?.kind === "last_30" ||
+      pr?.kind === "this_cycle" ||
+      pr?.kind === "last_cycle"
+    ) {
       period = { kind: pr.kind };
     } else if (pr?.kind === "custom") {
       const r = validRange(pr.start, pr.end);
@@ -118,7 +208,7 @@ export function parseStoredSpendChoice(raw: string | null): SpendChoice {
         comparison = { kind: "custom", ...r };
       }
     }
-    return { period, comparison, sameDayToDate: parsed.sameDayToDate !== false };
+    return { scope, period, comparison, sameDayToDate: parsed.sameDayToDate !== false };
   } catch {
     return structuredClone(DEFAULT_SPEND_CHOICE);
   }
@@ -135,21 +225,38 @@ function dayLabel(iso: string, todayYear: number): string {
   return y === todayYear ? `${d} ${short}` : `${d} ${short} ${y}`;
 }
 
+function rangeLabel(period: SpendPeriod, todayYear: number): string {
+  return `${dayLabel(period.startDate, todayYear)}–${dayLabel(addDays(period.endDateExclusive, -1), todayYear)}`;
+}
+
 function baseLabel(period: SpendPeriod, todayYear: number): string {
   if (period.kind === "month") {
     const [y, m] = period.startDate.split("-").map(Number);
     return y === todayYear ? MONTHS[m - 1] : `${MONTHS[m - 1]} ${y}`;
   }
-  return `${dayLabel(period.startDate, todayYear)}–${dayLabel(addDays(period.endDateExclusive, -1), todayYear)}`;
+  if (period.kind === "cycle") {
+    return `cycle ${rangeLabel(period, todayYear)}`;
+  }
+  return rangeLabel(period, todayYear);
 }
 
-/** Same wording as the phone's SpendLabels. */
-export function periodLabel(period: SpendPeriod, nowMs: number): string {
+/** Same wording as the phone's SpendLabels; accountName is set for a one-account scope. */
+export function periodLabel(
+  period: SpendPeriod,
+  nowMs: number,
+  accountName: string | null = null
+): string {
   const today: string = istDateIso(nowMs);
-  if (period.kind === "rolling" && period.endDateExclusive === addDays(today, 1)) {
-    return `Last ${period.days} days`;
+  const year: number = Number(today.slice(0, 4));
+  if (period.kind === "cycle") {
+    const range: string = rangeLabel(period, year);
+    return accountName === null ? `cycle ${range}` : `${accountName} cycle ${range}`;
   }
-  return baseLabel(period, Number(today.slice(0, 4)));
+  const label: string =
+    period.kind === "rolling" && period.endDateExclusive === addDays(today, 1)
+      ? `Last ${period.days} days`
+      : baseLabel(period, year);
+  return accountName === null ? label : `${accountName} · ${label}`;
 }
 
 export function comparisonLabel(basis: ComparisonBasis, nowMs: number): string {
@@ -158,7 +265,7 @@ export function comparisonLabel(basis: ComparisonBasis, nowMs: number): string {
     const p: SpendPeriod = basis.period;
     return p.kind === "rolling" ? `the previous ${p.days} days` : baseLabel(p, year);
   }
-  const unit: string = basis.periods[0].kind === "month" ? "months" : "periods";
+  const first: SpendPeriod["kind"] = basis.periods[0].kind;
+  const unit: string = first === "month" ? "months" : first === "cycle" ? "cycles" : "periods";
   return `the average of the last ${basis.periods.length} ${unit}`;
 }
-

@@ -19,6 +19,10 @@ import com.ftracker.mobile.feature.budgets.domain.CategoryBudgetStore
 import com.ftracker.mobile.feature.home.domain.HomeLedgerItems
 import com.ftracker.mobile.feature.home.domain.PeriodSpend
 import com.ftracker.mobile.feature.insights.data.SpendChoicePreferences
+import com.ftracker.mobile.feature.accounts.domain.AccountStatementDay
+import com.ftracker.mobile.feature.insights.domain.CardCycleRow
+import com.ftracker.mobile.feature.insights.domain.CardCycles
+import com.ftracker.mobile.feature.insights.domain.EffectiveSpendChoice
 import com.ftracker.mobile.feature.insights.domain.ResolvedSpendChoice
 import com.ftracker.mobile.feature.insights.domain.SpendChoice
 import com.ftracker.mobile.feature.insights.domain.SpendComparison
@@ -105,33 +109,59 @@ class HomeViewModel(
                 },
                 choiceFlow
             ) { base, choice ->
-                val resolved: ResolvedSpendChoice = choice.resolve(base.nowEpochMs)
+                val effective: EffectiveSpendChoice = choice.effective(base.allAccounts, base.statements)
+                val active: SpendChoice = effective.choice
+                val resolved: ResolvedSpendChoice = active.resolve(base.nowEpochMs, effective.statementDay)
                 val comparison: SpendComparisonResult = SpendComparison.compare(
                     rows = base.transactions,
                     accounts = base.allAccounts,
-                    scope = SpendScope.Combined,
+                    scope = active.scope,
                     current = resolved.period,
                     comparison = resolved.basis,
                     nowEpochMs = base.nowEpochMs,
-                    sameDayToDate = choice.sameDayToDate
+                    sameDayToDate = active.sameDayToDate
                 )
                 val labelDate = SpendPeriod.istDate(base.nowEpochMs)
+                val scopeName: String? = effective.account?.displayName
                 val periodSpend = PeriodSpend.forPeriod(
                     transactions = base.transactions,
                     accounts = base.allAccounts,
                     statements = base.statements,
-                    spendMinor = PeriodSpend.fullPeriodSpendMinor(base.transactions, base.allAccounts, resolved.period),
+                    spendMinor = PeriodSpend.fullPeriodSpendMinor(
+                        base.transactions, base.allAccounts, resolved.period, active.scope
+                    ),
                     monthlyBudgetMinor = base.budgetTotalMinor,
                     period = resolved.period,
                     label = SpendLabels.period(
-                        resolved.period, labelDate, Locale.getDefault(), ResSpendLabelText(getApplication<Application>().resources)
+                        resolved.period,
+                        labelDate,
+                        Locale.getDefault(),
+                        ResSpendLabelText(getApplication<Application>().resources),
+                        scopeName
                     )
                 )
+                val isCombined: Boolean = active.scope == SpendScope.Combined
+                val scopeAccounts: List<AccountEntity> = base.accounts.filter { account -> account.isApproved }
                 base.copy(
                     periodSpend = periodSpend,
-                    spendChoice = choice,
+                    spendChoice = active,
                     resolvedChoice = resolved,
-                    comparison = comparison
+                    comparison = comparison,
+                    scopeName = scopeName,
+                    scopeAccounts = scopeAccounts,
+                    statementDays = scopeAccounts.mapNotNull { account ->
+                        AccountStatementDay.resolve(account, base.statements)?.let { day: Int -> account.id to day }
+                    }.toMap(),
+                    cardCycles = if (isCombined) {
+                        CardCycles.rows(base.allAccounts, base.statements, base.transactions, base.nowEpochMs)
+                    } else {
+                        emptyList()
+                    },
+                    cyclelessCards = if (isCombined) {
+                        CardCycles.withoutStatementDay(base.allAccounts, base.statements)
+                    } else {
+                        emptyList()
+                    }
                 )
             }.collect { result ->
                 ledgerSource = result.transactions
@@ -146,7 +176,12 @@ class HomeViewModel(
                             nowEpochMs = result.nowEpochMs,
                             spendChoice = result.spendChoice,
                             resolvedChoice = result.resolvedChoice,
-                            comparison = result.comparison
+                            comparison = result.comparison,
+                            scopeName = result.scopeName,
+                            scopeAccounts = result.scopeAccounts,
+                            statementDays = result.statementDays,
+                            cardCycles = result.cardCycles,
+                            cyclelessCards = result.cyclelessCards
                         )
                     )
                 }
@@ -205,8 +240,9 @@ class HomeViewModel(
         }
         val nowEpochMs: Long = if (state.nowEpochMs > 0L) state.nowEpochMs else System.currentTimeMillis()
         val period: SpendPeriod = state.resolvedChoice?.period ?: SpendPeriod.currentMonth(nowEpochMs)
+        val scope: SpendScope = state.spendChoice.scope
         val rows: List<TransactionInboxItem> = HomeLedgerItems.forPeriod(
-            transactions = ledgerSource,
+            transactions = ledgerSource.filter { row -> scope.includes(row, state.accounts) },
             query = state.ledgerQuery,
             startMs = period.startEpochMs,
             endMs = period.endEpochMs,
@@ -282,6 +318,11 @@ class HomeViewModel(
         val periodSpend: com.ftracker.mobile.feature.home.domain.PeriodSpendSummary? = null,
         val spendChoice: SpendChoice = SpendChoice(),
         val resolvedChoice: ResolvedSpendChoice? = null,
-        val comparison: SpendComparisonResult? = null
+        val comparison: SpendComparisonResult? = null,
+        val scopeName: String? = null,
+        val scopeAccounts: List<AccountEntity> = emptyList(),
+        val statementDays: Map<String, Int> = emptyMap(),
+        val cardCycles: List<CardCycleRow> = emptyList(),
+        val cyclelessCards: List<AccountEntity> = emptyList()
     )
 }

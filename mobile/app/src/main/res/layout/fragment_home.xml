@@ -417,6 +417,40 @@
             </com.google.android.material.card.MaterialCardView>
 
             <LinearLayout
+                android:id="@+id/cardCyclesGroup"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_24"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:accessibilityHeading="true"
+                    tools:targetApi="28"
+                    android:text="@string/home_cycles_title"
+                    android:textAppearance="@style/TextAppearance.Ftracker.SectionTitle" />
+
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_8"
+                    app:cardBackgroundColor="@color/c_surface_raised"
+                    app:cardCornerRadius="@dimen/comp_radius_control_l"
+                    app:cardElevation="0dp"
+                    app:strokeColor="@color/c_border_subtle"
+                    app:strokeWidth="@dimen/comp_stroke">
+
+                    <LinearLayout
+                        android:id="@+id/cardCyclesList"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical" />
+                </com.google.android.material.card.MaterialCardView>
+            </LinearLayout>
+
+            <LinearLayout
                 android:id="@+id/needsHeader"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

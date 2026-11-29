@@ -55,6 +55,8 @@ export type SyncAccount = {
   isApproved: boolean;
   updatedAtEpochMs: number;
   deletedAtEpochMs: number | null;
+  /** User-set card cycle closing day (1–31). Older phones omit it. */
+  statementDay?: number | null;
 };
 
 export type SyncStatement = {
@@ -110,6 +112,8 @@ export type AccountUpdateRequest = {
   isArchived: boolean;
   isApproved: boolean;
   updatedAtEpochMs: number;
+  /** Omitted = unchanged on the phone; null = clear; 1–31 = set. */
+  statementDay?: number | null;
 };
 
 export type AccountCreateRequest = {
@@ -125,6 +129,7 @@ export type AccountCreateRequest = {
   isArchived: boolean;
   isApproved: boolean;
   updatedAtEpochMs: number;
+  statementDay?: number | null;
 };
 
 export type StatementPaymentRequest = {

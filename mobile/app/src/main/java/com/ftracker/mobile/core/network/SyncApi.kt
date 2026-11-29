@@ -1,5 +1,6 @@
 package com.ftracker.mobile.core.network
 
+import com.ftracker.mobile.feature.accounts.domain.AccountStatementDay
 import com.ftracker.mobile.feature.accounts.domain.AccountCreateRequest
 import com.ftracker.mobile.feature.accounts.domain.AccountMetadataUpdate
 import com.ftracker.mobile.feature.accounts.domain.AccountRepository
@@ -276,7 +277,8 @@ fun Application.configureSyncApi(
                                     isArchived = item.isArchived,
                                     isApproved = item.isApproved,
                                     updatedAtEpochMs = item.updatedAtEpochMs,
-                                    deletedAtEpochMs = item.deletedAtEpochMs
+                                    deletedAtEpochMs = item.deletedAtEpochMs,
+                                    statementDay = item.statementDay
                                 )
                             },
                             nextCursor = page.nextCursor?.let { cursor ->
@@ -301,6 +303,9 @@ fun Application.configureSyncApi(
                     require(request.kind in setOf("CREDIT_CARD", "DEBIT_CARD", "BANK")) {
                         "kind must be CREDIT_CARD, DEBIT_CARD, or BANK"
                     }
+                    require(request.statementDay == null || request.statementDay in AccountStatementDay.VALID) {
+                        "statementDay must be 1-31 or null"
+                    }
                     validateIncomingTimestamp(request.updatedAtEpochMs, clock)
                     call.respondMutation(
                         transactionId = accountId,
@@ -314,7 +319,8 @@ fun Application.configureSyncApi(
                                 currencyCode = request.currencyCode,
                                 creditLimitMinor = request.creditLimitMinor,
                                 rewardBaseBps = request.rewardBaseBps,
-                                isApproved = request.isApproved
+                                isApproved = request.isApproved,
+                                statementDay = request.statementDay
                             )
                         )
                     )
@@ -325,6 +331,9 @@ fun Application.configureSyncApi(
                     requireValidUuid(accountId)
                     val request: AccountUpdateRequest = call.receive()
                     require(request.displayName.isNotBlank()) { "displayName must not be blank" }
+                    require(AccountStatementDay.isValidRequest(request.statementDay)) {
+                        "statementDay must be 1-31 or null"
+                    }
                     validateIncomingTimestamp(request.updatedAtEpochMs, clock)
                     call.respondMutation(
                         transactionId = accountId,
@@ -338,7 +347,8 @@ fun Application.configureSyncApi(
                                 colorHex = request.colorHex,
                                 isArchived = request.isArchived,
                                 isApproved = request.isApproved,
-                                updatedAtEpochMs = request.updatedAtEpochMs
+                                updatedAtEpochMs = request.updatedAtEpochMs,
+                                statementDay = request.statementDay
                             )
                         )
                     )
