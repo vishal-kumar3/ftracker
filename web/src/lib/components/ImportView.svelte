@@ -11,6 +11,7 @@
   import {
     accountLastDigits,
     parseStatementText,
+    rewardsToSave,
     supportedStatementLabels,
   } from "../statements/registry";
   import type { ParsedBankStatement } from "../statements/types";
@@ -48,6 +49,15 @@
       return account.lastDigits === last4 || accountNumber.endsWith(account.lastDigits);
     });
   });
+
+  /** Kind of the account this import lands in: the chosen one, or the one Import would create. */
+  const previewAccountKind: string | null = $derived(
+    selectedAccountId.length > 0
+      ? (ledger.accounts.get(selectedAccountId)?.kind ?? null)
+      : parseResult?.transactions.some((txn) => txn.instrumentType === "CREDIT_CARD")
+        ? "CREDIT_CARD"
+        : "BANK"
+  );
 
   $effect(() => {
     if (parseResult === null) {
@@ -169,13 +179,7 @@
           availableBalanceMinor: txn.availableBalanceMinor,
           descriptionRaw: txn.descriptionRaw,
         })),
-        // The phone keys a summary by card and period end, so both bounds are needed to save it.
-        rewards:
-          parseResult.rewards !== null &&
-          parseResult.statementFromEpochMs !== null &&
-          parseResult.statementToEpochMs !== null
-            ? parseResult.rewards
-            : null,
+        rewards: rewardsToSave(parseResult, ledger.accounts.get(accountId)?.kind ?? null),
       };
       const result = await importStatement(session, body);
       await ledger.refresh();
@@ -322,9 +326,16 @@
         {@const rewards = parseResult.rewards}
         <h3 class="section-title rewards-title">Rewards and charges on this statement</h3>
         <p class="section-hint">
-          Read from the statement. Importing saves these figures on the phone with the transactions, and points
-          earned become one Earned entry on the card (once, even if you import this statement again). "Not shown"
-          means this statement does not print that figure.
+          {#if rewardsToSave(parseResult, previewAccountKind) !== null}
+            Read from the statement. Importing saves these figures on the phone with the transactions, and points
+            earned become one Earned entry on the card (once, even if you import this statement again).
+          {:else if previewAccountKind !== "CREDIT_CARD"}
+            Read from the statement for this preview only. They are saved only when you import into a credit card.
+          {:else}
+            Read from the statement for this preview only. They are not saved because the statement period was not
+            found.
+          {/if}
+          "Not shown" means Ftracker did not find that figure on this statement.
         </p>
         <dl class="facts">
           <div>

@@ -223,7 +223,10 @@
           )}
         {/if}
       </p>
-      <p class="line note">From the imported statement. Not shown means the statement does not print it.</p>
+      <p class="line note">
+        From the imported statement. Not shown means Ftracker did not find that figure on it (some fee lines are not
+        read yet), so the cost may be higher.
+      </p>
     {/if}
   </div>
 

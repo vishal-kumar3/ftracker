@@ -311,7 +311,7 @@ class CardDetailFragment : Fragment() {
         val earned: Long? = summary.pointsEarned
         val unit: String = summary.pointsLabel ?: getString(R.string.rewards_statement_points_word)
         val pointsText: String = when {
-            earned == null -> notShown
+            earned == null -> getString(R.string.rewards_statement_points_not_shown)
             cost.hasUnvaluedPoints -> getString(
                 R.string.rewards_statement_points_no_value_format,
                 points.format(earned),
