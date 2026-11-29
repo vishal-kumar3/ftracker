@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { buildCardStack } from "../analytics/cardMetrics";
+  import { buildCardStack, combinedRewardsThisMonth, formatRatePct } from "../analytics/cardMetrics";
   import { buildDueTimeline, countNeedsAttentionDues } from "../analytics/dueTimeline";
   import { hrefFor } from "../router";
   import { ledger } from "../store/ledger.svelte";
@@ -12,6 +12,14 @@
     buildCardStack(ledger.approvedAccounts, ledger.activeStatements, ledger.activeRows)
   );
   const needsApproval = $derived(ledger.needsApprovalAccounts);
+  const combinedRewards = $derived(
+    combinedRewardsThisMonth(
+      ledger.activeAccounts,
+      ledger.activeRewardEntries,
+      ledger.activeRows,
+      Date.now()
+    )
+  );
   const dueAttention = $derived(
     countNeedsAttentionDues(buildDueTimeline(ledger.activeStatements, ledger.activeAccounts))
   );
@@ -144,6 +152,16 @@
 
   <section class="section-block" aria-labelledby="cards-stack-heading">
     <h2 id="cards-stack-heading" class="section-title stack-heading">Your cards</h2>
+    {#if combinedRewards.returnRateBps !== null}
+      <p class="section-hint tabular">
+        All cards: {formatRatePct(combinedRewards.returnRateBps)}% back this month (estimate)
+        {#if combinedRewards.cardsWithoutValue > 0}
+          <br />
+          {combinedRewards.cardsWithoutValue} card{combinedRewards.cardsWithoutValue === 1 ? "" : "s"} with
+          points but no value per point {combinedRewards.cardsWithoutValue === 1 ? "is" : "are"} left out.
+        {/if}
+      </p>
+    {/if}
     {#if rows.length === 0}
       <EmptyState
         title="No approved accounts yet"

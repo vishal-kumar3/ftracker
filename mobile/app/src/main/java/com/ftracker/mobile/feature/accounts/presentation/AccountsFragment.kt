@@ -5,6 +5,7 @@ import android.os.Build
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
+import com.ftracker.mobile.feature.accounts.domain.CombinedRewards
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
 import android.widget.TextView
@@ -108,6 +109,7 @@ class AccountsFragment : Fragment() {
                         binding?.emptyState?.root?.isVisible = isEmpty
                         binding?.accountsList?.isVisible = !isEmpty
                         binding?.addAccountHeaderButton?.isVisible = !isEmpty
+                        renderCombinedRewards(state.combinedRewards)
                         maybePromptReminderPermissions(state.dueGroups)
                     }
                 }
@@ -126,6 +128,7 @@ class AccountsFragment : Fragment() {
                                     }
                                 )
                             }
+                            is AccountsEffect.RewardEntryDeleted -> Unit
                         }
                     }
                 }
@@ -595,5 +598,27 @@ class AccountsFragment : Fragment() {
     private companion object {
         private val MINOR_UNIT_MULTIPLIER: BigDecimal = BigDecimal("100")
         private val LAST_DIGITS_PATTERN: Regex = Regex("^[0-9]{3,6}$")
+    }
+
+    private fun renderCombinedRewards(combined: CombinedRewards?): Unit {
+        val text: TextView = binding?.combinedRewardsText ?: return
+        val rate: Int? = combined?.returnRateBps
+        text.isVisible = rate != null
+        if (combined == null || rate == null) {
+            return
+        }
+        val line: String = getString(
+            R.string.rewards_combined_format,
+            AccountCopy.returnRate(rate, resources.configuration.locales[0])
+        )
+        text.text = if (combined.cardsWithoutValue > 0) {
+            line + "\n" + resources.getQuantityString(
+                R.plurals.rewards_combined_unvalued,
+                combined.cardsWithoutValue,
+                combined.cardsWithoutValue
+            )
+        } else {
+            line
+        }
     }
 }

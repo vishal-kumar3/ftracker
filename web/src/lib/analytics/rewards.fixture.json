@@ -1,0 +1,62 @@
+{
+  "nowEpochMs": 1795156200000,
+  "startMs": 1793471400000,
+  "endMs": 1796063400000,
+  "accounts": [
+    { "id": "card-a", "kind": "CREDIT_CARD", "pointValueMilliRupees": 250 },
+    { "id": "card-b", "kind": "CREDIT_CARD", "pointValueMilliRupees": null }
+  ],
+  "entries": [
+    { "id": "e1", "accountId": "card-a", "kind": "BALANCE", "points": 5000, "occurredAtEpochMs": 1792470600000, "deletedAtEpochMs": null },
+    { "id": "e2", "accountId": "card-a", "kind": "EARNED", "points": 800, "occurredAtEpochMs": 1793853000000, "deletedAtEpochMs": null },
+    { "id": "e3", "accountId": "card-a", "kind": "REDEEMED", "points": 1000, "occurredAtEpochMs": 1794285000000, "deletedAtEpochMs": null },
+    { "id": "e4", "accountId": "card-a", "kind": "EXPIRED", "points": 200, "occurredAtEpochMs": 1794457800000, "deletedAtEpochMs": null },
+    { "id": "e5", "accountId": "card-a", "kind": "EARNED", "points": 300, "occurredAtEpochMs": 1793939400000, "deletedAtEpochMs": 1793939400001 },
+    { "id": "e6", "accountId": "card-b", "kind": "EARNED", "points": 400, "occurredAtEpochMs": 1793680200000, "deletedAtEpochMs": null }
+  ],
+  "rows": [
+    { "id": "r1", "accountId": "card-a", "type": "DEBIT", "amountMinor": 1000000, "occurredAtEpochMs": 1793766600000, "tags": [], "isPossibleDuplicate": false, "deletedAtEpochMs": null },
+    { "id": "r2", "accountId": "card-a", "type": "DEBIT", "amountMinor": 50000, "occurredAtEpochMs": 1793766600000, "tags": ["repayment"], "isPossibleDuplicate": false, "deletedAtEpochMs": null },
+    { "id": "r3", "accountId": "card-a", "type": "DEBIT", "amountMinor": 30000, "occurredAtEpochMs": 1793766600000, "tags": [], "isPossibleDuplicate": true, "deletedAtEpochMs": null },
+    { "id": "r4", "accountId": "card-a", "type": "CREDIT", "amountMinor": 15000, "occurredAtEpochMs": 1794112200000, "tags": ["cashback"], "isPossibleDuplicate": false, "deletedAtEpochMs": null },
+    { "id": "r5", "accountId": "card-a", "type": "DEBIT", "amountMinor": 20000, "occurredAtEpochMs": 1793161800000, "tags": [], "isPossibleDuplicate": false, "deletedAtEpochMs": null },
+    { "id": "r6", "accountId": "card-a", "type": "DEBIT", "amountMinor": 70000, "occurredAtEpochMs": 1793766600000, "tags": ["own_transfer"], "isPossibleDuplicate": false, "deletedAtEpochMs": null },
+    { "id": "r7", "accountId": "card-b", "type": "DEBIT", "amountMinor": 400000, "occurredAtEpochMs": 1794198600000, "tags": [], "isPossibleDuplicate": false, "deletedAtEpochMs": null },
+    { "id": "r8", "accountId": "card-b", "type": "DEBIT", "amountMinor": 9000, "occurredAtEpochMs": 1794198600000, "tags": [], "isPossibleDuplicate": false, "deletedAtEpochMs": 1794198600001 }
+  ],
+  "expected": {
+    "cards": [
+      {
+        "accountId": "card-a",
+        "eligibleSpendMinor": 1000000,
+        "cashbackMinor": 15000,
+        "pointsEarned": 800,
+        "pointsRedeemed": 1000,
+        "pointsExpired": 200,
+        "pointsBalance": 4600,
+        "earnedValueMinor": 20000,
+        "balanceValueMinor": 115000,
+        "returnRateBps": 350
+      },
+      {
+        "accountId": "card-b",
+        "eligibleSpendMinor": 400000,
+        "cashbackMinor": 0,
+        "pointsEarned": 400,
+        "pointsRedeemed": 0,
+        "pointsExpired": 0,
+        "pointsBalance": 400,
+        "earnedValueMinor": null,
+        "balanceValueMinor": null,
+        "returnRateBps": 0
+      }
+    ],
+    "combined": {
+      "eligibleSpendMinor": 1400000,
+      "cashbackMinor": 15000,
+      "earnedValueMinor": 20000,
+      "cardsWithoutValue": 1,
+      "returnRateBps": 250
+    }
+  }
+}
