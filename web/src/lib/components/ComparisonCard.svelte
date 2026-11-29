@@ -8,9 +8,9 @@
     type PeriodChoice,
     type SpendChoice,
   } from "../analytics/spendChoice";
-  import { compareSpend, merchantKey, type CauseDelta } from "../analytics/spendComparison";
+  import { compareSpend, comparisonHeadlineLabel, merchantKey, type CauseDelta } from "../analytics/spendComparison";
   import { labelCategory } from "../categories";
-  import { formatInrMajor } from "../format/money";
+  import { formatInrMajor, formatInrWhole } from "../format/money";
   import type { SyncTransaction } from "../api/types";
   import type { CatalogRow } from "../categories";
 
@@ -35,12 +35,15 @@
     result.topCategoryCauses.length > 0 || result.topMerchantCauses.length > 0
   );
 
+  const headlineAgainst = $derived(
+    comparisonHeadlineLabel(resolved.basis, result.comparisonDays, againstLabel)
+  );
   const headline = $derived(
     result.deltaMinor > 0
-      ? `${formatInrMajor(result.deltaMinor)} more than ${againstLabel}`
+      ? `${formatInrMajor(result.deltaMinor)} more than ${headlineAgainst}`
       : result.deltaMinor < 0
-        ? `${formatInrMajor(-result.deltaMinor)} less than ${againstLabel}`
-        : `Same as ${againstLabel}`
+        ? `${formatInrMajor(-result.deltaMinor)} less than ${headlineAgainst}`
+        : `Same as ${headlineAgainst}`
   );
 
   function signed(minor: number): string {
@@ -102,7 +105,7 @@
   {#if result.showPerDay}
     <p class="sub tabular">
       {days(result.currentDays)} vs {days(result.comparisonDays)} ·
-      {formatInrMajor(result.currentPerDayMinor)}/day vs {formatInrMajor(result.comparisonPerDayMinor)}/day
+      {formatInrWhole(result.currentPerDayMinor)}/day vs {formatInrWhole(result.comparisonPerDayMinor)}/day
     </p>
   {/if}
 

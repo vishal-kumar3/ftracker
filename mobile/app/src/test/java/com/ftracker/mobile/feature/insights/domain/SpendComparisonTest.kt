@@ -1,6 +1,7 @@
 package com.ftracker.mobile.feature.insights.domain
 
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
+import com.ftracker.mobile.feature.home.domain.HomeLedgerItems
 import com.ftracker.mobile.feature.home.domain.PeriodSpend
 import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
 import java.time.LocalDate
@@ -323,6 +324,27 @@ class SpendComparisonTest {
         assertEquals(0L, r.currentPerDayMinor)
         assertEquals(0L, r.current.netMinor)
         assertEquals(0, r.comparisonDays)
+    }
+
+    @Test
+    fun futureDatedRowCountsInHeroTotalAndLedgerButNotSameDayComparison(): Unit {
+        val now: Long = ms(2026, 3, 10)
+        val rows: List<TransactionEntity> = listOf(
+            txn("today", 100_00L, ms(2026, 3, 5)),
+            txn("tomorrow", 70_00L, ms(2026, 3, 11))
+        )
+        val period: SpendPeriod = SpendPeriod.currentMonth(now)
+        val hero: Long = PeriodSpend.fullPeriodSpendMinor(rows, accounts, period)
+        val ledger: List<TransactionEntity> = HomeLedgerItems.forPeriod(
+            rows, "", period.startEpochMs, period.endEpochMs
+        )
+        val cmp: SpendComparisonResult = SpendComparison.compare(
+            rows, accounts, SpendScope.Combined, period,
+            ComparisonBasis.Single(period.previousEquivalent()), now, sameDayToDate = true
+        )
+        assertEquals(170_00L, hero)
+        assertEquals(setOf("today", "tomorrow"), ledger.map { it.id }.toSet())
+        assertEquals(100_00L, cmp.current.netMinor)
     }
 
     private fun istMs(y: Int, m: Int, d: Int, h: Int, min: Int): Long =
