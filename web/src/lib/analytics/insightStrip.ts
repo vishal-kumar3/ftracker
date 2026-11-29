@@ -1,5 +1,6 @@
-import type { SyncTransaction } from "../api/types";
+import type { SyncAccount, SyncStatement, SyncTransaction } from "../api/types";
 import { istDayStartMs, spendKindOf } from "./aggregates";
+import { classifyDueGroup } from "./dueTimeline";
 import type { SpendBridge } from "./spendBridge";
 import {
   addDays,
@@ -10,12 +11,15 @@ import {
   type SpendPeriod,
 } from "./spendComparison";
 
-export type InsightKind = "change" | "one_off" | "new_habit" | "recurring";
+export type InsightKind = "change" | "one_off" | "budget_pace" | "card_due" | "new_habit" | "recurring";
 
 /**
  * One line of the insight strip (mirrors the phone's `Insight`). Amounts are positive paise except `change`,
  * which is signed. `rowIds` are the transactions behind it; `dateMs` is the next expected day for `recurring`
  * and the largest row's day for `one_off`.
+ * `budget_pace`: `subjectId` = category, `amountMinor` spent so far, `causeMinor` today's pace, `capMinor` the
+ * (prorated) cap, `count` = categories ahead. `card_due`: `subjectId` = account, `amountMinor` outstanding,
+ * `dateMs` due date, `isOverdue`, `count` = card bills needing attention; no rows (it opens the card).
  */
 export type Insight = {
   kind: InsightKind;
@@ -26,6 +30,17 @@ export type Insight = {
   cadenceDays: number;
   dateMs: number;
   rowIds: string[];
+  subjectId?: string | null;
+  capMinor?: number;
+  isOverdue?: boolean;
+};
+
+/** Budgets and card bills for the strip. `scopeAccountId` is null for Combined. */
+export type InsightContext = {
+  budgets?: readonly { categoryId: string; amountMinor: number }[];
+  statements?: readonly SyncStatement[];
+  accounts?: readonly SyncAccount[];
+  scopeAccountId?: string | null;
 };
 
 export const MAX_INSIGHTS = 5;
@@ -33,6 +48,10 @@ const MAX_NEW_HABITS = 2;
 const NEW_HABIT_MIN_ROWS = 3;
 const RECURRING_MIN_OCCURRENCES = 3;
 const RECURRING_LOOKAHEAD_DAYS = 7;
+/** Ahead of pace only counts once the gap is at least this share of the cap (or the cap is passed). */
+const BUDGET_AHEAD_MIN_PERCENT = 10;
+/** Same flat month as the phone's PeriodSpend proration. */
+const PRORATE_DAYS = 30;
 const UNKNOWN = "unknown";
 
 /** Cadence in days, with the inclusive gap range every gap must fall in. */
@@ -62,8 +81,8 @@ function groupByMerchant(rows: readonly SyncTransaction[]): Map<string, SyncTran
 }
 
 /**
- * Picks 3-5 insights in priority order: change with cause, one-offs, new habits (up to 2), upcoming recurring.
- * `rows` must already be scoped (`scopeRows`). A kind with nothing to say is skipped, so the list can be empty.
+ * Picks 3-5 insights in priority order: change with cause, one-offs, budget pace, card due, new habits (up to 2),
+ * upcoming recurring. `rows` must already be scoped (`scopeRows`). A kind with nothing to say is skipped, so the list can be empty.
  */
 export function pickInsights(
   rows: readonly SyncTransaction[],
@@ -71,7 +90,8 @@ export function pickInsights(
   result: SpendComparisonResult,
   bridge: SpendBridge,
   nowMs: number,
-  hideInvestments: boolean = false
+  hideInvestments: boolean = false,
+  context: InsightContext = {}
 ): Insight[] {
   const today: string = istDateIso(nowMs);
   const startMs: number = dayStartMs(period.startDate);
@@ -85,6 +105,16 @@ export function pickInsights(
   if (change) out.push(change);
   const oneOff: Insight | null = pickOneOff(bridge);
   if (oneOff) out.push(oneOff);
+  const isOpen: boolean = today >= period.startDate && today < period.endDateExclusive;
+  const scopeAccountId: string | null = context.scopeAccountId ?? null;
+  if (isOpen && scopeAccountId === null && period.kind !== "rolling") {
+    const pace: Insight | null = pickBudgetPace(inWindow, context.budgets ?? [], period, today);
+    if (pace) out.push(pace);
+  }
+  if (isOpen) {
+    const due: Insight | null = pickCardDue(context.statements ?? [], context.accounts ?? [], scopeAccountId, nowMs);
+    if (due) out.push(due);
+  }
   out.push(...pickNewHabits(inWindow, result));
   if (today < period.endDateExclusive) {
     const recurring: Insight | null = pickRecurring(spends, today, nowMs);
@@ -126,6 +156,95 @@ function pickOneOff(bridge: SpendBridge): Insight | null {
     cadenceDays: 0,
     dateMs: biggest.occurredAtEpochMs,
     rowIds: flagged.map((r) => r.id),
+  };
+}
+
+/**
+ * Budgeted categories over their cap, or ahead of today's pace by at least BUDGET_AHEAD_MIN_PERCENT of it.
+ * Spend is gross to date (like the category causes). The monthly cap is prorated for anything but a calendar
+ * month. Shows an over-cap category first, then the one furthest ahead.
+ */
+function pickBudgetPace(
+  inWindow: readonly SyncTransaction[],
+  budgets: readonly { categoryId: string; amountMinor: number }[],
+  period: SpendPeriod,
+  today: string
+): Insight | null {
+  const elapsed: number = daysBetween(period.startDate, today) + 1;
+  const total: number = daysBetween(period.startDate, period.endDateExclusive);
+  const ahead: Insight[] = [];
+  for (const budget of budgets) {
+    if (budget.amountMinor <= 0) continue;
+    const cap: number = period.kind === "month" ? budget.amountMinor : Math.floor((budget.amountMinor * total) / PRORATE_DAYS);
+    const rows: SyncTransaction[] = inWindow.filter((r) => r.categoryId === budget.categoryId);
+    const spent: number = rows.reduce((t, r) => t + r.amountMinor, 0);
+    const pace: number = Math.floor((cap * elapsed) / total);
+    if (cap <= 0 || !(spent > cap || (spent - pace) * 100 >= cap * BUDGET_AHEAD_MIN_PERCENT)) continue;
+    ahead.push({
+      kind: "budget_pace",
+      merchantKey: null,
+      amountMinor: spent,
+      causeMinor: pace,
+      count: 0,
+      cadenceDays: 0,
+      dateMs: 0,
+      rowIds: rows.map((r) => r.id),
+      subjectId: budget.categoryId,
+      capMinor: cap,
+      isOverdue: false,
+    });
+  }
+  const over = (i: Insight): number => (i.amountMinor > (i.capMinor ?? 0) ? 1 : 0);
+  ahead.sort(
+    (a, b) =>
+      over(b) - over(a) ||
+      b.amountMinor - b.causeMinor - (a.amountMinor - a.causeMinor) ||
+      (a.subjectId! < b.subjectId! ? -1 : 1)
+  );
+  return ahead.length === 0 ? null : { ...ahead[0], count: ahead.length };
+}
+
+/**
+ * The first overdue, else due-soon, card bill with money still owed, in scope. Only live, approved, unarchived
+ * credit cards (the same set as cardCycleRows), so an archived or unknown card never leads the strip.
+ */
+function pickCardDue(
+  statements: readonly SyncStatement[],
+  accounts: readonly SyncAccount[],
+  scopeAccountId: string | null,
+  nowMs: number
+): Insight | null {
+  const known = new Set(
+    accounts
+      .filter((a) => a.kind === "CREDIT_CARD" && a.deletedAtEpochMs === null && !a.isArchived && a.isApproved)
+      .map((a) => a.id)
+  );
+  const rank = { overdue: 0, due_soon: 1 } as const;
+  const open = statements
+    .filter((s) => s.deletedAtEpochMs === null && known.has(s.accountId) && s.totalDueMinor - s.paidMinor > 0)
+    .filter((s) => scopeAccountId === null || s.accountId === scopeAccountId)
+    .map((s) => ({ s, group: classifyDueGroup(s.status, s.dueDateEpochMs, nowMs) }))
+    .filter((x): x is { s: SyncStatement; group: "overdue" | "due_soon" } => x.group === "overdue" || x.group === "due_soon");
+  open.sort(
+    (a, b) =>
+      rank[a.group] - rank[b.group] ||
+      a.s.dueDateEpochMs - b.s.dueDateEpochMs ||
+      (a.s.id < b.s.id ? -1 : a.s.id > b.s.id ? 1 : 0)
+  );
+  const first = open[0];
+  if (!first) return null;
+  return {
+    kind: "card_due",
+    merchantKey: null,
+    amountMinor: first.s.totalDueMinor - first.s.paidMinor,
+    causeMinor: 0,
+    count: open.length,
+    cadenceDays: 0,
+    dateMs: first.s.dueDateEpochMs,
+    rowIds: [],
+    subjectId: first.s.accountId,
+    capMinor: first.s.totalDueMinor,
+    isOverdue: first.group === "overdue",
   };
 }
 
