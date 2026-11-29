@@ -12,5 +12,7 @@ sealed interface HomeEvent {
     data class AddSpend(val create: ManualTransactionCreate) : HomeEvent
     data class EditAndApprove(val update: TransactionCandidateUpdate) : HomeEvent
     data class SetSpendChoice(val choice: SpendChoice) : HomeEvent
+    /** Bridge correction: replace a row's tags (the note is kept). Last-write-wins like a Sync edit. */
+    data class SetTags(val transactionId: String, val note: String?, val tags: List<String>) : HomeEvent
     data class LedgerQueryChanged(val query: String) : HomeEvent
 }

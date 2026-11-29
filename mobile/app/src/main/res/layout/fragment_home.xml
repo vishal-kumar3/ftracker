@@ -297,6 +297,18 @@
                             android:textAppearance="@style/TextAppearance.Ftracker.Caption"
                             android:textColor="@color/c_text_on_hero_muted" />
                     </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/heroBridgeButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_8"
+                        android:background="?attr/selectableItemBackground"
+                        android:gravity="center_vertical"
+                        android:minHeight="@dimen/min_touch_target"
+                        android:text="@string/home_bridge_open"
+                        android:textAppearance="@style/TextAppearance.Ftracker.Label.L"
+                        android:textColor="@color/c_text_on_hero" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 

@@ -36,7 +36,7 @@
   const scopeName = $derived(eff.account?.displayName ?? null);
   const resolved = $derived(resolveSpendChoice(active, nowMs, eff.statementDay));
   const result = $derived(
-    compareSpend(scopeRows(rows, active.scope), resolved.period, resolved.basis, nowMs, active.sameDayToDate)
+    compareSpend(scopeRows(rows, active.scope), resolved.period, resolved.basis, nowMs, active.sameDayToDate, active.hideInvestments)
   );
   const currentLabel = $derived(periodLabel(resolved.period, nowMs, scopeName));
   const scopeAccounts = $derived(

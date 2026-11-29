@@ -1,5 +1,5 @@
 import type { SyncTransaction } from "../api/types";
-import { istDayStartMs } from "./aggregates";
+import { istDayStartMs, spendKindOf, type SpendKind } from "./aggregates";
 
 /**
  * Mirrors the phone engine (SpendPeriod, SpendBreakdown, SpendComparison.compare) so the same rows,
@@ -38,6 +38,7 @@ export type SpendBreakdown = {
   netMinor: number;
   byCategory: Map<string | null, number>;
   byMerchant: Map<string, number>;
+  splitPaybackMinor: number;
 };
 
 export type CauseDelta<K> = {
@@ -224,29 +225,6 @@ export function lastNEquivalentPeriods(period: SpendPeriod, n: number): SpendPer
 
 // --- breakdown ---
 
-type Kind = "gross" | "refund" | "cashback" | "none";
-
-function hasTag(row: SyncTransaction, tag: string): boolean {
-  return (row.tags ?? []).includes(tag);
-}
-
-/** Same filter as spendContributionMinor, but keeping refund and cashback apart. */
-function kindOf(row: SyncTransaction): Kind {
-  if (row.deletedAtEpochMs !== null || row.isPossibleDuplicate === true) {
-    return "none";
-  }
-  if (row.type === "DEBIT") {
-    return hasTag(row, "repayment") || hasTag(row, "bill_payment") ? "none" : "gross";
-  }
-  if (row.type === "CREDIT") {
-    if (hasTag(row, "refund")) {
-      return "refund";
-    }
-    return hasTag(row, "cashback") ? "cashback" : "none";
-  }
-  return "none";
-}
-
 export function merchantKey(name: string | null | undefined): string {
   const key: string = (name ?? "").trim().toLowerCase();
   return key === "" ? UNKNOWN_MERCHANT : key;
@@ -259,18 +237,20 @@ function bump<K>(map: Map<K, number>, key: K, by: number): void {
 export function computeBreakdown(
   rows: readonly SyncTransaction[],
   startMs: number,
-  endMs: number
+  endMs: number,
+  hideInvestments: boolean = false
 ): SpendBreakdown {
   let gross: number = 0;
   let refund: number = 0;
   let cashback: number = 0;
+  let split: number = 0;
   const byCategory = new Map<string | null, number>();
   const byMerchant = new Map<string, number>();
   for (const row of rows) {
     if (row.occurredAtEpochMs < startMs || row.occurredAtEpochMs >= endMs) {
       continue;
     }
-    const kind: Kind = kindOf(row);
+    const kind: SpendKind = spendKindOf(row, hideInvestments);
     if (kind === "none") {
       continue;
     }
@@ -281,8 +261,10 @@ export function computeBreakdown(
       bump(byCategory, row.categoryId ?? null, signed);
     } else if (kind === "refund") {
       refund += row.amountMinor;
-    } else {
+    } else if (kind === "cashback") {
       cashback += row.amountMinor;
+    } else {
+      split += row.amountMinor;
     }
     bump(byMerchant, merchantKey(row.merchantName), signed);
   }
@@ -290,9 +272,10 @@ export function computeBreakdown(
     grossMinor: gross,
     refundMinor: refund,
     cashbackMinor: cashback,
-    netMinor: Math.max(0, gross - refund - cashback),
+    netMinor: Math.max(0, gross - refund - cashback - split),
     byCategory,
     byMerchant,
+    splitPaybackMinor: split,
   };
 }
 
@@ -319,6 +302,7 @@ function averageBreakdown(parts: readonly SpendBreakdown[], n: number): SpendBre
     grossMinor: div(sum((b) => b.grossMinor), n),
     refundMinor: div(sum((b) => b.refundMinor), n),
     cashbackMinor: div(sum((b) => b.cashbackMinor), n),
+    splitPaybackMinor: div(sum((b) => b.splitPaybackMinor), n),
     netMinor: div(sum((b) => b.netMinor), n),
     byCategory: merge(parts.map((b) => b.byCategory)),
     byMerchant: merge(parts.map((b) => b.byMerchant)),
@@ -370,7 +354,8 @@ export function compareSpend(
   current: SpendPeriod,
   comparison: ComparisonBasis,
   nowMs: number,
-  sameDayToDate: boolean = true
+  sameDayToDate: boolean = true,
+  hideInvestments: boolean = false
 ): SpendComparisonResult {
   const today: string = istDateIso(nowMs);
   const isOpen: boolean = today < current.endDateExclusive;
@@ -380,7 +365,7 @@ export function compareSpend(
     : total;
   const startOf = (iso: string): number => istDayStartMs(...isoParts(iso));
   const curEndMs: number = startOf(addDays(current.startDate, elapsedDays));
-  const cur: SpendBreakdown = computeBreakdown(rows, startOf(current.startDate), curEndMs);
+  const cur: SpendBreakdown = computeBreakdown(rows, startOf(current.startDate), curEndMs, hideInvestments);
   const periods: SpendPeriod[] =
     comparison.kind === "single" ? [comparison.period] : comparison.periods;
   if (periods.length === 0) {
@@ -400,7 +385,7 @@ export function compareSpend(
       days = Math.min(elapsedDays, pDays);
     }
     const endMs: number = startOf(addDays(p.startDate, days));
-    parts.push(computeBreakdown(rows, startOf(p.startDate), endMs));
+    parts.push(computeBreakdown(rows, startOf(p.startDate), endMs, hideInvestments));
     totalDays += days;
     if (days !== elapsedDays) {
       anyLengthDiffers = true;

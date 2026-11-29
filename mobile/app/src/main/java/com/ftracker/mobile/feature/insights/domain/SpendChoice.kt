@@ -44,7 +44,9 @@ data class SpendChoice(
     val period: PeriodChoice = PeriodChoice.ThisMonth,
     val comparison: ComparisonChoice = ComparisonChoice.Previous,
     val sameDayToDate: Boolean = true,
-    val scope: SpendScope = SpendScope.Combined
+    val scope: SpendScope = SpendScope.Combined,
+    /** Investment-tagged debits leave spend (hero, bridge, comparison). Off by default. */
+    val hideInvestments: Boolean = false
 ) {
     val isCycle: Boolean get() = period == PeriodChoice.ThisCycle || period == PeriodChoice.LastCycle
 
@@ -114,7 +116,8 @@ data class SpendChoice(
             comparisonStart: String?,
             comparisonEnd: String?,
             sameDayToDate: Boolean?,
-            scopeAccountId: String? = null
+            scopeAccountId: String? = null,
+            hideInvestments: Boolean? = null
         ): SpendChoice {
             val periodChoice: PeriodChoice = when (period) {
                 "last_month" -> PeriodChoice.LastMonth
@@ -133,7 +136,7 @@ data class SpendChoice(
             val scope: SpendScope = scopeAccountId?.takeIf { id: String -> id.isNotBlank() }
                 ?.let { id: String -> SpendScope.Account(id) }
                 ?: SpendScope.Combined
-            return SpendChoice(periodChoice, comparisonChoice, sameDayToDate ?: true, scope)
+            return SpendChoice(periodChoice, comparisonChoice, sameDayToDate ?: true, scope, hideInvestments ?: false)
         }
 
         private fun range(start: String?, end: String?): Pair<LocalDate, LocalDate>? {

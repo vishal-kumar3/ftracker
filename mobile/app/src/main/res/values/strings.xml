@@ -108,6 +108,7 @@
     <string name="home_ledger_empty_no_match">No spends match that search.</string>
     <string name="home_period_spend_over_budget">%1$s over your %2$s budget</string>
     <string name="home_period_spend_vs_available">%1$s available across cards</string>
+    <string name="home_period_spend_vs_available_card">%1$s available on this card</string>
     <string name="listener_trust_title">Allow notification access?</string>
     <string name="listener_trust_body">Ftracker reads finance notifications on this phone to extract amount, merchant, and account digits. Alerts stay on-device. You can revoke access anytime in system settings.</string>
     <string name="listener_trust_continue">Continue</string>
@@ -504,4 +505,32 @@
         <item quantity="one">All %1$d sorted. New alerts land here as they arrive.</item>
         <item quantity="other">All %1$d sorted. New alerts land here as they arrive.</item>
     </plurals>
+    <string name="home_bridge_open">See how this adds up</string>
+    <string name="home_bridge_title">How your spend adds up</string>
+    <string name="home_bridge_takeaway">Net spend is %1$s. Everyday spend, without one-offs, is %2$s. Tap a line to see its transactions.</string>
+    <string name="home_bridge_money_out">Money out of your accounts</string>
+    <string name="home_bridge_own_transfer">Moved to your own accounts or savings</string>
+    <string name="home_bridge_bill_payment">Card bill payments (purchases are already counted on the cards)</string>
+    <string name="home_bridge_investment">Investments</string>
+    <string name="home_bridge_investment_hidden">Investments (hidden from spend)</string>
+    <string name="home_bridge_gross">Gross spend</string>
+    <string name="home_bridge_refund">Refunds</string>
+    <string name="home_bridge_cashback">Cashback credited</string>
+    <string name="home_bridge_split_payback">Friends paid back their share</string>
+    <string name="home_bridge_net">Net spend</string>
+    <string name="home_bridge_one_off">Of which one-offs</string>
+    <string name="home_bridge_everyday">Everyday spend</string>
+    <string name="home_bridge_hide_investments">Hide investments from spend</string>
+    <string name="home_bridge_hide_investments_hint">Off by default. Applies to your total, comparison and this table.</string>
+    <string name="home_bridge_counts_note">Counts reviewed spends only. Points are an estimate and never reduce spend.</string>
+    <string name="home_bridge_close">Close</string>
+    <string name="home_bridge_rows_empty">No transactions on this line.</string>
+    <string name="home_bridge_row_title">Correct this transaction</string>
+    <string name="home_bridge_row_save">Save</string>
+    <string name="home_bridge_kind_own_transfer">Moved to my own account or savings</string>
+    <string name="home_bridge_kind_investment">Investment</string>
+    <string name="home_bridge_kind_split_payback">A friend paying back their share</string>
+    <string name="home_bridge_kind_one_off">One-off (kept out of everyday spend)</string>
+    <string name="home_bridge_auto_one_off">Flagged as a one-off because it is large for this scope. Untick it to say "Not a one-off".</string>
+    <string name="home_bridge_saved">Saved</string>
 </resources>
