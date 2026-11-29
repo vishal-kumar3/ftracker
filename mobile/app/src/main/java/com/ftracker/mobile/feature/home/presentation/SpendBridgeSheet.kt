@@ -12,6 +12,7 @@ import com.ftracker.mobile.feature.insights.domain.BridgeLine
 import com.ftracker.mobile.feature.insights.domain.MoneyKindTags
 import com.ftracker.mobile.feature.insights.domain.SpendBridge
 import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
+import com.ftracker.mobile.feature.transactions.domain.LedgerCategory
 import com.ftracker.mobile.feature.transactions.domain.TransactionTags
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -114,14 +115,25 @@ object SpendBridgeSheet {
         sheet.show()
     }
 
+    /**
+     * Extra corrections the insight strip offers on its row list: change a row's category, and (for a recurring
+     * insight) dismiss the merchant. The bridge passes none.
+     */
+    class InsightActions(
+        val categories: List<LedgerCategory>,
+        val onSetCategory: (TransactionEntity, String) -> Unit,
+        val onNotRecurring: (() -> Unit)? = null
+    )
+
     /** A list of transactions; tapping one opens the money-kind correction. Also used by the insight strip. */
     fun showRows(
         fragment: Fragment,
         title: String,
         bridge: SpendBridge,
         rows: List<TransactionEntity>,
-        onSetTags: (String, String?, List<String>) -> Unit
-    ): Unit = showRows(fragment, title, bridge, rows, DateFormat.getDateInstance(DateFormat.MEDIUM), onSetTags)
+        onSetTags: (String, String?, List<String>) -> Unit,
+        actions: InsightActions? = null
+    ): Unit = showRows(fragment, title, bridge, rows, DateFormat.getDateInstance(DateFormat.MEDIUM), onSetTags, actions)
 
     private fun showRows(
         fragment: Fragment,
@@ -129,11 +141,15 @@ object SpendBridgeSheet {
         bridge: SpendBridge,
         rows: List<TransactionEntity>,
         dateFormat: DateFormat,
-        onSetTags: (String, String?, List<String>) -> Unit
+        onSetTags: (String, String?, List<String>) -> Unit,
+        actions: InsightActions? = null
     ): Unit {
         val context: Context = fragment.requireContext()
         val builder: MaterialAlertDialogBuilder = MaterialAlertDialogBuilder(context).setTitle(title)
             .setNegativeButton(R.string.home_bridge_close, null)
+        actions?.onNotRecurring?.let { dismiss: () -> Unit ->
+            builder.setNeutralButton(R.string.home_insight_not_recurring) { _, _ -> dismiss() }
+        }
         if (rows.isEmpty()) {
             builder.setMessage(R.string.home_bridge_rows_empty).show()
             return
@@ -143,7 +159,7 @@ object SpendBridgeSheet {
             val sign: String = if (row.type == "CREDIT") "+" else ""
             "${dateFormat.format(Date(row.occurredAtEpochMs))}  ${row.merchantName ?: "—"}  $sign${MoneyFormats.formatAbsolute(row.amountMinor, "INR")}"
         }.toTypedArray()
-        builder.setItems(labels) { _, index: Int -> showCorrection(fragment, bridge, sorted[index], onSetTags) }.show()
+        builder.setItems(labels) { _, index: Int -> showCorrection(fragment, bridge, sorted[index], onSetTags, actions) }.show()
     }
 
     /** Tick or untick money kinds on one transaction; stored as tags so every total and slice 5 reuse them. */
@@ -151,7 +167,8 @@ object SpendBridgeSheet {
         fragment: Fragment,
         bridge: SpendBridge,
         row: TransactionEntity,
-        onSetTags: (String, String?, List<String>) -> Unit
+        onSetTags: (String, String?, List<String>) -> Unit,
+        actions: InsightActions?
     ): Unit {
         val context: Context = fragment.requireContext()
         val tags: List<String> = TransactionTags.decode(row.tagsJson)
@@ -170,6 +187,7 @@ object SpendBridgeSheet {
                 }
             )
         }.toTypedArray()
+        val initial: BooleanArray = checked.copyOf()
         val autoFlagged: Boolean = wasOneOff && !tags.contains(MoneyKindTags.ONE_OFF)
         MaterialAlertDialogBuilder(context)
             .setTitle(R.string.home_bridge_row_title)
@@ -178,6 +196,35 @@ object SpendBridgeSheet {
             .setPositiveButton(R.string.home_bridge_row_save) { _, _ ->
                 val selected: Set<String> = kinds.filterIndexed { i: Int, _ -> checked[i] }.toSet()
                 onSetTags(row.id, row.note, MoneyKindTags.apply(tags, selected, wasOneOff))
+            }
+            .setNegativeButton(R.string.home_bridge_close, null)
+            .apply {
+                if (actions != null) {
+                    setNeutralButton(R.string.home_insight_change_category) { _, _ ->
+                        // Keep ticks changed before leaving this dialog, so moving on never drops them.
+                        if (!checked.contentEquals(initial)) {
+                            val selected: Set<String> = kinds.filterIndexed { i: Int, _ -> checked[i] }.toSet()
+                            onSetTags(row.id, row.note, MoneyKindTags.apply(tags, selected, wasOneOff))
+                        }
+                        showCategoryPicker(context, row, actions)
+                    }
+                }
+            }
+            .show()
+    }
+
+    /** "Wrong category": pick another category for one row; the caller saves it with Undo. */
+    private fun showCategoryPicker(context: Context, row: TransactionEntity, actions: InsightActions): Unit {
+        val choices: List<LedgerCategory> = actions.categories
+        val labels: Array<String> = choices.map { category -> category.displayLabel }.toTypedArray()
+        val current: Int = choices.indexOfFirst { category -> category.id == row.categoryId }
+        MaterialAlertDialogBuilder(context)
+            .setTitle(R.string.home_insight_change_category)
+            .setSingleChoiceItems(labels, current) { dialog, index: Int ->
+                dialog.dismiss()
+                if (choices[index].id != row.categoryId) {
+                    actions.onSetCategory(row, choices[index].id)
+                }
             }
             .setNegativeButton(R.string.home_bridge_close, null)
             .show()

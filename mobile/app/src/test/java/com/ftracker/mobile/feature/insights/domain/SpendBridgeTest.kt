@@ -122,6 +122,16 @@ class SpendBridgeTest {
     }
 
     @Test
+    fun notRecurringTargetIsTheNewestRowWithRoomForATag(): Unit {
+        val full: List<String> = (1..TransactionTags.MAX_TAGS).map { n: Int -> "t$n" }
+        val older: TransactionEntity = row("older", "DEBIT", 100, at = 1_000L)
+        val newestFull: TransactionEntity = row("newest", "DEBIT", 100, full, at = 3_000L)
+        val middle: TransactionEntity = row("middle", "DEBIT", 100, at = 2_000L)
+        assertEquals("middle", MoneyKindTags.notRecurringTarget(listOf(older, newestFull, middle))?.id)
+        assertNull(MoneyKindTags.notRecurringTarget(listOf(newestFull)))
+    }
+
+    @Test
     fun hidingInvestmentsPersistsInTheStoredChoice(): Unit {
         val stored: SpendChoice = SpendChoice.fromStored("this_month", null, null, "previous", null, null, true, null, true)
         assertTrue(stored.hideInvestments)

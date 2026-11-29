@@ -1,5 +1,6 @@
 import type { SyncAccount, SyncStatement, SyncTransaction } from "../api/types";
-import { istDayStartMs, spendKindOf } from "./aggregates";
+import { NOT_RECURRING, istDayStartMs, spendKindOf } from "./aggregates";
+import { MAX_TAGS } from "../transactions/tags";
 import { classifyDueGroup } from "./dueTimeline";
 import type { SpendBridge } from "./spendBridge";
 import {
@@ -265,11 +266,14 @@ function pickNewHabits(inWindow: readonly SyncTransaction[], result: SpendCompar
     .slice(0, MAX_NEW_HABITS);
 }
 
-/** A merchant seen on 3+ days whose every gap fits one cadence, and whose next expected day is within a week. */
+/**
+ * A merchant seen on 3+ days whose every gap fits one cadence, and whose next expected day is within a week.
+ * A merchant with any in-scope spend tagged `not_recurring` is skipped (the user dismissed it).
+ */
 function pickRecurring(spends: readonly SyncTransaction[], today: string, nowMs: number): Insight | null {
   const found: Insight[] = [];
   for (const [key, group] of groupByMerchant(spends.filter((r) => r.occurredAtEpochMs <= nowMs))) {
-    if (key === UNKNOWN) continue;
+    if (key === UNKNOWN || group.some((r) => (r.tags ?? []).includes(NOT_RECURRING))) continue;
     const perDay = new Map<string, SyncTransaction>();
     for (const row of group) perDay.set(istDateIso(row.occurredAtEpochMs), row);
     const days: string[] = [...perDay.keys()].sort();
@@ -293,4 +297,13 @@ function pickRecurring(spends: readonly SyncTransaction[], today: string, nowMs:
   }
   found.sort((a, b) => a.dateMs - b.dateMs || (a.merchantKey! < b.merchantKey! ? -1 : 1));
   return found[0] ?? null;
+}
+
+/**
+ * The newest of `rows` that can take one more tag, so "Not recurring" never pushes out a tag the user set.
+ * Null when every row is already full. One tagged row is enough to dismiss the merchant. Phone: `MoneyKindTags`.
+ */
+export function notRecurringTarget(rows: readonly SyncTransaction[]): SyncTransaction | null {
+  const sorted = [...rows].sort((a, b) => b.occurredAtEpochMs - a.occurredAtEpochMs || (a.id < b.id ? 1 : -1));
+  return sorted.find((r) => (r.tags ?? []).length < MAX_TAGS) ?? null;
 }

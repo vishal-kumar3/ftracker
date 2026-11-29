@@ -6,6 +6,7 @@ import com.ftracker.mobile.feature.accounts.domain.DueGroupId
 import com.ftracker.mobile.feature.accounts.domain.DueTimeline
 import com.ftracker.mobile.feature.budgets.domain.CategoryBudgetRow
 import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
+import com.ftracker.mobile.feature.transactions.domain.TransactionTags
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
@@ -217,12 +218,18 @@ object InsightStrip {
             .take(MAX_NEW_HABITS)
     }
 
-    /** A merchant seen on 3+ days whose every gap fits one cadence, and whose next expected day is within a week. */
+    /**
+     * A merchant seen on 3+ days whose every gap fits one cadence, and whose next expected day is within a week.
+     * A merchant with any in-scope spend tagged [MoneyKindTags.NOT_RECURRING] is skipped (the user dismissed it).
+     */
     private fun recurring(spends: List<TransactionEntity>, today: LocalDate, nowEpochMs: Long): Insight? {
         val candidates: List<Insight> = spends
             .filter { row -> row.occurredAtEpochMs <= nowEpochMs }
             .groupBy { row -> SpendBreakdown.merchantKey(row.merchantName) }
-            .filterKeys { key: String -> key != SpendBreakdown.UNKNOWN_MERCHANT }
+            .filter { (key: String, group: List<TransactionEntity>) ->
+                key != SpendBreakdown.UNKNOWN_MERCHANT &&
+                    group.none { row -> MoneyKindTags.NOT_RECURRING in TransactionTags.decode(row.tagsJson) }
+            }
             .mapNotNull { (key: String, group: List<TransactionEntity>) ->
                 val lastPerDay: List<TransactionEntity> = group
                     .groupBy { row -> SpendPeriod.istDate(row.occurredAtEpochMs) }

@@ -54,6 +54,8 @@ export const SPLIT_PAYBACK = "split_payback";
 export const ONE_OFF = "one_off";
 /** Correction stored on the row: "Not a one-off" overrides the automatic flag. */
 export const NOT_ONE_OFF = "not_one_off";
+/** Correction stored on one of a merchant's spends: the insight strip stops calling that merchant recurring. */
+export const NOT_RECURRING = "not_recurring";
 export const USER_KINDS: readonly string[] = [OWN_TRANSFER, INVESTMENT, SPLIT_PAYBACK, ONE_OFF];
 
 export type DebitBucket = "spend" | "own_transfer" | "bill_payment" | "investment";

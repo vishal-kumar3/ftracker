@@ -4917,6 +4917,64 @@
           }
         ],
         "expected": []
+      },
+      {
+        "name": "open May with Sample Stream dismissed: no recurring insight",
+        "nowMs": 1937025000000,
+        "year": 2031,
+        "month": 5,
+        "tags": {
+          "i03": [
+            "not_recurring"
+          ]
+        },
+        "expected": [
+          {
+            "kind": "CHANGE",
+            "merchantKey": "sample stays",
+            "amountMinor": 582000,
+            "causeMinor": 400000,
+            "count": 0,
+            "cadenceDays": 0,
+            "rowIds": [
+              "i12"
+            ],
+            "subjectId": null,
+            "capMinor": 0,
+            "isOverdue": false
+          },
+          {
+            "kind": "ONE_OFF",
+            "merchantKey": "sample stays",
+            "amountMinor": 400000,
+            "causeMinor": 0,
+            "count": 1,
+            "cadenceDays": 0,
+            "rowIds": [
+              "i12"
+            ],
+            "subjectId": null,
+            "capMinor": 0,
+            "isOverdue": false
+          },
+          {
+            "kind": "NEW_HABIT",
+            "merchantKey": "metro bus",
+            "amountMinor": 12000,
+            "causeMinor": 0,
+            "count": 4,
+            "cadenceDays": 0,
+            "rowIds": [
+              "i08",
+              "i09",
+              "i10",
+              "i11"
+            ],
+            "subjectId": null,
+            "capMinor": 0,
+            "isOverdue": false
+          }
+        ]
       }
     ]
   }

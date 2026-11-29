@@ -104,11 +104,17 @@ class SpendComparisonParityTest {
             File("../../web/src/lib/analytics/spendComparison.fixture.json").readText()
         ).jsonObject
         val insights: JsonObject = root.getValue("insights").jsonObject
-        val rows: List<TransactionEntity> = insights.getValue("rows").jsonArray.map { row -> toEntity(row.jsonObject) }
+        val baseRows: List<TransactionEntity> = insights.getValue("rows").jsonArray.map { row -> toEntity(row.jsonObject) }
         val scenarios: JsonArray = insights.getValue("scenarios").jsonArray
-        assertEquals(10, scenarios.size)
+        assertEquals(11, scenarios.size)
         for (element: JsonElement in scenarios) {
             val sc: JsonObject = element.jsonObject
+            val tagOverrides: JsonObject? = sc["tags"]?.jsonObject
+            val rows: List<TransactionEntity> = baseRows.map { row ->
+                tagOverrides?.get(row.id)?.jsonArray
+                    ?.let { tags -> row.copy(tagsJson = TransactionTags.encode(tags.map { t -> t.jsonPrimitive.content })) }
+                    ?: row
+            }
             val name: String = sc.getValue("name").jsonPrimitive.content
             val custom: JsonArray? = sc["custom"]?.jsonArray
             val rolling: JsonArray? = sc["rolling"]?.jsonArray
