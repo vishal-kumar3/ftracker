@@ -391,6 +391,7 @@
     <string name="inbox_approve_as">Approve · %1$s</string>
     <string name="inbox_more_categories">More</string>
     <string name="inbox_more_categories_description">More categories. Search or add one</string>
+    <string name="inbox_category_page">Category page %1$d of %2$d</string>
     <string name="inbox_triage_account">%1$s · %2$s</string>
     <string name="inbox_meta_money_out">Money out</string>
     <string name="inbox_channel_upi">UPI</string>
