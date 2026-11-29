@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import fixture from "./spendComparison.fixture.json";
 import type { SyncAccount, SyncStatement, SyncTransaction } from "../api/types";
+import { istDayStartMs } from "./aggregates";
+import { pickInsights } from "./insightStrip";
 import { applyMoneyKinds, computeBridge, isOneOff, medianDebitMinor } from "./spendBridge";
 import { computeBreakdown } from "./spendComparison";
 import { cardCycleRows, cardsWithoutStatementDay, statementDayOf } from "./cardCycles";
@@ -403,4 +405,30 @@ describe("money-kind bridge (shared fixture, phone parity)", () => {
       "refund", "food", "investment",
     ]);
   });
+});
+
+describe("insight strip (shared fixture, phone parity)", () => {
+  const insightRows = fixture.insights.rows as SyncTransaction[];
+
+  it("has every scenario the Kotlin parity test counts", () => {
+    expect(fixture.insights.scenarios).toHaveLength(2);
+  });
+
+  for (const sc of fixture.insights.scenarios) {
+    it(sc.name, () => {
+      const period = calendarMonth(sc.year, sc.month);
+      const result = compareSpend(insightRows, period, { kind: "single", period: previousEquivalent(period) }, sc.nowMs);
+      const bridge = computeBridge(insightRows, istDayStartMs(sc.year, sc.month - 1, 1), istDayStartMs(sc.year, sc.month, 1));
+      const actual = pickInsights(insightRows, period, result, bridge, sc.nowMs).map((i) => ({
+        kind: i.kind.toUpperCase(),
+        merchantKey: i.merchantKey,
+        amountMinor: i.amountMinor,
+        causeMinor: i.causeMinor,
+        count: i.count,
+        cadenceDays: i.cadenceDays,
+        rowIds: i.rowIds,
+      }));
+      expect(actual).toEqual(sc.expected);
+    });
+  }
 });

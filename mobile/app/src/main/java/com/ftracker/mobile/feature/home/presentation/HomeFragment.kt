@@ -35,6 +35,9 @@ import com.ftracker.mobile.core.ui.showAnchoredSnackbar
 import com.ftracker.mobile.databinding.DialogSpendPeriodBinding
 import com.ftracker.mobile.databinding.FragmentHomeBinding
 import com.ftracker.mobile.databinding.ItemComparisonCauseBinding
+import com.ftracker.mobile.databinding.ItemInsightBinding
+import com.ftracker.mobile.feature.insights.domain.Insight
+import com.ftracker.mobile.feature.insights.domain.InsightKind
 import com.ftracker.mobile.feature.home.domain.PeriodSpendComparison
 import com.ftracker.mobile.feature.accounts.presentation.AccountCopy
 import com.ftracker.mobile.feature.accounts.presentation.CardDetailFragment
@@ -188,6 +191,7 @@ class HomeFragment : Fragment() {
         viewBinding.firstRunGroup.isVisible = isFirstRun
         viewBinding.addSpendButton.isVisible = !isFirstRun
         renderHero(viewBinding, state, isFirstRun)
+        renderInsights(viewBinding, state, isFirstRun)
         renderComparison(viewBinding, state, isFirstRun)
         renderCardCycles(viewBinding, state, isFirstRun)
         renderNeeds(viewBinding, state, isFirstRun)
@@ -261,6 +265,88 @@ class HomeFragment : Fragment() {
                 ?.let { value: String -> getString(R.string.home_safe_to_spend) + " " + value },
             viewBinding.heroCountedNote.text?.toString()
         ).joinToString(". ")
+    }
+
+    private fun renderInsights(viewBinding: FragmentHomeBinding, state: HomeUiState, isFirstRun: Boolean): Unit {
+        val result: SpendComparisonResult? = state.comparison
+        val resolved: ResolvedSpendChoice? = state.resolvedChoice
+        val bridge: SpendBridge? = state.bridge
+        viewBinding.insightCard.isVisible = !isFirstRun && state.insights.isNotEmpty() &&
+            result != null && resolved != null && bridge != null
+        viewBinding.insightList.removeAllViews()
+        if (!viewBinding.insightCard.isVisible || result == null || resolved == null || bridge == null) {
+            return
+        }
+        val today: LocalDate = SpendPeriod.istDate(state.nowEpochMs)
+        val fullLabel: String = SpendLabels.comparison(resolved.basis, today, Locale.getDefault(), ResSpendLabelText(resources))
+        val against: String = HomeUiModels.comparisonHeadlineLabel(
+            resolved.basis, result.comparisonDays, fullLabel
+        ) { label: String -> getString(R.string.home_compare_same_days_of, label) }
+        val dateFormat: java.text.DateFormat = java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM)
+        for (insight: Insight in state.insights) {
+            val row: ItemInsightBinding = ItemInsightBinding.inflate(layoutInflater, viewBinding.insightList, false)
+            row.insightTitle.text = insightTitle(insight, against)
+            row.insightDetail.text = insightDetail(insight, against, dateFormat)
+            row.root.setOnClickListener { target: View ->
+                HapticFeedbacks.performClick(target)
+                SpendBridgeSheet.showRows(
+                    fragment = this,
+                    title = row.insightTitle.text.toString(),
+                    bridge = bridge,
+                    rows = insight.rowIds.mapNotNull { id: String -> state.insightRows[id] },
+                    onSetTags = { id: String, note: String?, tags: List<String> ->
+                        viewModel.onEvent(HomeEvent.SetTags(id, note, tags))
+                    }
+                )
+            }
+            viewBinding.insightList.addView(row.root)
+        }
+    }
+
+    private fun insightTitle(insight: Insight, against: String): String {
+        val merchant: String = merchantCauseLabel(insight.merchantKey ?: SpendBreakdown.UNKNOWN_MERCHANT)
+        return when (insight.kind) {
+            InsightKind.CHANGE -> if (insight.amountMinor > 0L) {
+                getString(R.string.home_compare_more, money(insight.amountMinor), against)
+            } else {
+                getString(R.string.home_compare_less, money(-insight.amountMinor), against)
+            }
+            InsightKind.ONE_OFF -> resources.getQuantityString(R.plurals.home_insight_one_off_title, insight.count, insight.count)
+            InsightKind.NEW_HABIT -> getString(R.string.home_insight_new_habit_title, merchant)
+            InsightKind.RECURRING -> getString(
+                when (insight.cadenceDays) {
+                    7 -> R.string.home_insight_recurring_weekly
+                    30 -> R.string.home_insight_recurring_monthly
+                    91 -> R.string.home_insight_recurring_quarterly
+                    else -> R.string.home_insight_recurring_yearly
+                },
+                merchant
+            )
+        }
+    }
+
+    private fun insightDetail(insight: Insight, against: String, dateFormat: java.text.DateFormat): String {
+        val merchant: String = merchantCauseLabel(insight.merchantKey ?: SpendBreakdown.UNKNOWN_MERCHANT)
+        return when (insight.kind) {
+            InsightKind.CHANGE -> {
+                val without: Long = insight.amountMinor - insight.causeMinor
+                when {
+                    insight.merchantKey == null -> getString(R.string.home_insight_no_cause)
+                    without > 0L -> getString(R.string.home_insight_cause_more, merchant, money(kotlin.math.abs(insight.causeMinor)), money(without))
+                    without < 0L -> getString(R.string.home_insight_cause_less, merchant, money(kotlin.math.abs(insight.causeMinor)), money(-without))
+                    else -> getString(R.string.home_insight_cause_same, merchant, money(kotlin.math.abs(insight.causeMinor)))
+                }
+            }
+            InsightKind.ONE_OFF -> getString(
+                R.string.home_insight_one_off_detail, money(insight.amountMinor), merchant,
+                dateFormat.format(java.util.Date(insight.dateEpochMs))
+            )
+            InsightKind.NEW_HABIT -> getString(R.string.home_insight_new_habit_detail, insight.count, money(insight.amountMinor), against)
+            InsightKind.RECURRING -> getString(
+                R.string.home_insight_recurring_detail, money(insight.amountMinor),
+                dateFormat.format(java.util.Date(insight.dateEpochMs)), insight.count
+            )
+        }
     }
 
     private fun renderComparison(viewBinding: FragmentHomeBinding, state: HomeUiState, isFirstRun: Boolean): Unit {
