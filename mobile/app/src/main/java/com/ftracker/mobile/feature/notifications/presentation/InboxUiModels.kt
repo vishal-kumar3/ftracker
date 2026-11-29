@@ -103,8 +103,9 @@ object InboxUiModels {
     }
 
     /**
-     * Visible keys before More: the suggestion pinned to slot 1, then usage rank. Selecting never reorders;
-     * a pick that is not visible (from the More sheet) takes the last slot.
+     * Tray keys in order: the suggestion pinned to slot 1, then usage rank. Selecting never reorders. The Inbox
+     * passes `slots = Int.MAX_VALUE` so every key is returned and [categoryPages] pages them; with a smaller
+     * `slots`, a pick that is not visible (from the More sheet) takes the last slot.
      */
     fun categoryKeys(item: TransactionInboxItem, state: NotificationsUiState, slots: Int): List<CategoryKeyModel> {
         val chosenId: String? = item.transactionId
@@ -136,6 +137,16 @@ object InboxUiModels {
                 emoji = category.emoji.takeUnless { category.isBuiltIn }
             )
         }
+    }
+
+    /**
+     * Splits tray keys into pages of [pageSize]. Page 1 holds `pageSize - 1` keys plus More (`null`, always
+     * last on page 1); the rest are chunked by [pageSize]. Zero keys still yield one page with only More.
+     */
+    fun categoryPages(keys: List<CategoryKeyModel>, pageSize: Int): List<List<CategoryKeyModel?>> {
+        val size: Int = pageSize.coerceAtLeast(1)
+        val first: List<CategoryKeyModel?> = keys.take(size - 1) + listOf<CategoryKeyModel?>(null)
+        return listOf(first) + keys.drop(size - 1).chunked(size)
     }
 
     private fun channelLabelRes(channel: TransactionChannel): Int? {
