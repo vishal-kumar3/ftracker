@@ -29,7 +29,7 @@ import com.ftracker.mobile.feature.transactions.data.local.TransactionInboxDao
         MerchantRuleEntity::class,
         LedgerCategoryEntity::class
     ],
-    version = 15,
+    version = 16,
     exportSchema = true
 )
 abstract class FtrackerDatabase : RoomDatabase() {
@@ -312,6 +312,11 @@ abstract class FtrackerDatabase : RoomDatabase() {
                 db.execSQL("ALTER TABLE ledger_categories ADD COLUMN emoji TEXT")
             }
         }
+        val MIGRATION_15_16: Migration = object : Migration(15, 16) {
+            override fun migrate(db: SupportSQLiteDatabase): Unit {
+                db.execSQL("ALTER TABLE accounts ADD COLUMN statementDay INTEGER")
+            }
+        }
         val SEED_CATEGORIES_CALLBACK: RoomDatabase.Callback = object : RoomDatabase.Callback() {
             override fun onCreate(db: SupportSQLiteDatabase): Unit {
                 seedBuiltInLedgerCategories(db)
@@ -343,7 +348,8 @@ abstract class FtrackerDatabase : RoomDatabase() {
                     MIGRATION_11_12,
                     MIGRATION_12_13,
                     MIGRATION_13_14,
-                    MIGRATION_14_15
+                    MIGRATION_14_15,
+                    MIGRATION_15_16
                 )
                 .addCallback(SEED_CATEGORIES_CALLBACK)
                 .build()

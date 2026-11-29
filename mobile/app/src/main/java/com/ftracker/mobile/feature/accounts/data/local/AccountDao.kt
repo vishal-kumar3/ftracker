@@ -96,6 +96,7 @@ interface AccountDao {
             rewardBaseBps = :rewardBaseBps,
             rewardCategoryJson = :rewardCategoryJson,
             colorHex = :colorHex,
+            statementDay = :statementDay,
             isArchived = :isArchived,
             isApproved = :isApproved,
             updatedAtEpochMs = :updatedAt
@@ -112,6 +113,7 @@ interface AccountDao {
         rewardBaseBps: Int?,
         rewardCategoryJson: String?,
         colorHex: String?,
+        statementDay: Int?,
         isArchived: Boolean,
         isApproved: Boolean,
         updatedAt: Long
@@ -128,6 +130,7 @@ interface AccountDao {
             rewardBaseBps = :rewardBaseBps,
             rewardCategoryJson = :rewardCategoryJson,
             colorHex = :colorHex,
+            statementDay = :statementDay,
             isArchived = :isArchived,
             isApproved = :isApproved,
             updatedAtEpochMs = :incomingUpdatedAtEpochMs
@@ -146,6 +149,7 @@ interface AccountDao {
         rewardBaseBps: Int?,
         rewardCategoryJson: String?,
         colorHex: String?,
+        statementDay: Int?,
         isArchived: Boolean,
         isApproved: Boolean,
         incomingUpdatedAtEpochMs: Long
@@ -205,7 +209,8 @@ interface AccountDao {
                isArchived,
                isApproved,
                updatedAtEpochMs,
-               deletedAtEpochMs
+               deletedAtEpochMs,
+               statementDay
         FROM accounts
         WHERE updatedAtEpochMs > :afterUpdatedAtEpochMs
            OR (updatedAtEpochMs = :afterUpdatedAtEpochMs AND id > :afterId)
@@ -370,7 +375,8 @@ data class AccountSyncRow(
     val isArchived: Boolean,
     val isApproved: Boolean,
     val updatedAtEpochMs: Long,
-    val deletedAtEpochMs: Long?
+    val deletedAtEpochMs: Long?,
+    val statementDay: Int?
 )
 
 data class StatementSyncRow(

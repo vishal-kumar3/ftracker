@@ -84,10 +84,9 @@ class CardDetailViewModel(
                     lastDigits = event.lastDigits,
                     creditLimitMinor = event.creditLimitMinor,
                     rewardBaseBps = event.rewardBaseBps,
-                    rewardCategoryJson = null,
-                    colorHex = null,
                     isArchived = event.isArchived,
-                    isApproved = event.isApproved
+                    isApproved = event.isApproved,
+                    statementDay = event.statementDay
                 )
                 if (!applied) {
                     mutableEffects.emit(

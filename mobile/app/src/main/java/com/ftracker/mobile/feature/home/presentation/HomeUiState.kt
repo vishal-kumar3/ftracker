@@ -2,6 +2,7 @@ package com.ftracker.mobile.feature.home.presentation
 
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 import com.ftracker.mobile.feature.home.domain.PeriodSpendSummary
+import com.ftracker.mobile.feature.insights.domain.CardCycleRow
 import com.ftracker.mobile.feature.insights.domain.ResolvedSpendChoice
 import com.ftracker.mobile.feature.insights.domain.SpendChoice
 import com.ftracker.mobile.feature.insights.domain.SpendComparisonResult
@@ -30,5 +31,12 @@ data class HomeUiState(
     val nowEpochMs: Long = 0L,
     val spendChoice: SpendChoice = SpendChoice(),
     val resolvedChoice: ResolvedSpendChoice? = null,
-    val comparison: SpendComparisonResult? = null
+    val comparison: SpendComparisonResult? = null,
+    /** Set when the spend scope is one account: its display name. */
+    val scopeName: String? = null,
+    val scopeAccounts: List<AccountEntity> = emptyList(),
+    /** Resolved statement day per scope-able account (credit cards with a known day only). */
+    val statementDays: Map<String, Int> = emptyMap(),
+    val cardCycles: List<CardCycleRow> = emptyList(),
+    val cyclelessCards: List<AccountEntity> = emptyList()
 )

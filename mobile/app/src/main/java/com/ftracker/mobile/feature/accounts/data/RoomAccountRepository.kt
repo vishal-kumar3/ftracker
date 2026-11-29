@@ -11,6 +11,7 @@ import com.ftracker.mobile.feature.accounts.domain.AccountApproval
 import com.ftracker.mobile.feature.accounts.domain.AccountMatcher
 import com.ftracker.mobile.feature.accounts.domain.AccountMetadataUpdate
 import com.ftracker.mobile.feature.accounts.domain.AccountRepository
+import com.ftracker.mobile.feature.accounts.domain.AccountStatementDay
 import com.ftracker.mobile.feature.accounts.domain.AccountResolveResult
 import com.ftracker.mobile.feature.accounts.domain.AccountSyncItem
 import com.ftracker.mobile.feature.accounts.domain.AccountSyncPage
@@ -80,7 +81,8 @@ class RoomAccountRepository(
                 isApproved = request.isApproved,
                 createdAtEpochMs = nowEpochMs,
                 updatedAtEpochMs = nowEpochMs,
-                deletedAtEpochMs = null
+                deletedAtEpochMs = null,
+                statementDay = AccountStatementDay.applyEdit(request.statementDay, null, request.kind)
             )
         )
         if (inserted == -1L) {
@@ -100,10 +102,9 @@ class RoomAccountRepository(
         lastDigits: String?,
         creditLimitMinor: Long?,
         rewardBaseBps: Int?,
-        rewardCategoryJson: String?,
-        colorHex: String?,
         isArchived: Boolean,
-        isApproved: Boolean
+        isApproved: Boolean,
+        statementDay: Int?
     ): Boolean {
         require(displayName.isNotBlank()) { "displayName must not be blank" }
         val existing: AccountEntity = dao.findAccountById(accountId) ?: return false
@@ -145,8 +146,9 @@ class RoomAccountRepository(
             lastDigits = nextDigits,
             creditLimitMinor = creditLimitMinor,
             rewardBaseBps = rewardBaseBps,
-            rewardCategoryJson = rewardCategoryJson,
-            colorHex = colorHex,
+            rewardCategoryJson = existing.rewardCategoryJson,
+            colorHex = existing.colorHex,
+            statementDay = AccountStatementDay.applyEdit(statementDay, existing.statementDay, nextKind),
             isArchived = isArchived,
             isApproved = isApproved,
             updatedAt = clock.millis()
@@ -187,6 +189,7 @@ class RoomAccountRepository(
             rewardBaseBps = update.rewardBaseBps,
             rewardCategoryJson = update.rewardCategoryJson,
             colorHex = update.colorHex,
+            statementDay = AccountStatementDay.applyEdit(update.statementDay, existing.statementDay, kind),
             isArchived = update.isArchived,
             isApproved = update.isApproved,
             incomingUpdatedAtEpochMs = update.updatedAtEpochMs
@@ -256,7 +259,8 @@ class RoomAccountRepository(
                 isArchived = row.isArchived,
                 isApproved = row.isApproved,
                 updatedAtEpochMs = row.updatedAtEpochMs,
-                deletedAtEpochMs = row.deletedAtEpochMs
+                deletedAtEpochMs = row.deletedAtEpochMs,
+                statementDay = row.statementDay
             )
         }
         val nextCursor: TransactionSyncCursor? = if (items.size < limit) {

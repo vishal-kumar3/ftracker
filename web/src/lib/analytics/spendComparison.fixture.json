@@ -1025,6 +1025,294 @@
       "isPossibleDuplicate": false,
       "tags": [],
       "transferCounterpartyAccountId": null
+    },
+    {
+      "id": "c1",
+      "sourceBankCode": "HDFC",
+      "type": "DEBIT",
+      "amountMinor": 310000,
+      "currencyCode": "INR",
+      "channel": "UPI",
+      "instrumentType": "CREDIT_CARD",
+      "instrumentLastDigits": "1234",
+      "merchantName": "QuickMart",
+      "reference": "c1",
+      "availableBalanceMinor": null,
+      "occurredAtEpochMs": 1898922600000,
+      "createdAtEpochMs": 1898922600000,
+      "updatedAtEpochMs": 1898922600000,
+      "deletedAtEpochMs": null,
+      "categoryId": "groceries",
+      "accountId": "acct-c",
+      "isPossibleDuplicate": false,
+      "tags": [],
+      "transferCounterpartyAccountId": null
+    },
+    {
+      "id": "c2",
+      "sourceBankCode": "HDFC",
+      "type": "DEBIT",
+      "amountMinor": 62000,
+      "currencyCode": "INR",
+      "channel": "UPI",
+      "instrumentType": "CREDIT_CARD",
+      "instrumentLastDigits": "1234",
+      "merchantName": "Cafe Sample",
+      "reference": "c2",
+      "availableBalanceMinor": null,
+      "occurredAtEpochMs": 1901428200000,
+      "createdAtEpochMs": 1901428200000,
+      "updatedAtEpochMs": 1901428200000,
+      "deletedAtEpochMs": null,
+      "categoryId": "dining",
+      "accountId": "acct-c",
+      "isPossibleDuplicate": false,
+      "tags": [],
+      "transferCounterpartyAccountId": null
+    },
+    {
+      "id": "c3",
+      "sourceBankCode": "HDFC",
+      "type": "DEBIT",
+      "amountMinor": 280000,
+      "currencyCode": "INR",
+      "channel": "UPI",
+      "instrumentType": "CREDIT_CARD",
+      "instrumentLastDigits": "1234",
+      "merchantName": "QuickMart",
+      "reference": "c3",
+      "availableBalanceMinor": null,
+      "occurredAtEpochMs": 1896503400000,
+      "createdAtEpochMs": 1896503400000,
+      "updatedAtEpochMs": 1896503400000,
+      "deletedAtEpochMs": null,
+      "categoryId": "groceries",
+      "accountId": "acct-c",
+      "isPossibleDuplicate": false,
+      "tags": [],
+      "transferCounterpartyAccountId": null
+    },
+    {
+      "id": "c4",
+      "sourceBankCode": "HDFC",
+      "type": "DEBIT",
+      "amountMinor": 56000,
+      "currencyCode": "INR",
+      "channel": "UPI",
+      "instrumentType": "CREDIT_CARD",
+      "instrumentLastDigits": "1234",
+      "merchantName": "Metro Bus",
+      "reference": "c4",
+      "availableBalanceMinor": null,
+      "occurredAtEpochMs": 1898836200000,
+      "createdAtEpochMs": 1898836200000,
+      "updatedAtEpochMs": 1898836200000,
+      "deletedAtEpochMs": null,
+      "categoryId": "transport",
+      "accountId": "acct-c",
+      "isPossibleDuplicate": false,
+      "tags": [],
+      "transferCounterpartyAccountId": null
+    },
+    {
+      "id": "c5",
+      "sourceBankCode": "HDFC",
+      "type": "DEBIT",
+      "amountMinor": 155000,
+      "currencyCode": "INR",
+      "channel": "UPI",
+      "instrumentType": "CREDIT_CARD",
+      "instrumentLastDigits": "1234",
+      "merchantName": "Sample Store",
+      "reference": "c5",
+      "availableBalanceMinor": null,
+      "occurredAtEpochMs": 1895121000000,
+      "createdAtEpochMs": 1895121000000,
+      "updatedAtEpochMs": 1895121000000,
+      "deletedAtEpochMs": null,
+      "categoryId": "shopping",
+      "accountId": "acct-c",
+      "isPossibleDuplicate": false,
+      "tags": [],
+      "transferCounterpartyAccountId": null
+    },
+    {
+      "id": "c6",
+      "sourceBankCode": "HDFC",
+      "type": "DEBIT",
+      "amountMinor": 93000,
+      "currencyCode": "INR",
+      "channel": "UPI",
+      "instrumentType": "CREDIT_CARD",
+      "instrumentLastDigits": "1234",
+      "merchantName": "Cafe Sample",
+      "reference": "c6",
+      "availableBalanceMinor": null,
+      "occurredAtEpochMs": 1891578600000,
+      "createdAtEpochMs": 1891578600000,
+      "updatedAtEpochMs": 1891578600000,
+      "deletedAtEpochMs": null,
+      "categoryId": "dining",
+      "accountId": "acct-c",
+      "isPossibleDuplicate": false,
+      "tags": [],
+      "transferCounterpartyAccountId": null
+    },
+    {
+      "id": "c7",
+      "sourceBankCode": "HDFC",
+      "type": "DEBIT",
+      "amountMinor": 120000,
+      "currencyCode": "INR",
+      "channel": "UPI",
+      "instrumentType": "CREDIT_CARD",
+      "instrumentLastDigits": "1234",
+      "merchantName": "QuickMart",
+      "reference": "c7",
+      "availableBalanceMinor": null,
+      "occurredAtEpochMs": 1868682600000,
+      "createdAtEpochMs": 1868682600000,
+      "updatedAtEpochMs": 1868682600000,
+      "deletedAtEpochMs": null,
+      "categoryId": "groceries",
+      "accountId": "acct-c",
+      "isPossibleDuplicate": false,
+      "tags": [],
+      "transferCounterpartyAccountId": null
+    },
+    {
+      "id": "c8",
+      "sourceBankCode": "HDFC",
+      "type": "DEBIT",
+      "amountMinor": 10000,
+      "currencyCode": "INR",
+      "channel": "UPI",
+      "instrumentType": "CREDIT_CARD",
+      "instrumentLastDigits": "1234",
+      "merchantName": "Metro Bus",
+      "reference": "c8",
+      "availableBalanceMinor": null,
+      "occurredAtEpochMs": 1898877600000,
+      "createdAtEpochMs": 1898877600000,
+      "updatedAtEpochMs": 1898877600000,
+      "deletedAtEpochMs": null,
+      "categoryId": "transport",
+      "accountId": "acct-c",
+      "isPossibleDuplicate": false,
+      "tags": [],
+      "transferCounterpartyAccountId": null
+    },
+    {
+      "id": "c9",
+      "sourceBankCode": "HDFC",
+      "type": "CREDIT",
+      "amountMinor": 20000,
+      "currencyCode": "INR",
+      "channel": "UPI",
+      "instrumentType": "CREDIT_CARD",
+      "instrumentLastDigits": "1234",
+      "merchantName": "QuickMart",
+      "reference": "c9",
+      "availableBalanceMinor": null,
+      "occurredAtEpochMs": 1899354600000,
+      "createdAtEpochMs": 1899354600000,
+      "updatedAtEpochMs": 1899354600000,
+      "deletedAtEpochMs": null,
+      "categoryId": null,
+      "accountId": "acct-c",
+      "isPossibleDuplicate": false,
+      "tags": [
+        "refund"
+      ],
+      "transferCounterpartyAccountId": null
+    },
+    {
+      "id": "x1",
+      "sourceBankCode": "HDFC",
+      "type": "DEBIT",
+      "amountMinor": 999900,
+      "currencyCode": "INR",
+      "channel": "UPI",
+      "instrumentType": "CREDIT_CARD",
+      "instrumentLastDigits": "1234",
+      "merchantName": "Other Card Shop",
+      "reference": "x1",
+      "availableBalanceMinor": null,
+      "occurredAtEpochMs": 1899354600000,
+      "createdAtEpochMs": 1899354600000,
+      "updatedAtEpochMs": 1899354600000,
+      "deletedAtEpochMs": null,
+      "categoryId": "shopping",
+      "accountId": "acct-x",
+      "isPossibleDuplicate": false,
+      "tags": [],
+      "transferCounterpartyAccountId": null
+    },
+    {
+      "id": "m1",
+      "sourceBankCode": "HDFC",
+      "type": "DEBIT",
+      "amountMinor": 40000,
+      "currencyCode": "INR",
+      "channel": "UPI",
+      "instrumentType": "CREDIT_CARD",
+      "instrumentLastDigits": "1234",
+      "merchantName": "QuickMart",
+      "reference": "m1",
+      "availableBalanceMinor": null,
+      "occurredAtEpochMs": 1897367400000,
+      "createdAtEpochMs": 1897367400000,
+      "updatedAtEpochMs": 1897367400000,
+      "deletedAtEpochMs": null,
+      "categoryId": "groceries",
+      "accountId": "acct-m",
+      "isPossibleDuplicate": false,
+      "tags": [],
+      "transferCounterpartyAccountId": null
+    },
+    {
+      "id": "m2",
+      "sourceBankCode": "HDFC",
+      "type": "DEBIT",
+      "amountMinor": 70000,
+      "currencyCode": "INR",
+      "channel": "UPI",
+      "instrumentType": "CREDIT_CARD",
+      "instrumentLastDigits": "1234",
+      "merchantName": "Cafe Sample",
+      "reference": "m2",
+      "availableBalanceMinor": null,
+      "occurredAtEpochMs": 1901169000000,
+      "createdAtEpochMs": 1901169000000,
+      "updatedAtEpochMs": 1901169000000,
+      "deletedAtEpochMs": null,
+      "categoryId": "dining",
+      "accountId": "acct-m",
+      "isPossibleDuplicate": false,
+      "tags": [],
+      "transferCounterpartyAccountId": null
+    },
+    {
+      "id": "m3",
+      "sourceBankCode": "HDFC",
+      "type": "DEBIT",
+      "amountMinor": 15000,
+      "currencyCode": "INR",
+      "channel": "UPI",
+      "instrumentType": "CREDIT_CARD",
+      "instrumentLastDigits": "1234",
+      "merchantName": "Metro Bus",
+      "reference": "m3",
+      "availableBalanceMinor": null,
+      "occurredAtEpochMs": 1898490600000,
+      "createdAtEpochMs": 1898490600000,
+      "updatedAtEpochMs": 1898490600000,
+      "deletedAtEpochMs": null,
+      "categoryId": "transport",
+      "accountId": "acct-m",
+      "isPossibleDuplicate": false,
+      "tags": [],
+      "transferCounterpartyAccountId": null
     }
   ],
   "scenarios": [
@@ -1943,6 +2231,580 @@
         "topCategory": [],
         "topMerchant": []
       }
+    },
+    {
+      "name": "card cycle vs previous cycle, open, clamp",
+      "nowEpochMs": 1901341800000,
+      "choice": {
+        "scope": {
+          "kind": "account",
+          "accountId": "acct-c"
+        },
+        "period": {
+          "kind": "this_cycle"
+        },
+        "comparison": {
+          "kind": "previous"
+        },
+        "sameDayToDate": true
+      },
+      "expected": {
+        "current": {
+          "gross": 310000,
+          "refund": 20000,
+          "cashback": 0,
+          "net": 290000
+        },
+        "comparison": {
+          "gross": 346000,
+          "refund": 0,
+          "cashback": 0,
+          "net": 346000
+        },
+        "deltaMinor": -56000,
+        "currentDays": 29,
+        "comparisonDays": 28,
+        "currentPerDayMinor": 10000,
+        "comparisonPerDayMinor": 12357,
+        "isClamped": true,
+        "showPerDay": true,
+        "topCategory": [
+          {
+            "key": "transport",
+            "deltaMinor": -66000
+          },
+          {
+            "key": "groceries",
+            "deltaMinor": 30000
+          }
+        ],
+        "topMerchant": [
+          {
+            "key": "metro bus",
+            "deltaMinor": -66000
+          },
+          {
+            "key": "quickmart",
+            "deltaMinor": 10000
+          }
+        ]
+      }
+    },
+    {
+      "name": "card cycle day 31 vs 28-day cycle clamp",
+      "nowEpochMs": 1901514600000,
+      "choice": {
+        "scope": {
+          "kind": "account",
+          "accountId": "acct-c"
+        },
+        "period": {
+          "kind": "this_cycle"
+        },
+        "comparison": {
+          "kind": "previous"
+        },
+        "sameDayToDate": true
+      },
+      "expected": {
+        "current": {
+          "gross": 372000,
+          "refund": 20000,
+          "cashback": 0,
+          "net": 352000
+        },
+        "comparison": {
+          "gross": 346000,
+          "refund": 0,
+          "cashback": 0,
+          "net": 346000
+        },
+        "deltaMinor": 6000,
+        "currentDays": 31,
+        "comparisonDays": 28,
+        "currentPerDayMinor": 11354,
+        "comparisonPerDayMinor": 12357,
+        "isClamped": true,
+        "showPerDay": true,
+        "topCategory": [
+          {
+            "key": "transport",
+            "deltaMinor": -66000
+          },
+          {
+            "key": "dining",
+            "deltaMinor": 62000
+          },
+          {
+            "key": "groceries",
+            "deltaMinor": 30000
+          }
+        ],
+        "topMerchant": [
+          {
+            "key": "metro bus",
+            "deltaMinor": -66000
+          },
+          {
+            "key": "cafe sample",
+            "deltaMinor": 62000
+          },
+          {
+            "key": "quickmart",
+            "deltaMinor": 10000
+          }
+        ]
+      }
+    },
+    {
+      "name": "last card cycle (closed) vs previous",
+      "nowEpochMs": 1901341800000,
+      "choice": {
+        "scope": {
+          "kind": "account",
+          "accountId": "acct-c"
+        },
+        "period": {
+          "kind": "last_cycle"
+        },
+        "comparison": {
+          "kind": "previous"
+        },
+        "sameDayToDate": true
+      },
+      "expected": {
+        "current": {
+          "gross": 346000,
+          "refund": 0,
+          "cashback": 0,
+          "net": 346000
+        },
+        "comparison": {
+          "gross": 155000,
+          "refund": 0,
+          "cashback": 0,
+          "net": 155000
+        },
+        "deltaMinor": 191000,
+        "currentDays": 28,
+        "comparisonDays": 31,
+        "currentPerDayMinor": 12357,
+        "comparisonPerDayMinor": 5000,
+        "isClamped": false,
+        "showPerDay": true,
+        "topCategory": [
+          {
+            "key": "groceries",
+            "deltaMinor": 280000
+          },
+          {
+            "key": "shopping",
+            "deltaMinor": -155000
+          },
+          {
+            "key": "transport",
+            "deltaMinor": 66000
+          }
+        ],
+        "topMerchant": [
+          {
+            "key": "quickmart",
+            "deltaMinor": 280000
+          },
+          {
+            "key": "sample store",
+            "deltaMinor": -155000
+          },
+          {
+            "key": "metro bus",
+            "deltaMinor": 66000
+          }
+        ]
+      }
+    },
+    {
+      "name": "card cycle average of last 3",
+      "nowEpochMs": 1901341800000,
+      "choice": {
+        "scope": {
+          "kind": "account",
+          "accountId": "acct-c"
+        },
+        "period": {
+          "kind": "this_cycle"
+        },
+        "comparison": {
+          "kind": "average_3"
+        },
+        "sameDayToDate": true
+      },
+      "expected": {
+        "current": {
+          "gross": 310000,
+          "refund": 20000,
+          "cashback": 0,
+          "net": 290000
+        },
+        "comparison": {
+          "gross": 198000,
+          "refund": 0,
+          "cashback": 0,
+          "net": 198000
+        },
+        "deltaMinor": 92000,
+        "currentDays": 29,
+        "comparisonDays": 28,
+        "currentPerDayMinor": 10000,
+        "comparisonPerDayMinor": 6906,
+        "isClamped": true,
+        "showPerDay": true,
+        "topCategory": [
+          {
+            "key": "groceries",
+            "deltaMinor": 216667
+          },
+          {
+            "key": "shopping",
+            "deltaMinor": -51666
+          },
+          {
+            "key": "dining",
+            "deltaMinor": -31000
+          }
+        ],
+        "topMerchant": [
+          {
+            "key": "quickmart",
+            "deltaMinor": 196667
+          },
+          {
+            "key": "sample store",
+            "deltaMinor": -51666
+          },
+          {
+            "key": "cafe sample",
+            "deltaMinor": -31000
+          }
+        ]
+      }
+    },
+    {
+      "name": "card cycle same period last year",
+      "nowEpochMs": 1901341800000,
+      "choice": {
+        "scope": {
+          "kind": "account",
+          "accountId": "acct-c"
+        },
+        "period": {
+          "kind": "this_cycle"
+        },
+        "comparison": {
+          "kind": "last_year"
+        },
+        "sameDayToDate": true
+      },
+      "expected": {
+        "current": {
+          "gross": 310000,
+          "refund": 20000,
+          "cashback": 0,
+          "net": 290000
+        },
+        "comparison": {
+          "gross": 120000,
+          "refund": 0,
+          "cashback": 0,
+          "net": 120000
+        },
+        "deltaMinor": 170000,
+        "currentDays": 29,
+        "comparisonDays": 29,
+        "currentPerDayMinor": 10000,
+        "comparisonPerDayMinor": 4137,
+        "isClamped": false,
+        "showPerDay": false,
+        "topCategory": [
+          {
+            "key": "groceries",
+            "deltaMinor": 190000
+          }
+        ],
+        "topMerchant": [
+          {
+            "key": "quickmart",
+            "deltaMinor": 170000
+          }
+        ]
+      }
+    },
+    {
+      "name": "learned statement day 31 in February",
+      "nowEpochMs": 1897799400000,
+      "choice": {
+        "scope": {
+          "kind": "account",
+          "accountId": "acct-m"
+        },
+        "period": {
+          "kind": "this_cycle"
+        },
+        "comparison": {
+          "kind": "previous"
+        },
+        "sameDayToDate": true
+      },
+      "expected": {
+        "current": {
+          "gross": 40000,
+          "refund": 0,
+          "cashback": 0,
+          "net": 40000
+        },
+        "comparison": {
+          "gross": 0,
+          "refund": 0,
+          "cashback": 0,
+          "net": 0
+        },
+        "deltaMinor": 40000,
+        "currentDays": 20,
+        "comparisonDays": 20,
+        "currentPerDayMinor": 2000,
+        "comparisonPerDayMinor": 0,
+        "isClamped": false,
+        "showPerDay": false,
+        "topCategory": [
+          {
+            "key": "groceries",
+            "deltaMinor": 40000
+          }
+        ],
+        "topMerchant": [
+          {
+            "key": "quickmart",
+            "deltaMinor": 40000
+          }
+        ]
+      }
+    },
+    {
+      "name": "learned day 31: March cycle vs February",
+      "nowEpochMs": 1901255400000,
+      "choice": {
+        "scope": {
+          "kind": "account",
+          "accountId": "acct-m"
+        },
+        "period": {
+          "kind": "last_cycle"
+        },
+        "comparison": {
+          "kind": "previous"
+        },
+        "sameDayToDate": true
+      },
+      "expected": {
+        "current": {
+          "gross": 70000,
+          "refund": 0,
+          "cashback": 0,
+          "net": 70000
+        },
+        "comparison": {
+          "gross": 55000,
+          "refund": 0,
+          "cashback": 0,
+          "net": 55000
+        },
+        "deltaMinor": 15000,
+        "currentDays": 31,
+        "comparisonDays": 28,
+        "currentPerDayMinor": 2258,
+        "comparisonPerDayMinor": 1964,
+        "isClamped": false,
+        "showPerDay": true,
+        "topCategory": [
+          {
+            "key": "dining",
+            "deltaMinor": 70000
+          },
+          {
+            "key": "groceries",
+            "deltaMinor": -40000
+          },
+          {
+            "key": "transport",
+            "deltaMinor": -15000
+          }
+        ],
+        "topMerchant": [
+          {
+            "key": "cafe sample",
+            "deltaMinor": 70000
+          },
+          {
+            "key": "quickmart",
+            "deltaMinor": -40000
+          },
+          {
+            "key": "metro bus",
+            "deltaMinor": -15000
+          }
+        ]
+      }
+    },
+    {
+      "name": "unknown statement day falls back to this month, one card only",
+      "nowEpochMs": 1899786600000,
+      "choice": {
+        "scope": {
+          "kind": "account",
+          "accountId": "acct-x"
+        },
+        "period": {
+          "kind": "this_cycle"
+        },
+        "comparison": {
+          "kind": "previous"
+        },
+        "sameDayToDate": true
+      },
+      "expected": {
+        "current": {
+          "gross": 999900,
+          "refund": 0,
+          "cashback": 0,
+          "net": 999900
+        },
+        "comparison": {
+          "gross": 0,
+          "refund": 0,
+          "cashback": 0,
+          "net": 0
+        },
+        "deltaMinor": 999900,
+        "currentDays": 15,
+        "comparisonDays": 15,
+        "currentPerDayMinor": 66660,
+        "comparisonPerDayMinor": 0,
+        "isClamped": false,
+        "showPerDay": false,
+        "topCategory": [
+          {
+            "key": "shopping",
+            "deltaMinor": 999900
+          }
+        ],
+        "topMerchant": [
+          {
+            "key": "other card shop",
+            "deltaMinor": 999900
+          }
+        ]
+      }
+    },
+    {
+      "name": "combined never uses a cycle",
+      "nowEpochMs": 1899786600000,
+      "choice": {
+        "scope": {
+          "kind": "combined"
+        },
+        "period": {
+          "kind": "this_cycle"
+        },
+        "comparison": {
+          "kind": "previous"
+        },
+        "sameDayToDate": true
+      },
+      "expected": {
+        "current": {
+          "gross": 1375900,
+          "refund": 20000,
+          "cashback": 0,
+          "net": 1355900
+        },
+        "comparison": {
+          "gross": 320000,
+          "refund": 0,
+          "cashback": 0,
+          "net": 320000
+        },
+        "deltaMinor": 1035900,
+        "currentDays": 15,
+        "comparisonDays": 15,
+        "currentPerDayMinor": 90393,
+        "comparisonPerDayMinor": 21333,
+        "isClamped": false,
+        "showPerDay": false,
+        "topCategory": [
+          {
+            "key": "shopping",
+            "deltaMinor": 999900
+          },
+          {
+            "key": "transport",
+            "deltaMinor": 66000
+          },
+          {
+            "key": "groceries",
+            "deltaMinor": -10000
+          }
+        ],
+        "topMerchant": [
+          {
+            "key": "other card shop",
+            "deltaMinor": 999900
+          },
+          {
+            "key": "metro bus",
+            "deltaMinor": 66000
+          },
+          {
+            "key": "quickmart",
+            "deltaMinor": -30000
+          }
+        ]
+      }
+    }
+  ],
+  "accounts": [
+    {
+      "id": "acct-c",
+      "kind": "CREDIT_CARD",
+      "statementDay": 4
+    },
+    {
+      "id": "acct-m",
+      "kind": "CREDIT_CARD",
+      "statementDay": null
+    },
+    {
+      "id": "acct-x",
+      "kind": "CREDIT_CARD",
+      "statementDay": null
+    }
+  ],
+  "statements": [
+    {
+      "id": "st-c",
+      "accountId": "acct-c",
+      "statementDateEpochMs": 1899257400000,
+      "deletedAtEpochMs": null
+    },
+    {
+      "id": "st-m",
+      "accountId": "acct-m",
+      "statementDateEpochMs": 1896060600000,
+      "deletedAtEpochMs": null
+    },
+    {
+      "id": "st-x",
+      "accountId": "acct-x",
+      "statementDateEpochMs": 1896060600000,
+      "deletedAtEpochMs": 1896060600001
     }
   ]
 }

@@ -1,5 +1,6 @@
 package com.ftracker.mobile.feature.accounts.presentation
 
+import com.ftracker.mobile.feature.accounts.domain.AccountStatementDay
 import com.ftracker.mobile.feature.accounts.domain.AccountListItem
 import com.ftracker.mobile.feature.accounts.domain.DueTimelineGroup
 
@@ -18,7 +19,8 @@ sealed interface AccountsEvent {
         val creditLimitMinor: Long?,
         val rewardBaseBps: Int?,
         val isArchived: Boolean,
-        val isApproved: Boolean
+        val isApproved: Boolean,
+        val statementDay: Int? = AccountStatementDay.UNCHANGED
     ) : AccountsEvent
 
     data class CreateAccount(

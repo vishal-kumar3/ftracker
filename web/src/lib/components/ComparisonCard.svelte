@@ -1,34 +1,79 @@
 <script lang="ts">
   import {
     comparisonLabel,
+    effectiveSpendChoice,
     isPeriodOpen,
     periodLabel,
     resolveSpendChoice,
+    scopeRows,
+    withScope,
     type ComparisonChoice,
     type PeriodChoice,
     type SpendChoice,
   } from "../analytics/spendChoice";
+  import { cardCycleRows, cardsWithoutStatementDay, statementDayOf } from "../analytics/cardCycles";
   import { compareSpend, comparisonHeadlineLabel, merchantKey, type CauseDelta } from "../analytics/spendComparison";
   import { labelCategory } from "../categories";
-  import { formatInrMajor, formatInrWhole } from "../format/money";
-  import type { SyncTransaction } from "../api/types";
+  import { formatDateOnly, formatInrMajor, formatInrWhole } from "../format/money";
+  import type { SyncAccount, SyncStatement, SyncTransaction } from "../api/types";
   import type { CatalogRow } from "../categories";
 
   type Props = {
     rows: readonly SyncTransaction[];
+    accounts: readonly SyncAccount[];
+    statements: readonly SyncStatement[];
     choice: SpendChoice;
     catalog: readonly CatalogRow[];
     nowMs: number;
     onChange: (next: SpendChoice) => void;
   };
 
-  let { rows, choice, catalog, nowMs, onChange }: Props = $props();
+  let { rows, accounts, statements, choice, catalog, nowMs, onChange }: Props = $props();
 
-  const resolved = $derived(resolveSpendChoice(choice, nowMs));
+  // The stored choice made safe for today's accounts (gone card → all accounts; no statement day → this month).
+  const eff = $derived(effectiveSpendChoice(choice, accounts, statements));
+  const active = $derived(eff.choice);
+  const scopeName = $derived(eff.account?.displayName ?? null);
+  const resolved = $derived(resolveSpendChoice(active, nowMs, eff.statementDay));
   const result = $derived(
-    compareSpend(rows, resolved.period, resolved.basis, nowMs, choice.sameDayToDate)
+    compareSpend(scopeRows(rows, active.scope), resolved.period, resolved.basis, nowMs, active.sameDayToDate)
   );
-  const currentLabel = $derived(periodLabel(resolved.period, nowMs));
+  const currentLabel = $derived(periodLabel(resolved.period, nowMs, scopeName));
+  const scopeAccounts = $derived(
+    accounts.filter((a) => a.deletedAtEpochMs === null && a.isApproved && !a.isArchived)
+  );
+  const cycles = $derived(
+    active.scope.kind === "combined" ? cardCycleRows(accounts, statements, rows, nowMs) : []
+  );
+  const cycleless = $derived(
+    active.scope.kind === "combined" ? cardsWithoutStatementDay(accounts, statements) : []
+  );
+
+  function dayOf(id: string): number | null {
+    const account = accounts.find((a) => a.id === id);
+    return account === undefined ? null : statementDayOf(account, statements);
+  }
+
+  function setScope(id: string): void {
+    onChange(
+      id === ""
+        ? withScope(active, { kind: "combined" }, null)
+        : withScope(active, { kind: "account", accountId: id }, dayOf(id))
+    );
+  }
+
+  function statusLabel(status: string): string {
+    switch (status.toUpperCase()) {
+      case "PAID":
+        return "Paid";
+      case "PARTIAL":
+        return "Partial";
+      case "OVERDUE":
+        return "Overdue";
+      default:
+        return "Open";
+    }
+  }
   const againstLabel = $derived(comparisonLabel(resolved.basis, nowMs));
   const isOpen = $derived(isPeriodOpen(resolved.period, nowMs));
   const hasCauses = $derived(
@@ -67,9 +112,9 @@
   function setPeriod(value: string): void {
     const kind = value as PeriodChoice["kind"];
     const today: string = new Date(nowMs + 330 * 60_000).toISOString().slice(0, 10);
-    const keepCustom = choice.period.kind === "custom" ? choice.period : null;
+    const keepCustom = active.period.kind === "custom" ? active.period : null;
     onChange({
-      ...choice,
+      ...active,
       period: kind === "custom" ? (keepCustom ?? { kind: "custom", start: today, end: today }) : { kind },
     });
   }
@@ -77,16 +122,16 @@
   function setComparison(value: string): void {
     const kind = value as ComparisonChoice["kind"];
     const today: string = new Date(nowMs + 330 * 60_000).toISOString().slice(0, 10);
-    const keepCustom = choice.comparison.kind === "custom" ? choice.comparison : null;
+    const keepCustom = active.comparison.kind === "custom" ? active.comparison : null;
     onChange({
-      ...choice,
+      ...active,
       comparison:
         kind === "custom" ? (keepCustom ?? { kind: "custom", start: today, end: today }) : { kind },
     });
   }
 
   function setRange(which: "period" | "comparison", field: "start" | "end", value: string): void {
-    const current = which === "period" ? choice.period : choice.comparison;
+    const current = which === "period" ? active.period : active.comparison;
     if (current.kind !== "custom" || value === "") {
       return;
     }
@@ -95,7 +140,7 @@
       // Keep the range valid: move the other end to the picked day.
       next[field === "start" ? "end" : "start"] = value;
     }
-    onChange({ ...choice, [which]: next });
+    onChange({ ...active, [which]: next });
   }
 </script>
 
@@ -131,45 +176,64 @@
   {/if}
 
   <div class="pickers">
+    {#if scopeAccounts.length > 0}
+      <label class="field">
+        Account
+        <select
+          class="control"
+          value={active.scope.kind === "account" ? active.scope.accountId : ""}
+          onchange={(e) => setScope(e.currentTarget.value)}
+        >
+          <option value="">All accounts</option>
+          {#each scopeAccounts as account (account.id)}
+            <option value={account.id}>{account.displayName}</option>
+          {/each}
+        </select>
+      </label>
+    {/if}
     <label class="field">
       Period
-      <select class="control" value={choice.period.kind} onchange={(e) => setPeriod(e.currentTarget.value)}>
+      <select class="control" value={active.period.kind} onchange={(e) => setPeriod(e.currentTarget.value)}>
+        {#if eff.statementDay !== null}
+          <option value="this_cycle">This cycle</option>
+          <option value="last_cycle">Last cycle</option>
+        {/if}
         <option value="this_month">This month</option>
         <option value="last_month">Last month</option>
         <option value="last_30">Last 30 days</option>
         <option value="custom">Custom range</option>
       </select>
     </label>
-    {#if choice.period.kind === "custom"}
+    {#if active.period.kind === "custom"}
       <label class="field">
         From
-        <input class="control" type="date" value={choice.period.start}
+        <input class="control" type="date" value={active.period.start}
           onchange={(e) => setRange("period", "start", e.currentTarget.value)} />
       </label>
       <label class="field">
         To
-        <input class="control" type="date" value={choice.period.end}
+        <input class="control" type="date" value={active.period.end}
           onchange={(e) => setRange("period", "end", e.currentTarget.value)} />
       </label>
     {/if}
     <label class="field">
       Compare with
-      <select class="control" value={choice.comparison.kind} onchange={(e) => setComparison(e.currentTarget.value)}>
+      <select class="control" value={active.comparison.kind} onchange={(e) => setComparison(e.currentTarget.value)}>
         <option value="previous">Previous period</option>
         <option value="last_year">Same period last year</option>
         <option value="average_3">Average of last 3</option>
         <option value="custom">Custom range</option>
       </select>
     </label>
-    {#if choice.comparison.kind === "custom"}
+    {#if active.comparison.kind === "custom"}
       <label class="field">
         From
-        <input class="control" type="date" value={choice.comparison.start}
+        <input class="control" type="date" value={active.comparison.start}
           onchange={(e) => setRange("comparison", "start", e.currentTarget.value)} />
       </label>
       <label class="field">
         To
-        <input class="control" type="date" value={choice.comparison.end}
+        <input class="control" type="date" value={active.comparison.end}
           onchange={(e) => setRange("comparison", "end", e.currentTarget.value)} />
       </label>
     {/if}
@@ -178,8 +242,8 @@
         Days compared
         <select
           class="control"
-          value={choice.sameDayToDate ? "same" : "full"}
-          onchange={(e) => onChange({ ...choice, sameDayToDate: e.currentTarget.value === "same" })}
+          value={active.sameDayToDate ? "same" : "full"}
+          onchange={(e) => onChange({ ...active, sameDayToDate: e.currentTarget.value === "same" })}
         >
           <option value="same">Same days so far</option>
           <option value="full">Full period</option>
@@ -187,6 +251,27 @@
       </label>
     {/if}
   </div>
+  {#if cycles.length > 0 || cycleless.length > 0}
+    <h3 class="eyebrow">Card cycles</h3>
+    <ul>
+      {#each cycles as c (c.account.id)}
+        <li>
+          <span>{periodLabel(c.cycle, nowMs, c.account.displayName)}</span>
+          <span class="tabular">
+            {formatInrMajor(c.spendMinor)} so far · {days(c.daysLeft)} left{#if c.lastStatement}
+              · Last bill {formatInrMajor(c.lastStatement.totalDueMinor)} · due {formatDateOnly(c.lastStatement.dueDateEpochMs)}
+              · {statusLabel(c.lastStatement.status)}{/if}
+          </span>
+        </li>
+      {/each}
+      {#each cycleless as account (account.id)}
+        <li>
+          <span>{account.displayName}</span>
+          <span class="sub">Set a statement day on the phone to see this card's cycle</span>
+        </li>
+      {/each}
+    </ul>
+  {/if}
   <p class="honest">Counts reviewed spends only</p>
 </section>
 

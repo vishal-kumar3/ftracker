@@ -15,6 +15,7 @@ import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.navigation.fragment.findNavController
 import com.ftracker.mobile.MainActivity
 import com.ftracker.mobile.R
 import com.ftracker.mobile.core.notifications.CaptureHeartbeat
@@ -35,8 +36,10 @@ import com.ftracker.mobile.databinding.DialogSpendPeriodBinding
 import com.ftracker.mobile.databinding.FragmentHomeBinding
 import com.ftracker.mobile.databinding.ItemComparisonCauseBinding
 import com.ftracker.mobile.feature.home.domain.PeriodSpendComparison
+import com.ftracker.mobile.feature.accounts.presentation.AccountCopy
+import com.ftracker.mobile.feature.accounts.presentation.CardDetailFragment
+import com.ftracker.mobile.feature.insights.domain.CardCycleRow
 import com.ftracker.mobile.feature.insights.domain.CauseDelta
-import com.ftracker.mobile.feature.insights.domain.ComparisonBasis
 import com.ftracker.mobile.feature.insights.domain.ComparisonChoice
 import com.ftracker.mobile.feature.insights.domain.PeriodChoice
 import com.ftracker.mobile.feature.insights.domain.ResolvedSpendChoice
@@ -46,6 +49,7 @@ import com.ftracker.mobile.feature.insights.domain.SpendComparisonResult
 import com.ftracker.mobile.feature.insights.domain.SpendLabelText
 import com.ftracker.mobile.feature.insights.domain.SpendLabels
 import com.ftracker.mobile.feature.insights.domain.SpendPeriod
+import com.ftracker.mobile.feature.insights.domain.SpendScope
 import com.ftracker.mobile.feature.transactions.domain.LedgerCategories
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.datepicker.MaterialDatePicker
@@ -176,6 +180,7 @@ class HomeFragment : Fragment() {
         viewBinding.addSpendButton.isVisible = !isFirstRun
         renderHero(viewBinding, state, isFirstRun)
         renderComparison(viewBinding, state, isFirstRun)
+        renderCardCycles(viewBinding, state, isFirstRun)
         renderNeeds(viewBinding, state, isFirstRun)
         renderLedger(viewBinding, state, isFirstRun)
         (activity as? MainActivity)?.updateInboxBadge(state.pendingCount)
@@ -258,7 +263,9 @@ class HomeFragment : Fragment() {
         }
         val today: LocalDate = SpendPeriod.istDate(state.nowEpochMs)
         val labelText: SpendLabelText = ResSpendLabelText(resources)
-        val currentLabel: String = SpendLabels.period(resolved.period, today, Locale.getDefault(), labelText)
+        val currentLabel: String = SpendLabels.period(
+            resolved.period, today, Locale.getDefault(), labelText, state.scopeName
+        )
         val fullLabel: String = SpendLabels.comparison(resolved.basis, today, Locale.getDefault(), labelText)
         val comparisonLabel: String = HomeUiModels.comparisonHeadlineLabel(
             resolved.basis, result.comparisonDays, fullLabel
@@ -298,6 +305,66 @@ class HomeFragment : Fragment() {
             HapticFeedbacks.performClick(button)
             showSpendSheet(state.spendChoice)
         }
+    }
+
+    private fun renderCardCycles(viewBinding: FragmentHomeBinding, state: HomeUiState, isFirstRun: Boolean): Unit {
+        val show: Boolean = !isFirstRun && (state.cardCycles.isNotEmpty() || state.cyclelessCards.isNotEmpty())
+        viewBinding.cardCyclesGroup.isVisible = show
+        val list: ViewGroup = viewBinding.cardCyclesList
+        list.removeAllViews()
+        if (!show) {
+            return
+        }
+        val today: LocalDate = SpendPeriod.istDate(state.nowEpochMs)
+        val text: SpendLabelText = ResSpendLabelText(resources)
+        for (row: CardCycleRow in state.cardCycles) {
+            val facts: String = resources.getQuantityString(
+                R.plurals.home_cycle_spent, row.daysLeft, money(row.spendMinor), row.daysLeft
+            )
+            val bill: String? = row.lastStatement?.let { statement ->
+                getString(
+                    R.string.home_cycle_last_bill,
+                    money(statement.totalDueMinor),
+                    DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(statement.dueDateEpochMs)),
+                    AccountCopy.statementStatusLabel(requireContext(), statement.status)
+                )
+            }
+            addCycleRow(
+                list,
+                row.account.id,
+                ListRowModel(
+                    title = SpendLabels.period(row.cycle, today, Locale.getDefault(), text, row.account.displayName),
+                    subtitle = listOfNotNull(facts, bill).joinToString(" · "),
+                    iconRes = R.drawable.ic_wallet,
+                    trailing = ListRowTrailing.CHEVRON
+                )
+            )
+        }
+        for (account in state.cyclelessCards) {
+            addCycleRow(
+                list,
+                account.id,
+                ListRowModel(
+                    title = account.displayName,
+                    subtitle = getString(R.string.home_cycle_set_day),
+                    iconRes = R.drawable.ic_pencil,
+                    trailing = ListRowTrailing.CHEVRON
+                )
+            )
+        }
+    }
+
+    private fun addCycleRow(list: ViewGroup, accountId: String, model: ListRowModel): Unit {
+        val row: ListRowView = ListRowView(requireContext())
+        row.bind(model)
+        row.setOnClickListener { view: View ->
+            HapticFeedbacks.performClick(view)
+            findNavController().navigate(R.id.action_global_cardDetail, CardDetailFragment.args(accountId))
+        }
+        list.addView(
+            row,
+            ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        )
     }
 
     private fun <K> fillCauses(container: ViewGroup, causes: List<CauseDelta<K>>, labelOf: (K) -> String): Unit {
@@ -358,8 +425,36 @@ class HomeFragment : Fragment() {
         val locale: Locale = Locale.getDefault()
         val period: PeriodChoice = choice.period
         val comparison: ComparisonChoice = choice.comparison
+        val state: HomeUiState = viewModel.uiState.value
+        sheetBinding.spendScopeGroup.isVisible = state.scopeAccounts.isNotEmpty()
+        val scopeGroup = sheetBinding.spendScopeChips
+        scopeGroup.removeAllViews()
+        addChoiceChip(scopeGroup, getString(R.string.home_compare_scope_combined), choice.scope == SpendScope.Combined) {
+            if (choice.scope != SpendScope.Combined) {
+                onChange(choice.withScope(SpendScope.Combined, null))
+            }
+        }
+        for (account in state.scopeAccounts) {
+            val scope: SpendScope = SpendScope.Account(account.id)
+            addChoiceChip(scopeGroup, account.displayName, choice.scope == scope) {
+                if (choice.scope != scope) {
+                    onChange(choice.withScope(scope, state.statementDays[account.id]))
+                }
+            }
+        }
+        val cycleDay: Int? = (choice.scope as? SpendScope.Account)?.let { s: SpendScope.Account ->
+            state.statementDays[s.accountId]
+        }
         val periodGroup = sheetBinding.spendPeriodChips
         periodGroup.removeAllViews()
+        if (cycleDay != null) {
+            addChoiceChip(periodGroup, getString(R.string.home_compare_period_this_cycle), period == PeriodChoice.ThisCycle) {
+                onChange(choice.copy(period = PeriodChoice.ThisCycle))
+            }
+            addChoiceChip(periodGroup, getString(R.string.home_compare_period_last_cycle), period == PeriodChoice.LastCycle) {
+                onChange(choice.copy(period = PeriodChoice.LastCycle))
+            }
+        }
         addChoiceChip(periodGroup, getString(R.string.home_compare_period_this_month), period == PeriodChoice.ThisMonth) {
             onChange(choice.copy(period = PeriodChoice.ThisMonth))
         }
@@ -402,7 +497,7 @@ class HomeFragment : Fragment() {
                 onChange(choice.copy(comparison = ComparisonChoice.Custom(start, end)))
             }
         }
-        val isOpen: Boolean = today < choice.resolve(now).period.endDateExclusive
+        val isOpen: Boolean = today < choice.resolve(now, cycleDay).period.endDateExclusive
         sheetBinding.spendDaysGroup.isVisible = isOpen
         val daysGroup = sheetBinding.spendDaysChips
         daysGroup.removeAllViews()
@@ -574,10 +669,18 @@ class HomeFragment : Fragment() {
     private fun renderLedger(viewBinding: FragmentHomeBinding, state: HomeUiState, isFirstRun: Boolean): Unit {
         viewBinding.recentTitle.isVisible = !isFirstRun
         val resolved: ResolvedSpendChoice? = state.resolvedChoice
-        viewBinding.recentTitle.text = if (resolved == null || state.spendChoice.period == PeriodChoice.ThisMonth) {
+        val isDefaultView: Boolean = state.spendChoice.period == PeriodChoice.ThisMonth &&
+            state.spendChoice.scope == SpendScope.Combined
+        viewBinding.recentTitle.text = if (resolved == null || isDefaultView) {
             getString(R.string.home_recent_title)
         } else {
-            SpendLabels.period(resolved.period, SpendPeriod.istDate(state.nowEpochMs), Locale.getDefault(), ResSpendLabelText(resources))
+            SpendLabels.period(
+                resolved.period,
+                SpendPeriod.istDate(state.nowEpochMs),
+                Locale.getDefault(),
+                ResSpendLabelText(resources),
+                state.scopeName
+            )
         }
         viewBinding.ledgerSearchLayout.isVisible = !isFirstRun && (isSearchOpen || state.ledgerQuery.isNotBlank())
         val searchText: String = viewBinding.ledgerSearchInput.text?.toString().orEmpty()

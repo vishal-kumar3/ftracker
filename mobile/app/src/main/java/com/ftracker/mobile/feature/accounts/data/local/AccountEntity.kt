@@ -26,5 +26,7 @@ data class AccountEntity(
     val isApproved: Boolean,
     val createdAtEpochMs: Long,
     val updatedAtEpochMs: Long,
-    val deletedAtEpochMs: Long?
+    val deletedAtEpochMs: Long?,
+    /** User-set closing day of the card's cycle (1–31). Credit cards only; null = learn from statements. */
+    val statementDay: Int? = null
 )

@@ -21,7 +21,8 @@ data class AccountSyncItem(
     val isArchived: Boolean,
     val isApproved: Boolean,
     val updatedAtEpochMs: Long,
-    val deletedAtEpochMs: Long?
+    val deletedAtEpochMs: Long?,
+    val statementDay: Int? = null
 )
 
 data class AccountSyncPage(
@@ -59,7 +60,9 @@ data class AccountMetadataUpdate(
     val colorHex: String?,
     val isArchived: Boolean,
     val isApproved: Boolean,
-    val updatedAtEpochMs: Long
+    val updatedAtEpochMs: Long,
+    /** [AccountStatementDay.UNCHANGED] keeps the stored day; null clears it. */
+    val statementDay: Int? = AccountStatementDay.UNCHANGED
 )
 
 data class AccountCreateRequest(
@@ -71,7 +74,8 @@ data class AccountCreateRequest(
     val currencyCode: String = "INR",
     val creditLimitMinor: Long? = null,
     val rewardBaseBps: Int? = null,
-    val isApproved: Boolean = true
+    val isApproved: Boolean = true,
+    val statementDay: Int? = null
 )
 
 data class StatementPaymentUpdate(
@@ -87,6 +91,8 @@ interface AccountRepository {
     fun observeActiveTransactions(): Flow<List<TransactionEntity>>
     suspend fun listActiveAccounts(): List<AccountEntity>
     suspend fun createAccount(request: AccountCreateRequest): SyncMutationResult
+
+    /** Phone edit. Keeps rewardCategoryJson and colorHex: phone screens never edit them. */
     suspend fun updateAccount(
         accountId: String,
         displayName: String,
@@ -95,10 +101,9 @@ interface AccountRepository {
         lastDigits: String? = null,
         creditLimitMinor: Long?,
         rewardBaseBps: Int?,
-        rewardCategoryJson: String?,
-        colorHex: String?,
         isArchived: Boolean,
-        isApproved: Boolean
+        isApproved: Boolean,
+        statementDay: Int? = AccountStatementDay.UNCHANGED
     ): Boolean
     suspend fun updateAccountIfNewer(update: AccountMetadataUpdate): SyncMutationResult
     suspend fun rejectAccount(accountId: String): Unit

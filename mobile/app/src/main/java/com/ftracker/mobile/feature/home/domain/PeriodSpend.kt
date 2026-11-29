@@ -90,9 +90,10 @@ object PeriodSpend {
     fun fullPeriodSpendMinor(
         transactions: List<TransactionEntity>,
         accounts: List<AccountEntity>,
-        period: SpendPeriod
+        period: SpendPeriod,
+        scope: SpendScope = SpendScope.Combined
     ): Long = SpendBreakdown.compute(
-        transactions, accounts, SpendScope.Combined, period.startEpochMs, period.endEpochMs
+        transactions, accounts, scope, period.startEpochMs, period.endEpochMs
     ).netMinor
 
     private const val PRORATE_DAYS: Int = 30

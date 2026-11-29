@@ -213,6 +213,8 @@ export function putAccount(
     isArchived: boolean;
     isApproved: boolean;
     updatedAtEpochMs: number;
+    /** Omitted = the phone keeps its value. */
+    statementDay?: number | null;
   }
 ): Promise<SyncMutation> {
   return request(session, `/api/v1/accounts/${id}`, {

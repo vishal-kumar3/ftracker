@@ -368,6 +368,30 @@ class FtrackerDatabaseMigrationTest {
     }
 
     @Test
+    @Throws(IOException::class)
+    fun migrate15To16AddsNullStatementDay(): Unit {
+        helper.createDatabase(TEST_DB_V15, 15).apply {
+            execSQL(
+                """
+                INSERT INTO accounts (id, displayName, kind, bankCode, lastDigits, currencyCode, creditLimitMinor,
+                    rewardBaseBps, rewardCategoryJson, colorHex, isArchived, isApproved, createdAtEpochMs,
+                    updatedAtEpochMs, deletedAtEpochMs)
+                VALUES ('acc-1', 'HDFC ••••1234', 'CREDIT_CARD', 'HDFC', '1234', 'INR', 10000000,
+                    100, '{"dining":500}', NULL, 0, 1, 1, 1, NULL)
+                """.trimIndent()
+            )
+            close()
+        }
+        helper.runMigrationsAndValidate(TEST_DB_V15, 16, true, FtrackerDatabase.MIGRATION_15_16).use { db ->
+            db.query("SELECT rewardCategoryJson, statementDay FROM accounts WHERE id = 'acc-1'").use { cursor ->
+                assert(cursor.moveToFirst())
+                assert(cursor.getString(0) == "{\"dining\":500}")
+                assert(cursor.isNull(1))
+            }
+        }
+    }
+
+    @Test
     fun categoryUsageSinceCountsReviewedLiveRowsInWindow(): Unit = runTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val database: FtrackerDatabase = Room.inMemoryDatabaseBuilder(context, FtrackerDatabase::class.java)
@@ -435,5 +459,6 @@ class FtrackerDatabaseMigrationTest {
         private const val TEST_DB_V12: String = "migration-test-v12"
         private const val TEST_DB_V13: String = "migration-test-v13"
         private const val TEST_DB_V14: String = "migration-test-v14"
+        private const val TEST_DB_V15: String = "migration-test-v15"
     }
 }
