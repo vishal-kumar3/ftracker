@@ -54,7 +54,9 @@ class RoomAccountRepository(
         note: String?
     ): RewardEntryEntity? {
         require(kind in RewardsSummary.KINDS) { "kind must be one of ${RewardsSummary.KINDS}" }
-        require(points in 0L..MAX_REWARD_POINTS) { "points must be 0-$MAX_REWARD_POINTS" }
+        // A statement balance may be 0; a movement must be at least 1 point.
+        val minPoints: Long = if (kind == RewardsSummary.BALANCE) 0L else 1L
+        require(points in minPoints..MAX_REWARD_POINTS) { "points must be $minPoints-$MAX_REWARD_POINTS" }
         val account: AccountEntity = dao.findAccountById(accountId) ?: return null
         if (account.deletedAtEpochMs != null || account.kind != "CREDIT_CARD") {
             return null

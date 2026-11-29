@@ -175,9 +175,9 @@ Account rows also carry an optional `pointValueMilliRupees` (value of one reward
 Manual points ledger for credit cards (`reward_entries`). PIN-guarded like every other route.
 
 - `GET ?afterUpdatedAtEpochMs=0` returns `{ "items": [{ id, accountId, kind, points, occurredAtEpochMs, note, updatedAtEpochMs, deletedAtEpochMs }] }`, tombstones included. `kind` is `EARNED`, `REDEEMED`, `EXPIRED`, or `BALANCE` (a statement balance snapshot).
-- `POST` body `{ accountId, kind, points, occurredAtEpochMs, note? }` returns `201` with the created entry. Unknown kind or points outside 0–100,000,000 is `400`; a missing, deleted, or non-credit-card account is `404`.
+- `POST` body `{ accountId, kind, points, occurredAtEpochMs, note? }` returns `201` with the created entry. Unknown kind, or points outside 1–100,000,000 (0–100,000,000 for `BALANCE`), is `400`; a missing, deleted, or non-credit-card account is `404`.
 - `DELETE` soft-deletes (`204`, or `404`). The phone's Undo restores it with a newer `updatedAtEpochMs`.
-- `PUT /value/{accountId}` body `{ "pointValueMilliRupees": 250 }` sets the value; `null` or `{}` clears it; outside 1–100,000 is `400`; unknown account is `404`.
+- `PUT /value/{accountId}` body `{ "pointValueMilliRupees": 250 }` sets the value; `null` or `{}` clears it; outside 1–100,000 is `400`; an unknown, deleted, or non-credit-card account is `404`.
 
 The balance is the latest `BALANCE` snapshot at or before now plus later earned minus redeemed and expired, floored at 0. Points are never added across cards.
 

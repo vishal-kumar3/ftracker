@@ -376,7 +376,7 @@ interface AccountDao {
     @Query("UPDATE reward_entries SET deletedAtEpochMs = NULL, updatedAtEpochMs = :now WHERE id = :id AND deletedAtEpochMs IS NOT NULL")
     suspend fun restoreRewardEntry(id: String, now: Long): Int
 
-    @Query("UPDATE accounts SET pointValueMilliRupees = :value, updatedAtEpochMs = :now WHERE id = :id AND deletedAtEpochMs IS NULL")
+    @Query("UPDATE accounts SET pointValueMilliRupees = :value, updatedAtEpochMs = :now WHERE id = :id AND deletedAtEpochMs IS NULL AND kind = 'CREDIT_CARD'")
     suspend fun setPointValue(id: String, value: Int?, now: Long): Int
 }
 
