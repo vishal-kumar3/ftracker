@@ -5,6 +5,7 @@
     categoryTakeaway,
     currentMonthBounds,
     excludedDuplicates,
+    istYearMonth,
     monthlyBurn,
     monthlySpendSeries,
     percentChange,
@@ -40,6 +41,7 @@
   import TransactionRow from "./TransactionRow.svelte";
 
   const now = new Date();
+  const istNow = istYearMonth(now);
   const fallbackMonth = currentMonthBounds(now);
 
   const budgets = $derived(loadBudgets());
@@ -99,7 +101,7 @@
   const budgetTotal = $derived(totalBudgetMinor(budgets));
   const spends = $derived(sumSpendByCategory(filteredRows, bounds.startMs, bounds.endMs));
   const burns = $derived(
-    categoryBurns(spends, budgets, now, now.getFullYear(), now.getMonth())
+    categoryBurns(spends, budgets, now, istNow.year, istNow.monthIndex)
   );
   const exceptions = $derived(budgetExceptions(burns));
   const takeaway = $derived(categoryTakeaway(spends));
@@ -107,7 +109,7 @@
   const monthSeries = $derived(monthlySpendSeries(filteredRows, now, 6));
   const projected = $derived(
     bounds.usingFallback
-      ? projectedMonthSpend(spendThisPeriod, now, now.getFullYear(), now.getMonth())
+      ? projectedMonthSpend(spendThisPeriod, now, istNow.year, istNow.monthIndex)
       : spendThisPeriod
   );
   const recent = $derived(
@@ -152,7 +154,7 @@
       return `${name}: ${spent} of ${budget} — over by ${formatInrMajor(Math.abs(row.remainingMinor))}.`;
     }
     const pace: string = formatInrMajor(
-      projectedMonthSpend(row.spentMinor, now, now.getFullYear(), now.getMonth())
+      projectedMonthSpend(row.spentMinor, now, istNow.year, istNow.monthIndex)
     );
     return `${name}: ${spent} of ${budget} — at risk (pace ${pace}).`;
   }
