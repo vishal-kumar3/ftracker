@@ -187,6 +187,7 @@ object SpendBridgeSheet {
                 }
             )
         }.toTypedArray()
+        val initial: BooleanArray = checked.copyOf()
         val autoFlagged: Boolean = wasOneOff && !tags.contains(MoneyKindTags.ONE_OFF)
         MaterialAlertDialogBuilder(context)
             .setTitle(R.string.home_bridge_row_title)
@@ -199,7 +200,14 @@ object SpendBridgeSheet {
             .setNegativeButton(R.string.home_bridge_close, null)
             .apply {
                 if (actions != null) {
-                    setNeutralButton(R.string.home_insight_change_category) { _, _ -> showCategoryPicker(context, row, actions) }
+                    setNeutralButton(R.string.home_insight_change_category) { _, _ ->
+                        // Keep ticks changed before leaving this dialog, so moving on never drops them.
+                        if (!checked.contentEquals(initial)) {
+                            val selected: Set<String> = kinds.filterIndexed { i: Int, _ -> checked[i] }.toSet()
+                            onSetTags(row.id, row.note, MoneyKindTags.apply(tags, selected, wasOneOff))
+                        }
+                        showCategoryPicker(context, row, actions)
+                    }
                 }
             }
             .show()
@@ -208,7 +216,7 @@ object SpendBridgeSheet {
     /** "Wrong category": pick another category for one row; the caller saves it with Undo. */
     private fun showCategoryPicker(context: Context, row: TransactionEntity, actions: InsightActions): Unit {
         val choices: List<LedgerCategory> = actions.categories
-        val labels: Array<String> = choices.map { category -> category.label }.toTypedArray()
+        val labels: Array<String> = choices.map { category -> category.displayLabel }.toTypedArray()
         val current: Int = choices.indexOfFirst { category -> category.id == row.categoryId }
         MaterialAlertDialogBuilder(context)
             .setTitle(R.string.home_insight_change_category)

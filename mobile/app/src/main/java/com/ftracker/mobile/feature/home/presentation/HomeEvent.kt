@@ -25,6 +25,11 @@ sealed interface HomeEvent {
         val undo: SetTags? = null
     ) : HomeEvent
     /** Insight "Change category": same last-write-wins path as a Sync category edit, with an optional Undo. */
-    data class SetCategory(val transactionId: String, val categoryId: String?, val undo: SetCategory? = null) : HomeEvent
+    data class SetCategory(
+        val transactionId: String,
+        val categoryId: String?,
+        val messageResId: Int = R.string.home_insight_category_saved,
+        val undo: SetCategory? = null
+    ) : HomeEvent
     data class LedgerQueryChanged(val query: String) : HomeEvent
 }
