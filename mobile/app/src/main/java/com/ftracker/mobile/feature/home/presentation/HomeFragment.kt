@@ -44,6 +44,7 @@ import com.ftracker.mobile.feature.insights.domain.ComparisonChoice
 import com.ftracker.mobile.feature.insights.domain.PeriodChoice
 import com.ftracker.mobile.feature.insights.domain.ResolvedSpendChoice
 import com.ftracker.mobile.feature.insights.domain.SpendBreakdown
+import com.ftracker.mobile.feature.insights.domain.SpendBridge
 import com.ftracker.mobile.feature.insights.domain.SpendChoice
 import com.ftracker.mobile.feature.insights.domain.SpendComparisonResult
 import com.ftracker.mobile.feature.insights.domain.SpendLabelText
@@ -147,6 +148,14 @@ class HomeFragment : Fragment() {
             viewModel.onEvent(HomeEvent.LedgerQueryChanged(text?.toString().orEmpty()))
         }
         ViewCompat.setScreenReaderFocusable(viewBinding.periodSpendCard, true)
+        val openBridge: (View) -> Unit = { target: View ->
+            HapticFeedbacks.performClick(target)
+            viewModel.uiState.value.let { state: HomeUiState ->
+                state.bridge?.let { bridge -> showBridgeSheet(bridge, state) }
+            }
+        }
+        viewBinding.heroBridgeButton.setOnClickListener(openBridge)
+        viewBinding.periodSpendAmount.setOnClickListener(openBridge)
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch {
@@ -230,7 +239,7 @@ class HomeFragment : Fragment() {
                 )
             budget != null -> getString(R.string.home_hero_of_budget, money(budget.capMinor))
             hero.comparison == PeriodSpendComparison.AVAILABLE && comparisonMinor != null ->
-                getString(R.string.home_period_spend_vs_available, money(comparisonMinor))
+                getString(HomeUiModels.availableStringRes(state.spendChoice.scope), money(comparisonMinor))
             else -> getString(R.string.home_hero_spent)
         }
         viewBinding.heroBudgetGroup.isVisible = budget != null
@@ -392,6 +401,20 @@ class HomeFragment : Fragment() {
         return key.split(" ").joinToString(" ") { word: String ->
             word.replaceFirstChar { ch: Char -> ch.titlecase(Locale.getDefault()) }
         }
+    }
+
+    private fun showBridgeSheet(bridge: SpendBridge, state: HomeUiState): Unit {
+        SpendBridgeSheet.show(
+            fragment = this,
+            bridge = bridge,
+            hideInvestments = state.spendChoice.hideInvestments,
+            onHideInvestments = { hide: Boolean ->
+                viewModel.onEvent(HomeEvent.SetSpendChoice(state.spendChoice.copy(hideInvestments = hide)))
+            },
+            onSetTags = { id: String, note: String?, tags: List<String> ->
+                viewModel.onEvent(HomeEvent.SetTags(id, note, tags))
+            }
+        )
     }
 
     private fun showSpendSheet(initial: SpendChoice): Unit {

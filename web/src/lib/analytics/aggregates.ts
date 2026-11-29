@@ -47,27 +47,54 @@ function hasTag(row: SyncTransaction, tag: string): boolean {
   return (row.tags ?? []).includes(tag);
 }
 
-/** DEBIT spend minus refund/cashback credits; repayment/bill-payment debits are not spend. */
-export function spendContributionMinor(row: SyncTransaction): number {
-  if (row.deletedAtEpochMs !== null) {
-    return 0;
+/** Well-known money-kind tags (mirrors the phone's MoneyKindTags). */
+export const OWN_TRANSFER = "own_transfer";
+export const INVESTMENT = "investment";
+export const SPLIT_PAYBACK = "split_payback";
+export const ONE_OFF = "one_off";
+/** Correction stored on the row: "Not a one-off" overrides the automatic flag. */
+export const NOT_ONE_OFF = "not_one_off";
+export const USER_KINDS: readonly string[] = [OWN_TRANSFER, INVESTMENT, SPLIT_PAYBACK, ONE_OFF];
+
+export type DebitBucket = "spend" | "own_transfer" | "bill_payment" | "investment";
+export type SpendKind = "gross" | "refund" | "cashback" | "split_payback" | "none";
+
+/** Precedence: own transfer, then card bill, then investment. */
+export function debitBucket(row: SyncTransaction): DebitBucket {
+  if (hasTag(row, OWN_TRANSFER)) {
+    return "own_transfer";
   }
-  if (row.isPossibleDuplicate === true) {
-    return 0;
+  if (hasTag(row, "repayment") || hasTag(row, "bill_payment")) {
+    return "bill_payment";
+  }
+  return hasTag(row, INVESTMENT) ? "investment" : "spend";
+}
+
+/** The one row filter for spend (phone: SpendFilter.kindOf). [hideInvestments] drops investment-tagged debits. */
+export function spendKindOf(row: SyncTransaction, hideInvestments: boolean = false): SpendKind {
+  if (row.deletedAtEpochMs !== null || row.isPossibleDuplicate === true) {
+    return "none";
   }
   if (row.type === "DEBIT") {
-    if (hasTag(row, "repayment") || hasTag(row, "bill_payment")) {
-      return 0;
-    }
-    return row.amountMinor;
+    const bucket: DebitBucket = debitBucket(row);
+    return bucket === "spend" || (bucket === "investment" && !hideInvestments) ? "gross" : "none";
   }
   if (row.type === "CREDIT") {
-    if (hasTag(row, "refund") || hasTag(row, "cashback")) {
-      return -row.amountMinor;
+    if (hasTag(row, "refund")) {
+      return "refund";
     }
-    return 0;
+    if (hasTag(row, "cashback")) {
+      return "cashback";
+    }
+    return hasTag(row, SPLIT_PAYBACK) ? "split_payback" : "none";
   }
-  return 0;
+  return "none";
+}
+
+/** DEBIT spend minus refund/cashback/split-payback credits; bill payments and own transfers are not spend. */
+export function spendContributionMinor(row: SyncTransaction, hideInvestments: boolean = false): number {
+  const kind: SpendKind = spendKindOf(row, hideInvestments);
+  return kind === "gross" ? row.amountMinor : kind === "none" ? 0 : -row.amountMinor;
 }
 
 function isInRange(row: SyncTransaction, startMs: number, endMs: number): boolean {
@@ -77,14 +104,15 @@ function isInRange(row: SyncTransaction, startMs: number, endMs: number): boolea
 export function monthlyBurn(
   rows: readonly SyncTransaction[],
   startMs: number,
-  endMs: number
+  endMs: number,
+  hideInvestments: boolean = false
 ): number {
   let total: number = 0;
   for (const row of rows) {
     if (!isInRange(row, startMs, endMs)) {
       continue;
     }
-    total += spendContributionMinor(row);
+    total += spendContributionMinor(row, hideInvestments);
   }
   return Math.max(0, total);
 }
@@ -92,14 +120,15 @@ export function monthlyBurn(
 export function sumSpendByCategory(
   rows: readonly SyncTransaction[],
   startMs: number,
-  endMs: number
+  endMs: number,
+  hideInvestments: boolean = false
 ): CategorySpend[] {
   const totals = new Map<string, number>();
   for (const row of rows) {
     if (!isInRange(row, startMs, endMs)) {
       continue;
     }
-    const delta: number = spendContributionMinor(row);
+    const delta: number = spendContributionMinor(row, hideInvestments);
     if (delta === 0) {
       continue;
     }

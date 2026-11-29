@@ -37,6 +37,8 @@ export type SpendChoice = {
   period: PeriodChoice;
   comparison: ComparisonChoice;
   sameDayToDate: boolean;
+  /** Investment-tagged debits leave spend (hero, bridge, comparison). Off by default. */
+  hideInvestments: boolean;
 };
 
 export const DEFAULT_SPEND_CHOICE: SpendChoice = {
@@ -44,6 +46,7 @@ export const DEFAULT_SPEND_CHOICE: SpendChoice = {
   period: { kind: "this_month" },
   comparison: { kind: "previous" },
   sameDayToDate: true,
+  hideInvestments: false,
 };
 
 const ROLLING_DAYS: number = 30;
@@ -179,6 +182,7 @@ export function parseStoredSpendChoice(raw: string | null): SpendChoice {
       period?: { kind?: string; start?: unknown; end?: unknown };
       comparison?: { kind?: string; start?: unknown; end?: unknown };
       sameDayToDate?: unknown;
+      hideInvestments?: unknown;
     };
     const sr = parsed.scope;
     const pr = parsed.period;
@@ -210,7 +214,9 @@ export function parseStoredSpendChoice(raw: string | null): SpendChoice {
         comparison = { kind: "custom", ...r };
       }
     }
-    return { scope, period, comparison, sameDayToDate: parsed.sameDayToDate !== false };
+    return { scope, period, comparison, sameDayToDate: parsed.sameDayToDate !== false,
+      hideInvestments: parsed.hideInvestments === true,
+    };
   } catch {
     return structuredClone(DEFAULT_SPEND_CHOICE);
   }

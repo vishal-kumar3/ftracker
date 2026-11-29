@@ -10,6 +10,7 @@ import com.ftracker.mobile.feature.home.domain.PeriodSpendSummary
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
 import com.ftracker.mobile.feature.insights.domain.ComparisonBasis
 import com.ftracker.mobile.feature.insights.domain.SpendPeriod
+import com.ftracker.mobile.feature.insights.domain.SpendScope
 import java.time.LocalDate
 import java.time.ZonedDateTime
 import java.util.TimeZone
@@ -307,5 +308,11 @@ class HomeUiModelsTest {
         val closed: HomeHeroModel? = HomeUiModels.hero(summary, today, elapsedDays = 28, totalDays = 28, isOpen = false)
         assertTrue(open?.budget?.perDayMinor != null)
         assertNull(closed?.budget?.perDayMinor)
+    }
+
+    @Test
+    fun availableLineSaysOnThisCardOnlyInAccountScope(): Unit {
+        assertEquals(R.string.home_period_spend_vs_available_card, HomeUiModels.availableStringRes(SpendScope.Account("a")))
+        assertEquals(R.string.home_period_spend_vs_available, HomeUiModels.availableStringRes(SpendScope.Combined))
     }
 }

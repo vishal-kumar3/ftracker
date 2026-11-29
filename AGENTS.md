@@ -101,7 +101,7 @@ Database: `FtrackerDatabase` → `mobile/schemas/com.ftracker.mobile.core.databa
 | `merchant_rules` | Merchant substring → categoryId |
 | `ledger_categories` | User-editable category catalog (seeded with the 13 built-in ids); optional `emoji` for custom rows |
 
-Transaction extras: `note`, `tagsJson` (normalized lowercase tags, max 8 × 32 chars), and `isTimeUnknown`. Known tags: `refund`, `cashback`, `repayment`, `bill_payment`, `statement_only`.
+Transaction extras: `note`, `tagsJson` (normalized lowercase tags, max 8 × 32 chars), and `isTimeUnknown`. Known tags: `refund`, `cashback`, `repayment`, `bill_payment`, `statement_only`, and the user-set money kinds `own_transfer`, `investment`, `split_payback`, `one_off` (plus the `not_one_off` correction). All spend rules go through `SpendFilter` (web `spendKindOf`).
 
 Manual composition root: `FtrackerApplication`. ViewModels read repositories from the `Application`. Do not add Hilt/Koin unless asked.
 

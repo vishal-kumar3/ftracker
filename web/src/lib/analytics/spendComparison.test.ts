@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import fixture from "./spendComparison.fixture.json";
 import type { SyncAccount, SyncStatement, SyncTransaction } from "../api/types";
+import { applyMoneyKinds, computeBridge, isOneOff, medianDebitMinor } from "./spendBridge";
+import { computeBreakdown } from "./spendComparison";
 import { cardCycleRows, cardsWithoutStatementDay, statementDayOf } from "./cardCycles";
 import {
   comparisonLabel,
@@ -193,6 +195,7 @@ describe("stored choice", () => {
       period: { kind: "custom", start: "2026-10-01", end: "2026-10-20" },
       comparison: { kind: "average_3" },
       sameDayToDate: false,
+      hideInvestments: true,
     };
     expect(parseStoredSpendChoice(JSON.stringify(saved))).toEqual(saved);
   });
@@ -317,6 +320,7 @@ describe("card cycles", () => {
       period: { kind: "this_cycle" },
       comparison: { kind: "previous" },
       sameDayToDate: true,
+      hideInvestments: false,
     };
     expect(parseStoredSpendChoice(JSON.stringify(saved))).toEqual(saved);
     expect(parseStoredSpendChoice(JSON.stringify({ ...saved, scope: { kind: "account", accountId: 7 } })).scope).toEqual({
@@ -334,5 +338,69 @@ describe("card cycles", () => {
     ).toBe("the average of the last 3 cycles");
     const prev = { kind: "single" as const, period: cardCycle(4, 2026, 3) };
     expect(comparisonHeadlineLabel(prev, 20, comparisonLabel(prev, now))).toBe("the same days of cycle 5 Feb–4 Mar");
+  });
+});
+
+describe("money-kind bridge (shared fixture, phone parity)", () => {
+  const bridgeRows = fixture.bridge.rows as SyncTransaction[];
+
+  it("has every scenario the Kotlin parity test counts", () => {
+    expect(fixture.bridge.scenarios).toHaveLength(4);
+  });
+
+  for (const sc of fixture.bridge.scenarios) {
+    it(sc.name, () => {
+      const scoped = scopeRows(bridgeRows, sc.scope.kind === "account" ? { kind: "account", accountId: sc.scope.accountId! } : { kind: "combined" });
+      const b = computeBridge(scoped, sc.startMs, sc.endMs, sc.hideInvestments);
+      const e = sc.expected;
+      expect({
+        moneyOut: b.moneyOutMinor, own: b.ownTransferMinor, bill: b.billPaymentMinor, inv: b.investmentMinor,
+        gross: b.grossMinor, refund: b.refundMinor, cashback: b.cashbackMinor, split: b.splitPaybackMinor,
+        net: b.netMinor, oneOff: b.oneOffMinor, everyday: b.everydayMinor,
+      }).toEqual({
+        moneyOut: e.moneyOut, own: e.ownTransfer, bill: e.billPayment, inv: e.investment,
+        gross: e.gross, refund: e.refund, cashback: e.cashback, split: e.splitPayback,
+        net: e.net, oneOff: e.oneOff, everyday: e.everyday,
+      });
+      expect(b.investmentsHidden).toBe(sc.hideInvestments);
+      // The comparison engine feeds on the same filter: same gross and net as the bridge.
+      const cmp = computeBreakdown(scoped, sc.startMs, sc.endMs, sc.hideInvestments);
+      expect([cmp.grossMinor, cmp.netMinor, cmp.splitPaybackMinor]).toEqual([e.gross, e.net, e.splitPayback]);
+      // Each line is tappable: its rows add up to its amount.
+      expect(b.rows.money_out.reduce((t, r) => t + r.amountMinor, 0)).toBe(e.moneyOut);
+      expect(b.rows.everyday.length + b.rows.one_off.length).toBe(b.rows.gross.length);
+    });
+  }
+
+  it("never lets an own transfer, bill payment, or hidden investment become a cause", () => {
+    const cmp = computeBreakdown(bridgeRows, 0, Number.MAX_SAFE_INTEGER, true);
+    expect([...cmp.byMerchant.keys()]).toEqual(["bridge mart"]);
+    // Gross all-time with investments hidden: 1,700,000 in August plus 200,000 in September.
+    expect([...cmp.byCategory.values()].reduce((t, v) => t + v, 0)).toBe(1900000);
+  });
+
+  it("flags a large debit automatically, and 'Not a one-off' sticks until it is tagged again", () => {
+    const x17 = bridgeRows.find((r) => r.id === "x17")!;
+    const median = medianDebitMinor(bridgeRows, false);
+    expect(median).toBe(120000);
+    expect(isOneOff(x17, median)).toBe(true);
+    const unmarked = { ...x17, tags: applyMoneyKinds(x17.tags ?? [], new Set(), true) };
+    expect(unmarked.tags).toEqual(["not_one_off"]);
+    expect(isOneOff(unmarked, median)).toBe(false);
+    const again = { ...x17, tags: applyMoneyKinds(unmarked.tags, new Set(["one_off"]), false) };
+    expect(again.tags).toEqual(["one_off"]);
+    expect(isOneOff(again, median)).toBe(true);
+  });
+
+  it("needs history, and a floor, before flagging", () => {
+    expect(medianDebitMinor(bridgeRows.slice(4, 8), false)).toBeNull();
+    const small = { ...bridgeRows[0], tags: [], amountMinor: 499999 };
+    expect(isOneOff(small, 100)).toBe(false);
+  });
+
+  it("applyMoneyKinds keeps other tags and replaces money kinds", () => {
+    expect(applyMoneyKinds(["refund", "own_transfer", "food"], new Set(["investment"]), false)).toEqual([
+      "refund", "food", "investment",
+    ]);
   });
 });
