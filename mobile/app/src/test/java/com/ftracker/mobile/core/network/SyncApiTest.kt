@@ -522,6 +522,79 @@ class SyncApiTest {
     }
 
     @Test
+    fun statementImportCarriesRewardsAndNeedsAPeriod(): Unit = testApplication {
+        val pin: SyncPin = SyncPin(clock = fixedClock)
+        val pinValue: String = pin.rotate()
+        val repository: FakeRepository = FakeRepository()
+        application {
+            configureSyncApi(
+                repository = repository,
+                accountRepository = FakeAccountRepository(),
+                syncPin = pin,
+                clock = fixedClock
+            )
+        }
+        val bodyFor: (String) -> String = { period: String ->
+            """
+            {"sourceBankCode":"SLICE","accountId":"33333333-3333-3333-3333-333333333333",$period
+             "transactions":[{"occurredAtEpochMs":10,"type":"DEBIT","amountMinor":4000,"channel":"CARD",
+             "instrumentType":"CREDIT_CARD","descriptionRaw":"Spend · Sample cafe"}],
+             "rewards":{"cashbackMinor":2500,"pointsEarned":120,"pointsLabel":"monies","interestMinor":null,
+             "feesMinor":1000,"gstMinor":180}}
+            """.trimIndent()
+        }
+        val ok = client.post("/api/v1/imports/statements") {
+            header(HttpHeaders.Authorization, "Bearer $pinValue")
+            contentType(ContentType.Application.Json)
+            setBody(bodyFor("\"statementFromEpochMs\":5,\"statementToEpochMs\":20,"))
+        }
+        assertEquals(HttpStatusCode.OK, ok.status)
+        val expected = com.ftracker.mobile.feature.accounts.domain.StatementRewards(
+            cashbackMinor = 2500L, pointsEarned = 120L, pointsLabel = "monies",
+            interestMinor = null, feesMinor = 1000L, gstMinor = 180L
+        )
+        assertEquals(expected, repository.lastImport?.rewards)
+        val noPeriod = client.post("/api/v1/imports/statements") {
+            header(HttpHeaders.Authorization, "Bearer $pinValue")
+            contentType(ContentType.Application.Json)
+            setBody(bodyFor(""))
+        }
+        assertEquals(HttpStatusCode.BadRequest, noPeriod.status)
+        assertEquals(1, repository.importCalls)
+    }
+
+    @Test
+    fun rewardStatementsListsSummaries(): Unit = testApplication {
+        val pin: SyncPin = SyncPin(clock = fixedClock)
+        val pinValue: String = pin.rotate()
+        val accounts: FakeAccountRepository = FakeAccountRepository()
+        accounts.summaries = listOf(
+            com.ftracker.mobile.feature.accounts.data.local.StatementSummaryEntity(
+                id = "s1", accountId = "card-a", sourceBankCode = "HDFC", periodStartEpochMs = 5L,
+                periodEndEpochMs = 20L, cashbackMinor = 2500L, pointsEarned = null, pointsLabel = null,
+                interestMinor = 0L, feesMinor = null, gstMinor = 180L, rewardEntryId = null,
+                createdAtEpochMs = 30L, updatedAtEpochMs = 30L
+            )
+        )
+        application {
+            configureSyncApi(
+                repository = FakeRepository(),
+                accountRepository = accounts,
+                syncPin = pin,
+                clock = fixedClock
+            )
+        }
+        val response = client.get("/api/v1/rewards/statements") {
+            header(HttpHeaders.Authorization, "Bearer $pinValue")
+        }
+        assertEquals(HttpStatusCode.OK, response.status)
+        val text: String = response.bodyAsText()
+        assertTrue(text.contains("\"periodEndEpochMs\":20"))
+        assertTrue(text.contains("\"feesMinor\":null"))
+        assertTrue(text.contains("\"gstMinor\":180"))
+    }
+
+    @Test
     fun annotationsUpdateApplies(): Unit = testApplication {
         val pin: SyncPin = SyncPin(clock = fixedClock)
         val pinValue: String = pin.rotate()
@@ -854,6 +927,9 @@ class SyncApiTest {
         }
         override suspend fun deleteRewardEntry(id: String): Boolean = false
         override suspend fun restoreRewardEntry(id: String): Boolean = false
+        var summaries: List<com.ftracker.mobile.feature.accounts.data.local.StatementSummaryEntity> = emptyList()
+        override fun observeStatementSummaries() = flowOf(summaries)
+        override suspend fun listStatementSummaries() = summaries
     }
 
     private class FakeRepository(
@@ -933,8 +1009,11 @@ class SyncApiTest {
             return deleteResult
         }
 
+        var lastImport: StatementImportRequest? = null
+
         override suspend fun importStatementTransactions(request: StatementImportRequest): StatementImportResult {
             importCalls += 1
+            lastImport = request
             return importResult
         }
     }

@@ -7,7 +7,7 @@ import {
   sbiPeriodDateToEpochMs,
   type SbiParseResult,
 } from "./sbi_savings_parser";
-import type { ParsedBankStatement, StatementTextParser } from "./types";
+import type { ParsedBankStatement, StatementRewardsSummary, StatementTextParser } from "./types";
 
 function mapSbiSavings(raw: SbiParseResult): ParsedBankStatement {
   return {
@@ -93,3 +93,24 @@ export function supportedStatementLabels(): string[] {
 }
 
 export { accountLastDigits };
+
+/**
+ * The rewards to send with an import, or null. The phone saves them only for a credit card and keys them by
+ * period end, so a statement imported into a bank account, or one without both period dates, sends none
+ * (its rows still import). The Import preview uses the same rule to say whether the figures are saved.
+ */
+export function rewardsToSave(
+  parsed: ParsedBankStatement,
+  accountKind: string | null
+): StatementRewardsSummary | null {
+  if (
+    parsed.rewards === null ||
+    parsed.statementFromEpochMs === null ||
+    parsed.statementToEpochMs === null ||
+    accountKind !== "CREDIT_CARD"
+  ) {
+    return null;
+  }
+  return parsed.rewards;
+}
+

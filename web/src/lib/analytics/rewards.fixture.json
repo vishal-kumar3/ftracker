@@ -58,5 +58,12 @@
       "cardsWithoutValue": 1,
       "returnRateBps": 250
     }
-  }
+  },
+  "statementCosts": [
+    {"name": "every figure printed, points valued", "summary": {"cashbackMinor": 2500, "pointsEarned": 120, "interestMinor": 0, "feesMinor": 1000, "gstMinor": 180}, "pointValueMilliRupees": 250, "expected": {"costMinor": 1180, "rewardsMinor": 5500, "hasUnvaluedPoints": false}},
+    {"name": "cashback card, fees not printed", "summary": {"cashbackMinor": 4200, "pointsEarned": null, "interestMinor": 0, "feesMinor": null, "gstMinor": 0}, "pointValueMilliRupees": null, "expected": {"costMinor": 0, "rewardsMinor": 4200, "hasUnvaluedPoints": false}},
+    {"name": "points without a value, no charges printed", "summary": {"cashbackMinor": null, "pointsEarned": 400, "interestMinor": null, "feesMinor": null, "gstMinor": null}, "pointValueMilliRupees": null, "expected": {"costMinor": null, "rewardsMinor": null, "hasUnvaluedPoints": true}},
+    {"name": "odd point value floors to a paisa", "summary": {"cashbackMinor": null, "pointsEarned": 7, "interestMinor": null, "feesMinor": 99, "gstMinor": null}, "pointValueMilliRupees": 333, "expected": {"costMinor": 99, "rewardsMinor": 233, "hasUnvaluedPoints": false}},
+    {"name": "zero points earned is not unvalued", "summary": {"cashbackMinor": 0, "pointsEarned": 0, "interestMinor": 1500, "feesMinor": null, "gstMinor": 270}, "pointValueMilliRupees": null, "expected": {"costMinor": 1770, "rewardsMinor": 0, "hasUnvaluedPoints": false}}
+  ]
 }
