@@ -42,13 +42,16 @@ data class SpendBreakdown(
                 if (kind == SpendFilter.Kind.NONE) {
                     continue
                 }
+                val signed: Long = SpendFilter.contributionMinor(row)
                 when (kind) {
-                    SpendFilter.Kind.GROSS -> gross += row.amountMinor
+                    SpendFilter.Kind.GROSS -> {
+                        gross += row.amountMinor
+                        // Refund/cashback live in refundMinor/cashbackMinor; never a category cause.
+                        byCategory[row.categoryId] = (byCategory[row.categoryId] ?: 0L) + signed
+                    }
                     SpendFilter.Kind.REFUND -> refund += row.amountMinor
                     else -> cashback += row.amountMinor
                 }
-                val signed: Long = SpendFilter.contributionMinor(row)
-                byCategory[row.categoryId] = (byCategory[row.categoryId] ?: 0L) + signed
                 val mk: String = merchantKey(row.merchantName)
                 byMerchant[mk] = (byMerchant[mk] ?: 0L) + signed
             }

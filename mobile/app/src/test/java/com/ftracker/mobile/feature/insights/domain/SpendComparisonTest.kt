@@ -1,10 +1,12 @@
 package com.ftracker.mobile.feature.insights.domain
 
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
+import com.ftracker.mobile.feature.home.domain.PeriodSpend
 import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
 import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -23,7 +25,8 @@ class SpendComparisonTest {
         )
         val s: Long = ms(2026, 3, 1)
         val e: Long = ms(2026, 4, 1)
-        assertEquals(175_00L, SpendBreakdown.compute(rows, accounts, SpendScope.Combined, s, e).netMinor)
+        // Combined = every row SpendFilter keeps, like Home; the "gone" account row counts too.
+        assertEquals(1_174_00L, SpendBreakdown.compute(rows, accounts, SpendScope.Combined, s, e).netMinor)
         assertEquals(100_00L, SpendBreakdown.compute(rows, accounts, SpendScope.Account("card"), s, e).netMinor)
     }
 
@@ -214,13 +217,123 @@ class SpendComparisonTest {
         assertEquals(listOf("gym", "quickmart", "unknown"), r.topMerchantCauses.map { it.key })
     }
 
+    @Test
+    fun combinedMatchesHomePeriodSpend(): Unit {
+        val pending: AccountEntity = account("pending", "CREDIT_CARD", isApproved = false)
+        val archived: AccountEntity = account("old", "BANK_ACCOUNT", isArchived = true)
+        val all: List<AccountEntity> = listOf(card, bank, pending, archived)
+        val rows: List<TransactionEntity> = listOf(
+            txn("c", 100_00L, ms(2026, 3, 5), accountId = "card"),
+            txn("p", 200_00L, ms(2026, 3, 6), accountId = "pending"),
+            txn("o", 300_00L, ms(2026, 3, 7), accountId = "old"),
+            txn("cash", 50_00L, ms(2026, 3, 8), accountId = null),
+            txn("r", 20_00L, ms(2026, 3, 9), type = "CREDIT", accountId = "card", tagsJson = """["refund"]"""),
+            txn("bill", 400_00L, ms(2026, 3, 10), accountId = "bank", tagsJson = """["bill_payment"]""")
+        )
+        val now: Long = ms(2026, 3, 15)
+        val month: SpendPeriod.CalendarMonth = SpendPeriod.currentMonth(now)
+        val combined: Long = SpendBreakdown.compute(
+            rows, all, SpendScope.Combined, month.startEpochMs, month.endEpochMs
+        ).netMinor
+        val home: Long = PeriodSpend.forCurrentMonth(rows, all, emptyList(), 0L, now, SpendPeriod.IST).spendMinor
+        assertEquals(630_00L, combined)
+        assertEquals(home, combined)
+    }
+
+    @Test
+    fun rejectsEmptyOrReversedPeriods(): Unit {
+        val d: LocalDate = LocalDate.of(2026, 3, 10)
+        assertFailsWith<IllegalArgumentException> { SpendPeriod.CustomRange(d.plusDays(10), d) }
+        assertFailsWith<IllegalArgumentException> { SpendPeriod.CustomRange(d, d) }
+        assertFailsWith<IllegalArgumentException> { SpendPeriod.RollingWindow(0, d) }
+        assertFailsWith<IllegalArgumentException> { SpendPeriod.RollingWindow(-7, d) }
+    }
+
+    @Test
+    fun refundAndCashbackAreNotCategoryCauses(): Unit {
+        val rows: List<TransactionEntity> = listOf(
+            txn("d", 100_00L, ms(2026, 3, 5), merchant = "Cafe", categoryId = "dining"),
+            txn("r", 40_00L, ms(2026, 3, 6), type = "CREDIT", merchant = "Cafe",
+                categoryId = "refund", tagsJson = """["refund"]"""),
+            txn("cb", 5_00L, ms(2026, 3, 7), type = "CREDIT", merchant = "Bank",
+                categoryId = "cashback", tagsJson = """["cashback"]""")
+        )
+        val r: SpendComparisonResult = SpendComparison.compare(
+            rows, accounts, SpendScope.Combined,
+            SpendPeriod.CalendarMonth(2026, 3),
+            ComparisonBasis.Single(SpendPeriod.CalendarMonth(2026, 2)),
+            nowEpochMs = ms(2026, 6, 1)
+        )
+        assertEquals(listOf("dining"), r.topCategoryCauses.map { it.key })
+        assertEquals(55_00L, r.current.netMinor)
+        assertEquals(60_00L, r.current.byMerchant["cafe"]) // merchant netting kept
+    }
+
+    @Test
+    fun istMonthEdgeRows(): Unit {
+        val mar = SpendPeriod.CalendarMonth(2026, 3)
+        val apr = SpendPeriod.CalendarMonth(2026, 4)
+        val rows: List<TransactionEntity> = listOf(
+            txn("late", 10_00L, istMs(2026, 3, 31, 23, 59)),
+            txn("next", 20_00L, istMs(2026, 4, 1, 0, 0))
+        )
+        assertEquals(10_00L, SpendBreakdown.compute(rows, accounts, SpendScope.Combined, mar.startEpochMs, mar.endEpochMs).netMinor)
+        assertEquals(20_00L, SpendBreakdown.compute(rows, accounts, SpendScope.Combined, apr.startEpochMs, apr.endEpochMs).netMinor)
+    }
+
+    @Test
+    fun leapYearFebruaryAndSamePeriodLastYear(): Unit {
+        assertEquals(29, SpendPeriod.CalendarMonth(2024, 2).dayCount)
+        val leapDay = SpendPeriod.CustomRange(LocalDate.of(2024, 2, 29), LocalDate.of(2024, 3, 1))
+        assertEquals(
+            SpendPeriod.CustomRange(LocalDate.of(2023, 2, 28), LocalDate.of(2023, 3, 1)),
+            leapDay.samePeriodLastYear()
+        )
+    }
+
+    @Test
+    fun averageBasisClampsShorterMonths(): Unit {
+        val mar = SpendPeriod.CalendarMonth(2026, 3)
+        val r: SpendComparisonResult = SpendComparison.compare(
+            emptyList(), accounts, SpendScope.Combined, mar,
+            ComparisonBasis.Average(mar.lastNEquivalentPeriods(3)), // Feb 28, Jan 31, Dec 31
+            nowEpochMs = ms(2026, 3, 31)
+        )
+        assertEquals(31, r.currentDays)
+        assertTrue(r.isClamped)
+        assertEquals(30, r.comparisonDays) // (28 + 31 + 31) / 3
+        assertTrue(r.showPerDay)
+    }
+
+    @Test
+    fun periodStartingAfterNowHasZeroDays(): Unit {
+        val r: SpendComparisonResult = SpendComparison.compare(
+            listOf(txn("a", 10_00L, ms(2026, 4, 5))), accounts, SpendScope.Combined,
+            SpendPeriod.CalendarMonth(2026, 5),
+            ComparisonBasis.Single(SpendPeriod.CalendarMonth(2026, 4)),
+            nowEpochMs = ms(2026, 4, 10)
+        )
+        assertEquals(0, r.currentDays)
+        assertEquals(0L, r.currentPerDayMinor)
+        assertEquals(0L, r.current.netMinor)
+        assertEquals(0, r.comparisonDays)
+    }
+
+    private fun istMs(y: Int, m: Int, d: Int, h: Int, min: Int): Long =
+        LocalDate.of(y, m, d).atTime(h, min).atZone(SpendPeriod.IST).toInstant().toEpochMilli()
+
     private fun ms(y: Int, m: Int, d: Int, h: Int = 12): Long =
         LocalDate.of(y, m, d).atStartOfDay(SpendPeriod.IST).plusHours(h.toLong()).toInstant().toEpochMilli()
 
-    private fun account(id: String, kind: String): AccountEntity = AccountEntity(
+    private fun account(
+        id: String,
+        kind: String,
+        isApproved: Boolean = true,
+        isArchived: Boolean = false
+    ): AccountEntity = AccountEntity(
         id = id, displayName = "HDFC ••••1234", kind = kind, bankCode = "HDFC", lastDigits = "1234",
         currencyCode = "INR", creditLimitMinor = null, rewardBaseBps = null, rewardCategoryJson = null,
-        colorHex = null, isArchived = false, isApproved = true, createdAtEpochMs = 1L,
+        colorHex = null, isArchived = isArchived, isApproved = isApproved, createdAtEpochMs = 1L,
         updatedAtEpochMs = 1L, deletedAtEpochMs = null
     )
 
