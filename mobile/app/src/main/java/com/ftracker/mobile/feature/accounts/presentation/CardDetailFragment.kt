@@ -1,5 +1,6 @@
 package com.ftracker.mobile.feature.accounts.presentation
 
+import com.ftracker.mobile.feature.accounts.domain.AccountStatementDay
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -198,6 +199,8 @@ class CardDetailFragment : Fragment() {
             }.orEmpty()
         )
         dialogBinding.archivedSwitch.isChecked = account.isArchived
+        dialogBinding.statementDayLayout.isVisible = account.kind == "CREDIT_CARD"
+        dialogBinding.statementDayInput.setText(account.statementDay?.toString().orEmpty())
         val dialog: AlertDialog = MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.edit_account_title)
             .setView(dialogBinding.root)
@@ -243,6 +246,12 @@ class CardDetailFragment : Fragment() {
                     dialogBinding.rewardBpsInput.error = getString(R.string.edit_reward_bps_error)
                     return@setOnClickListener
                 }
+                val dayText: String = dialogBinding.statementDayInput.text?.toString()?.trim().orEmpty()
+                val statementDay: Int? = dayText.toIntOrNull()?.takeIf { day: Int -> day in AccountStatementDay.VALID }
+                if (dayText.isNotBlank() && statementDay == null) {
+                    dialogBinding.statementDayLayout.error = getString(R.string.edit_statement_day_error)
+                    return@setOnClickListener
+                }
                 viewModel.onEvent(
                     AccountsEvent.SaveAccount(
                         accountId = account.id,
@@ -253,7 +262,8 @@ class CardDetailFragment : Fragment() {
                         creditLimitMinor = creditLimitMinor,
                         rewardBaseBps = rewardBaseBps,
                         isArchived = dialogBinding.archivedSwitch.isChecked,
-                        isApproved = account.isApproved
+                        isApproved = account.isApproved,
+                        statementDay = statementDay
                     )
                 )
                 HapticFeedbacks.performConfirm(dialog.getButton(AlertDialog.BUTTON_POSITIVE))

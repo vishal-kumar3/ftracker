@@ -1,5 +1,7 @@
 package com.ftracker.mobile.feature.insights.domain
 
+import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
+import com.ftracker.mobile.feature.accounts.data.local.CardStatementEntity
 import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
 import com.ftracker.mobile.feature.transactions.domain.TransactionTags
 import kotlinx.serialization.json.Json
@@ -27,16 +29,19 @@ class SpendComparisonParityTest {
             File("../../web/src/lib/analytics/spendComparison.fixture.json").readText()
         ).jsonObject
         val rows: List<TransactionEntity> = root.getValue("rows").jsonArray.map { row -> toEntity(row.jsonObject) }
+        val accounts: List<AccountEntity> = root.getValue("accounts").jsonArray.map { a -> toAccount(a.jsonObject) }
+        val statements: List<CardStatementEntity> =
+            root.getValue("statements").jsonArray.map { s -> toStatement(s.jsonObject) }
         val scenarios: JsonArray = root.getValue("scenarios").jsonArray
-        assertEquals(16, scenarios.size)
+        assertEquals(25, scenarios.size)
         for (element: JsonElement in scenarios) {
             val scenario: JsonObject = element.jsonObject
             val name: String = scenario.getValue("name").jsonPrimitive.content
             val now: Long = scenario.getValue("nowEpochMs").jsonPrimitive.long
-            val choice: SpendChoice = toChoice(scenario.getValue("choice").jsonObject)
-            val resolved: ResolvedSpendChoice = choice.resolve(now)
+            val eff: EffectiveSpendChoice = toChoice(scenario.getValue("choice").jsonObject).effective(accounts, statements)
+            val resolved: ResolvedSpendChoice = eff.choice.resolve(now, eff.statementDay)
             val r: SpendComparisonResult = SpendComparison.compare(
-                rows, emptyList(), SpendScope.Combined, resolved.period, resolved.basis, now, choice.sameDayToDate
+                rows, accounts, eff.choice.scope, resolved.period, resolved.basis, now, eff.choice.sameDayToDate
             )
             val e: JsonObject = scenario.getValue("expected").jsonObject
             assertEquals(money(e, "current"), money(r.current), name)
@@ -74,11 +79,32 @@ class SpendComparisonParityTest {
     private fun toChoice(o: JsonObject): SpendChoice {
         val p: JsonObject = o.getValue("period").jsonObject
         val c: JsonObject = o.getValue("comparison").jsonObject
+        val s: JsonObject? = o["scope"]?.jsonObject
         fun str(x: JsonObject, k: String): String? = x[k]?.jsonPrimitive?.contentOrNull
         return SpendChoice.fromStored(
             str(p, "kind"), str(p, "start"), str(p, "end"),
             str(c, "kind"), str(c, "start"), str(c, "end"),
-            o.getValue("sameDayToDate").jsonPrimitive.booleanOrNull
+            o.getValue("sameDayToDate").jsonPrimitive.booleanOrNull,
+            s?.takeIf { str(it, "kind") == "account" }?.let { str(it, "accountId") }
+        )
+    }
+
+    private fun toAccount(a: JsonObject): AccountEntity = AccountEntity(
+        id = a.getValue("id").jsonPrimitive.content, displayName = "AXIS ••••1234",
+        kind = a.getValue("kind").jsonPrimitive.content, bankCode = "AXIS", lastDigits = "1234",
+        currencyCode = "INR", creditLimitMinor = 10_000_000L, rewardBaseBps = null, rewardCategoryJson = null,
+        colorHex = null, isArchived = false, isApproved = true, createdAtEpochMs = 1L, updatedAtEpochMs = 1L,
+        deletedAtEpochMs = null, statementDay = a["statementDay"]?.takeIf { it !is JsonNull }?.jsonPrimitive?.int
+    )
+
+    private fun toStatement(s: JsonObject): CardStatementEntity {
+        val date: Long = s.long("statementDateEpochMs")
+        return CardStatementEntity(
+            id = s.getValue("id").jsonPrimitive.content, accountId = s.getValue("accountId").jsonPrimitive.content,
+            sourceAlertId = null, totalDueMinor = 100_000L, minimumDueMinor = null, dueDateEpochMs = date,
+            statementDateEpochMs = date, paidMinor = 0L, status = "OPEN", createdAtEpochMs = 1L,
+            updatedAtEpochMs = 1L,
+            deletedAtEpochMs = s["deletedAtEpochMs"]?.takeIf { it !is JsonNull }?.jsonPrimitive?.long
         )
     }
 

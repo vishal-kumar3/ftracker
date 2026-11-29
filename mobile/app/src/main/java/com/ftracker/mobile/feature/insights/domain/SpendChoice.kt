@@ -1,5 +1,8 @@
 package com.ftracker.mobile.feature.insights.domain
 
+import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
+import com.ftracker.mobile.feature.accounts.data.local.CardStatementEntity
+import com.ftracker.mobile.feature.accounts.domain.AccountStatementDay
 import java.time.LocalDate
 
 /** What the user picked for the current period. Every kind follows "today" except [Custom]. */
@@ -7,6 +10,10 @@ sealed interface PeriodChoice {
     data object ThisMonth : PeriodChoice
     data object LastMonth : PeriodChoice
     data object Last30Days : PeriodChoice
+
+    /** Only for [SpendScope.Account] on a credit card with a known statement day. */
+    data object ThisCycle : PeriodChoice
+    data object LastCycle : PeriodChoice
 
     /** Inclusive UI dates, mapped to a half-open [SpendPeriod.CustomRange] on resolve. */
     data class Custom(val start: LocalDate, val endInclusive: LocalDate) : PeriodChoice
@@ -25,17 +32,34 @@ data class ResolvedSpendChoice(
     val basis: ComparisonBasis
 )
 
-/** Persisted Home choice: current period, comparison, and same-day-to-date. Combined scope only. */
+/** The stored choice made safe for today's accounts, plus what resolving it needs. */
+data class EffectiveSpendChoice(
+    val choice: SpendChoice,
+    val account: AccountEntity?,
+    val statementDay: Int?
+)
+
+/** Persisted Home choice: scope, current period, comparison, and same-day-to-date. */
 data class SpendChoice(
     val period: PeriodChoice = PeriodChoice.ThisMonth,
     val comparison: ComparisonChoice = ComparisonChoice.Previous,
-    val sameDayToDate: Boolean = true
+    val sameDayToDate: Boolean = true,
+    val scope: SpendScope = SpendScope.Combined
 ) {
-    fun resolve(nowEpochMs: Long): ResolvedSpendChoice {
+    val isCycle: Boolean get() = period == PeriodChoice.ThisCycle || period == PeriodChoice.LastCycle
+
+    /** [statementDay] is the scoped card's resolved day. A cycle without one resolves as this month. */
+    fun resolve(nowEpochMs: Long, statementDay: Int? = null): ResolvedSpendChoice {
+        val cycleDay: Int? = statementDay.takeIf { scope is SpendScope.Account }
         val current: SpendPeriod = when (period) {
             PeriodChoice.ThisMonth -> SpendPeriod.currentMonth(nowEpochMs)
             PeriodChoice.LastMonth -> SpendPeriod.currentMonth(nowEpochMs).previousEquivalent()
             PeriodChoice.Last30Days -> SpendPeriod.rollingEndingToday(ROLLING_DAYS, nowEpochMs)
+            PeriodChoice.ThisCycle -> cycleDay?.let { day: Int -> SpendPeriod.currentCycle(day, nowEpochMs) }
+                ?: SpendPeriod.currentMonth(nowEpochMs)
+            PeriodChoice.LastCycle -> cycleDay?.let { day: Int ->
+                SpendPeriod.currentCycle(day, nowEpochMs).previousEquivalent()
+            } ?: SpendPeriod.currentMonth(nowEpochMs)
             is PeriodChoice.Custom -> SpendPeriod.CustomRange(period.start, period.endInclusive.plusDays(1))
         }
         val basis: ComparisonBasis = when (comparison) {
@@ -47,6 +71,32 @@ data class SpendChoice(
         }
         return ResolvedSpendChoice(current, basis)
     }
+
+    /** Gone account → Combined + This month. Cycle with no resolvable day (Combined, or unknown day) → This month. */
+    fun sanitize(accountExists: Boolean, statementDay: Int?): SpendChoice = when {
+        scope is SpendScope.Account && !accountExists ->
+            copy(scope = SpendScope.Combined, period = PeriodChoice.ThisMonth)
+        isCycle && (scope !is SpendScope.Account || statementDay == null) -> copy(period = PeriodChoice.ThisMonth)
+        else -> this
+    }
+
+    fun effective(accounts: List<AccountEntity>, statements: List<CardStatementEntity>): EffectiveSpendChoice {
+        val account: AccountEntity? = (scope as? SpendScope.Account)?.let { s: SpendScope.Account ->
+            accounts.firstOrNull { row: AccountEntity -> row.id == s.accountId && row.deletedAtEpochMs == null }
+        }
+        val day: Int? = account?.let { row: AccountEntity -> AccountStatementDay.resolve(row, statements) }
+        return EffectiveSpendChoice(sanitize(account != null, day), account, day)
+    }
+
+    /** Picking a scope picks its default period: This cycle for a card with a known day, else This month. */
+    fun withScope(next: SpendScope, statementDay: Int?): SpendChoice = copy(
+        scope = next,
+        period = if (next is SpendScope.Account && statementDay != null) {
+            PeriodChoice.ThisCycle
+        } else {
+            PeriodChoice.ThisMonth
+        }
+    )
 
     companion object {
         const val ROLLING_DAYS: Int = 30
@@ -60,11 +110,14 @@ data class SpendChoice(
             comparison: String?,
             comparisonStart: String?,
             comparisonEnd: String?,
-            sameDayToDate: Boolean?
+            sameDayToDate: Boolean?,
+            scopeAccountId: String? = null
         ): SpendChoice {
             val periodChoice: PeriodChoice = when (period) {
                 "last_month" -> PeriodChoice.LastMonth
                 "last_30" -> PeriodChoice.Last30Days
+                "this_cycle" -> PeriodChoice.ThisCycle
+                "last_cycle" -> PeriodChoice.LastCycle
                 "custom" -> range(periodStart, periodEnd)?.let { PeriodChoice.Custom(it.first, it.second) }
                 else -> null
             } ?: PeriodChoice.ThisMonth
@@ -74,7 +127,10 @@ data class SpendChoice(
                 "custom" -> range(comparisonStart, comparisonEnd)?.let { ComparisonChoice.Custom(it.first, it.second) }
                 else -> null
             } ?: ComparisonChoice.Previous
-            return SpendChoice(periodChoice, comparisonChoice, sameDayToDate ?: true)
+            val scope: SpendScope = scopeAccountId?.takeIf { id: String -> id.isNotBlank() }
+                ?.let { id: String -> SpendScope.Account(id) }
+                ?: SpendScope.Combined
+            return SpendChoice(periodChoice, comparisonChoice, sameDayToDate ?: true, scope)
         }
 
         private fun range(start: String?, end: String?): Pair<LocalDate, LocalDate>? {
@@ -87,6 +143,8 @@ data class SpendChoice(
             PeriodChoice.ThisMonth -> "this_month"
             PeriodChoice.LastMonth -> "last_month"
             PeriodChoice.Last30Days -> "last_30"
+            PeriodChoice.ThisCycle -> "this_cycle"
+            PeriodChoice.LastCycle -> "last_cycle"
             is PeriodChoice.Custom -> "custom"
         }
 

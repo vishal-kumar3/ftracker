@@ -76,4 +76,58 @@ class SpendChoiceTest {
         assertEquals("the average of the last 3 months", SpendLabels.comparison(avg, today, Locale.ENGLISH, TestSpendLabelText))
         assertFailsWith<IllegalArgumentException> { SpendPeriod.CustomRange(today, today) }
     }
+
+    private val april2: Long =
+        LocalDate.of(2026, 4, 2).atTime(12, 0).atZone(ZoneId.of("Asia/Kolkata")).toInstant().toEpochMilli()
+
+    @Test
+    fun storedCycleAndScopeRoundTripThroughKeys(): Unit {
+        val stored: SpendChoice = SpendChoice.fromStored(
+            "this_cycle", null, null, "previous", null, null, true, scopeAccountId = "acct-c"
+        )
+        assertEquals(PeriodChoice.ThisCycle, stored.period)
+        assertEquals(SpendScope.Account("acct-c"), stored.scope)
+        assertEquals("last_cycle", SpendChoice.periodKey(PeriodChoice.LastCycle))
+        assertEquals(
+            SpendScope.Combined,
+            SpendChoice.fromStored(null, null, null, null, null, null, null, scopeAccountId = " ").scope
+        )
+    }
+
+    @Test
+    fun cycleResolvesOnlyForAnAccountWithADay(): Unit {
+        val card: SpendChoice = SpendChoice(period = PeriodChoice.ThisCycle, scope = SpendScope.Account("acct-c"))
+        assertEquals(SpendPeriod.CardCycle(4, 2026, 4), card.resolve(april2, 4).period)
+        assertEquals(
+            SpendPeriod.CardCycle(4, 2026, 3),
+            card.copy(period = PeriodChoice.LastCycle).resolve(april2, 4).period
+        )
+        assertEquals(
+            SpendPeriod.CalendarMonth(2026, 4),
+            SpendChoice(period = PeriodChoice.ThisCycle).resolve(april2, 4).period
+        )
+    }
+
+    @Test
+    fun sanitizeFallsBackSafely(): Unit {
+        val gone: SpendChoice = SpendChoice(period = PeriodChoice.ThisCycle, scope = SpendScope.Account("gone"))
+        assertEquals(SpendChoice(), gone.sanitize(accountExists = false, statementDay = null))
+        assertEquals(
+            SpendChoice(scope = SpendScope.Account("gone")),
+            gone.sanitize(accountExists = true, statementDay = null)
+        )
+        assertEquals(
+            PeriodChoice.ThisMonth,
+            SpendChoice(period = PeriodChoice.LastCycle).sanitize(accountExists = false, statementDay = 4).period
+        )
+        assertEquals(gone, gone.sanitize(accountExists = true, statementDay = 4))
+    }
+
+    @Test
+    fun pickingAScopePicksItsDefaultPeriod(): Unit {
+        val base: SpendChoice = SpendChoice(period = PeriodChoice.Last30Days)
+        assertEquals(PeriodChoice.ThisCycle, base.withScope(SpendScope.Account("acct-c"), 4).period)
+        assertEquals(PeriodChoice.ThisMonth, base.withScope(SpendScope.Account("acct-b"), null).period)
+        assertEquals(PeriodChoice.ThisMonth, base.withScope(SpendScope.Combined, null).period)
+    }
 }

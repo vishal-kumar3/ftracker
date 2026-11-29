@@ -1,19 +1,28 @@
 import { describe, expect, it } from "vitest";
 import fixture from "./spendComparison.fixture.json";
-import type { SyncTransaction } from "../api/types";
+import type { SyncAccount, SyncStatement, SyncTransaction } from "../api/types";
+import { cardCycleRows, cardsWithoutStatementDay, statementDayOf } from "./cardCycles";
 import {
   comparisonLabel,
   DEFAULT_SPEND_CHOICE,
+  effectiveSpendChoice,
   parseStoredSpendChoice,
   periodLabel,
   resolveSpendChoice,
+  sanitizeSpendChoice,
+  scopeRows,
+  withScope,
   type SpendChoice,
 } from "./spendChoice";
 import {
   calendarMonth,
+  cardCycle,
   compareSpend,
   comparisonHeadlineLabel,
   customRange,
+  cycleContaining,
+  dayCount,
+  lastNEquivalentPeriods,
   previousEquivalent,
   rollingWindow,
   samePeriodLastYear,
@@ -21,6 +30,31 @@ import {
 } from "./spendComparison";
 
 const rows: SyncTransaction[] = fixture.rows as SyncTransaction[];
+
+const BASE_ACCOUNT = {
+  displayName: "AXIS ••••1234",
+  bankCode: "AXIS",
+  lastDigits: "1234",
+  currencyCode: "INR",
+  creditLimitMinor: 10000000,
+  rewardBaseBps: null,
+  rewardCategoryJson: null,
+  colorHex: null,
+  isArchived: false,
+  isApproved: true,
+  updatedAtEpochMs: 1,
+  deletedAtEpochMs: null,
+};
+const accounts: SyncAccount[] = fixture.accounts.map((a) => ({ ...BASE_ACCOUNT, ...a })) as SyncAccount[];
+const statements: SyncStatement[] = fixture.statements.map((s) => ({
+  totalDueMinor: 100000,
+  minimumDueMinor: null,
+  dueDateEpochMs: s.statementDateEpochMs,
+  paidMinor: 0,
+  status: "OPEN",
+  updatedAtEpochMs: 1,
+  ...s,
+})) as SyncStatement[];
 
 const strip = (b: SpendBreakdown) => ({
   gross: b.grossMinor,
@@ -31,11 +65,21 @@ const strip = (b: SpendBreakdown) => ({
 
 // The Kotlin SpendComparisonParityTest reads this same fixture, so phone and web agree by construction.
 describe("phone/web comparison parity (shared fixture, runs under any TZ)", () => {
+  it("has every scenario the Kotlin parity test counts", () => {
+    expect(fixture.scenarios).toHaveLength(25);
+  });
+
   for (const scenario of fixture.scenarios) {
     it(scenario.name, () => {
-      const choice = scenario.choice as SpendChoice;
-      const { period, basis } = resolveSpendChoice(choice, scenario.nowEpochMs);
-      const r = compareSpend(rows, period, basis, scenario.nowEpochMs, choice.sameDayToDate);
+      const eff = effectiveSpendChoice(parseStoredSpendChoice(JSON.stringify(scenario.choice)), accounts, statements);
+      const { period, basis } = resolveSpendChoice(eff.choice, scenario.nowEpochMs, eff.statementDay);
+      const r = compareSpend(
+        scopeRows(rows, eff.choice.scope),
+        period,
+        basis,
+        scenario.nowEpochMs,
+        eff.choice.sameDayToDate
+      );
       const e = scenario.expected;
       expect(strip(r.current)).toEqual(e.current);
       expect(strip(r.comparison)).toEqual(e.comparison);
@@ -145,6 +189,7 @@ describe("stored choice", () => {
 
   it("round-trips a saved choice", () => {
     const saved: SpendChoice = {
+      scope: { kind: "combined" },
       period: { kind: "custom", start: "2026-10-01", end: "2026-10-20" },
       comparison: { kind: "average_3" },
       sameDayToDate: false,
@@ -162,5 +207,116 @@ describe("comparisonHeadlineLabel", () => {
     // 31 Mar vs February clamp: all 28 February days counted.
     expect(comparisonHeadlineLabel(single(calendarMonth(2026, 2)), 28, "February")).toBe("February");
     expect(comparisonHeadlineLabel(single(calendarMonth(2026, 10)), 31, "October")).toBe("October");
+  });
+});
+
+describe("card cycles", () => {
+  it("closes on the statement day: day 4 runs 5th to 4th", () => {
+    const c = cycleContaining(4, "2026-04-02");
+    expect([c.startDate, c.endDateExclusive, dayCount(c)]).toEqual(["2026-03-05", "2026-04-05", 31]);
+    expect(cycleContaining(4, "2026-04-04")).toEqual(cardCycle(4, 2026, 4));
+    expect(cycleContaining(4, "2026-04-05")).toEqual(cardCycle(4, 2026, 5));
+  });
+
+  it("day 5 across February is 28 days", () => {
+    const c = cardCycle(5, 2026, 3);
+    expect([c.startDate, c.endDateExclusive, dayCount(c)]).toEqual(["2026-02-06", "2026-03-06", 28]);
+  });
+
+  it("day 31 clamps to month end (February, April) and 31 Mar steps back to February", () => {
+    const feb = cardCycle(31, 2026, 2);
+    expect([feb.startDate, feb.endDateExclusive]).toEqual(["2026-02-01", "2026-03-01"]);
+    const apr = cardCycle(31, 2026, 4);
+    expect([apr.startDate, apr.endDateExclusive]).toEqual(["2026-04-01", "2026-05-01"]);
+    expect(previousEquivalent(cardCycle(31, 2026, 3))).toEqual(feb);
+    expect(cycleContaining(31, "2026-02-28")).toEqual(feb);
+    expect(cycleContaining(31, "2026-03-01")).toEqual(cardCycle(31, 2026, 3));
+  });
+
+  it("day 30 leaves no gap or overlap around February", () => {
+    const feb = cardCycle(30, 2026, 2);
+    const mar = cardCycle(30, 2026, 3);
+    expect(feb.startDate).toBe("2026-01-31");
+    expect(feb.endDateExclusive).toBe(mar.startDate);
+    expect(mar.endDateExclusive).toBe("2026-03-31");
+  });
+
+  it("same period last year from a 29 Feb close", () => {
+    const leap = cardCycle(29, 2028, 2);
+    expect([leap.startDate, leap.endDateExclusive]).toEqual(["2028-01-30", "2028-03-01"]);
+    const last = samePeriodLastYear(leap);
+    expect(last).toEqual(cardCycle(29, 2027, 2));
+    expect([last.startDate, last.endDateExclusive]).toEqual(["2027-01-30", "2027-03-01"]);
+  });
+
+  it("average of 3 uses the 3 previous cycles, nearest first", () => {
+    expect(lastNEquivalentPeriods(cardCycle(4, 2026, 4), 3)).toEqual([
+      cardCycle(4, 2026, 3),
+      cardCycle(4, 2026, 2),
+      cardCycle(4, 2026, 1),
+    ]);
+  });
+
+  it("statement day: user-set wins, then latest live statement, else unknown", () => {
+    const byId = (id: string) => accounts.find((a) => a.id === id)!;
+    expect(statementDayOf(byId("acct-c"), statements)).toBe(4);
+    expect(statementDayOf(byId("acct-m"), statements)).toBe(31);
+    expect(statementDayOf(byId("acct-x"), statements)).toBeNull();
+    expect(statementDayOf({ ...byId("acct-c"), kind: "BANK" }, statements)).toBeNull();
+  });
+
+  it("cycle strip shows only cards with a known day; the rest get a nudge", () => {
+    const now = Date.parse("2030-04-02T12:00:00+05:30");
+    const strip = cardCycleRows(accounts, statements, rows, now);
+    expect(strip.map((r) => r.account.id)).toEqual(["acct-c", "acct-m"]);
+    expect(strip[0]).toMatchObject({ spendMinor: 352000, daysLeft: 3 });
+    expect(strip[0].lastStatement?.id).toBe("st-c");
+    expect(cardsWithoutStatementDay(accounts, statements).map((a) => a.id)).toEqual(["acct-x"]);
+  });
+
+  it("sanitizes stored choices and picks a default period per scope", () => {
+    const cycleChoice: SpendChoice = {
+      ...DEFAULT_SPEND_CHOICE,
+      scope: { kind: "account", accountId: "gone" },
+      period: { kind: "this_cycle" },
+    };
+    expect(sanitizeSpendChoice(cycleChoice, false, null)).toEqual(DEFAULT_SPEND_CHOICE);
+    expect(sanitizeSpendChoice({ ...DEFAULT_SPEND_CHOICE, period: { kind: "this_cycle" } }, false, 4).period).toEqual({
+      kind: "this_month",
+    });
+    expect(
+      sanitizeSpendChoice({ ...cycleChoice, scope: { kind: "account", accountId: "acct-x" } }, true, null).period
+    ).toEqual({ kind: "this_month" });
+    expect(withScope(DEFAULT_SPEND_CHOICE, { kind: "account", accountId: "acct-c" }, 4).period).toEqual({
+      kind: "this_cycle",
+    });
+    expect(withScope(DEFAULT_SPEND_CHOICE, { kind: "account", accountId: "acct-b" }, null).period).toEqual({
+      kind: "this_month",
+    });
+  });
+
+  it("stores scope and cycle period; unknown scope falls back to combined", () => {
+    const saved: SpendChoice = {
+      scope: { kind: "account", accountId: "acct-c" },
+      period: { kind: "this_cycle" },
+      comparison: { kind: "previous" },
+      sameDayToDate: true,
+    };
+    expect(parseStoredSpendChoice(JSON.stringify(saved))).toEqual(saved);
+    expect(parseStoredSpendChoice(JSON.stringify({ ...saved, scope: { kind: "account", accountId: 7 } })).scope).toEqual({
+      kind: "combined",
+    });
+  });
+
+  it("labels cycles like the phone", () => {
+    const now = Date.parse("2026-04-02T12:00:00+05:30");
+    expect(periodLabel(cardCycle(4, 2026, 4), now, "HDFC ••••1234")).toBe("HDFC ••••1234 cycle 5 Mar–4 Apr");
+    expect(periodLabel(cardCycle(4, 2026, 4), now)).toBe("cycle 5 Mar–4 Apr");
+    expect(periodLabel(calendarMonth(2026, 4), now, "HDFC ••••1234")).toBe("HDFC ••••1234 · April");
+    expect(
+      comparisonLabel({ kind: "average", periods: lastNEquivalentPeriods(cardCycle(4, 2026, 4), 3) }, now)
+    ).toBe("the average of the last 3 cycles");
+    const prev = { kind: "single" as const, period: cardCycle(4, 2026, 3) };
+    expect(comparisonHeadlineLabel(prev, 20, comparisonLabel(prev, now))).toBe("the same days of cycle 5 Feb–4 Mar");
   });
 });

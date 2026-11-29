@@ -10,6 +10,10 @@ internal val TestSpendLabelText: SpendLabelText = object : SpendLabelText {
     override fun previousDays(days: Int): String = "the previous $days days"
     override fun averageMonths(count: Int): String = "the average of the last $count months"
     override fun averagePeriods(count: Int): String = "the average of the last $count periods"
+    override fun averageCycles(count: Int): String = "the average of the last $count cycles"
+    override fun cycle(range: String): String = "cycle $range"
+    override fun cardCycle(account: String, range: String): String = "$account cycle $range"
+    override fun scoped(account: String, label: String): String = "$account · $label"
 }
 
 class SpendLabelsTest {
@@ -36,5 +40,30 @@ class SpendLabelsTest {
     fun monthNamesStayOnJavaTime(): Unit {
         assertEquals("September", SpendLabels.period(SpendPeriod.CalendarMonth(2026, 9), today, Locale.ENGLISH, text))
         assertEquals("September 2025", SpendLabels.period(SpendPeriod.CalendarMonth(2025, 9), today, Locale.ENGLISH, text))
+    }
+
+    @Test
+    fun cycleLabelsNameTheCardAndRange(): Unit {
+        val today: LocalDate = LocalDate.of(2026, 4, 2)
+        val cycle: SpendPeriod = SpendPeriod.CardCycle(4, 2026, 4)
+        assertEquals(
+            "HDFC ••••1234 cycle 5 Mar–4 Apr",
+            SpendLabels.period(cycle, today, Locale.ENGLISH, text, "HDFC ••••1234")
+        )
+        assertEquals("cycle 5 Mar–4 Apr", SpendLabels.period(cycle, today, Locale.ENGLISH, text))
+        assertEquals(
+            "HDFC ••••1234 · April",
+            SpendLabels.period(SpendPeriod.CalendarMonth(2026, 4), today, Locale.ENGLISH, text, "HDFC ••••1234")
+        )
+        assertEquals(
+            "cycle 5 Feb–4 Mar",
+            SpendLabels.comparison(ComparisonBasis.Single(cycle.previousEquivalent()), today, Locale.ENGLISH, text)
+        )
+        assertEquals(
+            "the average of the last 3 cycles",
+            SpendLabels.comparison(
+                ComparisonBasis.Average(cycle.lastNEquivalentPeriods(3)), today, Locale.ENGLISH, text
+            )
+        )
     }
 }

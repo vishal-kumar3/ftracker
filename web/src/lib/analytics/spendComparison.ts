@@ -4,7 +4,8 @@ import { istDayStartMs } from "./aggregates";
 /**
  * Mirrors the phone engine (SpendPeriod, SpendBreakdown, SpendComparison.compare) so the same rows,
  * period, and comparison give the same numbers. Parity is enforced by spendComparison.test.ts
- * against a fixture the Kotlin unit test also reads. Combined scope only.
+ * against a fixture the Kotlin unit test also reads. Scope is applied by the caller (`scopeRows`), so
+ * compareSpend stays scope-free.
  */
 
 const IST_OFFSET_MS: number = 330 * 60 * 1000;
@@ -16,7 +17,15 @@ const UNKNOWN_MERCHANT: string = "unknown";
 export type SpendPeriod =
   | { kind: "month"; startDate: string; endDateExclusive: string }
   | { kind: "custom"; startDate: string; endDateExclusive: string }
-  | { kind: "rolling"; startDate: string; endDateExclusive: string; days: number };
+  | { kind: "rolling"; startDate: string; endDateExclusive: string; days: number }
+  | {
+      kind: "cycle";
+      startDate: string;
+      endDateExclusive: string;
+      statementDay: number;
+      closeYear: number;
+      closeMonth: number;
+    };
 
 export type ComparisonBasis =
   | { kind: "single"; period: SpendPeriod }
@@ -134,6 +143,39 @@ export function rollingEndingToday(days: number, nowMs: number): SpendPeriod {
   return rollingWindow(days, addDays(istDateIso(nowMs), 1));
 }
 
+function closingDate(statementDay: number, year: number, month: number): string {
+  return isoOf(year, month, Math.min(statementDay, lengthOfMonth(year, month)));
+}
+
+/** Mirrors SpendPeriod.CardCycle: closes on statementDay (clamped to month end) of closeYear-closeMonth. */
+export function cardCycle(statementDay: number, closeYear: number, closeMonth: number): SpendPeriod {
+  if (!Number.isInteger(statementDay) || statementDay < 1 || statementDay > 31) {
+    throw new Error("statementDay must be 1-31");
+  }
+  const prev = ymd(plusMonths(isoOf(closeYear, closeMonth, 1), -1));
+  return {
+    kind: "cycle",
+    startDate: addDays(closingDate(statementDay, prev.year, prev.month), 1),
+    endDateExclusive: addDays(closingDate(statementDay, closeYear, closeMonth), 1),
+    statementDay,
+    closeYear,
+    closeMonth,
+  };
+}
+
+export function cycleContaining(statementDay: number, iso: string): SpendPeriod {
+  const { year, month, day } = ymd(iso);
+  if (day <= Math.min(statementDay, lengthOfMonth(year, month))) {
+    return cardCycle(statementDay, year, month);
+  }
+  const next = ymd(plusMonths(isoOf(year, month, 1), 1));
+  return cardCycle(statementDay, next.year, next.month);
+}
+
+export function currentCycle(statementDay: number, nowMs: number): SpendPeriod {
+  return cycleContaining(statementDay, istDateIso(nowMs));
+}
+
 export function dayCount(period: SpendPeriod): number {
   return daysBetween(period.startDate, period.endDateExclusive);
 }
@@ -148,6 +190,10 @@ export function previousEquivalent(period: SpendPeriod): SpendPeriod {
       return customRange(addDays(period.startDate, -dayCount(period)), period.startDate);
     case "rolling":
       return rollingWindow(period.days, period.startDate);
+    case "cycle": {
+      const { year, month } = ymd(plusMonths(isoOf(period.closeYear, period.closeMonth, 1), -1));
+      return cardCycle(period.statementDay, year, month);
+    }
   }
 }
 
@@ -155,6 +201,9 @@ export function samePeriodLastYear(period: SpendPeriod): SpendPeriod {
   if (period.kind === "month") {
     const { year, month } = ymd(period.startDate);
     return calendarMonth(year - 1, month);
+  }
+  if (period.kind === "cycle") {
+    return cardCycle(period.statementDay, period.closeYear - 1, period.closeMonth);
   }
   const start: string = minusYears(period.startDate, 1);
   const end: string = minusYears(period.endDateExclusive, 1);
