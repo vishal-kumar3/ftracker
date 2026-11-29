@@ -104,9 +104,10 @@ function parseRows(lines: readonly string[]): ParsedStatementTxn[] {
 }
 
 /**
- * Period lines carry no year. Take it from the latest row. When the cycle crosses a new year and
- * that row is in the start month's year (a December row in a cycle ending in January), the end
- * is a year later. A row a few days after the end (a late cashback) never moves the year.
+ * Period lines carry no year. Pick the end year (the latest row's year, or one either side) whose
+ * end date is closest to the latest row: a late cashback a few days after the end keeps the year,
+ * a December row in a cycle ending in January moves it on, and a January row in a December cycle
+ * moves it back. The start is a year earlier when the cycle crosses a new year.
  */
 function periodDates(
   period: RegExpMatchArray,
@@ -116,15 +117,18 @@ function periodDates(
     b.occurredAtEpochMs > a.occurredAtEpochMs ? b : a
   );
   const latestYear: number = Number(latest.displayDate.slice(6));
-  const latestMonth: number = Number(latest.displayDate.slice(3, 5));
   const fromProbe: string | null = dayMonthYearToDdMmYyyy(period[1], period[2], String(latestYear));
   const toProbe: string | null = dayMonthYearToDdMmYyyy(period[3], period[4], String(latestYear));
   if (fromProbe === null || toProbe === null) {
     return null;
   }
-  const startMonth: number = Number(fromProbe.slice(3, 5));
-  const crossesYear: boolean = startMonth > Number(toProbe.slice(3, 5));
-  const endYear: number = crossesYear && latestMonth >= startMonth ? latestYear + 1 : latestYear;
+  const crossesYear: boolean = Number(fromProbe.slice(3, 5)) > Number(toProbe.slice(3, 5));
+  const distanceMs = (year: number): number =>
+    Math.abs(hdfcDateToEpochMs(`${toProbe.slice(0, 6)}${year}`) - latest.occurredAtEpochMs);
+  const endYear: number = [latestYear - 1, latestYear + 1].reduce(
+    (best: number, year: number): number => (distanceMs(year) < distanceMs(best) ? year : best),
+    latestYear
+  );
   const to: string = `${toProbe.slice(0, 6)}${endYear}`;
   const from: string = `${fromProbe.slice(0, 6)}${crossesYear ? endYear - 1 : endYear}`;
   return { from, to };
