@@ -889,6 +889,142 @@
         "cashback"
       ],
       "transferCounterpartyAccountId": null
+    },
+    {
+      "id": "z1",
+      "sourceBankCode": "HDFC",
+      "type": "DEBIT",
+      "amountMinor": 10000,
+      "currencyCode": "INR",
+      "channel": "UPI",
+      "instrumentType": "CREDIT_CARD",
+      "instrumentLastDigits": "1234",
+      "merchantName": "Sample Stays",
+      "reference": "z1",
+      "availableBalanceMinor": null,
+      "occurredAtEpochMs": 1783665000000,
+      "createdAtEpochMs": 1783665000000,
+      "updatedAtEpochMs": 1783665000000,
+      "deletedAtEpochMs": null,
+      "categoryId": "travel",
+      "accountId": "acct-1",
+      "isPossibleDuplicate": false,
+      "tags": [],
+      "transferCounterpartyAccountId": null
+    },
+    {
+      "id": "z2",
+      "sourceBankCode": "HDFC",
+      "type": "CREDIT",
+      "amountMinor": 50000,
+      "currencyCode": "INR",
+      "channel": "UPI",
+      "instrumentType": "CREDIT_CARD",
+      "instrumentLastDigits": "1234",
+      "merchantName": "Sample Stays",
+      "reference": "z2",
+      "availableBalanceMinor": null,
+      "occurredAtEpochMs": 1783665000000,
+      "createdAtEpochMs": 1783665000000,
+      "updatedAtEpochMs": 1783665000000,
+      "deletedAtEpochMs": null,
+      "categoryId": "travel",
+      "accountId": "acct-1",
+      "isPossibleDuplicate": false,
+      "tags": [
+        "refund"
+      ],
+      "transferCounterpartyAccountId": null
+    },
+    {
+      "id": "z3",
+      "sourceBankCode": "HDFC",
+      "type": "DEBIT",
+      "amountMinor": 70000,
+      "currencyCode": "INR",
+      "channel": "UPI",
+      "instrumentType": "CREDIT_CARD",
+      "instrumentLastDigits": "1234",
+      "merchantName": "HDFC Card Bill",
+      "reference": "z3",
+      "availableBalanceMinor": null,
+      "occurredAtEpochMs": 1783751400000,
+      "createdAtEpochMs": 1783751400000,
+      "updatedAtEpochMs": 1783751400000,
+      "deletedAtEpochMs": null,
+      "categoryId": null,
+      "accountId": "acct-1",
+      "isPossibleDuplicate": false,
+      "tags": [
+        "repayment"
+      ],
+      "transferCounterpartyAccountId": null
+    },
+    {
+      "id": "z5",
+      "sourceBankCode": "HDFC",
+      "type": "DEBIT",
+      "amountMinor": 45000,
+      "currencyCode": "INR",
+      "channel": "UPI",
+      "instrumentType": "CREDIT_CARD",
+      "instrumentLastDigits": "1234",
+      "merchantName": "QuickMart",
+      "reference": "z5",
+      "availableBalanceMinor": null,
+      "occurredAtEpochMs": 1835418600000,
+      "createdAtEpochMs": 1835418600000,
+      "updatedAtEpochMs": 1835418600000,
+      "deletedAtEpochMs": null,
+      "categoryId": "groceries",
+      "accountId": "acct-1",
+      "isPossibleDuplicate": false,
+      "tags": [],
+      "transferCounterpartyAccountId": null
+    },
+    {
+      "id": "z6",
+      "sourceBankCode": "HDFC",
+      "type": "DEBIT",
+      "amountMinor": 25000,
+      "currencyCode": "INR",
+      "channel": "UPI",
+      "instrumentType": "CREDIT_CARD",
+      "instrumentLastDigits": "1234",
+      "merchantName": "Spice Hub",
+      "reference": "z6",
+      "availableBalanceMinor": null,
+      "occurredAtEpochMs": 1781073000000,
+      "createdAtEpochMs": 1781073000000,
+      "updatedAtEpochMs": 1781073000000,
+      "deletedAtEpochMs": null,
+      "categoryId": "dining",
+      "accountId": "acct-1",
+      "isPossibleDuplicate": false,
+      "tags": [],
+      "transferCounterpartyAccountId": null
+    },
+    {
+      "id": "z7",
+      "sourceBankCode": "HDFC",
+      "type": "DEBIT",
+      "amountMinor": 25000,
+      "currencyCode": "INR",
+      "channel": "UPI",
+      "instrumentType": "CREDIT_CARD",
+      "instrumentLastDigits": "1234",
+      "merchantName": "Spice Hub",
+      "reference": "z7",
+      "availableBalanceMinor": null,
+      "occurredAtEpochMs": 1781159400000,
+      "createdAtEpochMs": 1781159400000,
+      "updatedAtEpochMs": 1781159400000,
+      "deletedAtEpochMs": null,
+      "categoryId": "dining",
+      "accountId": "acct-1",
+      "isPossibleDuplicate": false,
+      "tags": [],
+      "transferCounterpartyAccountId": null
     }
   ],
   "scenarios": [
@@ -1452,6 +1588,360 @@
             "deltaMinor": -77700
           }
         ]
+      }
+    },
+    {
+      "name": "empty comparison period",
+      "nowEpochMs": 1794724200000,
+      "choice": {
+        "period": {
+          "kind": "this_month"
+        },
+        "comparison": {
+          "kind": "custom",
+          "start": "2026-01-01",
+          "end": "2026-01-10"
+        },
+        "sameDayToDate": true
+      },
+      "expected": {
+        "current": {
+          "gross": 500900,
+          "refund": 15000,
+          "cashback": 0,
+          "net": 485900
+        },
+        "comparison": {
+          "gross": 0,
+          "refund": 0,
+          "cashback": 0,
+          "net": 0
+        },
+        "deltaMinor": 485900,
+        "currentDays": 15,
+        "comparisonDays": 10,
+        "currentPerDayMinor": 32393,
+        "comparisonPerDayMinor": 0,
+        "isClamped": true,
+        "showPerDay": true,
+        "topCategory": [
+          {
+            "key": "groceries",
+            "deltaMinor": 240000
+          },
+          {
+            "key": "travel",
+            "deltaMinor": 120000
+          },
+          {
+            "key": "dining",
+            "deltaMinor": 113900
+          }
+        ],
+        "topMerchant": [
+          {
+            "key": "quickmart",
+            "deltaMinor": 240000
+          },
+          {
+            "key": "sample stays",
+            "deltaMinor": 120000
+          },
+          {
+            "key": "spice hub",
+            "deltaMinor": 69500
+          }
+        ]
+      }
+    },
+    {
+      "name": "net floored at zero",
+      "nowEpochMs": 1794724200000,
+      "choice": {
+        "period": {
+          "kind": "custom",
+          "start": "2026-07-10",
+          "end": "2026-07-10"
+        },
+        "comparison": {
+          "kind": "previous"
+        },
+        "sameDayToDate": true
+      },
+      "expected": {
+        "current": {
+          "gross": 10000,
+          "refund": 50000,
+          "cashback": 0,
+          "net": 0
+        },
+        "comparison": {
+          "gross": 0,
+          "refund": 0,
+          "cashback": 0,
+          "net": 0
+        },
+        "deltaMinor": 0,
+        "currentDays": 1,
+        "comparisonDays": 1,
+        "currentPerDayMinor": 0,
+        "comparisonPerDayMinor": 0,
+        "isClamped": false,
+        "showPerDay": false,
+        "topCategory": [
+          {
+            "key": "travel",
+            "deltaMinor": 10000
+          }
+        ],
+        "topMerchant": [
+          {
+            "key": "sample stays",
+            "deltaMinor": -40000
+          }
+        ]
+      }
+    },
+    {
+      "name": "repayment-tagged debit excluded",
+      "nowEpochMs": 1794724200000,
+      "choice": {
+        "period": {
+          "kind": "custom",
+          "start": "2026-07-11",
+          "end": "2026-07-11"
+        },
+        "comparison": {
+          "kind": "previous"
+        },
+        "sameDayToDate": true
+      },
+      "expected": {
+        "current": {
+          "gross": 0,
+          "refund": 0,
+          "cashback": 0,
+          "net": 0
+        },
+        "comparison": {
+          "gross": 10000,
+          "refund": 50000,
+          "cashback": 0,
+          "net": 0
+        },
+        "deltaMinor": 0,
+        "currentDays": 1,
+        "comparisonDays": 1,
+        "currentPerDayMinor": 0,
+        "comparisonPerDayMinor": 0,
+        "isClamped": false,
+        "showPerDay": false,
+        "topCategory": [
+          {
+            "key": "travel",
+            "deltaMinor": -10000
+          }
+        ],
+        "topMerchant": [
+          {
+            "key": "sample stays",
+            "deltaMinor": 40000
+          }
+        ]
+      }
+    },
+    {
+      "name": "average of last 3 with March 31 clamp",
+      "nowEpochMs": 1806474600000,
+      "choice": {
+        "period": {
+          "kind": "this_month"
+        },
+        "comparison": {
+          "kind": "average_3"
+        },
+        "sameDayToDate": true
+      },
+      "expected": {
+        "current": {
+          "gross": 277000,
+          "refund": 0,
+          "cashback": 3000,
+          "net": 274000
+        },
+        "comparison": {
+          "gross": 77666,
+          "refund": 0,
+          "cashback": 0,
+          "net": 77666
+        },
+        "deltaMinor": 196334,
+        "currentDays": 31,
+        "comparisonDays": 30,
+        "currentPerDayMinor": 8838,
+        "comparisonPerDayMinor": 2588,
+        "isClamped": true,
+        "showPerDay": true,
+        "topCategory": [
+          {
+            "key": "groceries",
+            "deltaMinor": 116667
+          },
+          {
+            "key": "travel",
+            "deltaMinor": 81000
+          },
+          {
+            "key": "dining",
+            "deltaMinor": 8667
+          }
+        ],
+        "topMerchant": [
+          {
+            "key": "quickmart",
+            "deltaMinor": 116667
+          },
+          {
+            "key": "sample stays",
+            "deltaMinor": 81000
+          },
+          {
+            "key": "spice hub",
+            "deltaMinor": 8667
+          }
+        ]
+      }
+    },
+    {
+      "name": "same period last year from 29 Feb",
+      "nowEpochMs": 1836282600000,
+      "choice": {
+        "period": {
+          "kind": "custom",
+          "start": "2028-02-29",
+          "end": "2028-02-29"
+        },
+        "comparison": {
+          "kind": "last_year"
+        },
+        "sameDayToDate": true
+      },
+      "expected": {
+        "current": {
+          "gross": 45000,
+          "refund": 0,
+          "cashback": 0,
+          "net": 45000
+        },
+        "comparison": {
+          "gross": 21000,
+          "refund": 0,
+          "cashback": 0,
+          "net": 21000
+        },
+        "deltaMinor": 24000,
+        "currentDays": 1,
+        "comparisonDays": 1,
+        "currentPerDayMinor": 45000,
+        "comparisonPerDayMinor": 21000,
+        "isClamped": false,
+        "showPerDay": false,
+        "topCategory": [
+          {
+            "key": "groceries",
+            "deltaMinor": 45000
+          },
+          {
+            "key": "transport",
+            "deltaMinor": -21000
+          }
+        ],
+        "topMerchant": [
+          {
+            "key": "quickmart",
+            "deltaMinor": 45000
+          },
+          {
+            "key": "metro bus",
+            "deltaMinor": -21000
+          }
+        ]
+      }
+    },
+    {
+      "name": "custom period starting in the future",
+      "nowEpochMs": 1794724200000,
+      "choice": {
+        "period": {
+          "kind": "custom",
+          "start": "2026-11-20",
+          "end": "2026-11-25"
+        },
+        "comparison": {
+          "kind": "previous"
+        },
+        "sameDayToDate": true
+      },
+      "expected": {
+        "current": {
+          "gross": 0,
+          "refund": 0,
+          "cashback": 0,
+          "net": 0
+        },
+        "comparison": {
+          "gross": 0,
+          "refund": 0,
+          "cashback": 0,
+          "net": 0
+        },
+        "deltaMinor": 0,
+        "currentDays": 0,
+        "comparisonDays": 0,
+        "currentPerDayMinor": 0,
+        "comparisonPerDayMinor": 0,
+        "isClamped": false,
+        "showPerDay": false,
+        "topCategory": [],
+        "topMerchant": []
+      }
+    },
+    {
+      "name": "exact zero delta",
+      "nowEpochMs": 1794724200000,
+      "choice": {
+        "period": {
+          "kind": "custom",
+          "start": "2026-06-11",
+          "end": "2026-06-11"
+        },
+        "comparison": {
+          "kind": "previous"
+        },
+        "sameDayToDate": true
+      },
+      "expected": {
+        "current": {
+          "gross": 25000,
+          "refund": 0,
+          "cashback": 0,
+          "net": 25000
+        },
+        "comparison": {
+          "gross": 25000,
+          "refund": 0,
+          "cashback": 0,
+          "net": 25000
+        },
+        "deltaMinor": 0,
+        "currentDays": 1,
+        "comparisonDays": 1,
+        "currentPerDayMinor": 25000,
+        "comparisonPerDayMinor": 25000,
+        "isClamped": false,
+        "showPerDay": false,
+        "topCategory": [],
+        "topMerchant": []
       }
     }
   ]

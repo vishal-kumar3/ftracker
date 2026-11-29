@@ -2,6 +2,7 @@ package com.ftracker.mobile.feature.insights.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.core.content.edit
 import com.ftracker.mobile.feature.insights.domain.ComparisonChoice
 import com.ftracker.mobile.feature.insights.domain.PeriodChoice
 import com.ftracker.mobile.feature.insights.domain.SpendChoice
@@ -26,15 +27,15 @@ class SpendChoicePreferences(context: Context) {
     fun set(choice: SpendChoice): Unit {
         val period: PeriodChoice = choice.period
         val comparison: ComparisonChoice = choice.comparison
-        preferences.edit()
-            .putString(KEY_PERIOD, SpendChoice.periodKey(period))
-            .putString(KEY_PERIOD_START, (period as? PeriodChoice.Custom)?.start?.toString())
-            .putString(KEY_PERIOD_END, (period as? PeriodChoice.Custom)?.endInclusive?.toString())
-            .putString(KEY_COMPARISON, SpendChoice.comparisonKey(comparison))
-            .putString(KEY_COMPARISON_START, (comparison as? ComparisonChoice.Custom)?.start?.toString())
-            .putString(KEY_COMPARISON_END, (comparison as? ComparisonChoice.Custom)?.endInclusive?.toString())
-            .putBoolean(KEY_SAME_DAY, choice.sameDayToDate)
-            .apply()
+        preferences.edit {
+            putString(KEY_PERIOD, SpendChoice.periodKey(period))
+            putString(KEY_PERIOD_START, (period as? PeriodChoice.Custom)?.start?.toString())
+            putString(KEY_PERIOD_END, (period as? PeriodChoice.Custom)?.endInclusive?.toString())
+            putString(KEY_COMPARISON, SpendChoice.comparisonKey(comparison))
+            putString(KEY_COMPARISON_START, (comparison as? ComparisonChoice.Custom)?.start?.toString())
+            putString(KEY_COMPARISON_END, (comparison as? ComparisonChoice.Custom)?.endInclusive?.toString())
+            putBoolean(KEY_SAME_DAY, choice.sameDayToDate)
+        }
     }
 
     companion object {

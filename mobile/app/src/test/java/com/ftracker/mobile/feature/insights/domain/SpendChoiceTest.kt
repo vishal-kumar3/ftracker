@@ -67,13 +67,13 @@ class SpendChoiceTest {
     fun labelsReadInPlainLanguage(): Unit {
         val today: LocalDate = LocalDate.of(2026, 11, 15)
         val resolved: ResolvedSpendChoice = SpendChoice(comparison = ComparisonChoice.SameLastYear).resolve(now)
-        assertEquals("November", SpendLabels.period(resolved.period, today, Locale.ENGLISH))
-        assertEquals("November 2025", SpendLabels.comparison(resolved.basis, today, Locale.ENGLISH))
+        assertEquals("November", SpendLabels.period(resolved.period, today, Locale.ENGLISH, TestSpendLabelText))
+        assertEquals("November 2025", SpendLabels.comparison(resolved.basis, today, Locale.ENGLISH, TestSpendLabelText))
         val rolling: SpendPeriod = SpendPeriod.rollingEndingToday(30, now)
-        assertEquals("Last 30 days", SpendLabels.period(rolling, today, Locale.ENGLISH))
+        assertEquals("Last 30 days", SpendLabels.period(rolling, today, Locale.ENGLISH, TestSpendLabelText))
         assertEquals("1 Oct–20 Oct", SpendLabels.range(LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 20), today, Locale.ENGLISH))
         val avg: ComparisonBasis = SpendChoice(comparison = ComparisonChoice.Average3).resolve(now).basis
-        assertEquals("the average of the last 3 months", SpendLabels.comparison(avg, today, Locale.ENGLISH))
+        assertEquals("the average of the last 3 months", SpendLabels.comparison(avg, today, Locale.ENGLISH, TestSpendLabelText))
         assertFailsWith<IllegalArgumentException> { SpendPeriod.CustomRange(today, today) }
     }
 }

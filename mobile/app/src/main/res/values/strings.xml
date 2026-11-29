@@ -47,8 +47,34 @@
     <string name="home_compare_days_full">Full period</string>
     <string name="home_compare_pick_period">Pick the period</string>
     <string name="home_compare_pick_against">Pick the comparison</string>
-    <string name="home_hero_eyebrow_closed">%1$s · %2$d days</string>
-    <string name="home_hero_prorated_of_budget">spent of your %1$s budget, prorated for %2$d days</string>
+    <plurals name="home_hero_eyebrow_closed">
+        <item quantity="one">%1$s · %2$d day</item>
+        <item quantity="other">%1$s · %2$d days</item>
+    </plurals>
+    <plurals name="home_hero_prorated_of_budget">
+        <item quantity="one">spent of your %1$s budget, prorated for %2$d day</item>
+        <item quantity="other">spent of your %1$s budget, prorated for %2$d days</item>
+    </plurals>
+    <string name="home_hero_closed_under_budget">%1$s under budget</string>
+    <string name="home_compare_cause_up">+%1$s</string>
+    <string name="home_compare_cause_down">−%1$s</string>
+    <string name="home_compare_same_days_of">the same days of %1$s</string>
+    <plurals name="spend_label_last_days">
+        <item quantity="one">Last %d day</item>
+        <item quantity="other">Last %d days</item>
+    </plurals>
+    <plurals name="spend_label_previous_days">
+        <item quantity="one">the previous %d day</item>
+        <item quantity="other">the previous %d days</item>
+    </plurals>
+    <plurals name="spend_label_average_months">
+        <item quantity="one">the average of the last %d month</item>
+        <item quantity="other">the average of the last %d months</item>
+    </plurals>
+    <plurals name="spend_label_average_periods">
+        <item quantity="one">the average of the last %d period</item>
+        <item quantity="other">the average of the last %d periods</item>
+    </plurals>
     <string name="home_recent_title">This month</string>
     <string name="home_ledger_search_hint">Merchant or category</string>
     <string name="home_add_spend">Add a spend</string>

@@ -4,24 +4,35 @@ import java.time.LocalDate
 import java.time.format.TextStyle
 import java.util.Locale
 
+/** Localized wording for the count-based labels; the Fragment backs it with plurals resources. */
+interface SpendLabelText {
+    fun lastDays(days: Int): String
+    fun previousDays(days: Int): String
+    fun averageMonths(count: Int): String
+    fun averagePeriods(count: Int): String
+}
+
 /** Plain-language period names for "₹X more than {label}". Years appear only when not the current year. */
 object SpendLabels {
-    fun period(period: SpendPeriod, today: LocalDate, locale: Locale): String {
+    fun period(period: SpendPeriod, today: LocalDate, locale: Locale, text: SpendLabelText): String {
         if (period is SpendPeriod.RollingWindow && period.endDateExclusive == today.plusDays(1)) {
-            return "Last ${period.days} days"
+            return text.lastDays(period.days)
         }
         return base(period, today, locale)
     }
 
-    fun comparison(basis: ComparisonBasis, today: LocalDate, locale: Locale): String {
+    fun comparison(basis: ComparisonBasis, today: LocalDate, locale: Locale, text: SpendLabelText): String {
         return when (basis) {
             is ComparisonBasis.Single -> {
                 val p: SpendPeriod = basis.period
-                if (p is SpendPeriod.RollingWindow) "the previous ${p.days} days" else base(p, today, locale)
+                if (p is SpendPeriod.RollingWindow) text.previousDays(p.days) else base(p, today, locale)
             }
             is ComparisonBasis.Average -> {
-                val unit: String = if (basis.periods.first() is SpendPeriod.CalendarMonth) "months" else "periods"
-                "the average of the last ${basis.periods.size} $unit"
+                if (basis.periods.first() is SpendPeriod.CalendarMonth) {
+                    text.averageMonths(basis.periods.size)
+                } else {
+                    text.averagePeriods(basis.periods.size)
+                }
             }
         }
     }

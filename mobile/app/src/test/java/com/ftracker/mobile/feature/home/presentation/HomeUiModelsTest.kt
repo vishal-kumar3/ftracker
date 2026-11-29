@@ -1,5 +1,6 @@
 package com.ftracker.mobile.feature.home.presentation
 
+import com.ftracker.mobile.R
 import com.ftracker.mobile.core.transactions.TransactionType
 import com.ftracker.mobile.core.ui.components.AmountTone
 import com.ftracker.mobile.core.ui.components.TransactionKind
@@ -26,6 +27,40 @@ class HomeUiModelsTest {
         val closed: HomeBudgetPace = HomeUiModels.pace(10_00L, 150_00L, 15, 15, false)
         assertNull(closed.perDayMinor)
         assertEquals(HomePaceStatus.ON_TRACK, closed.status)
+    }
+
+    @Test
+    fun causeDeltaText_putsSignInResourceAndAbsoluteAmount(): Unit {
+        assertEquals(CauseDeltaText(R.string.home_compare_cause_up, 1_200_00L), HomeUiModels.causeDeltaText(1_200_00L))
+        assertEquals(CauseDeltaText(R.string.home_compare_cause_down, 1_200_00L), HomeUiModels.causeDeltaText(-1_200_00L))
+        assertEquals(CauseDeltaText(R.string.home_compare_cause_up, 0L), HomeUiModels.causeDeltaText(0L))
+    }
+
+    @Test
+    fun rollingWindowHeroIsClosedWithNoPerDay(): Unit {
+        val today: LocalDate = LocalDate.of(2026, 10, 15)
+        val rolling: SpendPeriod = SpendPeriod.RollingWindow(30, today.plusDays(1))
+        val isOpen: Boolean = HomeUiModels.isHeroOpen(rolling, today)
+        assertEquals(false, isOpen)
+        val hero: HomeHeroModel = HomeUiModels.hero(
+            summary(10_00L, PeriodSpendComparison.BUDGET, 100_00L), today, 30, 30, isOpen
+        )!!
+        assertEquals(false, hero.isOpen)
+        assertNull(hero.budget!!.perDayMinor)
+    }
+
+    @Test
+    fun closedMonthHeroHasNoPerDayAndOpenMonthStaysOpen(): Unit {
+        val today: LocalDate = LocalDate.of(2026, 10, 15)
+        val september: SpendPeriod = SpendPeriod.CalendarMonth(2026, 9)
+        val isOpen: Boolean = HomeUiModels.isHeroOpen(september, today)
+        assertEquals(false, isOpen)
+        val hero: HomeHeroModel = HomeUiModels.hero(
+            summary(10_00L, PeriodSpendComparison.BUDGET, 100_00L), today, 30, 30, isOpen
+        )!!
+        assertNull(hero.budget!!.perDayMinor)
+        assertEquals(HomePaceStatus.ON_TRACK, hero.budget!!.status)
+        assertTrue(HomeUiModels.isHeroOpen(SpendPeriod.CalendarMonth(2026, 10), today))
     }
 
     @Test
