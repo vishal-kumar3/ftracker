@@ -140,7 +140,8 @@
     <string name="rewards_statement_points_no_value_format">%1$s %2$s earned, value per point not set</string>
     <string name="rewards_statement_points_word">points</string>
     <string name="rewards_statement_not_shown">Not shown</string>
-    <string name="rewards_statement_hint">From the imported statement. Not shown means the statement does not print it.</string>
+    <string name="rewards_statement_points_not_shown">points Not shown</string>
+    <string name="rewards_statement_hint">From the imported statement. Not shown means Ftracker did not find that figure on it (some fee lines are not read yet), so the cost may be higher.</string>
     <string name="rewards_set_value">Set point value</string>
     <string name="rewards_add_entry">Add points</string>
     <string name="rewards_value_title">Value of one point</string>

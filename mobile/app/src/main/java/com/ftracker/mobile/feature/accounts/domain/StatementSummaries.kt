@@ -42,7 +42,7 @@ object StatementSummaries {
         require(rewards.pointsEarned == null || rewards.pointsEarned in 0L..MAX_POINTS) {
             "pointsEarned must be 0-$MAX_POINTS"
         }
-        require(rewards.pointsLabel == null || rewards.pointsLabel.length <= MAX_LABEL_CHARS) {
+        require(rewards.pointsLabel == null || rewards.pointsLabel.trim().length <= MAX_LABEL_CHARS) {
             "pointsLabel must be at most $MAX_LABEL_CHARS characters"
         }
     }
@@ -52,6 +52,8 @@ object StatementSummaries {
      * Points become one EARNED entry dated at the period end (never in the future), created once.
      * ponytail: a re-import never touches an entry it already created, so a user delete sticks and a
      * changed points figure for the same statement is not re-synced. Upgrade: update the linked entry when live.
+     * ponytail: a re-import is matched by the exact period end. If a parser fix moves that date for the same
+     * statement, it saves a second summary and a second EARNED entry. Upgrade: match by an overlapping period.
      */
     fun upsert(
         existing: StatementSummaryEntity?,
