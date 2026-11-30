@@ -10,6 +10,7 @@ import com.ftracker.mobile.core.transactions.TransactionAlertInput
 import com.ftracker.mobile.core.transactions.TransactionChannel
 import com.ftracker.mobile.core.transactions.TransactionParseResult
 import com.ftracker.mobile.core.transactions.TransactionType
+import com.ftracker.mobile.feature.accounts.data.StatementPaymentLinker
 import com.ftracker.mobile.feature.accounts.data.local.AccountDao
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 import com.ftracker.mobile.feature.accounts.data.local.CardStatementEntity
@@ -68,6 +69,10 @@ class RoomTransactionInboxRepository(
     private val onStatementCaptured: ((CardStatementEntity) -> Unit)? = null,
     private val ruleStore: MerchantRuleStore? = null
 ) : TransactionInboxRepository {
+    private val statementPaymentLinker: StatementPaymentLinker by lazy {
+        StatementPaymentLinker(database = database, accountDao = accountDao, transactionDao = dao, clock = clock)
+    }
+
     override fun observeInbox(): Flow<List<TransactionInboxItem>> {
         return combine(
             dao.observeInbox(),
@@ -264,6 +269,7 @@ class RoomTransactionInboxRepository(
                 deletedAtEpochMs = null
             )
             accountDao.insertStatement(statement)
+            statementPaymentLinker.reallocateCard(account.id)
             onStatementCaptured?.invoke(statement)
             dao.dismissAlert(alertId = alert.id, dismissedAt = nowEpochMs)
             return true
@@ -360,7 +366,7 @@ class RoomTransactionInboxRepository(
         ) > 0
         if (wasUpdated) {
             approveLinkedAccount(transactionId)
-            linkPaymentIfTransfer(transactionId)
+            relinkCardPayments(dao.findTransactionById(transactionId))
         }
         return wasUpdated
     }
@@ -416,7 +422,7 @@ class RoomTransactionInboxRepository(
             val accountId: String? = update.accountId
                 ?: dao.findTransactionById(update.transactionId)?.accountId
             approveAccountIfAllowed(accountId)
-            linkPaymentIfTransfer(update.transactionId)
+            relinkCardPayments(existing, dao.findTransactionById(update.transactionId))
         }
         return wasUpdated
     }
@@ -483,6 +489,7 @@ class RoomTransactionInboxRepository(
         }
         val row: TransactionEntity = dao.findTransactionById(transactionId)
             ?: throw IllegalStateException("manual transaction missing after insert")
+        relinkCardPayments(row)
         return TransactionSyncItem(
             id = row.id,
             sourceBankCode = row.sourceBankCode,
@@ -532,11 +539,15 @@ class RoomTransactionInboxRepository(
             occurredAtEpochMs = row.occurredAtEpochMs,
             excludeId = row.id
         )
-        return dao.unapproveWithDuplicate(
+        val wasUnapproved: Boolean = dao.unapproveWithDuplicate(
             id = transactionId,
             duplicateId = duplicateId,
             updatedAt = clock.millis()
         ) > 0
+        if (wasUnapproved) {
+            relinkCardPayments(row)
+        }
+        return wasUnapproved
     }
 
     override suspend fun reject(transactionId: String): Boolean {
@@ -548,6 +559,7 @@ class RoomTransactionInboxRepository(
             if (transaction != null) {
                 dao.dismissAlert(alertId = transaction.sourceAlertId, dismissedAt = deletedAt)
             }
+            relinkCardPayments(transaction)
         }
         return wasRejected
     }
@@ -560,6 +572,7 @@ class RoomTransactionInboxRepository(
         ) > 0
         if (wasRestored) {
             dao.undismissAlert(alertId = transaction.sourceAlertId)
+            relinkCardPayments(transaction)
         }
         return wasRestored
     }
@@ -621,6 +634,7 @@ class RoomTransactionInboxRepository(
             incomingUpdatedAtEpochMs = update.updatedAtEpochMs
         )
         if (affectedRows > 0) {
+            relinkCardPayments(dao.findTransactionById(update.transactionId))
             return SyncMutationResult.Applied(updatedAtEpochMs = update.updatedAtEpochMs)
         }
         return classifyFailedMutation(transactionId = update.transactionId, requireActiveReviewed = true)
@@ -775,44 +789,16 @@ class RoomTransactionInboxRepository(
             incomingUpdatedAtEpochMs = update.updatedAtEpochMs
         )
         if (affectedRows > 0) {
+            relinkCardPayments(dao.findTransactionById(update.transactionId))
             return SyncMutationResult.Applied(updatedAtEpochMs = update.updatedAtEpochMs)
         }
         return classifyFailedMutation(transactionId = update.transactionId, requireActiveReviewed = false)
     }
 
-    private suspend fun linkPaymentIfTransfer(transactionId: String): Unit {
-        val transaction: TransactionEntity = dao.findTransactionById(transactionId) ?: return
-        val cardAccountId: String = when (transaction.type) {
-            TransactionType.TRANSFER.name ->
-                transaction.transferCounterpartyAccountId ?: transaction.accountId
-            TransactionType.CREDIT.name ->
-                if (isCreditCardRepayment(transaction)) transaction.accountId else null
-            else -> null
-        } ?: return
-        val statement: CardStatementEntity = accountDao.findOpenStatement(cardAccountId) ?: return
-        val paidMinor: Long = statement.paidMinor + transaction.amountMinor
-        val status: String = when {
-            paidMinor >= statement.totalDueMinor -> "PAID"
-            paidMinor > 0L -> "PARTIAL"
-            else -> statement.status
-        }
-        accountDao.updateStatementPayment(
-            id = statement.id,
-            paidMinor = paidMinor.coerceAtMost(statement.totalDueMinor),
-            status = status,
-            updatedAt = clock.millis()
+    private suspend fun relinkCardPayments(vararg rows: TransactionEntity?): Unit {
+        statementPaymentLinker.reallocateCards(
+            rows.filterNotNull().flatMap { row -> listOf(row.accountId, row.transferCounterpartyAccountId) }
         )
-    }
-
-    private suspend fun isCreditCardRepayment(transaction: TransactionEntity): Boolean {
-        val accountId: String = transaction.accountId ?: return false
-        val account: AccountEntity = accountDao.findAccountById(accountId) ?: return false
-        if (account.kind != "CREDIT_CARD") {
-            return false
-        }
-        val alert: CapturedAlertEntity = dao.findAlertById(transaction.sourceAlertId) ?: return false
-        val kind: CaptureKind = MoneyInSignals.classify(alert.normalizedText)
-        return kind == CaptureKind.REPAYMENT || kind == CaptureKind.BILL_PAYMENT
     }
 
     private suspend fun approveLinkedAccount(transactionId: String): Unit {
