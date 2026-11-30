@@ -4,6 +4,10 @@ Local-first India/INR expense and credit-card tracker. The **Android phone is th
 
 Cursor: read this file first. Then open the nested `AGENTS.md` in the tree you are editing (`mobile/` or `web/`). Open human docs only for the slice you are changing. For product completeness or phone UX work, open one living audit in `docs/canvases/` (see table below) — not both unless the task spans gaps and daily-use UX.
 
+## Start here: pending work
+
+Before starting implementation work, open [`docs/planning/pending.md`](docs/planning/pending.md). Unless Harsh names a different task, take the **first unchecked slice**, implement it on a fresh `fix/` or `feat/` branch from `origin/main` per that file's workflow (one slice per PR, label `READY TO MERGE`, green CI), and tick its checkbox with the PR number in the same PR. Skip this for Q&A, reviews, or plan-only asks.
+
 ## Instruction stack
 
 | Layer | Role |
@@ -47,6 +51,7 @@ ftracker/
   .github/workflows/      # CI (mobile + web)
   .cursor/rules/          # Agent rules
   docs/canvases/          # Living plan-gap + phone UX audits (tracked)
+  docs/planning/          # pending.md: ordered slices still to implement
   AGENTS.md               # This file
 ```
 
@@ -66,6 +71,7 @@ There is no root Gradle or npm workspace. `mobile/` and `web/` are sibling proje
 | Design tokens (names, roles, unmapped) | `docs/design-tokens.md` (rule: `.cursor/rules/design-tokens.mdc`) |
 | Plan vs implementation gaps | `docs/canvases/plan-implementation-gaps.canvas.tsx` |
 | Real-user phone UX audit | `docs/canvases/real-user-ux-audit.canvas.tsx` |
+| Pending work, in order (start here) | `docs/planning/pending.md` |
 | Parser accuracy findings and first-fix plan | `docs/features/parser-accuracy-plan.md` |
 | Spending insights (periods, combined vs card, rewards) | `docs/features/spending-insights.md` |
 
