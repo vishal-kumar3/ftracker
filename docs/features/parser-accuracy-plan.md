@@ -1,6 +1,6 @@
 # Parser accuracy plan (from CSV exports, 2026-11-28)
 
-Status: first-fix plan · not shipped  
+Status: first-fix plan · group E (dedupe) shipped; Gmail group summaries deferred to H3; the rest not shipped  
 Audience: implementers  
 Related: notification parser, statements, repayments, accounts, export, metadata
 
@@ -225,6 +225,8 @@ Fixtures:
 `parseOccurredAt` (`:141-159`): if parsed date == IST date of `postedAtEpochMs`, use the posted time and set `isTimeUnknown=false`. Fixture: `Rs.70.00 spent on your credit card xx1234 at SAMPLE SHOP on 22-Oct-26.` posted `2026-10-22T09:20:52Z` → `occurredAt = 2026-10-22T09:20:52Z`.
 
 ### E. Dedupe (Opus)
+**Shipped.** `AlertFingerprint` (package, title, text, 60 s post-time bucket; no notification key) for every alert, matched or not; `PossibleDuplicateMatcher` matches rows with no account by the same source bank and strips gateway prefixes (`RSP*`) and legal suffixes before comparing merchants; CASHBACK / REPAYMENT captures with no account wait in Inbox. The reference match already worked without an account. Not done here: Gmail `FLAG_GROUP_SUMMARY` / `EXTRA_TEXT_LINES` handling (moved to H3 with the Slice Gmail pattern) and the Axis RRN reference (group A). Fixtures are in `AlertFingerprintTest`, `PossibleDuplicateMatcherTest`, and `MoneyInSignalsTest`.
+
 - Fingerprint on (package, title, text, 60-second bucket), without the notification key (`:915-926`); also apply to unmatched alerts.
 - Allow account-less dedupe (bank + amount + type + ±120 s + merchant/reference) and match by `reference`/RRN/IMPS ref/UTR first, across SMS ↔ email ↔ app.
 - Normalize merchant in `isSimilarMerchant` (strip gateway prefixes/legal suffixes).

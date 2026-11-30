@@ -8,6 +8,7 @@ class PossibleDuplicateMatcherTest {
     private val candidate = PossibleDuplicateMatcher.Candidate(
         id = "twin",
         accountId = "hdfc-1234",
+        sourceBankCode = "HDFC",
         merchantName = "BIGBASKET",
         occurredAtEpochMs = 1_000_000L,
         isTimeUnknown = false
@@ -35,8 +36,62 @@ class PossibleDuplicateMatcherTest {
     }
 
     @Test
-    fun doesNotMatchUnknownAccount(): Unit {
-        assertNull(find(accountId = null, merchantName = "BIGBASKET"))
+    fun matchesMissingAccountOnlyWithinTheSameBank(): Unit {
+        assertEquals("twin", find(accountId = null, merchantName = "BIGBASKET", sourceBankCode = "hdfc"))
+        assertNull(find(accountId = null, merchantName = "BIGBASKET", sourceBankCode = "ICICI"))
+        assertNull(find(accountId = null, merchantName = "BIGBASKET", sourceBankCode = null))
+        val inputAccountless: PossibleDuplicateMatcher.Candidate = candidate.copy(accountId = null)
+        val actualId: String? = PossibleDuplicateMatcher.findMatchId(
+            accountId = "hdfc-1234",
+            sourceBankCode = "HDFC",
+            merchantName = "BIGBASKET",
+            occurredAtEpochMs = 1_000_000L,
+            isTimeUnknown = false,
+            candidates = listOf(inputAccountless)
+        )
+        assertEquals("twin", actualId)
+    }
+
+    @Test
+    fun accountlessMatchStillNeedsCloseTimeAndMerchant(): Unit {
+        assertNull(find(accountId = null, merchantName = "SWIGGY"))
+        assertNull(find(accountId = null, merchantName = "BIGBASKET", occurredAtEpochMs = 1_000_000L + 120_001L))
+    }
+
+    @Test
+    fun matchesGatewayPrefixAndLegalSuffix(): Unit {
+        val inputEmail: PossibleDuplicateMatcher.Candidate = candidate.copy(merchantName = "SAMPLE SHOP PRIVATE LIMITED")
+        val actualId: String? = PossibleDuplicateMatcher.findMatchId(
+            accountId = "hdfc-1234",
+            sourceBankCode = "HDFC",
+            merchantName = "RSP*SAMPLE SHOP PRI",
+            occurredAtEpochMs = 1_000_000L + 60_000L,
+            isTimeUnknown = false,
+            candidates = listOf(inputEmail)
+        )
+        assertEquals("twin", actualId)
+    }
+
+    @Test
+    fun normalizesMerchantNames(): Unit {
+        assertEquals("SAMPLESHOP", PossibleDuplicateMatcher.normalizeMerchant("RSP*Sample Shop"))
+        assertEquals("SAMPLESHOP", PossibleDuplicateMatcher.normalizeMerchant("PYU * SAMPLE SHOP PVT LTD"))
+        assertEquals("SAMPLESTORE", PossibleDuplicateMatcher.normalizeMerchant("Sample Store Ltd."))
+        assertEquals("SAMPLELIMITEDEDITION", PossibleDuplicateMatcher.normalizeMerchant("Sample Limited Edition"))
+    }
+
+    @Test
+    fun matchesDateOnlyRowWithTimedRowOnSameDay(): Unit {
+        val inputDateOnly: PossibleDuplicateMatcher.Candidate = candidate.copy(isTimeUnknown = true)
+        val actualId: String? = PossibleDuplicateMatcher.findMatchId(
+            accountId = "hdfc-1234",
+            sourceBankCode = "HDFC",
+            merchantName = "BIGBASKET",
+            occurredAtEpochMs = 1_000_000L + 5L * 3_600_000L,
+            isTimeUnknown = false,
+            candidates = listOf(inputDateOnly)
+        )
+        assertEquals("twin", actualId)
     }
 
     @Test
@@ -49,6 +104,7 @@ class PossibleDuplicateMatcherTest {
             "early",
             PossibleDuplicateMatcher.findMatchId(
                 accountId = "hdfc-1234",
+                sourceBankCode = "HDFC",
                 merchantName = "BIGBASKET",
                 occurredAtEpochMs = 1_000_000L + 30_000L,
                 isTimeUnknown = false,
@@ -61,10 +117,12 @@ class PossibleDuplicateMatcherTest {
         accountId: String?,
         merchantName: String?,
         occurredAtEpochMs: Long = 1_000_000L,
-        isTimeUnknown: Boolean = false
+        isTimeUnknown: Boolean = false,
+        sourceBankCode: String? = "HDFC"
     ): String? {
         return PossibleDuplicateMatcher.findMatchId(
             accountId = accountId,
+            sourceBankCode = sourceBankCode,
             merchantName = merchantName,
             occurredAtEpochMs = occurredAtEpochMs,
             isTimeUnknown = isTimeUnknown,

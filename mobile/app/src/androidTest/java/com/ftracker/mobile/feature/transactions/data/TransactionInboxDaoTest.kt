@@ -131,7 +131,8 @@ class TransactionInboxDaoTest {
         assertTrue(items[0].hasParsedTransaction)
         assertEquals(156700L, items[0].amountMinor)
         assertEquals(TransactionType.CREDIT, items[0].type)
-        assertTrue(items[0].isReviewed)
+        // No card digits: categorized as a repayment but left in Inbox (parser plan E).
+        assertFalse(items[0].isReviewed)
         assertEquals("repayment", items[0].categoryId)
         assertFalse(items.any { item -> item.title == "Groww" })
     }

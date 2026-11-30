@@ -82,7 +82,7 @@ First match wins. Bank-specific rules sit above generics:
 
 `kotak-upi-credit` stays above `generic-received-in-account` (same verb-first shape, Kotak-specific). `kotak-upi-debit` stays above generic debits. `generic-debit-no-balance` stays above `generic-debit` and fails when `avl|available|bal` remains so those bodies keep the balance capture. `axis-upi-debit` / `icici-debit` use `\bto\b` so `towards MERCHANT` is not stolen as `to` + `wards`.
 
-CC repayment / bill-payment CREDITS reduce card usage via `AccountMetrics` (`ΣDEBIT − ΣCREDIT`). Capture auto-approves those kinds (and refund/cashback) and bumps open statement `paidMinor` for repayment/bill-payment CREDIT only — not for merchant refunds.
+CC repayment / bill-payment CREDITS reduce card usage via `AccountMetrics` (`ΣDEBIT − ΣCREDIT`). Capture auto-approves those kinds (and refund/cashback; cashback and repayment only when an account is identified) and bumps open statement `paidMinor` for repayment/bill-payment CREDIT only — not for merchant refunds.
 
 ## Shared capture fragments
 

@@ -32,6 +32,7 @@ import com.ftracker.mobile.feature.transactions.data.local.TransactionInboxDao
 import com.ftracker.mobile.feature.transactions.data.local.TransactionSyncRow
 import com.ftracker.mobile.feature.transactions.data.local.UnmatchedAlertExportRow
 import com.ftracker.mobile.feature.transactions.data.local.InboxTwinState
+import com.ftracker.mobile.feature.transactions.domain.AlertFingerprint
 import com.ftracker.mobile.feature.transactions.domain.AnnotationsSyncUpdate
 import com.ftracker.mobile.feature.transactions.domain.CategorySyncUpdate
 import com.ftracker.mobile.feature.transactions.domain.DeleteSyncUpdate
@@ -102,11 +103,11 @@ class RoomTransactionInboxRepository(
             return
         }
         val nowEpochMs: Long = clock.millis()
-        val fingerprint: String = createFingerprint(
+        val fingerprint: String = AlertFingerprint.create(
             sourcePackage = input.sourcePackage,
-            notificationKey = input.sourceId,
             title = input.title,
-            text = input.text
+            text = input.text,
+            postedAtEpochMs = input.postedAtEpochMs
         )
         database.withTransaction {
             val hasParsed: Boolean = result.transaction != null || result.statement != null
@@ -242,6 +243,7 @@ class RoomTransactionInboxRepository(
             type = parsedTransaction.type.name,
             amountMinor = parsedTransaction.amountMinor,
             accountId = account?.id,
+            sourceBankCode = parsedTransaction.sourceBankCode,
             merchantName = parsedTransaction.merchantName,
             isTimeUnknown = parsedTransaction.isTimeUnknown,
             occurredAtEpochMs = occurredAtEpochMs
@@ -276,7 +278,7 @@ class RoomTransactionInboxRepository(
                 isTimeUnknown = parsedTransaction.isTimeUnknown
             )
         )
-        if (MoneyInSignals.shouldAutoApprove(kind) && duplicateId == null) {
+        if (MoneyInSignals.shouldAutoApprove(kind, hasAccount = account != null) && duplicateId == null) {
             approve(transactionId, MoneyInSignals.categoryIdFor(kind))
         }
         return true
@@ -460,6 +462,7 @@ class RoomTransactionInboxRepository(
             type = row.type,
             amountMinor = row.amountMinor,
             accountId = row.accountId,
+            sourceBankCode = row.sourceBankCode,
             merchantName = row.merchantName,
             isTimeUnknown = row.isTimeUnknown,
             occurredAtEpochMs = row.occurredAtEpochMs,
@@ -847,6 +850,7 @@ class RoomTransactionInboxRepository(
         type: String,
         amountMinor: Long,
         accountId: String?,
+        sourceBankCode: String?,
         merchantName: String?,
         isTimeUnknown: Boolean,
         occurredAtEpochMs: Long,
@@ -880,6 +884,7 @@ class RoomTransactionInboxRepository(
             PossibleDuplicateMatcher.Candidate(
                 id = row.id,
                 accountId = row.accountId,
+                sourceBankCode = row.sourceBankCode,
                 merchantName = row.merchantName,
                 occurredAtEpochMs = row.occurredAtEpochMs,
                 isTimeUnknown = row.isTimeUnknown
@@ -887,6 +892,7 @@ class RoomTransactionInboxRepository(
         }
         return PossibleDuplicateMatcher.findMatchId(
             accountId = accountId,
+            sourceBankCode = sourceBankCode,
             merchantName = merchantName,
             occurredAtEpochMs = occurredAtEpochMs,
             isTimeUnknown = isTimeUnknown,
@@ -936,19 +942,6 @@ class RoomTransactionInboxRepository(
             isDuplicateOfReviewed = transaction?.id?.let { id -> twinReviewedById[id] == true } == true,
             tags = TransactionTags.decode(transaction?.tagsJson)
         )
-    }
-
-    private fun createFingerprint(
-        sourcePackage: String,
-        notificationKey: String,
-        title: String,
-        text: String
-    ): String {
-        val payload: String = listOf(sourcePackage, notificationKey, title, text)
-            .joinToString(separator = "\u0000")
-        val digest: ByteArray = MessageDigest.getInstance("SHA-256")
-            .digest(payload.toByteArray(StandardCharsets.UTF_8))
-        return digest.joinToString(separator = "") { byte -> "%02x".format(byte) }
     }
 
     private fun createStatementFingerprint(
