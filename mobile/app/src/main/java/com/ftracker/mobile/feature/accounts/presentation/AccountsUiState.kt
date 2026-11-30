@@ -13,6 +13,7 @@ data class AccountsUiState(
 )
 
 sealed interface AccountsEvent {
+    data class MergeCard(val source: String, val target: String) : AccountsEvent
     data class SaveAccount(
         val accountId: String,
         val displayName: String,
@@ -65,6 +66,7 @@ sealed interface AccountsEvent {
 }
 
 sealed interface AccountsEffect {
+    data class MergeConflict(val periodEndEpochMs: Long) : AccountsEffect
     data class ShowMessage(val messageResId: Int) : AccountsEffect
     data class StatementMarkedPaid(val statementId: String) : AccountsEffect
     data class RewardEntryDeleted(val entryId: String) : AccountsEffect

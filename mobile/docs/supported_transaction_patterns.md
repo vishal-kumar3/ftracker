@@ -802,6 +802,8 @@ Posted via `post_test_notifications.sh` on `moto g96 5G`; Room rows confirmed (`
 | `bob-upi-debit` | BOB | ₹100.00 | ZOMATO | 2222 |
 | `pnb-upi-debit` | PNB | ₹300.00 | BIGBASKET | 3333 |
 
+For already-supported IMPS, NEFT and UPI formats, generic patterns also retain a labeled `Ref#`, `Ref No` or `UTR` when present. Opposite legs on different known accounts can then match as described in `transaction_parser.md`.
+
 ## Statement alerts → `card_statements` (2026-07-17)
 
 Parser now accepts HDFC “statement for Rs”, SBI/ICICI “Total Amount Due”, and Axis “Total Due / Pay by” (unit-tested). On-device Room dues confirmed for:

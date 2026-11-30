@@ -420,6 +420,21 @@ class FtrackerDatabaseMigrationTest {
 
     @Test
     @Throws(IOException::class)
+    fun migrate19To20KeepsExistingAccountsUnmerged(): Unit {
+        val name = "migration-test-v19"
+        helper.createDatabase(name, 19).apply {
+            execSQL("INSERT INTO accounts (id, displayName, kind, currencyCode, isArchived, isApproved, createdAtEpochMs, updatedAtEpochMs) VALUES ('old','Sample','BANK','INR',0,1,1,1)")
+            close()
+        }
+        helper.runMigrationsAndValidate(name, 20, true, FtrackerDatabase.MIGRATION_19_20).use { db ->
+            db.query("SELECT mergedIntoAccountId FROM accounts WHERE id='old'").use {
+                org.junit.Assert.assertTrue(it.moveToFirst() && it.isNull(0))
+            }
+        }
+    }
+
+    @Test
+    @Throws(IOException::class)
     fun migrate18To19CreatesStatementPayments(): Unit {
         helper.createDatabase(TEST_DB_V18, 18).apply {
             execSQL(

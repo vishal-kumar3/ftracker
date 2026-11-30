@@ -121,7 +121,11 @@ class RegexTransactionParser(
             ?.let { value -> parseAmountMinor(value) }
         val instrumentText: String? = pattern.instrumentGroup?.let { group -> matchResult.readGroup(group) }
             ?: extractInstrumentText(rawText)
+        val channel: TransactionChannel = resolveChannel(pattern.channel, rawText)
         val reference: String? = pattern.referenceGroup?.let { group -> matchResult.readGroup(group) }?.cleanToken()
+            ?: if (channel in setOf(TransactionChannel.IMPS, TransactionChannel.NEFT, TransactionChannel.UPI)) {
+                transferReference.find(rawText)?.groupValues?.get(1)?.takeIf { value -> value.any(Char::isDigit) }
+            } else null
         val merchantText: String? = pattern.merchantGroup?.let { group -> matchResult.readGroup(group) }
         val merchantName: String? = merchantText?.cleanMerchantName()
         val instrument: PaymentInstrument = PaymentInstrument(
@@ -136,7 +140,7 @@ class RegexTransactionParser(
             type = pattern.type,
             amountMinor = amountMinor,
             currencyCode = pattern.currencyCode,
-            channel = resolveChannel(pattern.channel, rawText),
+            channel = channel,
             instrument = instrument,
             merchantName = merchantName,
             reference = reference,
@@ -241,6 +245,11 @@ class RegexTransactionParser(
             ?.setScale(0, RoundingMode.HALF_UP)
             ?.longValueExact()
     }
+
+    private val transferReference: Regex = Regex(
+        """\b(?:UTR|Ref(?:erence)?)\b(?:\s+No\.?)?(?:\s*[:#-]\s*|\s+)([A-Z0-9]{6,})\b""",
+        RegexOption.IGNORE_CASE
+    )
 
     private fun resolveChannel(defaultChannel: TransactionChannel, text: String): TransactionChannel {
         if (defaultChannel != TransactionChannel.UNKNOWN) {

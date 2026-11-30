@@ -35,7 +35,7 @@ import com.ftracker.mobile.feature.transactions.data.local.TransactionInboxDao
         StatementSummaryEntity::class,
         StatementPaymentEntity::class
     ],
-    version = 19,
+    version = 20,
     exportSchema = true
 )
 abstract class FtrackerDatabase : RoomDatabase() {
@@ -390,6 +390,11 @@ abstract class FtrackerDatabase : RoomDatabase() {
                 db.execSQL("CREATE INDEX IF NOT EXISTS index_statement_payments_transactionId ON statement_payments (transactionId)")
             }
         }
+        val MIGRATION_19_20: Migration = object : Migration(19, 20) {
+            override fun migrate(db: SupportSQLiteDatabase): Unit {
+                db.execSQL("ALTER TABLE accounts ADD COLUMN mergedIntoAccountId TEXT")
+            }
+        }
         val SEED_CATEGORIES_CALLBACK: RoomDatabase.Callback = object : RoomDatabase.Callback() {
             override fun onCreate(db: SupportSQLiteDatabase): Unit {
                 seedBuiltInLedgerCategories(db)
@@ -425,7 +430,8 @@ abstract class FtrackerDatabase : RoomDatabase() {
                     MIGRATION_15_16,
                     MIGRATION_16_17,
                     MIGRATION_17_18,
-                    MIGRATION_18_19
+                    MIGRATION_18_19,
+                    MIGRATION_19_20
                 )
                 .addCallback(SEED_CATEGORIES_CALLBACK)
                 .build()

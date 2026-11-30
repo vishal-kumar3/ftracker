@@ -45,7 +45,7 @@ Shipped already (do not redo): dedupe of Gmail re-posts and account-less twins (
   Do: allocate a repayment to the **latest** open statement whose statement date ≤ payment date (not the earliest open one); on statement insert, apply repayments captured since its statement date (or previous due date); carry excess as card credit; derive `paidMinor`/status from links so undo, replays and mark-paid agree.  
   Accept: tests for payment before statement, the same statement reposted many times, payment larger than an old small bill, undo; migration test; `ledger-invariants` kept.
 
-- [ ] **S4 · Account matching and own-account transfers (Opus · plan first)**  
+- [x] **S4 · Account matching and own-account transfers (Opus · plan first)** — PR #38
   Goal: rows land on the right account; moving money between own accounts is not income or spend.  
   Files: `AccountMatcher.kt` (`:97-104`), `RoomTransactionInboxRepository.kt`, `PossibleDuplicateMatcher`, Accounts UI for merge.  
   Do: when an alert has no digits and exactly one active account matches bank + kind, use it; compare last digits by suffix (3 vs 4 digits); IMPS/NEFT/UPI reference seen on a debit from own account A and a credit to own account B → one `TRANSFER` with `transferCounterpartyAccountId`; offer to merge a card that was auto-created under the wrong issuer (same digits, card-issuer app vs partner bank) into the right one.  

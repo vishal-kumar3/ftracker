@@ -881,6 +881,7 @@ class SyncApiTest {
             lastUpdate = update
             return mutationResult
         }
+        override suspend fun mergeCard(source: String, target: String): com.ftracker.mobile.feature.accounts.domain.CardMergeResult = error("not used")
         override suspend fun rejectAccount(accountId: String): Unit = Unit
         override suspend fun rejectAccountIfNewer(
             accountId: String,

@@ -101,6 +101,7 @@ class CardDetailFragment : Fragment() {
                 launch {
                     viewModel.effects.collect { effect ->
                         when (effect) {
+                            is AccountsEffect.MergeConflict -> Unit // Merges are handled on the Accounts screen.
                             is AccountsEffect.ShowMessage -> showAnchoredSnackbar(effect.messageResId)
                             is AccountsEffect.StatementMarkedPaid -> {
                                 showAnchoredSnackbar(
