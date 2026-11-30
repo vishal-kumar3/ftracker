@@ -35,18 +35,42 @@ object AccountMatcher {
     }
 
     /** An alert that names the issuer but no card digits: the issuer's only active credit card, else null. */
-    fun findSingleCreditCard(existing: List<AccountEntity>, bankCode: String?): AccountEntity? {
-        if (bankCode == null) {
+    fun findSingleCreditCard(existing: List<AccountEntity>, bankCode: String?): AccountEntity? =
+        findSingleAccount(existing, bankCode, PaymentInstrumentType.CREDIT_CARD)
+
+    fun findSingleAccount(existing: List<AccountEntity>, bankCode: String?, type: PaymentInstrumentType): AccountEntity? {
+        if (bankCode == null || type in setOf(PaymentInstrumentType.UNKNOWN, PaymentInstrumentType.CARD)) {
             return null
         }
         return existing
-            .filter { account ->
-                account.deletedAtEpochMs == null &&
-                    !account.isArchived &&
-                    account.kind == "CREDIT_CARD" &&
-                    account.bankCode == bankCode
-            }
+            .filter { it.bankCode == bankCode && it.kind == kindFromInstrument(type) }
+            .mapNotNull { canonical(existing, it) }.filterNot { it.isArchived }.distinctBy { it.id }
             .singleOrNull()
+    }
+
+    fun canMergeCard(source: AccountEntity, target: AccountEntity): Boolean =
+        source.kind == "CREDIT_CARD" && target.kind == source.kind && !source.isApproved && target.isApproved &&
+            !source.isArchived && !target.isArchived && source.deletedAtEpochMs == null && target.deletedAtEpochMs == null &&
+            source.bankCode != null && target.bankCode != null && source.bankCode != target.bankCode &&
+            !source.lastDigits.isNullOrBlank() && source.lastDigits == target.lastDigits
+
+    private fun canonical(existing: List<AccountEntity>, row: AccountEntity): AccountEntity? =
+        if (row.mergedIntoAccountId == null) row.takeIf { it.deletedAtEpochMs == null }
+        else existing.find { it.id == row.mergedIntoAccountId && it.deletedAtEpochMs == null && !it.isArchived }
+
+    private fun suffixMatches(existing: List<AccountEntity>, bank: String?, kind: String, digits: String): List<AccountEntity> =
+        existing.filter { row ->
+            val stored: String = row.lastDigits.orEmpty()
+            bank != null && row.bankCode == bank && row.kind == kind && !row.isArchived &&
+                ((stored.length == 3 && digits.length == 4 && digits.endsWith(stored)) ||
+                    (stored.length == 4 && digits.length == 3 && stored.endsWith(digits)))
+        }.mapNotNull { canonical(existing, it) }.distinctBy { it.id }
+
+    fun ambiguousSuffix(existing: List<AccountEntity>, bank: String?, type: PaymentInstrumentType, digits: String): Boolean {
+        val kind: String = kindFromInstrument(type)
+        return digits.length == 3 && existing.none {
+            it.bankCode == bank && it.kind == kind && it.lastDigits == digits && canonical(existing, it) != null
+        } && suffixMatches(existing, bank, kind, digits).size > 1
     }
 
     fun resolveOrCreate(
@@ -66,17 +90,20 @@ object AccountMatcher {
             lastDigits = lastDigits
         )
         if (match != null) {
-            if (!isMoreSpecificKind(existingKind = match.kind, incomingKind = kind)) {
+            val upgradeKind: Boolean = isMoreSpecificKind(existingKind = match.kind, incomingKind = kind)
+            val upgradeDigits: Boolean = match.lastDigits?.length == 3 && lastDigits.length == 4
+            if (!upgradeKind && !upgradeDigits) {
                 return AccountResolveResult(account = match, isNew = false, shouldPersist = false)
             }
             val autoName: String = defaultDisplayName(match.bankCode, match.kind, match.lastDigits)
             val displayName: String = if (match.displayName == autoName) {
-                defaultDisplayName(bankCode, kind, lastDigits)
+                defaultDisplayName(match.bankCode, if (upgradeKind) kind else match.kind, if (upgradeDigits) lastDigits else match.lastDigits)
             } else {
                 match.displayName
             }
             val upgraded: AccountEntity = match.copy(
-                kind = kind,
+                kind = if (upgradeKind) kind else match.kind,
+                lastDigits = if (upgradeDigits) lastDigits else match.lastDigits,
                 displayName = displayName,
                 updatedAtEpochMs = nowEpochMs
             )
@@ -112,15 +139,12 @@ object AccountMatcher {
         if (lastDigits == null) {
             return null
         }
-        val active: List<AccountEntity> = existing.filter { account ->
-            account.deletedAtEpochMs == null &&
-                account.bankCode == bankCode &&
-                account.lastDigits == lastDigits
+        val candidates: List<AccountEntity> = existing.filter { account ->
+            account.bankCode == bankCode && canonical(existing, account) != null
         }
-        if (active.isEmpty()) {
-            return null
-        }
+        val active: List<AccountEntity> = candidates.filter { it.lastDigits == lastDigits }.mapNotNull { canonical(existing, it) }
         active.firstOrNull { account -> account.kind == kind }?.let { match -> return match }
+        suffixMatches(existing, bankCode, kind, lastDigits).singleOrNull()?.let { return it }
         if (bankCode == null) {
             return null
         }

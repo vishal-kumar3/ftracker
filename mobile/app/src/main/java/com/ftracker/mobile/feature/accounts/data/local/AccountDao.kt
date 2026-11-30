@@ -32,6 +32,31 @@ interface AccountDao {
     )
     suspend fun listActiveAccounts(): List<AccountEntity>
 
+    @Query("SELECT * FROM accounts WHERE deletedAtEpochMs IS NULL OR mergedIntoAccountId IS NOT NULL")
+    suspend fun listCaptureIdentities(): List<AccountEntity>
+
+    @Query("""SELECT MIN(a.periodEndEpochMs) FROM statement_summaries a JOIN statement_summaries b
+        ON a.periodEndEpochMs = b.periodEndEpochMs WHERE a.accountId = :source AND b.accountId = :target""")
+    suspend fun overlappingPeriod(source: String, target: String): Long?
+
+    @Query("""UPDATE transactions SET accountId = CASE WHEN accountId = :source THEN :target ELSE accountId END,
+        transferCounterpartyAccountId = CASE WHEN transferCounterpartyAccountId = :source THEN :target ELSE transferCounterpartyAccountId END,
+        updatedAtEpochMs = MAX(updatedAtEpochMs + 1, :now) WHERE accountId = :source OR transferCounterpartyAccountId = :source""")
+    suspend fun moveTransactions(source: String, target: String, now: Long)
+
+    @Query("UPDATE card_statements SET accountId = :target, updatedAtEpochMs = MAX(updatedAtEpochMs + 1, :now) WHERE accountId = :source")
+    suspend fun moveStatements(source: String, target: String, now: Long)
+
+    @Query("UPDATE reward_entries SET accountId = :target, updatedAtEpochMs = MAX(updatedAtEpochMs + 1, :now) WHERE accountId = :source")
+    suspend fun moveRewards(source: String, target: String, now: Long)
+
+    @Query("UPDATE statement_summaries SET accountId = :target, updatedAtEpochMs = MAX(updatedAtEpochMs + 1, :now) WHERE accountId = :source")
+    suspend fun moveSummaries(source: String, target: String, now: Long)
+
+    @Query("""UPDATE accounts SET mergedIntoAccountId = :target, deletedAtEpochMs = :now,
+        updatedAtEpochMs = MAX(updatedAtEpochMs + 1, :now) WHERE id = :source""")
+    suspend fun markMerged(source: String, target: String, now: Long)
+
     @Query("SELECT * FROM accounts WHERE id = :id LIMIT 1")
     suspend fun findAccountById(id: String): AccountEntity?
 
@@ -71,9 +96,10 @@ interface AccountDao {
 
     @Query(
         """
-        UPDATE accounts
+        UPDATE OR IGNORE accounts
         SET kind = :kind,
             displayName = :displayName,
+            lastDigits = :lastDigits,
             updatedAtEpochMs = :updatedAt
         WHERE id = :id AND deletedAtEpochMs IS NULL
         """
@@ -82,6 +108,7 @@ interface AccountDao {
         id: String,
         kind: String,
         displayName: String,
+        lastDigits: String?,
         updatedAt: Long
     ): Int
 

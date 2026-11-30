@@ -8,6 +8,15 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class RegexTransactionParserTest {
+    @Test
+    fun explicitImpsReferenceSurvivesBothAlertFormats(): Unit {
+        val debit = createInput(title = "HDFCBK", text = "Rs.123.45 debited from A/c XX1234 via IMPS Ref# 600000000123.")
+        val credit = createInput(title = "SBIBNK", text = "Your a/c no. XX5678 is credited by Rs.123.45 - SAMPLE PAYEE (IMPS Ref# 600000000123)-SBI")
+        val legs = listOf(debit, credit).map { RegexTransactionParser().parseResult(it).transaction!! }
+        assertEquals(listOf(TransactionType.DEBIT, TransactionType.CREDIT), legs.map { it.type })
+        assertEquals(listOf("1234", "5678"), legs.map { it.instrument.lastDigits })
+        assertTrue(legs.all { it.channel == TransactionChannel.IMPS && it.reference == "600000000123" })
+    }
     private val parser: RegexTransactionParser = RegexTransactionParser()
 
     @Test

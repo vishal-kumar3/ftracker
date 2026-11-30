@@ -76,7 +76,7 @@ class StatementPaymentLinker(
                         id = statement.id,
                         paidMinor = paidMinor,
                         status = status,
-                        updatedAt = nowEpochMs
+                        updatedAt = maxOf(nowEpochMs, statement.updatedAtEpochMs + 1)
                     )
                 }
             }

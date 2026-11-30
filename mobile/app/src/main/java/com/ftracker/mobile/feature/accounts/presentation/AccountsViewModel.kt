@@ -8,6 +8,7 @@ import com.ftracker.mobile.R
 import com.ftracker.mobile.feature.accounts.domain.AccountCreateRequest
 import com.ftracker.mobile.feature.accounts.domain.AccountListItem
 import com.ftracker.mobile.feature.accounts.domain.AccountMetrics
+import com.ftracker.mobile.feature.accounts.domain.CardMergeResult
 import com.ftracker.mobile.feature.accounts.domain.AccountRepository
 import com.ftracker.mobile.feature.accounts.domain.CombinedRewards
 import com.ftracker.mobile.feature.accounts.domain.DueTimeline
@@ -76,6 +77,13 @@ class AccountsViewModel(
 
     fun onEvent(event: AccountsEvent): Unit {
         when (event) {
+            is AccountsEvent.MergeCard -> viewModelScope.launch {
+                mutableEffects.emit(when (val result = accountRepository.mergeCard(event.source, event.target)) {
+                    CardMergeResult.Merged -> AccountsEffect.ShowMessage(R.string.card_merge_done)
+                    CardMergeResult.Ineligible -> AccountsEffect.ShowMessage(R.string.card_merge_unavailable)
+                    is CardMergeResult.Overlap -> AccountsEffect.MergeConflict(result.periodEndEpochMs)
+                })
+            }
             is AccountsEvent.SaveAccount -> viewModelScope.launch {
                 val applied: Boolean = accountRepository.updateAccount(
                     accountId = event.accountId,
