@@ -244,6 +244,27 @@ interface TransactionInboxDao {
     @Query("SELECT * FROM captured_alerts WHERE fingerprint = :fingerprint LIMIT 1")
     suspend fun findAlertByFingerprint(fingerprint: String): CapturedAlertEntity?
 
+    // ponytail: unindexed scan of captured_alerts by post time; add an index on
+    // postedAtEpochMs if the table grows past a few thousand rows.
+    @Query(
+        """
+        SELECT * FROM captured_alerts
+        WHERE sourcePackage = :sourcePackage
+          AND title = :title
+          AND text = :text
+          AND postedAtEpochMs BETWEEN :fromEpochMs AND :toEpochMs
+        ORDER BY postedAtEpochMs
+        LIMIT 1
+        """
+    )
+    suspend fun findAlertRepost(
+        sourcePackage: String,
+        title: String,
+        text: String,
+        fromEpochMs: Long,
+        toEpochMs: Long
+    ): CapturedAlertEntity?
+
     @Query("SELECT * FROM captured_alerts WHERE id = :id LIMIT 1")
     suspend fun findAlertById(id: String): CapturedAlertEntity?
 

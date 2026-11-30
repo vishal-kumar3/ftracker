@@ -284,7 +284,7 @@ const GAPS: Gap[] = [
     dailyUse:
       "Same spend from bank app + GPay can create two ledger rows. Chip “Possible duplicate” shows; there is no merge or “mark duplicate” action. Auto-approve of refunds is skipped when flagged.",
     evidence:
-      "RoomTransactionInboxRepository findPossibleDuplicateId now requires amount, identified account, close time, and similar merchant; never auto-merged (mobile/AGENTS.md). capture_review.design.md item action “mark duplicate” is not a UI control.",
+      "RoomTransactionInboxRepository findPossibleDuplicateId requires amount, identified account (or the same source bank when either row has none), close time, and similar merchant (gateway prefix / legal suffix stripped); the same alert text under a new key within ±60 s is stored once, so Gmail re-posts store once; never auto-merged (mobile/AGENTS.md). capture_review.design.md item action “mark duplicate” is not a UI control.",
     plan: "Intentional not to auto-merge (constraint). Manual mark-duplicate from the capture design is missing.",
   },
   {
@@ -441,7 +441,7 @@ const JOURNEY: Array<{
     step: "3. Inbox review",
     status: "implemented",
     detail:
-      "Card queue: swipe/Approve, category chips, Add find-or-create, Show alert, Discard+undo. Compact: filters, bulk approve, CSV. Refund/cashback/repayment/bill_payment auto-approve unless possible duplicate. This slice matches mobile/docs/inbox.md and Phase 2 acceptance.",
+      "Card queue: swipe/Approve, category chips, Add find-or-create, Show alert, Discard+undo. Compact: filters, bulk approve, CSV. Refund/cashback/repayment/bill_payment auto-approve unless possible duplicate (cashback/repayment without an identified account wait in Inbox). This slice matches mobile/docs/inbox.md and Phase 2 acceptance.",
   },
   {
     step: "4. Ledger + categories",
