@@ -191,7 +191,7 @@ Body:
 {"paidMinor":1250000,"status":"PAID","updatedAtEpochMs":1783890000000}
 ```
 
-`status` must be `OPEN`, `PARTIAL`, `OVERDUE`, or `PAID`. LWW applies when the incoming timestamp is strictly newer. Dashboard mark-paid / undo-paid use this route.
+`status` must be `OPEN`, `PARTIAL`, `OVERDUE`, or `PAID`. LWW applies when the incoming timestamp is strictly newer. Dashboard mark-paid / undo-paid use this route. A value that differs from the statement's linked repayments (`statement_payments`) is kept as a user override; repayment relinks do not overwrite it.
 
 ### `POST /api/v1/imports/statements`
 
