@@ -621,4 +621,11 @@
     <string name="home_bridge_kind_one_off">One-off (kept out of everyday spend)</string>
     <string name="home_bridge_auto_one_off">Flagged as a one-off because it is large for this scope. Untick it to say "Not a one-off".</string>
     <string name="home_bridge_saved">Saved</string>
+    <string name="card_merge_action">Merge card</string>
+    <string name="card_merge_choose">Choose the card to keep</string>
+    <string name="card_merge_label">%1$s (%2$s ••••%3$s)</string>
+    <string name="card_merge_confirm">Move transactions, statements and rewards from %1$s to %2$s? The second card keeps its settings. Future alerts for the first card will go there. This cannot be undone.</string>
+    <string name="card_merge_done">Card history merged</string>
+    <string name="card_merge_unavailable">These cards no longer match. Neither card was changed.</string>
+    <string name="card_merge_conflict">Both cards have an imported statement for the period ending %1$s. The cards cannot be merged. Neither card was changed.</string>
 </resources>

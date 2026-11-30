@@ -10,6 +10,32 @@ import kotlin.test.assertTrue
 
 class AccountMatcherTest {
     @Test
+    fun suffixRequiresOneCompatibleCardAndExactIdentityWins(): Unit {
+        val one = createCard("one", "SBI", "1234")
+        val two = createCard("two", "SBI", "5234")
+        fun resolve(rows: List<AccountEntity>, digits: String) =
+            AccountMatcher.resolveOrCreate(rows, "SBI", PaymentInstrumentType.CREDIT_CARD, digits, 2L)
+        assertEquals(one.id, resolve(listOf(one), "234").account.id)
+        assertTrue(AccountMatcher.ambiguousSuffix(listOf(one, two), "SBI", PaymentInstrumentType.CREDIT_CARD, "234"))
+        assertEquals(one.id, resolve(listOf(one, two), "1234").account.id)
+        val upgraded = resolve(listOf(one.copy(lastDigits = "234")), "1234")
+        assertEquals(one.id, upgraded.account.id)
+        assertEquals("1234", upgraded.account.lastDigits)
+        assertTrue(upgraded.shouldPersist)
+    }
+
+    @Test
+    fun digitlessBankAndMergedIssuerNeedOneLiveIdentity(): Unit {
+        val bank = createCard("b", "SBI", "1234").copy(kind = "BANK")
+        val target = createCard("card", "HDFC", "1234").copy(isApproved = true)
+        val alias = createCard("alias", "SBI", "1234").copy(mergedIntoAccountId = target.id, deletedAtEpochMs = 5)
+        val rows = listOf(bank, target, alias)
+        assertEquals(bank, AccountMatcher.findSingleAccount(rows, "SBI", PaymentInstrumentType.ACCOUNT))
+        assertNull(AccountMatcher.findSingleAccount(rows, "SBI", PaymentInstrumentType.UNKNOWN))
+        assertEquals(target, AccountMatcher.findSingleCreditCard(rows, "SBI"))
+        assertEquals(target, AccountMatcher.resolveOrCreate(rows, "SBI", PaymentInstrumentType.CREDIT_CARD, "1234", 6).account)
+    }
+    @Test
     fun findSingleCreditCardNeedsExactlyOneActiveIssuerCard(): Unit {
         val inputCard = createCard(id = "c1", bankCode = "SLICE", lastDigits = "1234")
         val inputBank = createCard(id = "b1", bankCode = "SLICE", lastDigits = "9999").copy(kind = "BANK")

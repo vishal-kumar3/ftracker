@@ -88,6 +88,12 @@ data class StatementPaymentUpdate(
     val updatedAtEpochMs: Long
 )
 
+sealed interface CardMergeResult {
+    data object Merged : CardMergeResult
+    data object Ineligible : CardMergeResult
+    data class Overlap(val periodEndEpochMs: Long) : CardMergeResult
+}
+
 interface AccountRepository {
     fun observeAccounts(): Flow<List<AccountEntity>>
     fun observeStatements(): Flow<List<CardStatementEntity>>
@@ -109,6 +115,7 @@ interface AccountRepository {
         statementDay: Int? = AccountStatementDay.UNCHANGED
     ): Boolean
     suspend fun updateAccountIfNewer(update: AccountMetadataUpdate): SyncMutationResult
+    suspend fun mergeCard(source: String, target: String): CardMergeResult
     suspend fun rejectAccount(accountId: String): Unit
     suspend fun rejectAccountIfNewer(accountId: String, updatedAtEpochMs: Long): SyncMutationResult
     suspend fun markStatementPaid(statementId: String): Unit

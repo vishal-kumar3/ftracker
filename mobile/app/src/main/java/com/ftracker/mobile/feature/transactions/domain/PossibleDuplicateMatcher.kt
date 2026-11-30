@@ -10,6 +10,9 @@ object PossibleDuplicateMatcher {
     const val WINDOW_MS: Long = 120_000L
     // Explicit references tolerate late SMS: same IST day ±3 days.
     const val REFERENCE_WINDOW_MS: Long = 3L * 24L * 60L * 60L * 1000L
+    fun validReference(reference: String?): String? = reference?.trim()?.takeIf { value ->
+        value.length >= 6 && value.none { it.equals('x', ignoreCase = true) }
+    }
     private const val MIN_SUBSTRING_LENGTH: Int = 3
     // ponytail: fixed legal-suffix list; move to merchant normalization (parser plan) when it lands.
     private val LEGAL_SUFFIX: Regex = Regex("\\b(PRIVATE LIMITED|PVT\\.? LTD\\.?|LIMITED|LTD\\.?|LLP|INC\\.?)\\s*$")

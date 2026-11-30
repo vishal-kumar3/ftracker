@@ -11,6 +11,7 @@ import com.ftracker.mobile.core.transactions.TransactionChannel
 import com.ftracker.mobile.core.transactions.TransactionParseResult
 import com.ftracker.mobile.core.transactions.TransactionType
 import com.ftracker.mobile.feature.accounts.data.StatementPaymentLinker
+import com.ftracker.mobile.core.transactions.ParsedTransaction
 import com.ftracker.mobile.feature.accounts.data.local.AccountDao
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 import com.ftracker.mobile.feature.accounts.data.local.CardStatementEntity
@@ -230,7 +231,7 @@ class RoomTransactionInboxRepository(
         if (parsedStatement != null) {
             val account: AccountEntity = if (parsedStatement.lastDigits == null) {
                 AccountMatcher.findSingleCreditCard(
-                    existing = accountDao.listActiveAccounts(),
+                    existing = accountDao.listCaptureIdentities(),
                     bankCode = parsedStatement.sourceBankCode
                 ) ?: return false
             } else {
@@ -239,7 +240,7 @@ class RoomTransactionInboxRepository(
                     instrumentType = PaymentInstrumentType.CREDIT_CARD,
                     lastDigits = parsedStatement.lastDigits,
                     nowEpochMs = nowEpochMs
-                )
+                ) ?: return false
             }
             // Same bill reposted (other app, chat forward): one row. The IST due-day window also
             // catches rows saved at UTC midnight before due dates moved to IST.
@@ -280,20 +281,15 @@ class RoomTransactionInboxRepository(
         val kind: CaptureKind = MoneyInSignals.classify(parsedTransaction.rawText)
         val isCardRepayment: Boolean = kind == CaptureKind.REPAYMENT &&
             parsedTransaction.type == TransactionType.CREDIT
-        val account: AccountEntity? = parsedTransaction.instrument.lastDigits?.let { digits ->
+        val account: AccountEntity? = if (parsedTransaction.instrument.lastDigits != null) {
             resolveAccount(
                 bankCode = parsedTransaction.sourceBankCode,
                 instrumentType = parsedTransaction.instrument.type,
-                lastDigits = digits,
+                lastDigits = parsedTransaction.instrument.lastDigits,
                 nowEpochMs = nowEpochMs
             )
-        } ?: if (isCardRepayment && parsedTransaction.instrument.type == PaymentInstrumentType.CREDIT_CARD) {
-            AccountMatcher.findSingleCreditCard(
-                existing = accountDao.listActiveAccounts(),
-                bankCode = parsedTransaction.sourceBankCode
-            )
         } else {
-            null
+            AccountMatcher.findSingleAccount(accountDao.listCaptureIdentities(), parsedTransaction.sourceBankCode, parsedTransaction.instrument.type)
         }
         // Issuer email, bank SMS and bill-app confirmation of one payment: keep the first as the repayment.
         // ponytail: two real same-amount payments to one card on one IST day collapse to one; S3 links
@@ -310,6 +306,12 @@ class RoomTransactionInboxRepository(
                 dao.dismissAlert(alertId = alert.id, dismissedAt = nowEpochMs)
                 return true
             }
+        }
+        if (kind == CaptureKind.OTHER && account != null &&
+            linkOwnTransfer(account, parsedTransaction, occurredAtEpochMs, nowEpochMs)
+        ) {
+            dao.dismissAlert(alert.id, nowEpochMs)
+            return true
         }
         val duplicateId: String? = findPossibleDuplicateId(
             reference = parsedTransaction.reference,
@@ -819,8 +821,9 @@ class RoomTransactionInboxRepository(
         instrumentType: PaymentInstrumentType,
         lastDigits: String?,
         nowEpochMs: Long
-    ): AccountEntity {
-        val existing: List<AccountEntity> = accountDao.listActiveAccounts()
+    ): AccountEntity? {
+        val existing: List<AccountEntity> = accountDao.listCaptureIdentities()
+        if (lastDigits != null && AccountMatcher.ambiguousSuffix(existing, bankCode, instrumentType, lastDigits)) return null
         val resolved: AccountResolveResult = AccountMatcher.resolveOrCreate(
             existing = existing,
             bankCode = bankCode,
@@ -835,7 +838,8 @@ class RoomTransactionInboxRepository(
                     kind = resolved.account.kind,
                     bankCode = resolved.account.bankCode,
                     lastDigits = resolved.account.lastDigits
-                ) ?: return resolved.account
+                ) ?: error("Account identity missing after insert conflict")
+                if (existing.mergedIntoAccountId != null) return null
                 if (existing.deletedAtEpochMs != null) {
                     accountDao.reviveAccount(id = existing.id, updatedAt = nowEpochMs)
                     val keepsLimit: Boolean = (existing.creditLimitMinor ?: 0L) > 0L
@@ -848,12 +852,14 @@ class RoomTransactionInboxRepository(
                 return existing
             }
         } else if (resolved.shouldPersist) {
-            accountDao.updateAccountKind(
+            val changed: Int = accountDao.updateAccountKind(
                 id = resolved.account.id,
                 kind = resolved.account.kind,
                 displayName = resolved.account.displayName,
+                lastDigits = resolved.account.lastDigits,
                 updatedAt = nowEpochMs
             )
+            if (changed == 0) return null
         }
         return resolved.account
     }
@@ -897,6 +903,31 @@ class RoomTransactionInboxRepository(
         )
     }
 
+    private suspend fun linkOwnTransfer(account: AccountEntity, leg: ParsedTransaction, occurred: Long, now: Long): Boolean {
+        if (!account.isApproved || account.isArchived || account.kind !in setOf("BANK", "DEBIT_CARD") ||
+            leg.channel.name !in setOf("IMPS", "NEFT", "UPI") || leg.type == TransactionType.TRANSFER
+        ) return false
+        val reference: String = PossibleDuplicateMatcher.validReference(leg.reference) ?: return false
+        val (start, end) = StatementLineMatcher.istDayBounds(occurred)
+        val window: Long = PossibleDuplicateMatcher.REFERENCE_WINDOW_MS
+        val first: TransactionEntity = dao.transferEvidence(reference, leg.amountMinor, leg.currencyCode,
+            leg.channel.name, start - window, end + window).singleOrNull() ?: return false
+        val incomingDebit: Boolean = leg.type == TransactionType.DEBIT
+        if (first.type == "TRANSFER") {
+            return account.id == (if (incomingDebit) first.accountId else first.transferCounterpartyAccountId)
+        }
+        val other: String = first.accountId ?: return false
+        if (other == account.id || first.type != (if (incomingDebit) "CREDIT" else "DEBIT") ||
+            first.possibleDuplicateOfId != null || TransactionTags.decode(first.tagsJson).isNotEmpty()
+        ) return false
+        dao.recordOwnTransfer(first.id, if (incomingDebit) account.id else other, if (incomingDebit) other else account.id,
+            if (incomingDebit) leg.instrument.type.name else first.instrumentType,
+            if (incomingDebit) leg.instrument.lastDigits else first.instrumentLastDigits,
+            if (incomingDebit) leg.sourceBankCode else first.sourceBankCode,
+            if (incomingDebit) leg.availableBalanceMinor else first.availableBalanceMinor, now)
+        return true
+    }
+
     private suspend fun findPossibleDuplicateId(
         reference: String?,
         type: String,
@@ -908,12 +939,9 @@ class RoomTransactionInboxRepository(
         occurredAtEpochMs: Long,
         excludeId: String = ""
     ): String? {
-        val normalizedReference: String? = reference?.trim()?.takeIf { value -> value.isNotEmpty() }
+        val normalizedReference: String? = PossibleDuplicateMatcher.validReference(reference)
         val dayBounds: Pair<Long, Long> = StatementLineMatcher.istDayBounds(occurredAtEpochMs)
-        if (normalizedReference != null &&
-            normalizedReference.length >= 6 &&
-            normalizedReference.none { char -> char.equals('x', ignoreCase = true) }
-        ) {
+        if (normalizedReference != null) {
             val byReference: TransactionEntity? = dao.findByReference(
                 reference = normalizedReference,
                 type = type,

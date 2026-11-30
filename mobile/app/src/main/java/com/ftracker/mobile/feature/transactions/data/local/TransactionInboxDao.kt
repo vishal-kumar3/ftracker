@@ -10,6 +10,19 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface TransactionInboxDao {
+    @Query("""SELECT t.* FROM transactions t JOIN accounts a ON t.accountId = a.id
+        WHERE t.reference = :reference AND t.amountMinor = :amount AND t.currencyCode = :currency
+        AND t.channel = :channel AND t.occurredAtEpochMs BETWEEN :start AND :end
+        AND t.deletedAtEpochMs IS NULL AND a.isApproved AND NOT a.isArchived AND a.deletedAtEpochMs IS NULL
+        AND a.kind IN ('BANK','DEBIT_CARD') LIMIT 2""")
+    suspend fun transferEvidence(reference: String, amount: Long, currency: String, channel: String, start: Long, end: Long): List<TransactionEntity>
+
+    @Query("""UPDATE transactions SET type = 'TRANSFER', accountId = :source, transferCounterpartyAccountId = :target,
+        instrumentType = :instrument, instrumentLastDigits = :digits, sourceBankCode = :bank,
+        availableBalanceMinor = :balance, updatedAtEpochMs = MAX(updatedAtEpochMs + 1, :now)
+        WHERE id = :id""")
+    suspend fun recordOwnTransfer(id: String, source: String, target: String, instrument: String, digits: String?, bank: String?, balance: Long?, now: Long)
+
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertAlert(alert: CapturedAlertEntity): Long
 
