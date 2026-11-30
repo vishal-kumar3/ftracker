@@ -7,7 +7,7 @@ object IndianBankTransactionPatterns {
     private const val balance: String = "(?<balance>[0-9,]+(?:\\.[0-9]{1,2})?)"
     private const val instrument: String = "(?<instrument>[xX*•·\\-\\s]*[0-9]{3,6})"
     private const val reference: String = "(?<reference>[a-zA-Z0-9]{6,})"
-    private const val merchant: String = "(?<merchant>[a-zA-Z0-9 ._&/@\\-]+?)"
+    private const val merchant: String = "(?<merchant>[a-zA-Z0-9 ._&/@*\\-]+?)"
     // Order: bank-specific before generics; CC "spent at" rules before axis-upi-debit.
     val all: List<BankTransactionPattern> = listOf(
         BankTransactionPattern(
@@ -71,6 +71,21 @@ object IndianBankTransactionPatterns {
             instrumentGroup = "instrument",
             referenceGroup = "reference",
             confidenceBonus = 0.2
+        ),
+        // Slice Gmail subject line ("slice ₹60 spent on your credit card"), also one line of a
+        // Gmail bundle: no card digits or merchant. Above axis-upi-debit so it is not coded AXIS.
+        BankTransactionPattern(
+            id = "slice-gmail-spent",
+            bankCode = "SLICE",
+            bodyPattern = Regex(
+                """\bslice\b.*?$inr\s*$amount\s+spent\s+on\s+your\s+(?:slice\s+)?credit\s+card(?:\s+at\s+$merchant(?=\s+on\b|\.|,|;|$))?""",
+                options
+            ),
+            type = TransactionType.DEBIT,
+            channel = TransactionChannel.UNKNOWN,
+            instrumentType = PaymentInstrumentType.CREDIT_CARD,
+            merchantGroup = "merchant",
+            confidenceBonus = 0.12
         ),
         // Above axis-upi-debit: Axis CC "spent … at MERCHANT" would otherwise match Axis UPI.
         BankTransactionPattern(
@@ -144,16 +159,19 @@ object IndianBankTransactionPatterns {
             instrumentGroup = "instrument",
             confidenceBonus = 0.18
         ),
+        // Catch-all "amount debited … to/at X" (id kept for docs and stored rows). No forced bank or
+        // channel: the sender header, then the body, names the bank; "UPI" in the text sets the channel.
         BankTransactionPattern(
             id = "axis-upi-debit",
-            bankCode = "AXIS",
+            bankCode = null,
             bodyPattern = Regex(
-                """$inr\s*$amount\s+(?:spent|debited|paid).*?(?:upi\s+to|\bto\b|at)\s*$merchant(?:\s+on|\.|,|;|$)""",
+                """$inr\s*$amount\s+(?:spent|debited|paid).*?(?:upi\s+to|\bto\b|\bat\b)\s*$merchant(?:\s+rrn\s*$reference|\s+on\b|\.|,|;|$)""",
                 options
             ),
             type = TransactionType.DEBIT,
-            channel = TransactionChannel.UPI,
+            channel = TransactionChannel.UNKNOWN,
             merchantGroup = "merchant",
+            referenceGroup = "reference",
             confidenceBonus = 0.18
         ),
         // Reference only when the text says "UPI Ref N"; otherwise just require "UPI" or "Ref" before to/at.

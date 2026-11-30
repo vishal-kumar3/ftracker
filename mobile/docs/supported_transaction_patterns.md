@@ -13,7 +13,7 @@ adb shell "cmd notification post -t \"TITLE\" tag \"BODY TEXT\""
 - `-t` / `--title` sets the notification title (used as bank hint, e.g. `HDFCBK`).
 - `tag` is a unique string so posts do not overwrite each other.
 - Final quoted string is the notification body.
-- Posts come from `com.android.shell`. The listener ignores only Ftracker’s own package, so shell posts are captured.
+- Posts come from `com.android.shell`. The listener captures them only in a debuggable build (the **Ftracker Dev** debug app); a release build ignores `com.android.shell`, so adb test rows never reach a real ledger.
 - Keep ~0.7–1.0s between posts. Bursting many shell notifications can drop later `onNotificationPosted` deliveries on this device.
 - Leave the Inbox screen open while posting, or reopen it afterward. Parsed posts appear on the card queue; unmatched posts land in compact view as **Unsupported**. Rows persist in Room across process restarts. Exact duplicate callbacks are ignored by fingerprint.
 
@@ -40,6 +40,12 @@ Without NFKC, alerts whose verbs are Unicode lookalikes (e.g. Mathematical Sans-
 
 `FtrackerNotificationListener` prefers the longest of `EXTRA_BIG_TEXT`, joined `EXTRA_TEXT_LINES`, last MessagingStyle message, and `EXTRA_TEXT` so collapsed one-line previews (e.g. BHIM cut off at `from`) do not starve the parser.
 
+A group summary (`FLAG_GROUP_SUMMARY`, e.g. Gmail's "3 new messages") with `EXTRA_TEXT_LINES` is split instead: each line is parsed as its own input (`NotificationBundle.split`) with an empty title and the source id `<summary key>#line<n>`, where `n` counts identical lines before it. A re-post of the growing bundle refreshes the same alerts. Lines that are not money (a work email subject) are dropped by the finance gate. When Gmail also posts the single email, its row and the line's row usually match as a possible duplicate (same bank, amount, and time).
+
+**Bank code.** The sender wins: an SMS DLT header in the title (`VA-HDFCBK-S`, `JD-SBIINB`, `AD-SLCBNK`, `AXISBK`, `ICICIT`, …) or an email sender name (`slice`, `HDFC Bank InstaAlerts`) overrides a pattern's own bank; when the two disagree the bank confidence bonus is dropped. Otherwise the pattern's bank, then the app package, then the body. Bank names match on word boundaries (`ICICIDIRECT` is not ICICI, `AXIS MUTUAL FUND` is not Axis), and a bank named within three words after `to` / `towards` (but not `to your`) is the payee, not the source. Zero-width characters (U+200B–U+200D, U+FEFF) are removed before matching, so `Rs. 11,‌000` reads as ₹11,000.
+
+**Merchant.** The merchant may contain `*`, and a known payment-gateway prefix (`RAZ*`, `RSP*`, `RZP*`, `PYU*`, `PAYTM*`, … in `MerchantNames`) is removed: `RAZ*sample shop` is stored as `sample shop`. Case is kept as the alert prints it.
+
 ## Pattern order
 
 First match wins. Bank-specific rules sit above generics:
@@ -48,6 +54,7 @@ First match wins. Bank-specific rules sit above generics:
 2. `hdfc-credit-card-debit`
 3. `sbi-credit-card-spent`
 4. `slice-credit-card-spent`
+4b. `slice-gmail-spent`
 5. `axis-credit-card-spent`
 6. `yes-upi-debit`
 7. `idfc-upi-debit`
@@ -188,6 +195,22 @@ adb shell "cmd notification post -t \"SLICE\" slice_cc \"Rs. 124 spent on your c
 
 ---
 
+## 4b. `slice-gmail-spent`
+
+**Bank:** `SLICE` · **Type:** `DEBIT` · **Instrument:** `CREDIT_CARD`
+
+**Matches:** the Slice email subject `slice ₹N spent on your credit card` (sender `slice` in the title, or `slice` at the start of a Gmail bundle line), with an optional `at MERCHANT`. No card digits, so the row has no account until approved. Above `axis-upi-debit` so it is never coded Axis.
+
+**ADB example:**
+
+```shell
+adb shell "cmd notification post -t \"slice\" slice_gmail \"₹60 spent on your credit card\""
+```
+
+**Expected parse:** `DEBIT ₹60.00 • SLICE • credit card • no merchant`
+
+---
+
 ## 5. `axis-credit-card-spent`
 
 **Bank:** `AXIS` · **Type:** `DEBIT` · **Channel:** `UPI` · **Instrument:** credit card
@@ -270,9 +293,9 @@ adb shell "cmd notification post -t \"PNBSMS\" pnb_upi \"INR 300.00 has been deb
 
 ## 10. `axis-upi-debit`
 
-**Bank:** `AXIS` · **Type:** `DEBIT` · **Channel:** `UPI`
+**Bank:** from the sender or body (none forced) · **Type:** `DEBIT` · **Channel:** `UPI` when the text says UPI, else from the text
 
-**Matches:** amount + `spent|debited|paid` + merchant after `upi to|to|at`.
+**Matches:** the catch-all amount + `spent|debited|paid` + merchant after `upi to|to|at` (word-bounded `to` and `at`), ending at `RRN N` (kept as the reference), ` on`, or punctuation. The id is kept for docs and stored rows; it no longer means Axis.
 
 **ADB example:**
 
@@ -282,7 +305,7 @@ adb shell "cmd notification post -t \"AXISBK\" axis_upi \"INR 120 spent on UPI t
 
 **Device result:** `DEBIT ₹120.00 • UPI • OLA-CABS • 0.91`
 
-**Note:** `to` / `at` are substring matches (no word boundary). Texts with `at MERCHANT` from other banks often hit this rule before `icici-debit`. SBI and Slice credit-card spent rules are intentionally ordered above Axis so those alerts are not claimed here.
+**Note:** `to` / `at` are whole words, so `related` or `Date` no longer start a merchant. Texts with `at MERCHANT` from other banks still hit this rule before `icici-debit`, but now keep the sender's bank instead of Axis. SBI and Slice credit-card spent rules stay ordered above it.
 
 ---
 
@@ -330,7 +353,7 @@ adb shell "cmd notification post -t \"ICICIBK\" icici_cc \"Dear Customer, Your I
 adb shell "cmd notification post -t \"ICICIBK\" icici_debit \"Rs.999.00 debited from A/c XX4321 at AMAZON.\""
 ```
 
-**Device result on that text:** parsed as debit with merchant `AMAZON`, but **matched `axis-upi-debit` first** (`at AMAZON` + channel forced to `UPI`). Confidence showed `0.95`.
+**Device result on that text (before parser hygiene A + H3):** parsed as debit with merchant `AMAZON`, but **matched `axis-upi-debit` first** (`at AMAZON` + channel forced to `UPI`). It still matches that rule first, now with bank `ICICI` from the title and no forced channel.
 
 Use a fixture without bare `to`/`at` tokens if you need to exercise the ICICI rule itself; otherwise expect Axis to win.
 
