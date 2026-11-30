@@ -100,6 +100,24 @@ interface TransactionInboxDao {
 
     @Query(
         """
+        SELECT COUNT(*) FROM transactions
+        WHERE deletedAtEpochMs IS NULL
+          AND accountId = :accountId
+          AND type = 'CREDIT'
+          AND amountMinor = :amountMinor
+          AND tagsJson LIKE '%"repayment"%'
+          AND occurredAtEpochMs BETWEEN :fromEpochMs AND :toEpochMs
+        """
+    )
+    suspend fun countRepaymentsForCard(
+        accountId: String,
+        amountMinor: Long,
+        fromEpochMs: Long,
+        toEpochMs: Long
+    ): Int
+
+    @Query(
+        """
         SELECT * FROM transactions
         WHERE deletedAtEpochMs IS NULL AND reference = :reference AND type = :type
         LIMIT 1

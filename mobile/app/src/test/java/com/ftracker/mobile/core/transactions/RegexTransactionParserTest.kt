@@ -712,6 +712,71 @@ class RegexTransactionParserTest {
     }
 
     @Test
+    fun parseCardIssuerRepaymentEmail(): Unit {
+        val input: TransactionAlertInput = createInput(
+            title = "HDFC Bank",
+            text = "We've received your repayment of ₹2,345.00 for the HDFC Bank credit card. Thank you for paying on time.",
+            sourcePackage = "com.google.android.gm"
+        )
+        val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
+        assertEquals(TransactionType.CREDIT, actualTransaction.type)
+        assertEquals(234500L, actualTransaction.amountMinor)
+        assertEquals("HDFC", actualTransaction.sourceBankCode)
+        assertEquals(PaymentInstrumentType.CREDIT_CARD, actualTransaction.instrument.type)
+        assertNull(actualTransaction.instrument.lastDigits)
+        assertEquals(CaptureKind.REPAYMENT, MoneyInSignals.classify(actualTransaction.rawText))
+    }
+
+    @Test
+    fun parseBankSmsOnlinePaymentCreditedToCard(): Unit {
+        val input: TransactionAlertInput = createInput(
+            title = "AX-HDFCBK-S",
+            text = "Online Payment of Rs.4,500.00 vide Ref# AB12CD34EF56 was credited to your card ending 1234 on 05-11-2026."
+        )
+        val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
+        assertEquals(TransactionType.CREDIT, actualTransaction.type)
+        assertEquals(450000L, actualTransaction.amountMinor)
+        assertEquals("HDFC", actualTransaction.sourceBankCode)
+        assertEquals("1234", actualTransaction.instrument.lastDigits)
+        assertEquals(PaymentInstrumentType.CREDIT_CARD, actualTransaction.instrument.type)
+        assertEquals("AB12CD34EF56", actualTransaction.reference)
+        assertEquals(CaptureKind.REPAYMENT, MoneyInSignals.classify(actualTransaction.rawText))
+    }
+
+    @Test
+    fun parseCcBillpayDebitAsBillPayment(): Unit {
+        val input: TransactionAlertInput = createInput(
+            title = "Payment successful",
+            text = "Your payment of Rs.3,000.00 to HDFC CC BILLPAY was successful. Ref No 612345678901",
+            sourcePackage = "com.example.bankapp"
+        )
+        val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
+        assertEquals(TransactionType.DEBIT, actualTransaction.type)
+        assertEquals(300000L, actualTransaction.amountMinor)
+        assertEquals("HDFC CC BILLPAY", actualTransaction.merchantName)
+        assertEquals("612345678901", actualTransaction.reference)
+        assertNull(actualTransaction.instrument.lastDigits)
+        assertEquals(CaptureKind.BILL_PAYMENT, MoneyInSignals.classify(actualTransaction.rawText))
+    }
+
+    @Test
+    fun parseBillAppCardPaymentSuccessfulAsRepayment(): Unit {
+        val input: TransactionAlertInput = createInput(
+            title = "Bill app",
+            text = "Your HDFC Bank credit card payment was successful. Card: XXXX 1234. Amount paid: ₹4,500.00. UTR: 612345678901",
+            sourcePackage = "com.example.billapp"
+        )
+        val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
+        assertEquals(TransactionType.CREDIT, actualTransaction.type)
+        assertEquals(450000L, actualTransaction.amountMinor)
+        assertEquals("HDFC", actualTransaction.sourceBankCode)
+        assertEquals("1234", actualTransaction.instrument.lastDigits)
+        assertEquals(PaymentInstrumentType.CREDIT_CARD, actualTransaction.instrument.type)
+        assertEquals("612345678901", actualTransaction.reference)
+        assertEquals(CaptureKind.REPAYMENT, MoneyInSignals.classify(actualTransaction.rawText))
+    }
+
+    @Test
     fun parseTmpShouldBeSupportedCreditCorpus(): Unit {
         data class Fixture(
             val title: String,
@@ -1080,11 +1145,12 @@ class RegexTransactionParserTest {
     private fun createInput(
         title: String,
         text: String,
-        postedAtEpochMs: Long = 0L
+        postedAtEpochMs: Long = 0L,
+        sourcePackage: String = "com.android.messaging"
     ): TransactionAlertInput {
         return TransactionAlertInput(
             sourceId = "test-key",
-            sourcePackage = "com.android.messaging",
+            sourcePackage = sourcePackage,
             title = title,
             text = text,
             postedAtEpochMs = postedAtEpochMs

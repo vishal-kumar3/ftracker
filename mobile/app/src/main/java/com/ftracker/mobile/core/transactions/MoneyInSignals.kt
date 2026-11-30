@@ -83,11 +83,13 @@ object MoneyInSignals {
     private fun isRepayment(lowerText: String): Boolean {
         return lowerText.contains("repayment") ||
             lowerText.contains("payment received") ||
-            lowerText.contains("credited to your card")
+            lowerText.contains("credited to your card") ||
+            CARD_PAYMENT_SUCCESSFUL.containsMatchIn(lowerText)
     }
 
     private fun isBillPayment(lowerText: String): Boolean {
         return lowerText.contains("bill payment") ||
+            CC_BILLPAY.containsMatchIn(lowerText) ||
             lowerText.contains("towards your credit card") ||
             lowerText.contains("credit card bill") ||
             (lowerText.contains("payment of") && lowerText.contains("credit card"))
@@ -106,6 +108,8 @@ object MoneyInSignals {
         "non-refundable",
         "non refundable"
     )
+    private val CARD_PAYMENT_SUCCESSFUL: Regex = Regex("""credit\s+card\s+payment\s+(?:was|is|has\s+been)\s+successful""")
+    private val CC_BILLPAY: Regex = Regex("""\bcc\s*bill\s*pay\b""")
     const val TAG_REFUND: String = "refund"
     const val TAG_CASHBACK: String = "cashback"
     const val TAG_REPAYMENT: String = "repayment"

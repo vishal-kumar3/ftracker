@@ -282,9 +282,10 @@ Minimum due is scraped separately via `min… due` **or** `MAD`. Dates parse cas
 
 ## Refunds, cashback, repayment, bill payment
 
-Capture treats inbound money as `CREDIT`. `MoneyInSignals.classify` assigns a kind so those alerts skip Inbox (auto-approve) unless they are a possible duplicate. Cashback and repayment with no identified account stay in Inbox.
+Capture treats inbound money as `CREDIT`. `MoneyInSignals.classify` assigns a kind so those alerts skip Inbox (auto-approve) unless they are a possible duplicate. Cashback and repayment with no identified account stay in Inbox. A repayment CREDIT on a credit card with no digits first tries the issuer's only active credit card (`AccountMatcher.findSingleCreditCard`).
 
-1. **Parse** — `generic-refund` / `generic-refund-of`, `generic-cashback`, `slice-credit-card-repayment`, `credit-card-payment-received`. Strong verbs include `refunded`, `cashback`, `repayment`.
+1. **Parse** — `generic-refund` / `generic-refund-of`, `generic-cashback`, `slice-credit-card-repayment`, `card-issuer-repayment-received`, `credit-card-online-payment-credited`, `bill-app-card-payment-successful`, `credit-card-payment-received`, and `cc-billpay-debit` (bank-app `CC BILLPAY` → `bill_payment` DEBIT). Strong verbs include `refunded`, `cashback`, `repayment`. `MoneyInSignals` also reads `credit card payment was successful` as repayment and `CC BILLPAY` as bill payment.
+1b. **One payment, one repayment** — issuer email, bank SMS and bill-app confirmation of the same payment: when a repayment already exists on that card with the same amount on the same IST day (`countRepaymentsForCard`), the later alert is dismissed as evidence, never a second credit.
 2. **Tag + category** — `refund` / `cashback` / `repayment` / `bill_payment` tags; categories `refund`, `cashback`, `repayment`, or existing `bills`.
 3. **Net spend** — `PeriodSpend` (and dashboard `monthlyBurn`) sums **reviewed** DEBIT except `repayment`/`bill_payment` tags, then subtracts reviewed CREDIT tagged `refund` or `cashback`. Unreviewed Inbox rows and rows with `possibleDuplicateOfId` are excluded. Untagged credits (salary, UPI receive) do not reduce spend.
 4. **Usage** — card CREDIT already nets in `AccountMetrics`. Repayment / bill-payment CREDIT on a credit card also bumps open statement `paidMinor`. Merchant refunds do **not**.
