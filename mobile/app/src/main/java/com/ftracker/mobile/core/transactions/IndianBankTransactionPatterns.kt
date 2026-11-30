@@ -269,6 +269,66 @@ object IndianBankTransactionPatterns {
             instrumentType = PaymentInstrumentType.CREDIT_CARD,
             confidenceBonus = 0.2
         ),
+        // Card-issuer email: "We've received your repayment of ₹N for the <Issuer> credit card". Often no digits;
+        // capture then links it to the issuer's only active credit card.
+        BankTransactionPattern(
+            id = "card-issuer-repayment-received",
+            bankCode = null,
+            bodyPattern = Regex(
+                """received\s+your\s+repayment\s+of\s+$inr\s*$amount\s+(?:for|towards)\s+(?:the\s+|your\s+)?.{0,40}?credit\s+card(?:\s+(?:ending\s+(?:with\s+)?)?$instrument)?""",
+                options
+            ),
+            type = TransactionType.CREDIT,
+            channel = TransactionChannel.UNKNOWN,
+            instrumentType = PaymentInstrumentType.CREDIT_CARD,
+            instrumentGroup = "instrument",
+            confidenceBonus = 0.18
+        ),
+        // Bank SMS: "Online Payment of Rs.N vide Ref# R was credited to your card ending NNNN". Above generic-money-in.
+        BankTransactionPattern(
+            id = "credit-card-online-payment-credited",
+            bankCode = null,
+            bodyPattern = Regex(
+                """payment\s+of\s+$inr\s*$amount\s+vide\s+ref\s*(?:no\.?|#)?\s*:?\s*$reference\s+(?:was|has\s+been|is)\s+credited\s+to\s+your\s+(?:credit\s+)?card\s+(?:ending\s+(?:with\s+)?|no\.?\s*)?$instrument""",
+                options
+            ),
+            type = TransactionType.CREDIT,
+            channel = TransactionChannel.UNKNOWN,
+            instrumentType = PaymentInstrumentType.CREDIT_CARD,
+            instrumentGroup = "instrument",
+            referenceGroup = "reference",
+            confidenceBonus = 0.18
+        ),
+        // Bill-payment app: "credit card payment was successful … Amount paid: ₹N … UTR: R". The same repayment
+        // as the issuer/bank alert; capture keeps one credit per card + amount + IST day.
+        BankTransactionPattern(
+            id = "bill-app-card-payment-successful",
+            bankCode = null,
+            bodyPattern = Regex(
+                """credit\s+card\s+payment\s+(?:was|is|has\s+been)\s+successful.*?amount\s+paid\s*(?:is|:)?\s*$inr\s*$amount(?:.*?\butr\s*(?:no\.?)?\s*:?\s*$reference)?""",
+                options
+            ),
+            type = TransactionType.CREDIT,
+            channel = TransactionChannel.UNKNOWN,
+            instrumentType = PaymentInstrumentType.CREDIT_CARD,
+            referenceGroup = "reference",
+            confidenceBonus = 0.16
+        ),
+        // Bank app / wallet: "Your payment of Rs.N to <Issuer> CC BILLPAY was successful" pays a card bill from
+        // a bank account: a bill_payment debit, not spend.
+        BankTransactionPattern(
+            id = "cc-billpay-debit",
+            bankCode = null,
+            bodyPattern = Regex(
+                """payment\s+of\s+$inr\s*$amount\s+to\s+(?<merchant>[^.,;]*?\bcc\s*bill\s*pay\b[^.,;]*?)\s+(?:was|is|has\s+been)\s+successful(?:.*?\bref(?:erence)?\s*(?:no\.?|#|id)?\s*:?\s*$reference)?""",
+                options
+            ),
+            type = TransactionType.DEBIT,
+            channel = TransactionChannel.UNKNOWN,
+            merchantGroup = "merchant",
+            referenceGroup = "reference",
+            confidenceBonus = 0.16
+        ),
         BankTransactionPattern(
             id = "credit-card-payment-received",
             bankCode = null,

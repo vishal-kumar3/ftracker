@@ -1011,6 +1011,83 @@ class TransactionInboxDaoTest {
         assertTrue(repository.observeInbox().first().isEmpty())
     }
 
+    @Test
+    fun captureDigitlessRepaymentLinksIssuersOnlyCard(): Unit = runTest {
+        database.accountDao().insertAccount(createCreditCard(id = "acc-hdfc-1234", bankCode = "HDFC", lastDigits = "1234"))
+        val input: TransactionAlertInput = createInput(
+            sourceId = "repay-email",
+            title = "HDFC Bank",
+            sourcePackage = "com.google.android.gm",
+            text = "We've received your repayment of ₹2,345.00 for the HDFC Bank credit card."
+        )
+        repository.capture(input, parser.parseResult(input))
+        val rows = database.transactionInboxDao().observeActiveTransactions().first()
+        assertEquals(1, rows.size)
+        assertEquals("acc-hdfc-1234", rows[0].accountId)
+        assertTrue(rows[0].isReviewed)
+        assertEquals(listOf("repayment"), TransactionTags.decode(rows[0].tagsJson))
+    }
+
+    @Test
+    fun captureDigitlessRepaymentWaitsInInboxWhenIssuerCardIsAmbiguous(): Unit = runTest {
+        database.accountDao().insertAccount(createCreditCard(id = "acc-hdfc-1234", bankCode = "HDFC", lastDigits = "1234"))
+        database.accountDao().insertAccount(createCreditCard(id = "acc-hdfc-5678", bankCode = "HDFC", lastDigits = "5678"))
+        val input: TransactionAlertInput = createInput(
+            sourceId = "repay-email-ambiguous",
+            title = "HDFC Bank",
+            sourcePackage = "com.google.android.gm",
+            text = "We've received your repayment of ₹2,345.00 for the HDFC Bank credit card."
+        )
+        repository.capture(input, parser.parseResult(input))
+        val rows = database.transactionInboxDao().observeActiveTransactions().first()
+        assertEquals(1, rows.size)
+        assertNull(rows[0].accountId)
+        assertFalse(rows[0].isReviewed)
+    }
+
+    @Test
+    fun captureBankSmsAndBillAppConfirmationKeepOneRepayment(): Unit = runTest {
+        database.accountDao().insertAccount(createCreditCard(id = "acc-hdfc-1234", bankCode = "HDFC", lastDigits = "1234"))
+        val postedAt: Long = Instant.parse("2026-11-05T06:00:00Z").toEpochMilli()
+        val bankSms: TransactionAlertInput = createInput(
+            sourceId = "repay-sms",
+            title = "AX-HDFCBK-S",
+            text = "Online Payment of Rs.4,500.00 vide Ref# AB12CD34EF56 was credited to your card ending 1234.",
+            postedAtEpochMs = postedAt
+        )
+        val billApp: TransactionAlertInput = createInput(
+            sourceId = "repay-bill-app",
+            title = "Bill app",
+            sourcePackage = "com.example.billapp",
+            text = "Your HDFC Bank credit card payment was successful. Card: XXXX 1234. Amount paid: ₹4,500.00. UTR: 612345678901",
+            postedAtEpochMs = postedAt + 2L * 60L * 60L * 1000L
+        )
+        repository.capture(bankSms, parser.parseResult(bankSms))
+        repository.capture(billApp, parser.parseResult(billApp))
+        val rows = database.transactionInboxDao().observeActiveTransactions().first()
+        assertEquals(1, rows.size)
+        assertEquals("AB12CD34EF56", rows[0].reference)
+        assertEquals("acc-hdfc-1234", rows[0].accountId)
+        assertTrue(repository.observeInbox().first().isEmpty())
+    }
+
+    @Test
+    fun captureCcBillpayIsReviewedBillPaymentDebit(): Unit = runTest {
+        val input: TransactionAlertInput = createInput(
+            sourceId = "cc-billpay",
+            title = "Payment successful",
+            sourcePackage = "com.example.bankapp",
+            text = "Your payment of Rs.3,000.00 to HDFC CC BILLPAY was successful. Ref No 612345678901"
+        )
+        repository.capture(input, parser.parseResult(input))
+        val rows = database.transactionInboxDao().observeActiveTransactions().first()
+        assertEquals(1, rows.size)
+        assertEquals("DEBIT", rows[0].type)
+        assertEquals("612345678901", rows[0].reference)
+        assertTrue(rows[0].isReviewed)
+        assertEquals(listOf("bill_payment"), TransactionTags.decode(rows[0].tagsJson))
+    }
+
     private fun createCreditCard(id: String, bankCode: String, lastDigits: String): AccountEntity {
         return AccountEntity(
             id = id,
