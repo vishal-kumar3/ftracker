@@ -4,30 +4,24 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 
+// Re-posts under a new key are matched by TransactionInboxDaoTest (capture + findAlertRepost).
 class AlertFingerprintTest {
     private val inputPackage: String = "com.google.android.gm"
     private val inputTitle: String = "Sample Bank"
     private val inputText: String = "Rs.250.00 spent on card XX1234 at SAMPLE SHOP"
-    private val inputPostedAt: Long = 1_700_000_040_000L
 
     @Test
-    fun gmailRepostWithinASecondIsOneAlert(): Unit {
-        val expectedFingerprint: String = AlertFingerprint.create(inputPackage, inputTitle, inputText, inputPostedAt)
-        val actualFingerprint: String = AlertFingerprint.create(inputPackage, inputTitle, inputText, inputPostedAt + 900L)
-        assertEquals(expectedFingerprint, actualFingerprint)
+    fun sameKeyAndContentIsOneFingerprint(): Unit {
+        val expected: String = AlertFingerprint.create(inputPackage, "key-1", inputTitle, inputText)
+        val actual: String = AlertFingerprint.create(inputPackage, "key-1", inputTitle, inputText)
+        assertEquals(expected, actual)
     }
 
     @Test
-    fun sameTextOnAnotherDayIsANewAlert(): Unit {
-        val first: String = AlertFingerprint.create(inputPackage, inputTitle, inputText, inputPostedAt)
-        val nextDay: String = AlertFingerprint.create(inputPackage, inputTitle, inputText, inputPostedAt + 86_400_000L)
-        assertNotEquals(first, nextDay)
-    }
-
-    @Test
-    fun differentTextOrPackageIsANewAlert(): Unit {
-        val first: String = AlertFingerprint.create(inputPackage, inputTitle, inputText, inputPostedAt)
-        assertNotEquals(first, AlertFingerprint.create(inputPackage, inputTitle, "$inputText.", inputPostedAt))
-        assertNotEquals(first, AlertFingerprint.create("com.whatsapp", inputTitle, inputText, inputPostedAt))
+    fun anyFieldChangeIsANewFingerprint(): Unit {
+        val first: String = AlertFingerprint.create(inputPackage, "key-1", inputTitle, inputText)
+        assertNotEquals(first, AlertFingerprint.create(inputPackage, "key-2", inputTitle, inputText))
+        assertNotEquals(first, AlertFingerprint.create(inputPackage, "key-1", inputTitle, "$inputText."))
+        assertNotEquals(first, AlertFingerprint.create("com.whatsapp", "key-1", inputTitle, inputText))
     }
 }
