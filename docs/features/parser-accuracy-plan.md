@@ -1,6 +1,6 @@
 # Parser accuracy plan (from CSV exports, 2026-11-28)
 
-Status: first-fix plan · group E (dedupe) shipped; Gmail group summaries deferred to H3; the rest not shipped  
+Status: first-fix plan · group E (dedupe) shipped; group A + H3 (parser hygiene, Gmail bundle split) shipped except Title-Case merchants; the rest not shipped  
 Audience: implementers  
 Related: notification parser, statements, repayments, accounts, export, metadata
 
@@ -198,6 +198,7 @@ Clusters found (amount + type, within 10 min, or same day if one row is date-onl
 Test fixtures must be synthetic (privacy rule), so these use fake digits and names.
 
 ### A. `axis-upi-debit` and merchant quality (Sonnet)
+**Shipped with H3 (parser hygiene).** `axis-upi-debit` uses word-bounded `to`/`at`, keeps an `RRN` as the reference, and no longer forces AXIS or UPI (the sender or body names the bank; "UPI" in the text sets the channel). Merchants may contain `*`, and `MerchantNames` strips a known gateway prefix (shared with `PossibleDuplicateMatcher`). Not done: Title-Case merchants (left out of the A + H3 list in the updated fix order; merchant keys and rules already ignore case) and moving the rule lower. Fixtures in `RegexTransactionParserTest` use synthetic text.
 Fix: in `IndianBankTransactionPatterns.kt:151` use `\bupi\s+to|\bto\b|\bat\b`; drop the hard-coded `bankCode="AXIS"` and `channel=UPI` unless the text mentions Axis/UPI; move it below the specific rules; add `referenceGroup` for `RRN`. Add `*` to the merchant char class (`:10`); strip gateway prefixes (`RAZ*`, `RSP*`, `PYU*`, `PAYTM*`) and Title-Case in `cleanMerchantName` (`RegexTransactionParser.kt:294-300`).
 Fixtures:
 - `Rs. 30.00 debited via UPI Transaction Date 19-Nov-26 To SAMPLE TRANSPORT LIMITED RRN 123456789012 Best,` → merchant `Sample Transport Limited`, ref `123456789012`, no `at` capture.
@@ -421,6 +422,7 @@ The same Slice card is right when the alert arrives by SMS (`slice-credit-card-s
 Gateway descriptors seen in the twins: `RAZ*`, `RSP*`, `PYU*` (7 alerts). Neither `cleanMerchantName` (`RegexTransactionParser.kt:294-300`) nor `isSimilarMerchant` (`PossibleDuplicateMatcher.kt:54-68`) strips them.
 
 ### Fix (H3, Sonnet; in addition to Groups A and F above)
+**Shipped with A.** The title's SMS DLT header or email sender name wins over a pattern's bank (the bank confidence bonus is dropped when they disagree), then the pattern, the app package, and the body with word-bounded names, payee-side names ("to AXIS MUTUAL FUND", not "to your") skipped. U+200B–U+200D/U+FEFF are stripped. `slice-gmail-spent` reads the Slice email subject. A group summary with `EXTRA_TEXT_LINES` is split into one input per line (`NotificationBundle`, stable ids across re-posts). `com.android.shell` is ignored unless the app is debuggable. Not done: the C7 last-digit length, a one-time merge of an existing phantom AXIS account (group F), and the Amazon Pay bundle pattern (group B).
 - **Sender header first.** Map the DLT header in the SMS title (`*-HDFCBK-*`, `*-ICICIT-*`, `*-SLCBNK-*`, `*-SBI*-*`, `*-AXISBK-*`) and the Gmail sender display name (`slice`, `HDFC Bank InstaAlerts`, `customernotification@ici…`, `neftinfo.itps`) to a bank. Let that override a pattern's hard-coded `bankCode` when the two disagree, and drop confidence when they do.
 - Use word-boundary bank matching in `detectBankCode` (`\bAXIS\b BANK`), and ignore bank names that follow "to"/"towards" (payee side).
 - Add a Slice Gmail spend pattern. Split Gmail `EXTRA_TEXT_LINES` bundles into one input per line (Group E).

@@ -1,5 +1,6 @@
 package com.ftracker.mobile.feature.transactions.domain
 
+import com.ftracker.mobile.core.transactions.MerchantNames
 import java.time.Instant
 import java.time.LocalDate
 import java.util.Locale
@@ -10,11 +11,6 @@ object PossibleDuplicateMatcher {
     // Explicit references tolerate late SMS: same IST day ±3 days.
     const val REFERENCE_WINDOW_MS: Long = 3L * 24L * 60L * 60L * 1000L
     private const val MIN_SUBSTRING_LENGTH: Int = 3
-    // Payment-gateway descriptor before '*', e.g. "RSP*SHOP" on a card SMS vs "SHOP" on the
-    // email. Known codes only: a brand prefix ("ZOMATO*ORDER") must keep its brand.
-    // ponytail: fixed list; add a code when a real card SMS shows a new gateway.
-    private val GATEWAY_PREFIX: Regex =
-        Regex("^(RSP|RZP|RAZ|RAZORPAY|PYU|PAYU|CCA|CCAV|BD|BDSK|PTM|EBS|CF|CASHFREE|JP|JUSPAY)\\s*\\*\\s*")
     // ponytail: fixed legal-suffix list; move to merchant normalization (parser plan) when it lands.
     private val LEGAL_SUFFIX: Regex = Regex("\\b(PRIVATE LIMITED|PVT\\.? LTD\\.?|LIMITED|LTD\\.?|LLP|INC\\.?)\\s*$")
 
@@ -98,7 +94,7 @@ object PossibleDuplicateMatcher {
     internal fun normalizeMerchant(value: String?): String {
         val upper: String = value.orEmpty().uppercase(Locale.ROOT).trim()
         val raw: String = upper.filter { char -> char.isLetterOrDigit() }
-        val stripped: String = upper.replaceFirst(GATEWAY_PREFIX, "")
+        val stripped: String = upper.replaceFirst(MerchantNames.GATEWAY_PREFIX, "")
             .replace(LEGAL_SUFFIX, "")
             .filter { char -> char.isLetterOrDigit() }
         // A cut-off "RSP*" or a bare "LIMITED" would strip to nothing and match everything.

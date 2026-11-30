@@ -55,7 +55,7 @@ class RegexTransactionParser(
         val dueDateEpochMs: Long = parseDueDateEpochMs(match.groups["due"]?.value.orEmpty()) ?: return null
         val lastDigits: String? = match.readGroup("digits")?.digitsOnly()?.takeLast(INSTRUMENT_LAST_DIGITS_LENGTH)
             ?: extractInstrumentText(rawText)?.digitsOnly()?.takeLast(INSTRUMENT_LAST_DIGITS_LENGTH)
-        val bankCode: String? = detectBankCode(input.title, input.sourcePackage, rawText)
+        val bankCode: String? = resolveBankCode(patternBankCode = null, input = input, rawText = rawText).first
         return ParsedStatement(
             sourceBankCode = bankCode,
             lastDigits = lastDigits,
@@ -119,9 +119,10 @@ class RegexTransactionParser(
             lastDigits = instrumentText?.digitsOnly()?.takeLast(INSTRUMENT_LAST_DIGITS_LENGTH)
         )
         val occurredAt: Pair<Long, Boolean>? = parseOccurredAt(rawText, input.postedAtEpochMs)
+        val bank: Pair<String?, Boolean> = resolveBankCode(pattern.bankCode, input, rawText)
         return ParsedTransaction(
             sourceId = input.sourceId,
-            sourceBankCode = pattern.bankCode ?: detectBankCode(input.title, input.sourcePackage, rawText),
+            sourceBankCode = bank.first,
             type = pattern.type,
             amountMinor = amountMinor,
             currencyCode = pattern.currencyCode,
@@ -130,7 +131,7 @@ class RegexTransactionParser(
             merchantName = merchantName,
             reference = reference,
             availableBalanceMinor = balanceMinor,
-            confidence = calculateConfidence(pattern, merchantName, instrument.lastDigits, reference, balanceMinor),
+            confidence = calculateConfidence(pattern, bank.second, merchantName, instrument.lastDigits, reference, balanceMinor),
             rawText = rawText,
             occurredAtEpochMs = occurredAt?.first,
             isTimeUnknown = occurredAt?.second == true
@@ -196,6 +197,7 @@ class RegexTransactionParser(
         val collapsed: String = listOf(title, text)
             .filter { value -> value.isNotBlank() }
             .joinToString(" ")
+            .replace(ZERO_WIDTH, "")
             .replace(Regex("\\s+"), " ")
             .trim()
         return Normalizer.normalize(collapsed, Normalizer.Form.NFKC)
@@ -255,12 +257,37 @@ class RegexTransactionParser(
         }
     }
 
-    private fun detectBankCode(title: String, sourcePackage: String, text: String): String? {
-        val sourceText: String = "$title $sourcePackage $text".uppercase(Locale.US)
-        bankAliases.firstOrNull { alias -> sourceText.contains(alias.first) }?.let { alias ->
-            return alias.second
+    /**
+     * Bank for a parsed alert, and whether it is trusted for the confidence bonus.
+     * Order: the sender (SMS DLT header or email sender name in the title) wins, even over a
+     * pattern's own bank; then the pattern's bank; then the app package; then the body, skipping
+     * a bank named on the payee side ("to AXIS MUTUAL FUND"). When the sender and the pattern
+     * disagree, the sender is kept and the bonus is dropped.
+     */
+    private fun resolveBankCode(
+        patternBankCode: String?,
+        input: TransactionAlertInput,
+        rawText: String
+    ): Pair<String?, Boolean> {
+        val senderBank: String? = findBank(input.title, skipPayeeSide = true)
+        if (senderBank != null) {
+            return senderBank to (patternBankCode == null || patternBankCode == senderBank)
         }
-        return knownBankCodes.firstOrNull { bankCode -> sourceText.contains(bankCode) }
+        if (patternBankCode != null) {
+            return patternBankCode to true
+        }
+        val fallback: String? = findBank(input.sourcePackage.replace('.', ' '), skipPayeeSide = false)
+            ?: findBank(rawText, skipPayeeSide = true)
+        return fallback to false
+    }
+
+    private fun findBank(text: String, skipPayeeSide: Boolean): String? {
+        val upper: String = text.uppercase(Locale.US)
+        return bankSignals
+            .flatMap { signal -> signal.second.findAll(upper).map { match -> signal.first to match.range.first } }
+            .filter { hit -> !skipPayeeSide || !PAYEE_SIDE.containsMatchIn(upper.substring(0, hit.second)) }
+            .minByOrNull { hit -> hit.second }
+            ?.first
     }
 
     private fun extractInstrumentText(text: String): String? {
@@ -269,13 +296,14 @@ class RegexTransactionParser(
 
     private fun calculateConfidence(
         pattern: BankTransactionPattern,
+        isBankTrusted: Boolean,
         merchantName: String?,
         instrumentLastDigits: String?,
         reference: String?,
         balanceMinor: Long?
     ): Double {
         var confidence: Double = BASE_CONFIDENCE + pattern.confidenceBonus
-        if (pattern.bankCode != null) confidence += BANK_CONFIDENCE_BONUS
+        if (isBankTrusted && pattern.bankCode != null) confidence += BANK_CONFIDENCE_BONUS
         if (merchantName != null) confidence += MERCHANT_CONFIDENCE_BONUS
         if (instrumentLastDigits != null) confidence += INSTRUMENT_CONFIDENCE_BONUS
         if (reference != null) confidence += REFERENCE_CONFIDENCE_BONUS
@@ -292,7 +320,7 @@ class RegexTransactionParser(
     }
 
     private fun String.cleanMerchantName(): String? {
-        val cleaned: String = trim().trim('.', ',', ';', '-', ' ')
+        val cleaned: String = MerchantNames.stripGatewayPrefix(trim()).trim('.', ',', ';', '-', ' ')
         if (cleaned.length < MIN_MERCHANT_LENGTH) {
             return null
         }
@@ -415,24 +443,22 @@ class RegexTransactionParser(
             "sale",
             "discount"
         )
-        private val knownBankCodes: List<String> = listOf(
-            "HDFC",
-            "AXIS",
-            "SBI",
-            "ICICI",
-            "KOTAK",
-            "SLICE",
-            "IDFC",
-            "YES",
-            "BOB",
-            "PNB"
-        )
-        private val bankAliases: List<Pair<String, String>> = listOf(
-            "STATE BANK OF INDIA" to "SBI",
-            "STATE BANK" to "SBI",
-            "BANK OF BARODA" to "BOB",
-            "PUNJAB NATIONAL" to "PNB",
-            "SLCBNK" to "SLICE"
+        private val ZERO_WIDTH: Regex = Regex("[\u200B-\u200D\uFEFF]")
+        // Bank name within three words after "to" / "towards" (not "to your") is the payee.
+        private val PAYEE_SIDE: Regex = Regex("""\b(?:TO|TOWARDS)\s+(?!YOUR\b|UR\b)(?:\S+\s+){0,2}$""")
+        // Word-bounded names plus SMS DLT headers (VA-HDFCBK-S, JD-SBIINB, AD-SLCBNK).
+        // ponytail: fixed list; add a header when a real alert shows a new sender id.
+        private val bankSignals: List<Pair<String, Regex>> = listOf(
+            "HDFC" to Regex("""\bHDFC(?:BK)?\b"""),
+            "AXIS" to Regex("""\bAXISBK\b|\bAXIS\b(?!\s+(?:MUTUAL|MF\b|SECURITIES|FINANCE|MAX))"""),
+            "SBI" to Regex("""\b(?:SBI[A-Z]{0,3}|ATMSBI|CBSSBI)\b|\bSTATE\s+BANK\b"""),
+            "ICICI" to Regex("""\bICICI[BT]?\b"""),
+            "KOTAK" to Regex("""\bKOTAK[BM]?\b"""),
+            "SLICE" to Regex("""\bSLICE\b|\bSLCBNK\b"""),
+            "IDFC" to Regex("""\bIDFC(?:FB)?\b"""),
+            "YES" to Regex("""\bYES\s*BANK\b|\bYESBNK\b"""),
+            "BOB" to Regex("""\bBANK\s+OF\s+BARODA\b|\bBOB(?:TXN|SMS|CRD)?\b"""),
+            "PNB" to Regex("""\bPNB(?:SMS)?\b|\bPUNJAB\s+NATIONAL\b""")
         )
         private val channelRules: List<ChannelRule> = listOf(
             ChannelRule("upi", TransactionChannel.UPI),

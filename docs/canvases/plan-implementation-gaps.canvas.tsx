@@ -81,7 +81,7 @@ const COVERAGE: CoverageRow[] = [
     planned: "Axio-style auto-capture; failed/duplicate/low-confidence visible",
     status: "partial",
     evidence:
-      "31 patterns in IndianBankTransactionPatterns.kt (kotak-upi-debit, generic-debit-no-balance). Unmatched stay in Inbox; ₹ is a valid amount signal; remaining issuers need fixtures",
+      "32 patterns in IndianBankTransactionPatterns.kt (kotak-upi-debit, generic-debit-no-balance, slice-gmail-spent). The sender (SMS header / email sender) names the bank before a pattern; axis-upi-debit no longer forces AXIS; Gmail bundle lines parse one by one. Unmatched stay in Inbox; ₹ is a valid amount signal; remaining issuers need fixtures",
   },
   {
     id: "p2-inbox",
@@ -219,7 +219,7 @@ const GAPS: Gap[] = [
     dailyUse:
       "Kotak UPI debit and generic debit without Avl Bal now parse. Paytm, Amex, OneCard, Canara, Federal, and IndusInd still sit as Unsupported until someone pastes a redacted alert.",
     evidence:
-      "IndianBankTransactionPatterns.kt 31 ids including kotak-upi-debit and generic-debit-no-balance. RegexTransactionParserTest has those two fixtures; no Amex/OneCard/Canara bodies.",
+      "IndianBankTransactionPatterns.kt 32 ids including kotak-upi-debit, generic-debit-no-balance, and slice-gmail-spent. RegexTransactionParserTest has those two fixtures; no Amex/OneCard/Canara bodies.",
     plan: "Fixture-first loop in transaction_parser.md. Do not invent named issuers.",
   },
   {

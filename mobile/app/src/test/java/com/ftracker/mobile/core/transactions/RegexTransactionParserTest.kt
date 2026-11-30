@@ -771,6 +771,129 @@ class RegexTransactionParserTest {
         assertEquals(istStartOfDay(2026, 7, 12), actualTransaction.occurredAtEpochMs)
     }
 
+    @Test
+    fun catchAllDebitKeepsMerchantBeforeRrnAndIsNotForcedToAxis(): Unit {
+        val input: TransactionAlertInput = createInput(
+            title = "Sample Bank Alerts",
+            text = "Rs. 30.00 debited via UPI Transaction Date 19-Nov-26 To SAMPLE TRANSPORT LIMITED RRN 123456789012 Best,"
+        )
+        val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
+        assertEquals(3_000L, actualTransaction.amountMinor)
+        assertEquals("SAMPLE TRANSPORT LIMITED", actualTransaction.merchantName)
+        assertEquals("123456789012", actualTransaction.reference)
+        assertNull(actualTransaction.sourceBankCode)
+        assertEquals(TransactionChannel.UPI, actualTransaction.channel)
+    }
+
+    @Test
+    fun catchAllDebitDoesNotReadAtInsideAWord(): Unit {
+        val input: TransactionAlertInput = createInput(
+            title = "Sample Fund",
+            text = "Rs 20,000.00 debited. For any related queries please reach out to SAMPLE FUND"
+        )
+        val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
+        assertEquals("SAMPLE FUND", actualTransaction.merchantName)
+        assertNull(actualTransaction.sourceBankCode)
+    }
+
+    @Test
+    fun hdfcCardDebitStripsGatewayPrefixFromMerchant(): Unit {
+        val input: TransactionAlertInput = createInput(
+            title = "HDFC Bank InstaAlerts",
+            text = "Rs. 1349.00 has been debited from your HDFC Bank Credit Card ending 1234 towards RAZ*sample shop on 01 Nov, 2026 at 15:38:46."
+        )
+        val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
+        assertEquals("HDFC", actualTransaction.sourceBankCode)
+        assertEquals("sample shop", actualTransaction.merchantName)
+        assertEquals("1234", actualTransaction.instrument.lastDigits)
+    }
+
+    @Test
+    fun zeroWidthJoinerInsideAmountIsIgnored(): Unit {
+        val input: TransactionAlertInput = createInput(
+            title = "slice",
+            text = "Rs. 11,\u200C000 spent on your credit card 1234 at SAMPLE SHOP on 12 Nov."
+        )
+        val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
+        assertEquals(1_100_000L, actualTransaction.amountMinor)
+    }
+
+    @Test
+    fun smsSenderHeaderOverridesBodyBank(): Unit {
+        val input: TransactionAlertInput = createInput(
+            title = "VA-SLCBNK-S",
+            text = "Rs.250.00 debited via UPI to SAMPLE CAFE on 12-Nov-26."
+        )
+        val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
+        assertEquals("SLICE", actualTransaction.sourceBankCode)
+        assertEquals("SAMPLE CAFE", actualTransaction.merchantName)
+    }
+
+    @Test
+    fun senderDisagreeingWithPatternBankWinsWithLowerConfidence(): Unit {
+        val text: String = "Rs.120.00 spent on your Axis Bank Credit Card 1234 at SAMPLE SHOP on 12-Nov-26."
+        val agreeing: ParsedTransaction = assertNotNull(parser.parse(createInput(title = "AX-AXISBK-S", text = text)))
+        val disagreeing: ParsedTransaction = assertNotNull(parser.parse(createInput(title = "VA-SLCBNK-S", text = text)))
+        assertEquals("AXIS", agreeing.sourceBankCode)
+        assertEquals("SLICE", disagreeing.sourceBankCode)
+        assertTrue(disagreeing.confidence < agreeing.confidence)
+    }
+
+    @Test
+    fun bankNamedOnPayeeSideIsNotTheSourceBank(): Unit {
+        val input: TransactionAlertInput = createInput(
+            title = "Alerts",
+            text = "Rs. 5,000.00 debited via UPI to AXIS MUTUAL FUND on 12-Nov-26."
+        )
+        val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
+        assertNull(actualTransaction.sourceBankCode)
+        assertEquals("AXIS MUTUAL FUND", actualTransaction.merchantName)
+    }
+
+    @Test
+    fun payeeBankInPaymentAppTitleIsNotTheSender(): Unit {
+        val input: TransactionAlertInput = createInput(
+            title = "₹500 paid to HDFC Bank Credit Card",
+            text = "Paid ₹500 to HDFC Bank Credit Card using UPI."
+        )
+        val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
+        assertNull(actualTransaction.sourceBankCode)
+    }
+
+    @Test
+    fun bankCodeNeedsAWordBoundary(): Unit {
+        val input: TransactionAlertInput = createInput(
+            title = "Alerts",
+            text = "Rs. 75.00 debited via UPI to SAMPLEICICIDIRECTSHOP on 12-Nov-26."
+        )
+        val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
+        assertNull(actualTransaction.sourceBankCode)
+    }
+
+    @Test
+    fun sliceGmailSubjectLineParsesAsSliceCardSpend(): Unit {
+        val input: TransactionAlertInput = createInput(
+            title = "slice",
+            text = "₹60 spent on your credit card"
+        )
+        val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
+        assertEquals("SLICE", actualTransaction.sourceBankCode)
+        assertEquals(6_000L, actualTransaction.amountMinor)
+        assertEquals(TransactionType.DEBIT, actualTransaction.type)
+        assertEquals(PaymentInstrumentType.CREDIT_CARD, actualTransaction.instrument.type)
+        assertNull(actualTransaction.merchantName)
+    }
+
+    @Test
+    fun hdfcCardMerchantMayContainAsterisk(): Unit {
+        val input: TransactionAlertInput = createInput(
+            title = "HDFC Bank InstaAlerts",
+            text = "Rs. 3018.00 has been debited from your HDFC Bank Credit Card ending 1234 towards ABC*SAMPLESTORE on 02 Nov, 2026 at 10:00:00. SmartEMI: convert to SmartEMI now."
+        )
+        val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
+        assertEquals("ABC*SAMPLESTORE", actualTransaction.merchantName)
+    }
+
     private fun createInput(
         title: String,
         text: String,

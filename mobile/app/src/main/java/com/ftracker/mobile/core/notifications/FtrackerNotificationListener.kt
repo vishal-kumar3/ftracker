@@ -1,6 +1,7 @@
 package com.ftracker.mobile.core.notifications
 
 import android.app.Notification
+import android.content.pm.ApplicationInfo
 import android.os.Bundle
 import android.os.Parcelable
 import android.service.notification.NotificationListenerService
@@ -26,24 +27,51 @@ class FtrackerNotificationListener : NotificationListenerService() {
         if (statusBarNotification.packageName == packageName) {
             return
         }
-        val extras: Bundle = statusBarNotification.notification.extras
-        val title: String = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
-        val text: String = extractNotificationBody(extras)
-        val input: TransactionAlertInput = TransactionAlertInput(
-            sourceId = statusBarNotification.key,
-            sourcePackage = statusBarNotification.packageName,
-            title = title,
-            text = text,
-            postedAtEpochMs = statusBarNotification.postTime
-        )
-        val result: TransactionParseResult = transactionParser.parseResult(input)
-        if (!result.isFinancialCandidate) {
+        if (statusBarNotification.packageName == SHELL_PACKAGE && !isDebuggable()) {
             return
         }
-        val application: FtrackerApplication = applicationContext as FtrackerApplication
-        application.applicationScope.launch {
-            application.transactionInboxRepository.capture(input, result)
+        val notification: Notification = statusBarNotification.notification
+        val extras: Bundle = notification.extras
+        val bundleLines: List<String> = readTextLines(extras)
+        val isGroupSummary: Boolean = notification.flags and Notification.FLAG_GROUP_SUMMARY != 0
+        val inputs: List<TransactionAlertInput> = if (isGroupSummary && bundleLines.isNotEmpty()) {
+            NotificationBundle.split(
+                key = statusBarNotification.key,
+                sourcePackage = statusBarNotification.packageName,
+                lines = bundleLines,
+                postedAtEpochMs = statusBarNotification.postTime
+            )
+        } else {
+            listOf(
+                TransactionAlertInput(
+                    sourceId = statusBarNotification.key,
+                    sourcePackage = statusBarNotification.packageName,
+                    title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty(),
+                    text = extractNotificationBody(extras),
+                    postedAtEpochMs = statusBarNotification.postTime
+                )
+            )
         }
+        val application: FtrackerApplication = applicationContext as FtrackerApplication
+        for (input in inputs) {
+            val result: TransactionParseResult = transactionParser.parseResult(input)
+            if (result.isFinancialCandidate) {
+                application.applicationScope.launch {
+                    application.transactionInboxRepository.capture(input, result)
+                }
+            }
+        }
+    }
+
+    // adb test posts (`cmd notification post`) come from the shell; keep them out of a release ledger.
+    private fun isDebuggable(): Boolean {
+        return applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
+    }
+
+    private fun readTextLines(extras: Bundle): List<String> {
+        return extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)
+            ?.mapNotNull { line -> line?.toString()?.trim()?.takeIf { value -> value.isNotEmpty() } }
+            .orEmpty()
     }
 
     private fun extractNotificationBody(extras: Bundle): String {
@@ -51,14 +79,9 @@ class FtrackerNotificationListener : NotificationListenerService() {
         extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString()?.trim()?.takeIf { value ->
             value.isNotEmpty()
         }?.let { value -> candidates.add(value) }
-        val textLines: Array<CharSequence>? = extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)
-        if (textLines != null && textLines.isNotEmpty()) {
-            val joined: String = textLines.mapNotNull { line ->
-                line.toString().trim().takeIf { value -> value.isNotEmpty() }
-            }.joinToString("\n")
-            if (joined.isNotEmpty()) {
-                candidates.add(joined)
-            }
+        val joinedLines: String = readTextLines(extras).joinToString("\n")
+        if (joinedLines.isNotEmpty()) {
+            candidates.add(joinedLines)
         }
         @Suppress("DEPRECATION")
         val messages: Array<Parcelable>? = extras.getParcelableArray(Notification.EXTRA_MESSAGES)
@@ -75,5 +98,9 @@ class FtrackerNotificationListener : NotificationListenerService() {
             value.isNotEmpty()
         }?.let { value -> candidates.add(value) }
         return candidates.maxByOrNull { value -> value.length }.orEmpty()
+    }
+
+    private companion object {
+        const val SHELL_PACKAGE: String = "com.android.shell"
     }
 }
