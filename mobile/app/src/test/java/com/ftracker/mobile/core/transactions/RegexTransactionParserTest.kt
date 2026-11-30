@@ -920,6 +920,26 @@ class RegexTransactionParserTest {
     }
 
     @Test
+    fun insurerOrFundHouseSenderDoesNotOverrideCardBank(): Unit {
+        val inputText: String = "Rs.120.00 spent on your Axis Bank Credit Card 1234 at SAMPLE SHOP on 12-Nov-26."
+        val actual: List<String?> = listOf("HDFC Life", "ICICI Prudential Life", "SBI Mutual Fund", "Kotak Securities").map { title ->
+            parser.parse(
+                TransactionAlertInput("k", "com.google.android.gm", title, inputText, 0L)
+            )?.sourceBankCode
+        }
+        assertEquals(listOf("AXIS", "AXIS", "AXIS", "AXIS"), actual)
+    }
+
+    @Test
+    fun posMustBeAWholeWord(): Unit {
+        val input: TransactionAlertInput = createInput(
+            title = "Alerts",
+            text = "Rs. 90.00 debited to SAMPLE STORE on 12-Nov-26. Report possible fraud."
+        )
+        assertEquals(TransactionChannel.UNKNOWN, parser.parse(input)?.channel)
+    }
+
+    @Test
     fun contactNamedBobIsNotBankOfBaroda(): Unit {
         val input: TransactionAlertInput = createInput(
             title = "Bob",
