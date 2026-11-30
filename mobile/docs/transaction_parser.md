@@ -266,12 +266,19 @@ Full export contract and safety rules: [`csv_export.md`](./csv_export.md).
 
 `parseStatement` runs **before** transaction patterns. Supported body shapes (first regex wins):
 
-1. `statement … card … for|of Rs|INR <total> … due date|payment due … <date>`
-2. `card|SBI card … total (amount) due … Rs|INR <total> … pay by|due date … <date>`
-3. `total (amount) due … Rs|INR <total> … pay by|due date … <date>` (digits from body/title fallback)
-4. `card … bill of|amount payable|outstanding … Rs|INR <total> … pay by|due date … <date>`
+1. Bill app: `smart statement for your <Bank> XXXX-NNNN … Bill amount: ₹<total> … Due date: <date>` (card digits optional)
+2. UPI app: `Credit Card bill from <Issuer> Credit Card of ₹<total> is now generated. Due in N days <yyyy-MM-dd>` (no digits)
+3. `statement … card … for|of Rs|INR <total> … due date|payment due … <date>`
+4. `card|SBI card … total (amount) due … Rs|INR <total> … pay by|due date … <date>`
+5. `total (amount) due … Rs|INR <total> … pay by|due date … <date>` (digits from body/title fallback)
+6. `card … bill of|amount payable|outstanding … Rs|INR <total> … pay by|due date … <date>`
 
-Minimum due is scraped separately via `min… due` **or** `MAD`. Due dates parse `d MMM yyyy`, `d MMM, yyyy`, `dd-MMM-yy`, `dd/MM/yyyy`, and similar.
+Minimum due is scraped separately via `min… due` **or** `MAD`. Dates parse case-insensitively: `d MMM yyyy`, `d MMM, yyyy`, `d MMMM yyyy`, `dd-MMM-yy`, `MMMM d, yyyy`, `MMM d, yyyy`, ordinals (`22nd November, 2026`), `yyyy-MM-dd`, `dd/MM/yyyy`, and similar. Due and statement dates are stored at **IST start of day** (rows saved before this were UTC midnight, the same IST day).
+
+- **Statement date**: a printed `statement date <date>` / `generated on <date>` wins; otherwise text saying the bill `is` / `has been` / `was` (`now`) `generated` uses the IST day the alert was posted. It is kept only when it is on or before the due date and at most 62 days before it; otherwise `null`. `AccountStatementDay` learns the card's cycle day from it.
+- **EMI offers**: "… is eligible for conversion to EMI" never creates a statement.
+- **No card digits**: capture links the bill to the issuer's only active (not archived) credit card (`AccountMatcher.findSingleCreditCard`); with none or two or more, the bill is dropped.
+- **Reposts**: if the card already has a statement (including a deleted one) with the same total due on the same IST due day, the alert is dismissed and no second row is written.
 
 ## Refunds, cashback, repayment, bill payment
 
