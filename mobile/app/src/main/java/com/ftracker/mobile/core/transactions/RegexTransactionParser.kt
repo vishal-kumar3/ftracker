@@ -237,7 +237,7 @@ class RegexTransactionParser(
             return defaultChannel
         }
         val lowerText: String = text.lowercase(Locale.US)
-        return channelRules.firstOrNull { rule -> lowerText.contains(rule.keyword) }?.channel
+        return channelRules.firstOrNull { rule -> Regex("\\b${rule.keyword}").containsMatchIn(lowerText) }?.channel
             ?: TransactionChannel.UNKNOWN
     }
 
@@ -258,25 +258,29 @@ class RegexTransactionParser(
     }
 
     /**
-     * Bank for a parsed alert, and whether it is trusted for the confidence bonus.
-     * Order: the sender (SMS DLT header or email sender name in the title) wins, even over a
-     * pattern's own bank; then the pattern's bank; then the app package; then the body, skipping
-     * a bank named on the payee side ("to AXIS MUTUAL FUND"). When the sender and the pattern
-     * disagree, the sender is kept and the bonus is dropped.
+     * Bank for a parsed alert, and whether it earns the bank confidence bonus.
+     * Order: a trusted sender (an SMS DLT-style header in the title, or any title from an SMS or
+     * email app) wins, even over a pattern's own bank; then the pattern's bank; then an
+     * untrusted title, the app package, and the body, skipping a bank named on the payee side
+     * ("to AXIS MUTUAL FUND"). When the sender and the pattern disagree, the sender is kept
+     * and the bonus is dropped.
      */
     private fun resolveBankCode(
         patternBankCode: String?,
         input: TransactionAlertInput,
         rawText: String
     ): Pair<String?, Boolean> {
-        val senderBank: String? = findBank(input.title, skipPayeeSide = true)
-        if (senderBank != null) {
-            return senderBank to (patternBankCode == null || patternBankCode == senderBank)
+        val titleBank: String? = findBank(input.title, skipPayeeSide = true)
+        val isSenderTitle: Boolean = input.sourcePackage in senderApps ||
+            SENDER_HEADER.matches(input.title.trim())
+        if (titleBank != null && isSenderTitle) {
+            return titleBank to (patternBankCode == null || patternBankCode == titleBank)
         }
         if (patternBankCode != null) {
             return patternBankCode to true
         }
-        val fallback: String? = findBank(input.sourcePackage.replace('.', ' '), skipPayeeSide = false)
+        val fallback: String? = titleBank
+            ?: findBank(input.sourcePackage.replace('.', ' '), skipPayeeSide = false)
             ?: findBank(rawText, skipPayeeSide = true)
         return fallback to false
     }
@@ -303,7 +307,7 @@ class RegexTransactionParser(
         balanceMinor: Long?
     ): Double {
         var confidence: Double = BASE_CONFIDENCE + pattern.confidenceBonus
-        if (isBankTrusted && pattern.bankCode != null) confidence += BANK_CONFIDENCE_BONUS
+        if (isBankTrusted) confidence += BANK_CONFIDENCE_BONUS
         if (merchantName != null) confidence += MERCHANT_CONFIDENCE_BONUS
         if (instrumentLastDigits != null) confidence += INSTRUMENT_CONFIDENCE_BONUS
         if (reference != null) confidence += REFERENCE_CONFIDENCE_BONUS
@@ -444,20 +448,33 @@ class RegexTransactionParser(
             "discount"
         )
         private val ZERO_WIDTH: Regex = Regex("[\u200B-\u200D\uFEFF]")
-        // Bank name within three words after "to" / "towards" (not "to your") is the payee.
-        private val PAYEE_SIDE: Regex = Regex("""\b(?:TO|TOWARDS)\s+(?!YOUR\b|UR\b)(?:\S+\s+){0,2}$""")
+        // Bank name within three words after "to" / "towards" (not "to your") is the payee. A
+        // token with no letter (a phone number, "-") is not a payee word: "call 1800 to report - AXIS BANK".
+        private val PAYEE_SIDE: Regex = Regex("""\b(?:TO|TOWARDS)\s+(?!YOUR\b|UR\b)(?:\S*[A-Z]\S*\s+){0,2}$""")
+        // SMS sender id shown as the title: "VA-SLCBNK-S", "JD-SBIINB", "HDFCBK".
+        private val SENDER_HEADER: Regex = Regex("""^(?:[A-Z]{2}-)?[A-Z0-9]{5,8}(?:-[A-Z])?$""")
+        // Apps whose title is the sender (SMS header or contact, email sender name).
+        private val senderApps: Set<String> = setOf(
+            "com.google.android.apps.messaging",
+            "com.android.messaging",
+            "com.android.mms",
+            "com.samsung.android.messaging",
+            "com.google.android.gm",
+            "com.microsoft.office.outlook"
+        )
         // Word-bounded names plus SMS DLT headers (VA-HDFCBK-S, JD-SBIINB, AD-SLCBNK).
         // ponytail: fixed list; add a header when a real alert shows a new sender id.
         private val bankSignals: List<Pair<String, Regex>> = listOf(
-            "HDFC" to Regex("""\bHDFC(?:BK)?\b"""),
+            "HDFC" to Regex("""\bHDFC(?:BK|BANK)?\b"""),
             "AXIS" to Regex("""\bAXISBK\b|\bAXIS\b(?!\s+(?:MUTUAL|MF\b|SECURITIES|FINANCE|MAX))"""),
-            "SBI" to Regex("""\b(?:SBI[A-Z]{0,3}|ATMSBI|CBSSBI)\b|\bSTATE\s+BANK\b"""),
-            "ICICI" to Regex("""\bICICI[BT]?\b"""),
-            "KOTAK" to Regex("""\bKOTAK[BM]?\b"""),
+            "SBI" to Regex("""\b(?:SBI[A-Z]{0,4}|ATMSBI|CBSSBI)\b|\bSTATE\s+BANK\b"""),
+            "ICICI" to Regex("""\bICICI(?:B|T|BK|BNK|BANK)?\b"""),
+            "KOTAK" to Regex("""\bKOTAK[A-Z]{0,3}\b"""),
             "SLICE" to Regex("""\bSLICE\b|\bSLCBNK\b"""),
             "IDFC" to Regex("""\bIDFC(?:FB)?\b"""),
             "YES" to Regex("""\bYES\s*BANK\b|\bYESBNK\b"""),
-            "BOB" to Regex("""\bBANK\s+OF\s+BARODA\b|\bBOB(?:TXN|SMS|CRD)?\b"""),
+            // No bare "BOB": a chat titled "Bob" is not Bank of Baroda.
+            "BOB" to Regex("""\bBANK\s+OF\s+BARODA\b|\bBOB(?:TXN|SMS|CRD|BNK)\b"""),
             "PNB" to Regex("""\bPNB(?:SMS)?\b|\bPUNJAB\s+NATIONAL\b""")
         )
         private val channelRules: List<ChannelRule> = listOf(
