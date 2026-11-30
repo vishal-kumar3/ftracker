@@ -246,6 +246,23 @@ interface AccountDao {
     @Query("SELECT * FROM card_statements WHERE id = :id LIMIT 1")
     suspend fun findStatementById(id: String): CardStatementEntity?
 
+    /** Includes tombstones so a bill the user deleted is not re-created by a repost. */
+    @Query(
+        """
+        SELECT COUNT(*) FROM card_statements
+        WHERE accountId = :accountId
+          AND totalDueMinor = :totalDueMinor
+          AND dueDateEpochMs >= :dueFromEpochMs
+          AND dueDateEpochMs <= :dueToEpochMs
+        """
+    )
+    suspend fun countStatementsForBill(
+        accountId: String,
+        totalDueMinor: Long,
+        dueFromEpochMs: Long,
+        dueToEpochMs: Long
+    ): Int
+
     @Query(
         """
         SELECT * FROM card_statements

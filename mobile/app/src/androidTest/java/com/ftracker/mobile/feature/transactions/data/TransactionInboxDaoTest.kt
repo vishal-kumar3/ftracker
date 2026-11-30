@@ -960,6 +960,77 @@ class TransactionInboxDaoTest {
         assertEquals(45_000_00L, statements[0].totalDueMinor)
     }
 
+    @Test
+    fun captureDigitlessStatementLinksIssuersOnlyCard(): Unit = runTest {
+        database.accountDao().insertAccount(createCreditCard(id = "acc-slice-1234", bankCode = "SLICE", lastDigits = "1234"))
+        val input: TransactionAlertInput = createInput(
+            sourceId = "stmt-digitless",
+            title = "UPI app",
+            sourcePackage = "com.example.upiapp",
+            text = "Credit Card bill from SLICE Credit Card of ₹1,234.56 is now generated. Due in 15 days 2026-10-20"
+        )
+        repository.capture(input, parser.parseResult(input))
+        val statements = database.accountDao().observeStatements().first()
+        assertEquals(1, statements.size)
+        assertEquals("acc-slice-1234", statements[0].accountId)
+        assertTrue(repository.observeInbox().first().isEmpty())
+    }
+
+    @Test
+    fun captureDigitlessStatementDroppedWhenIssuerCardIsAmbiguous(): Unit = runTest {
+        database.accountDao().insertAccount(createCreditCard(id = "acc-slice-1234", bankCode = "SLICE", lastDigits = "1234"))
+        database.accountDao().insertAccount(createCreditCard(id = "acc-slice-5678", bankCode = "SLICE", lastDigits = "5678"))
+        val input: TransactionAlertInput = createInput(
+            sourceId = "stmt-ambiguous",
+            title = "UPI app",
+            sourcePackage = "com.example.upiapp",
+            text = "Credit Card bill from SLICE Credit Card of ₹1,234.56 is now generated. Due in 15 days 2026-10-20"
+        )
+        repository.capture(input, parser.parseResult(input))
+        assertTrue(database.accountDao().observeStatements().first().isEmpty())
+    }
+
+    @Test
+    fun captureRepostedStatementKeepsOneRow(): Unit = runTest {
+        val texts: List<String> = listOf(
+            "New smart statement for your HDFC Bank XXXX-1234. Bill amount: ₹12,345.67 Due date: November 9, 2026",
+            "Chat forward: New smart statement for your HDFC Bank XXXX-1234. Bill amount: ₹12,345.67 Due date: November 9, 2026"
+        )
+        texts.forEachIndexed { index, text ->
+            val input: TransactionAlertInput = createInput(
+                sourceId = "stmt-repost-$index",
+                title = "Bill app",
+                sourcePackage = "com.example.billapp",
+                text = text,
+                postedAtEpochMs = 1_700_000_000_000L + index * 3_600_000L
+            )
+            repository.capture(input, parser.parseResult(input))
+        }
+        val statements = database.accountDao().observeStatements().first()
+        assertEquals(1, statements.size)
+        assertTrue(repository.observeInbox().first().isEmpty())
+    }
+
+    private fun createCreditCard(id: String, bankCode: String, lastDigits: String): AccountEntity {
+        return AccountEntity(
+            id = id,
+            displayName = "$bankCode ••••$lastDigits",
+            kind = "CREDIT_CARD",
+            bankCode = bankCode,
+            lastDigits = lastDigits,
+            currencyCode = "INR",
+            creditLimitMinor = 50_000_00L,
+            rewardBaseBps = null,
+            rewardCategoryJson = null,
+            colorHex = null,
+            isArchived = false,
+            isApproved = true,
+            createdAtEpochMs = 1L,
+            updatedAtEpochMs = 1L,
+            deletedAtEpochMs = null
+        )
+    }
+
     private suspend fun captureFuzzyTwins(): Pair<String, String> {
         val first: TransactionAlertInput = createInput(
             sourceId = "twin-1",
