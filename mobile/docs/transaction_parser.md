@@ -288,7 +288,7 @@ Capture treats inbound money as `CREDIT`. `MoneyInSignals.classify` assigns a ki
 1b. **One payment, one repayment** — issuer email, bank SMS and bill-app confirmation of the same payment: when a repayment already exists on that card with the same amount on the same IST day (`countRepaymentsForCard`), the later alert is dismissed as evidence, never a second credit.
 2. **Tag + category** — `refund` / `cashback` / `repayment` / `bill_payment` tags; categories `refund`, `cashback`, `repayment`, or existing `bills`.
 3. **Net spend** — `PeriodSpend` (and dashboard `monthlyBurn`) sums **reviewed** DEBIT except `repayment`/`bill_payment` tags, then subtracts reviewed CREDIT tagged `refund` or `cashback`. Unreviewed Inbox rows and rows with `possibleDuplicateOfId` are excluded. Untagged credits (salary, UPI receive) do not reduce spend.
-4. **Usage** — card CREDIT already nets in `AccountMetrics`. Repayment / bill-payment CREDIT on a credit card also bumps open statement `paidMinor`. Merchant refunds do **not**.
+4. **Usage** — card CREDIT already nets in `AccountMetrics`. Reviewed repayment / bill-payment CREDITs on a credit card (and TRANSFERs into it) pay its statements through `statement_payments`; see **Statement payments** below. Merchant refunds do **not**.
 5. **Statements** — `parseStatement` inserts `card_statements` and dismisses the source alert (not an Inbox card).
 
 Device fixtures: `generic-refund`, `generic-cashback`, `generic-money-in` in [`supported_transaction_patterns.md`](./supported_transaction_patterns.md); post via [`post_test_notifications.sh`](./post_test_notifications.sh).
@@ -310,7 +310,11 @@ Device fixtures: `generic-refund`, `generic-cashback`, `generic-money-in` in [`s
 
 - Each transaction is linked to an `accounts` row matched by bank + last digits + instrument kind. Alerts without identifying digits stay in an unknown-account state; they do not create an unnamed account, and an account alert never becomes a credit card.
 - Credit-card statement notifications create `card_statements` with total due, min due, and due date.
-- `TRANSFER` transactions can pay down an open statement via `transferCounterpartyAccountId`.
+- `TRANSFER` transactions into a card (`transferCounterpartyAccountId`, else `accountId`) count as repayments.
 - Manual mark-paid (and undo) updates `paidMinor` + `status` locally and over sync via `PUT /api/v1/statements/{id}/payment`.
+
+### Statement payments (Room v19)
+
+`StatementPaymentLinker.reallocateCard` rebuilds a card's `statement_payments` from scratch whenever a repayment or a statement on it changes (approve, edit, unapprove, reject / unreject, Sync tag edit or delete, manual create, statement capture, reopen). `StatementPaymentAllocation` replays the card's reviewed, non-duplicate repayments oldest first: each pays the **latest** statement whose statement date (else capture time) is on or before the payment and still has something outstanding, up to that outstanding amount. Excess stays unlinked as card credit (the next bill nets it). A statement whose stored `paidMinor` equals its linked sum gets `paidMinor` = linked sum and status PAID / OVERDUE (past due) / PARTIAL / OPEN. One whose `paidMinor` differs was set by the user (mark paid, reopen, a dashboard edit, or a pre-v19 value; the migration does no backfill): it still takes its share of repayments, but its paid amount and status are kept. Reopen after a hand mark-paid falls back to the linked sum; reopen on a statement that repayments paid sets 0 as a user override.
 - Due timeline groups statements as Overdue / Due soon (7 days) / Later / Paid on mobile Accounts and web Cards.
 - Utilization uses statement outstanding ÷ `creditLimitMinor`. Estimated rewards use `rewardBaseBps` × debit spend.

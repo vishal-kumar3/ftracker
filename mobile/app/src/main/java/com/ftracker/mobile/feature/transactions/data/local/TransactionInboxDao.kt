@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
+import com.ftracker.mobile.feature.accounts.domain.CardPayment
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -115,6 +116,26 @@ interface TransactionInboxDao {
         fromEpochMs: Long,
         toEpochMs: Long
     ): Int
+
+    /** Reviewed money paid into a card: transfers to it, or credits on it tagged repayment / bill_payment. */
+    @Query(
+        """
+        SELECT id, occurredAtEpochMs, amountMinor FROM transactions
+        WHERE deletedAtEpochMs IS NULL
+          AND isReviewed = 1
+          AND possibleDuplicateOfId IS NULL
+          AND (
+            (type = 'TRANSFER' AND COALESCE(transferCounterpartyAccountId, accountId) = :accountId)
+            OR (
+              type = 'CREDIT'
+              AND accountId = :accountId
+              AND (tagsJson LIKE '%"repayment"%' OR tagsJson LIKE '%"bill_payment"%')
+            )
+          )
+        ORDER BY occurredAtEpochMs ASC, id ASC
+        """
+    )
+    suspend fun listCardPayments(accountId: String): List<CardPayment>
 
     @Query(
         """

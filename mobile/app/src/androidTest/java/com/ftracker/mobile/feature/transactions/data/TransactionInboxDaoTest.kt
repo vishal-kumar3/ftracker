@@ -847,7 +847,7 @@ class TransactionInboxDaoTest {
                 sourceAlertId = null,
                 totalDueMinor = 10_000_00L,
                 minimumDueMinor = 1_000_00L,
-                dueDateEpochMs = 2L,
+                dueDateEpochMs = fixedClock.millis() + 10L * 86_400_000L,
                 statementDateEpochMs = null,
                 paidMinor = 0L,
                 status = "OPEN",
@@ -899,7 +899,7 @@ class TransactionInboxDaoTest {
                 sourceAlertId = null,
                 totalDueMinor = 10_000_00L,
                 minimumDueMinor = 1_000_00L,
-                dueDateEpochMs = 2L,
+                dueDateEpochMs = fixedClock.millis() + 10L * 86_400_000L,
                 statementDateEpochMs = null,
                 paidMinor = 0L,
                 status = "OPEN",
@@ -1069,6 +1069,76 @@ class TransactionInboxDaoTest {
         assertEquals("AB12CD34EF56", rows[0].reference)
         assertEquals("acc-hdfc-1234", rows[0].accountId)
         assertTrue(repository.observeInbox().first().isEmpty())
+    }
+
+    @Test
+    fun captureStatementAppliesRepaymentMadeAfterItsStatementDate(): Unit = runTest {
+        database.accountDao().insertAccount(createCreditCard(id = "acc-hdfc-1234", bankCode = "HDFC", lastDigits = "1234"))
+        val repayment: TransactionAlertInput = createInput(
+            sourceId = "repay-before-stmt-alert",
+            title = "AX-HDFCBK-S",
+            text = "Online Payment of Rs.4,500.00 vide Ref# AB12CD34EF56 was credited to your card ending 1234.",
+            postedAtEpochMs = Instant.parse("2026-11-05T06:00:00Z").toEpochMilli()
+        )
+        repository.capture(repayment, parser.parseResult(repayment))
+        listOf("stmt-late-0", "stmt-late-1").forEach { sourceId ->
+            val statementAlert: TransactionAlertInput = createInput(
+                sourceId = sourceId,
+                title = "Bill app",
+                sourcePackage = "com.example.billapp",
+                text = "New smart statement for your HDFC Bank XXXX-1234. Bill amount: ₹12,345.67 Due date: November 9, 2026",
+                postedAtEpochMs = Instant.parse("2026-11-03T06:00:00Z").toEpochMilli()
+            )
+            repository.capture(statementAlert, parser.parseResult(statementAlert))
+        }
+        val statements = database.accountDao().observeStatements().first()
+        assertEquals(1, statements.size)
+        assertEquals(4_500_00L, statements[0].paidMinor)
+        assertEquals("PARTIAL", statements[0].status)
+        assertEquals(1, database.accountDao().listStatementPaymentsForAccount("acc-hdfc-1234").size)
+    }
+
+    @Test
+    fun undoRepaymentAndMarkPaidAgreeWithStatementLinks(): Unit = runTest {
+        database.accountDao().insertAccount(createCreditCard(id = "acc-hdfc-1234", bankCode = "HDFC", lastDigits = "1234"))
+        database.accountDao().insertStatement(
+            CardStatementEntity(
+                id = "st-links",
+                accountId = "acc-hdfc-1234",
+                sourceAlertId = null,
+                totalDueMinor = 10_000_00L,
+                minimumDueMinor = 1_000_00L,
+                dueDateEpochMs = fixedClock.millis() + 10L * 86_400_000L,
+                statementDateEpochMs = 1L,
+                paidMinor = 0L,
+                status = "OPEN",
+                createdAtEpochMs = 1L,
+                updatedAtEpochMs = 1L,
+                deletedAtEpochMs = null
+            )
+        )
+        val accounts: RoomAccountRepository = RoomAccountRepository(database = database, clock = fixedClock)
+        val input: TransactionAlertInput = createInput(
+            sourceId = "repay-undo",
+            title = "AX-HDFCBK-S",
+            text = "Online Payment of Rs.4,500.00 vide Ref# AB12CD34EF56 was credited to your card ending 1234."
+        )
+        repository.capture(input, parser.parseResult(input))
+        val repaymentId: String = database.transactionInboxDao().observeActiveTransactions().first().single().id
+        assertEquals(4_500_00L, database.accountDao().findStatementById("st-links")!!.paidMinor)
+        accounts.markStatementPaid("st-links")
+        assertTrue(repository.reject(repaymentId))
+        assertEquals(10_000_00L, database.accountDao().findStatementById("st-links")!!.paidMinor)
+        accounts.reopenStatement("st-links")
+        assertEquals(0L, database.accountDao().findStatementById("st-links")!!.paidMinor)
+        assertEquals("OPEN", database.accountDao().findStatementById("st-links")!!.status)
+        assertTrue(repository.unreject(repaymentId))
+        assertTrue(repository.approve(repaymentId, null))
+        assertEquals(4_500_00L, database.accountDao().findStatementById("st-links")!!.paidMinor)
+        assertEquals("PARTIAL", database.accountDao().findStatementById("st-links")!!.status)
+        accounts.reopenStatement("st-links")
+        assertEquals(0L, database.accountDao().findStatementById("st-links")!!.paidMinor)
+        assertEquals("OPEN", database.accountDao().findStatementById("st-links")!!.status)
     }
 
     @Test

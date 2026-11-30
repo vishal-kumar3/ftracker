@@ -18,6 +18,7 @@ import com.ftracker.mobile.feature.accounts.domain.AccountStatementDay
 import com.ftracker.mobile.feature.accounts.domain.AccountResolveResult
 import com.ftracker.mobile.feature.accounts.domain.AccountSyncItem
 import com.ftracker.mobile.feature.accounts.domain.AccountSyncPage
+import com.ftracker.mobile.feature.accounts.domain.StatementPaymentAllocation
 import com.ftracker.mobile.feature.accounts.domain.StatementPaymentUpdate
 import com.ftracker.mobile.feature.accounts.domain.StatementSyncItem
 import com.ftracker.mobile.feature.accounts.domain.StatementSyncPage
@@ -35,6 +36,10 @@ class RoomAccountRepository(
     private val transactionInboxDao: TransactionInboxDao = database.transactionInboxDao(),
     private val clock: Clock = Clock.systemUTC()
 ) : AccountRepository {
+    private val statementPaymentLinker: StatementPaymentLinker by lazy {
+        StatementPaymentLinker(database = database, accountDao = dao, transactionDao = transactionInboxDao, clock = clock)
+    }
+
     override fun observeRewardEntries(): Flow<List<RewardEntryEntity>> = dao.observeRewardEntries()
 
     override fun observeStatementSummaries(): Flow<List<StatementSummaryEntity>> = dao.observeStatementSummaries()
@@ -392,18 +397,23 @@ class RoomAccountRepository(
         if (existing.deletedAtEpochMs != null) {
             return
         }
+        // Undo of a hand mark-paid falls back to what linked repayments cover; on a statement those
+        // repayments paid, reopening is a user override to unpaid that later relinks leave alone.
+        val linkedMinor: Long = statementPaymentLinker.linkedSum(statementId)
+        val paidMinor: Long = if (existing.paidMinor != linkedMinor) linkedMinor else 0L
         val nowEpochMs: Long = clock.millis()
-        val status: String = if (existing.dueDateEpochMs < nowEpochMs) {
-            "OVERDUE"
-        } else {
-            "OPEN"
-        }
         dao.updateStatementPayment(
             id = statementId,
-            paidMinor = 0L,
-            status = status,
+            paidMinor = paidMinor,
+            status = StatementPaymentAllocation.statusFor(
+                paidMinor = paidMinor,
+                totalDueMinor = existing.totalDueMinor,
+                dueDateEpochMs = existing.dueDateEpochMs,
+                nowEpochMs = nowEpochMs
+            ),
             updatedAt = nowEpochMs
         )
+        statementPaymentLinker.reallocateCard(existing.accountId)
     }
 
     override suspend fun updateStatementPaymentIfNewer(
