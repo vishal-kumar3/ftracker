@@ -81,6 +81,8 @@ Pattern ids:
   axis-statement
   icici-statement
   kotak-bill-statement
+  billapp-smart-statement
+  upi-bill-generated
   matcher-merge-vague
   matcher-merge-credit
   matcher-separate-last4
@@ -230,6 +232,14 @@ post "icici-statement" "ICICIBK" "icici_stmt" \
 # bill of / amount payable + MAD + comma due date (Kotak-style)
 post "kotak-bill-statement" "KOTAKB" "kotak_bill_stmt" \
   "Your Kotak Credit Card XX7788 bill of INR 6,250.50 is generated. MAD Rs.625. Pay by 22 Aug, 2026."
+
+# Bill-app smart statement (full month name due date). Posting it twice keeps one card_statements row.
+post "billapp-smart-statement" "Bill app" "billapp_smart_stmt" \
+  "New smart statement for your HDFC Bank XXXX-1234. Your November's statement is here. Bill amount: ₹12,345.67 Due date: December 20, 2026"
+
+# UPI-app bill with no card digits: links only when SLICE has exactly one credit card (e.g. after slice-credit-card-spent)
+post "upi-bill-generated" "UPI app" "upi_bill_generated" \
+  "Credit Card bill from SLICE Credit Card of ₹1,234.56 is now generated. Due in 15 days 2026-12-16"
 
 # === B) AccountMatcher manual scenarios (Accounts screen) ===
 # expect: two HDFC ••••8888 accounts (Bank account + Credit card); a bank account never becomes a card

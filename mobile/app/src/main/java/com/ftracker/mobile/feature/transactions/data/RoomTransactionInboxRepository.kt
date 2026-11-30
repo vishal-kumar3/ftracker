@@ -223,15 +223,32 @@ class RoomTransactionInboxRepository(
     ): Boolean {
         val parsedStatement = result.statement
         if (parsedStatement != null) {
-            if (parsedStatement.lastDigits == null) {
-                return false
+            val account: AccountEntity = if (parsedStatement.lastDigits == null) {
+                AccountMatcher.findSingleCreditCard(
+                    existing = accountDao.listActiveAccounts(),
+                    bankCode = parsedStatement.sourceBankCode
+                ) ?: return false
+            } else {
+                resolveAccount(
+                    bankCode = parsedStatement.sourceBankCode,
+                    instrumentType = PaymentInstrumentType.CREDIT_CARD,
+                    lastDigits = parsedStatement.lastDigits,
+                    nowEpochMs = nowEpochMs
+                )
             }
-            val account: AccountEntity = resolveAccount(
-                bankCode = parsedStatement.sourceBankCode,
-                instrumentType = PaymentInstrumentType.CREDIT_CARD,
-                lastDigits = parsedStatement.lastDigits,
-                nowEpochMs = nowEpochMs
-            )
+            // Same bill reposted (other app, chat forward): one row. The IST due-day window also
+            // catches rows saved at UTC midnight before due dates moved to IST.
+            val dueDay: Pair<Long, Long> = StatementLineMatcher.istDayBounds(parsedStatement.dueDateEpochMs)
+            val isKnownBill: Boolean = accountDao.countStatementsForBill(
+                accountId = account.id,
+                totalDueMinor = parsedStatement.totalDueMinor,
+                dueFromEpochMs = dueDay.first,
+                dueToEpochMs = dueDay.second
+            ) > 0
+            if (isKnownBill) {
+                dao.dismissAlert(alertId = alert.id, dismissedAt = nowEpochMs)
+                return true
+            }
             val statement: CardStatementEntity = CardStatementEntity(
                 id = UUID.randomUUID().toString(),
                 accountId = account.id,

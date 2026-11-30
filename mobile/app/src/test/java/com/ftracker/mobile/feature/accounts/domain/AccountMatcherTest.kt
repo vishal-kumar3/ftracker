@@ -1,12 +1,38 @@
 package com.ftracker.mobile.feature.accounts.domain
 
 import com.ftracker.mobile.core.transactions.PaymentInstrumentType
+import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class AccountMatcherTest {
+    @Test
+    fun findSingleCreditCardNeedsExactlyOneActiveIssuerCard(): Unit {
+        val inputCard = createCard(id = "c1", bankCode = "SLICE", lastDigits = "1234")
+        val inputBank = createCard(id = "b1", bankCode = "SLICE", lastDigits = "9999").copy(kind = "BANK")
+        val inputOther = createCard(id = "c2", bankCode = "HDFC", lastDigits = "5678")
+        val inputDeleted = createCard(id = "c3", bankCode = "SLICE", lastDigits = "4321").copy(deletedAtEpochMs = 5L)
+        val actualOne = AccountMatcher.findSingleCreditCard(listOf(inputCard, inputBank, inputOther, inputDeleted), "SLICE")
+        assertEquals("c1", actualOne?.id)
+        val inputSecond = createCard(id = "c4", bankCode = "SLICE", lastDigits = "8765")
+        assertNull(AccountMatcher.findSingleCreditCard(listOf(inputCard, inputSecond), "SLICE"))
+        assertNull(AccountMatcher.findSingleCreditCard(listOf(inputOther), "SLICE"))
+        assertNull(AccountMatcher.findSingleCreditCard(listOf(inputCard), null))
+    }
+
+    private fun createCard(id: String, bankCode: String, lastDigits: String): AccountEntity {
+        return AccountMatcher.resolveOrCreate(
+            existing = emptyList(),
+            bankCode = bankCode,
+            instrumentType = PaymentInstrumentType.CREDIT_CARD,
+            lastDigits = lastDigits,
+            nowEpochMs = 1L
+        ).account.copy(id = id)
+    }
+
     @Test
     fun resolveOrCreateReusesSameBankDigitsAndKind(): Unit {
         val first = AccountMatcher.resolveOrCreate(

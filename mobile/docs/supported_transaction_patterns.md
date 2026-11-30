@@ -765,6 +765,32 @@ Device Room confirm (`moto g96 5G`, 2026-07-18):
 | --- | --- | --- | --- | --- |
 | `kotak-bill-statement` | KOTAK ••••7788 | ₹6,250.50 | ₹625 | 2026-08-22 |
 
+## Statement alerts — bill app and UPI app (S1, 2026-12-01)
+
+**How it works** in `RegexTransactionParser` and `RoomTransactionInboxRepository`:
+
+1. Two shapes run first in `statementPatterns`: a bill app's "smart statement … Bill amount … Due date: Month d, yyyy" and a UPI app's "Credit Card bill from <Issuer> … is now generated. Due in N days yyyy-MM-dd".
+2. Due dates accept full month names, `Month d, yyyy`, ordinals and ISO dates, case-insensitive, stored at IST start of day.
+3. "is now generated" sets `statementDateEpochMs` to the IST post day; a printed "statement date …" wins.
+4. "eligible for conversion to EMI" offers are not statements.
+5. A bill with no digits goes to the issuer's single active credit card, else it is dropped. A bill already stored for that card with the same total and IST due day is not written again.
+
+Unit tests (synthetic): `parseBillAppSmartStatement`, `parseUpiAppBillGeneratedWithoutDigits`, `parseStatementDueDateFormats`, `ignoreEmiConversionOfferAsStatement`, `parseGeneratedStatementTakesPostDayAsStatementDate`, `parsePrintedStatementDateWinsOverPostDay`; Room: `captureDigitlessStatementLinksIssuersOnlyCard`, `captureDigitlessStatementDroppedWhenIssuerCardIsAmbiguous`, `captureRepostedStatementKeepsOneRow`.
+
+**ADB:**
+
+```shell
+./post_test_notifications.sh billapp-smart-statement
+./post_test_notifications.sh upi-bill-generated   # needs exactly one SLICE credit card
+```
+
+| Case | Bank | Total | Due | Statement date |
+| --- | --- | --- | --- | --- |
+| `billapp-smart-statement` | HDFC ••••1234 | ₹12,345.67 | 2026-12-20 | — |
+| `upi-bill-generated` | SLICE (single card) | ₹1,234.56 | 2026-12-16 | post day (IST) |
+
+Not yet run on a device (no AVD on the build machine); S9 covers the on-device pass.
+
 ## Device checklist result (2026-07-18) — refunds / money-in (G7/G8)
 
 Posted via `post_test_notifications.sh` on `moto g96 5G`; Room rows confirmed:

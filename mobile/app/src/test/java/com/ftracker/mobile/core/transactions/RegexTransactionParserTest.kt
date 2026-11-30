@@ -292,7 +292,92 @@ class RegexTransactionParserTest {
         assertEquals(450000L, statement.minimumDueMinor)
         assertEquals("1234", statement.lastDigits)
         assertEquals("HDFC", statement.sourceBankCode)
-        assertTrue(statement.dueDateEpochMs > 0L)
+        assertEquals(istStartOfDay(2026, 3, 28), statement.dueDateEpochMs)
+        assertNull(statement.statementDateEpochMs)
+    }
+
+    @Test
+    fun parseGeneratedStatementTakesPostDayAsStatementDate(): Unit {
+        val input: TransactionAlertInput = createInput(
+            title = "HDFCBK",
+            text = "Your statement for HDFC Bank Card ending XX1234 for Rs.45,000.00 is generated. Min amount due is Rs.4,500. Payment due date is 28 Mar 2026.",
+            postedAtEpochMs = istWallClock(2026, 3, 7, 23, 50)
+        )
+        val actualStatement: ParsedStatement = assertNotNull(parser.parseResult(input).statement)
+        assertEquals(istStartOfDay(2026, 3, 7), actualStatement.statementDateEpochMs)
+    }
+
+    @Test
+    fun parsePrintedStatementDateWinsOverPostDay(): Unit {
+        val input: TransactionAlertInput = createInput(
+            title = "AXISBK",
+            text = "Axis Bank Credit Card XX5678: Statement date 02-Aug-2026. Total Due: Rs.8,500.00. Pay by 20 Aug 2026. Statement is generated.",
+            postedAtEpochMs = istWallClock(2026, 8, 4, 10, 0)
+        )
+        val actualStatement: ParsedStatement = assertNotNull(parser.parseResult(input).statement)
+        assertEquals(istStartOfDay(2026, 8, 2), actualStatement.statementDateEpochMs)
+        assertEquals(istStartOfDay(2026, 8, 20), actualStatement.dueDateEpochMs)
+    }
+
+    @Test
+    fun parseBillAppSmartStatement(): Unit {
+        val input: TransactionAlertInput = TransactionAlertInput(
+            sourceId = "test-key",
+            sourcePackage = "com.example.billapp",
+            title = "Bill app",
+            text = "New smart statement for your HDFC Bank XXXX-1234. Your October's statement is here. Bill amount: ₹12,345.67 Due date: November 9, 2026",
+            postedAtEpochMs = istWallClock(2026, 10, 20, 9, 0)
+        )
+        val actualStatement: ParsedStatement = assertNotNull(parser.parseResult(input).statement)
+        assertEquals(1234567L, actualStatement.totalDueMinor)
+        assertEquals(istStartOfDay(2026, 11, 9), actualStatement.dueDateEpochMs)
+        assertEquals("1234", actualStatement.lastDigits)
+        assertEquals("HDFC", actualStatement.sourceBankCode)
+        assertNull(actualStatement.minimumDueMinor)
+        assertNull(actualStatement.statementDateEpochMs)
+    }
+
+    @Test
+    fun parseUpiAppBillGeneratedWithoutDigits(): Unit {
+        val input: TransactionAlertInput = TransactionAlertInput(
+            sourceId = "test-key",
+            sourcePackage = "com.example.upiapp",
+            title = "UPI app",
+            text = "Credit Card bill from SLICE Credit Card of ₹1,234.56 is now generated. Due in 15 days 2026-10-20",
+            postedAtEpochMs = istWallClock(2026, 10, 5, 18, 30)
+        )
+        val actualStatement: ParsedStatement = assertNotNull(parser.parseResult(input).statement)
+        assertEquals(123456L, actualStatement.totalDueMinor)
+        assertEquals(istStartOfDay(2026, 10, 20), actualStatement.dueDateEpochMs)
+        assertEquals(istStartOfDay(2026, 10, 5), actualStatement.statementDateEpochMs)
+        assertNull(actualStatement.lastDigits)
+        assertEquals("SLICE", actualStatement.sourceBankCode)
+    }
+
+    @Test
+    fun parseStatementDueDateFormats(): Unit {
+        val fixtures: List<Pair<String, Long>> = listOf(
+            "New smart statement for your HDFC Bank XXXX-1234. Bill amount: ₹500.00 Due date: Nov 9, 2026" to istStartOfDay(2026, 11, 9),
+            "New smart statement for your HDFC Bank XXXX-1234. Bill amount: ₹500.00 Due date: 9th November, 2026" to istStartOfDay(2026, 11, 9),
+            "New smart statement for your HDFC Bank XXXX-1234. Bill amount: ₹500.00 Due date: 22nd November, 2026" to istStartOfDay(2026, 11, 22),
+            "Your Axis Bank Credit Card XX5678 statement is generated. Total Due: Rs.500.00. Pay by 20 AUGUST 2026." to istStartOfDay(2026, 8, 20),
+            "Your Kotak Credit Card XX7788 bill of INR 500 is generated. Pay by 2026-08-22." to istStartOfDay(2026, 8, 22)
+        )
+        for ((text, expectedDue) in fixtures) {
+            val actualStatement: ParsedStatement? = parser.parseResult(createInput(title = "Bank", text = text)).statement
+            assertEquals(expectedDue, actualStatement?.dueDateEpochMs, text)
+        }
+    }
+
+    @Test
+    fun ignoreEmiConversionOfferAsStatement(): Unit {
+        val input: TransactionAlertInput = createInput(
+            title = "HDFCBK",
+            text = "Your HDFC Bank Credit Card XX1234 bill of Rs.12,345.00 as on 01 Oct 2026 is eligible for conversion to EMI. Pay by 20 Oct 2026 to convert."
+        )
+        val result: TransactionParseResult = parser.parseResult(input)
+        assertNull(result.statement)
+        assertNull(result.transaction)
     }
 
     @Test
