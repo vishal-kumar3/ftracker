@@ -72,6 +72,10 @@ First match wins. Bank-specific rules sit above generics:
 15. `kotak-upi-credit`
 16. `kotak-upi-debit`
 17. `slice-credit-card-repayment`
+17b. `card-issuer-repayment-received`
+17c. `credit-card-online-payment-credited`
+17d. `bill-app-card-payment-successful`
+17e. `cc-billpay-debit`
 18. `credit-card-payment-received`
 19. `generic-refund-of`
 20. `generic-refund`
@@ -94,6 +98,8 @@ First match wins. Bank-specific rules sit above generics:
 `kotak-upi-credit` stays above `generic-received-in-account` (same verb-first shape, Kotak-specific). `kotak-upi-debit` stays above generic debits. `generic-debit-no-balance` stays above `generic-debit` and fails when `avl|available|bal` remains so those bodies keep the balance capture. `axis-upi-debit` / `icici-debit` use `\bto\b` so `towards MERCHANT` is not stolen as `to` + `wards`.
 
 CC repayment / bill-payment CREDITS reduce card usage via `AccountMetrics` (`ΣDEBIT − ΣCREDIT`). Capture auto-approves those kinds (and refund/cashback; cashback and repayment only when an account is identified) and bumps open statement `paidMinor` for repayment/bill-payment CREDIT only — not for merchant refunds.
+
+A repayment CREDIT with no card digits goes to the issuer's only active credit card (`AccountMatcher.findSingleCreditCard`); with none or several it waits in Inbox. One payment often sends an issuer email, a bank SMS and a bill-app confirmation: once a repayment exists on that card for the same amount and IST day, later ones are kept as evidence only (alert dismissed, no second credit). A `CC BILLPAY` payment from a bank app or wallet is a `bill_payment` DEBIT (out of spend), not a card credit.
 
 ## Shared capture fragments
 
@@ -426,6 +432,70 @@ adb shell "cmd notification post -t \"AD-SLCBNK-T\" slice_repay \"Repayment of R
 ```
 
 **Expected parse:** `CREDIT ₹1,567.00 • SLICE • CREDIT_CARD` (usage drops by repaid amount after approve).
+
+---
+
+## 15b. `card-issuer-repayment-received`
+
+**Bank:** sender / body · **Type:** `CREDIT` · **Instrument:** `CREDIT_CARD` · **Tag:** `repayment`
+
+**Matches:** card-issuer email `received your repayment of ₹N for the <Issuer> credit card` (digits optional).
+
+**ADB example:**
+
+```shell
+adb shell "cmd notification post -t \"HDFC Bank\" issuer_repay \"We've received your repayment of ₹2,345.00 for the HDFC Bank credit card.\""
+```
+
+**Expected parse:** `CREDIT ₹2,345.00 • HDFC • CREDIT_CARD`; with no digits, capture links it to the issuer's only active credit card.
+
+---
+
+## 15c. `credit-card-online-payment-credited`
+
+**Bank:** sender · **Type:** `CREDIT` · **Instrument:** `CREDIT_CARD` · **Tag:** `repayment`
+
+**Matches:** bank SMS `Online Payment of Rs.N vide Ref# R was credited to your card ending NNNN`.
+
+**ADB example:**
+
+```shell
+adb shell "cmd notification post -t \"AX-HDFCBK-S\" card_online_pay \"Online Payment of Rs.4,500.00 vide Ref# AB12CD34EF56 was credited to your card ending 1234.\""
+```
+
+**Expected parse:** `CREDIT ₹4,500.00 • **1234 • ref AB12CD34EF56`.
+
+---
+
+## 15d. `bill-app-card-payment-successful`
+
+**Bank:** body · **Type:** `CREDIT` · **Instrument:** `CREDIT_CARD` · **Tag:** `repayment`
+
+**Matches:** bill-payment app `credit card payment was successful … Amount paid: ₹N … UTR: R`. Evidence of the same repayment as 15b/15c: when one already exists on the card for that amount and IST day, no second credit is created.
+
+**ADB example:**
+
+```shell
+adb shell "cmd notification post -t \"Bill app\" bill_app_pay \"Your HDFC Bank credit card payment was successful. Card: XXXX 1234. Amount paid: ₹4,500.00. UTR: 612345678901\""
+```
+
+**Expected parse:** `CREDIT ₹4,500.00 • HDFC • **1234 • ref 612345678901`.
+
+---
+
+## 15e. `cc-billpay-debit`
+
+**Bank:** title / package · **Type:** `DEBIT` · **Tag:** `bill_payment`
+
+**Matches:** bank app / wallet `Your payment of Rs.N to <Issuer> CC BILLPAY was successful` (optional `Ref No`).
+
+**ADB example:**
+
+```shell
+adb shell "cmd notification post -t \"Payment successful\" cc_billpay \"Your payment of Rs.3,000.00 to HDFC CC BILLPAY was successful. Ref No 612345678901\""
+```
+
+**Expected parse:** `DEBIT ₹3,000.00 • HDFC CC BILLPAY • ref 612345678901`, auto-approved, not spend.
 
 ---
 

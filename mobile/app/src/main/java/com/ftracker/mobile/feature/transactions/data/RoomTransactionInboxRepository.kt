@@ -269,6 +269,9 @@ class RoomTransactionInboxRepository(
             return true
         }
         val parsedTransaction = result.transaction ?: return false
+        val kind: CaptureKind = MoneyInSignals.classify(parsedTransaction.rawText)
+        val isCardRepayment: Boolean = kind == CaptureKind.REPAYMENT &&
+            parsedTransaction.type == TransactionType.CREDIT
         val account: AccountEntity? = parsedTransaction.instrument.lastDigits?.let { digits ->
             resolveAccount(
                 bankCode = parsedTransaction.sourceBankCode,
@@ -276,6 +279,29 @@ class RoomTransactionInboxRepository(
                 lastDigits = digits,
                 nowEpochMs = nowEpochMs
             )
+        } ?: if (isCardRepayment && parsedTransaction.instrument.type == PaymentInstrumentType.CREDIT_CARD) {
+            AccountMatcher.findSingleCreditCard(
+                existing = accountDao.listActiveAccounts(),
+                bankCode = parsedTransaction.sourceBankCode
+            )
+        } else {
+            null
+        }
+        // Issuer email, bank SMS and bill-app confirmation of one payment: keep the first as the repayment.
+        // ponytail: two real same-amount payments to one card on one IST day collapse to one; S3 links
+        // repayments to statements and can split them by reference if that shows up.
+        if (isCardRepayment && account != null && account.kind == "CREDIT_CARD") {
+            val day: Pair<Long, Long> = StatementLineMatcher.istDayBounds(occurredAtEpochMs)
+            val isKnownRepayment: Boolean = dao.countRepaymentsForCard(
+                accountId = account.id,
+                amountMinor = parsedTransaction.amountMinor,
+                fromEpochMs = day.first,
+                toEpochMs = day.second
+            ) > 0
+            if (isKnownRepayment) {
+                dao.dismissAlert(alertId = alert.id, dismissedAt = nowEpochMs)
+                return true
+            }
         }
         val duplicateId: String? = findPossibleDuplicateId(
             reference = parsedTransaction.reference,
@@ -287,7 +313,6 @@ class RoomTransactionInboxRepository(
             isTimeUnknown = parsedTransaction.isTimeUnknown,
             occurredAtEpochMs = occurredAtEpochMs
         )
-        val kind: CaptureKind = MoneyInSignals.classify(parsedTransaction.rawText)
         val transactionId: String = UUID.randomUUID().toString()
         dao.insertTransaction(
             TransactionEntity(
