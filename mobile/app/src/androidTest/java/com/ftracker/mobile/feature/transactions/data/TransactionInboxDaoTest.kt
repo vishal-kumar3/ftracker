@@ -12,6 +12,9 @@ import com.ftracker.mobile.core.transactions.TransactionType
 import com.ftracker.mobile.feature.accounts.data.RoomAccountRepository
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 import com.ftracker.mobile.feature.accounts.data.local.CardStatementEntity
+import com.ftracker.mobile.feature.accounts.data.local.StatementSummaryEntity
+import com.ftracker.mobile.feature.accounts.domain.CardMergeResult
+import com.ftracker.mobile.feature.transactions.domain.ManualTransactionCreate
 import com.ftracker.mobile.feature.rules.domain.InMemoryMerchantRuleStore
 import com.ftracker.mobile.feature.rules.domain.MerchantRuleRow
 import com.ftracker.mobile.feature.home.domain.PeriodSpend
@@ -1156,6 +1159,60 @@ class TransactionInboxDaoTest {
         assertEquals("612345678901", rows[0].reference)
         assertTrue(rows[0].isReviewed)
         assertEquals(listOf("bill_payment"), TransactionTags.decode(rows[0].tagsJson))
+    }
+
+    @Test
+    fun impsCreditThenDebitAndAnotherConfirmationStayOneTransfer(): Unit = runTest {
+        val dao = database.accountDao()
+        dao.insertAccount(createCreditCard("from", "HDFC", "1234").copy(kind = "BANK"))
+        dao.insertAccount(createCreditCard("to", "SBI", "5678").copy(kind = "BANK"))
+        val debit = createInput("debit", "HDFCBK", "Rs.123.45 debited from A/c XX1234 via IMPS Ref# 600000000123.")
+        val credit = createInput("credit", "SBIBNK", "Your a/c no. XX5678 is credited by Rs.123.45 - SAMPLE PAYEE (IMPS Ref# 600000000123)-SBI")
+        for (input in listOf(credit, debit, debit.copy(sourceId = "repeat", text = debit.text + " Confirmed."))) {
+            repository.capture(input, parser.parseResult(input))
+        }
+        val row = database.transactionInboxDao().observeActiveTransactions().first().single()
+        assertEquals("TRANSFER", row.type)
+        assertEquals("from", row.accountId)
+        assertEquals("to", row.transferCounterpartyAccountId)
+        assertFalse(row.isReviewed)
+    }
+
+    @Test
+    fun mergePreservesHistoryAndTargetMetadata(): Unit = runTest {
+        val dao = database.accountDao()
+        dao.insertAccount(createCreditCard("old", "SBI", "1234").copy(isApproved = false))
+        val target = createCreditCard("keep", "HDFC", "1234")
+        dao.insertAccount(target)
+        val created = repository.createManual(ManualTransactionCreate(12345L, "Sample shop", TransactionType.DEBIT,
+            TransactionChannel.CARD, "1234", "old", null, null))
+        dao.insertStatement(CardStatementEntity("bill", "old", null, 12345L, null, fixedClock.millis() + 1,
+            null, 0, "OPEN", 1, 1, null))
+        val accounts = RoomAccountRepository(database = database, clock = fixedClock)
+        assertEquals(CardMergeResult.Merged, accounts.mergeCard("old", "keep"))
+        assertEquals("keep", database.transactionInboxDao().findTransactionById(created.id)!!.accountId)
+        assertEquals("keep", dao.findStatementById("bill")!!.accountId)
+        assertEquals("keep", dao.findAccountById("old")!!.mergedIntoAccountId)
+        assertEquals(listOf(target), dao.listActiveAccounts())
+    }
+
+    @Test
+    fun conflictingStatementPeriodLeavesBothCardsAndTheirSummariesUntouched(): Unit = runTest {
+        val dao = database.accountDao()
+        val source = createCreditCard("old", "SBI", "1234").copy(isApproved = false)
+        val target = createCreditCard("keep", "HDFC", "1234")
+        val summary = StatementSummaryEntity("summary-a", source.id, "SBI", 1, 2, null, 12, null,
+            null, null, null, null, 1, 1)
+        dao.insertAccount(source)
+        dao.insertAccount(target)
+        dao.upsertStatementSummary(summary)
+        val second = summary.copy(id = "summary-b", accountId = target.id, sourceBankCode = "HDFC", pointsEarned = 24)
+        dao.upsertStatementSummary(second)
+        val accounts = RoomAccountRepository(database = database, clock = fixedClock)
+        assertEquals(CardMergeResult.Overlap(2), accounts.mergeCard(source.id, target.id))
+        assertEquals(source, dao.findAccountById(source.id))
+        assertEquals(target, dao.findAccountById(target.id))
+        assertEquals(setOf(summary, second), dao.listStatementSummaries().toSet())
     }
 
     private fun createCreditCard(id: String, bankCode: String, lastDigits: String): AccountEntity {

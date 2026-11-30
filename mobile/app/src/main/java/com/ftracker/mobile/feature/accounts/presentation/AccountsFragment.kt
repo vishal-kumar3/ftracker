@@ -30,6 +30,8 @@ import com.ftracker.mobile.databinding.FragmentAccountsBinding
 import com.ftracker.mobile.databinding.ItemDueStatementBinding
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 import com.ftracker.mobile.feature.accounts.domain.AccountApproval
+import com.ftracker.mobile.feature.accounts.domain.AccountMatcher
+import com.ftracker.mobile.feature.transactions.domain.StatementLineMatcher
 import com.ftracker.mobile.feature.accounts.domain.DueGroupId
 import com.ftracker.mobile.feature.accounts.domain.DueTimelineGroup
 import com.ftracker.mobile.feature.accounts.domain.DueTimelineItem
@@ -116,6 +118,13 @@ class AccountsFragment : Fragment() {
                 launch {
                     viewModel.effects.collect { effect ->
                         when (effect) {
+                            is AccountsEffect.MergeConflict -> {
+                                val date: String = DateFormat.getDateInstance(DateFormat.MEDIUM).apply {
+                                    timeZone = java.util.TimeZone.getTimeZone(StatementLineMatcher.IST)
+                                }.format(Date(effect.periodEndEpochMs))
+                                MaterialAlertDialogBuilder(requireContext()).setMessage(getString(R.string.card_merge_conflict, date))
+                                    .setPositiveButton(android.R.string.ok, null).show()
+                            }
                             is AccountsEffect.ShowMessage -> showAnchoredSnackbar(effect.messageResId)
                             is AccountsEffect.StatementMarkedPaid -> {
                                 showAnchoredSnackbar(
@@ -381,8 +390,15 @@ class AccountsFragment : Fragment() {
         dialogBinding.kindLabel.isVisible = false
         dialogBinding.kindSpinner.isVisible = false
         dialogBinding.lastDigitsInput.setText(account.lastDigits.orEmpty())
+        val targets: List<AccountEntity> = viewModel.uiState.value.accounts.map { it.account }
+            .filter { AccountMatcher.canMergeCard(account, it) }
         val dialog: AlertDialog = MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.approve_account_title)
+            .apply {
+                if (targets.isNotEmpty()) setNeutralButton(R.string.card_merge_action) { _, _ ->
+                    showMergeTargets(account, targets)
+                }
+            }
             .setMessage(
                 AccountCopy.kindAndDigits(
                     requireContext(),
@@ -438,6 +454,21 @@ class AccountsFragment : Fragment() {
             }
         }
         dialog.show()
+    }
+
+    private fun showMergeTargets(source: AccountEntity, targets: List<AccountEntity>): Unit {
+        fun label(card: AccountEntity): String =
+            getString(R.string.card_merge_label, card.displayName, card.bankCode, card.lastDigits)
+        MaterialAlertDialogBuilder(requireContext()).setTitle(R.string.card_merge_choose)
+            .setItems(targets.map(::label).toTypedArray()) { _, index ->
+                val target: AccountEntity = targets[index]
+                MaterialAlertDialogBuilder(requireContext()).setTitle(R.string.card_merge_action)
+                    .setMessage(getString(R.string.card_merge_confirm, label(source), label(target)))
+                    .setNegativeButton(R.string.edit_cancel, null)
+                    .setPositiveButton(R.string.card_merge_action) { _, _ ->
+                        viewModel.onEvent(AccountsEvent.MergeCard(source.id, target.id))
+                    }.show()
+            }.setNegativeButton(R.string.edit_cancel, null).show()
     }
 
     private fun showRejectDialog(account: AccountEntity): Unit {

@@ -308,7 +308,9 @@ Device fixtures: `generic-refund`, `generic-cashback`, `generic-money-in` in [`s
 
 ## Accounts and statements
 
-- Each transaction is linked to an `accounts` row matched by bank + last digits + instrument kind. Alerts without identifying digits stay in an unknown-account state; they do not create an unnamed account, and an account alert never becomes a credit card.
+- Capture matches bank and instrument kind, preferring exact digits over a unique three/four-digit suffix. A four-digit alert can refine a three-digit account. A short suffix shared by multiple compatible accounts stays unassigned. Without digits, only a known issuer and explicit kind with one active match identify an account; ambiguity never creates an unnamed account.
+- For IMPS, NEFT or UPI, opposite alerts on two different approved, active bank/debit accounts can identify one own-account transfer. The rail, explicit unmasked reference, currency, amount and ±3-day IST window must agree. Capture keeps the first row and its review state; its `accountId` is the debit side and `transferCounterpartyAccountId` the credit side. The other alert is retained as evidence, not income or a spend. Same-side duplicates still follow the ordinary review path.
+- In **Accounts → Approve** on an unapproved credit card, **Merge card** appears when an approved card from another issuer has the same digits. Choose the correct card, then confirm. Its settings stay unchanged; transactions, statements, summaries and reward entries move together. Later alerts under the old identity use the retained card. If both cards have an imported summary ending on the same date, the dialog reports the period and nothing moves.
 - Credit-card statement notifications create `card_statements` with total due, min due, and due date.
 - `TRANSFER` transactions into a card (`transferCounterpartyAccountId`, else `accountId`) count as repayments.
 - Manual mark-paid (and undo) updates `paidMinor` + `status` locally and over sync via `PUT /api/v1/statements/{id}/payment`.

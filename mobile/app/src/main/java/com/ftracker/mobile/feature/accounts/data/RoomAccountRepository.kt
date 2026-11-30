@@ -12,6 +12,7 @@ import com.ftracker.mobile.feature.accounts.domain.RewardsSummary
 import com.ftracker.mobile.feature.accounts.domain.AccountCreateRequest
 import com.ftracker.mobile.feature.accounts.domain.AccountApproval
 import com.ftracker.mobile.feature.accounts.domain.AccountMatcher
+import com.ftracker.mobile.feature.accounts.domain.CardMergeResult
 import com.ftracker.mobile.feature.accounts.domain.AccountMetadataUpdate
 import com.ftracker.mobile.feature.accounts.domain.AccountRepository
 import com.ftracker.mobile.feature.accounts.domain.AccountStatementDay
@@ -260,6 +261,21 @@ class RoomAccountRepository(
         return SyncMutationResult.Conflict(currentUpdatedAtEpochMs = existing.updatedAtEpochMs)
     }
 
+    override suspend fun mergeCard(source: String, target: String): CardMergeResult = database.withTransaction {
+        val from: AccountEntity = dao.findAccountById(source) ?: return@withTransaction CardMergeResult.Ineligible
+        val to: AccountEntity = dao.findAccountById(target) ?: return@withTransaction CardMergeResult.Ineligible
+        if (!AccountMatcher.canMergeCard(from, to)) return@withTransaction CardMergeResult.Ineligible
+        dao.overlappingPeriod(source, target)?.let { return@withTransaction CardMergeResult.Overlap(it) }
+        val now: Long = clock.millis()
+        dao.moveTransactions(source, target, now)
+        dao.moveStatements(source, target, now)
+        dao.moveRewards(source, target, now)
+        dao.moveSummaries(source, target, now)
+        dao.markMerged(source, target, now)
+        statementPaymentLinker.reallocateCard(target)
+        CardMergeResult.Merged
+    }
+
     override suspend fun rejectAccount(accountId: String): Unit {
         val deletedAt: Long = clock.millis()
         database.withTransaction {
@@ -443,13 +459,14 @@ class RoomAccountRepository(
     override suspend fun backfillAccountsFromTransactions(): Unit {
         database.withTransaction {
             val keys = dao.listUnlinkedInstrumentKeys()
-            val existing: MutableList<AccountEntity> = dao.listActiveAccounts().toMutableList()
+            val existing: MutableList<AccountEntity> = dao.listCaptureIdentities().toMutableList()
             val nowEpochMs: Long = clock.millis()
             for (key in keys) {
                 val digits: String = key.instrumentLastDigits
                 val instrumentType: PaymentInstrumentType = runCatching {
                     PaymentInstrumentType.valueOf(key.instrumentType)
                 }.getOrDefault(PaymentInstrumentType.UNKNOWN)
+                if (AccountMatcher.ambiguousSuffix(existing, key.sourceBankCode, instrumentType, digits)) continue
                 val resolved: AccountResolveResult = AccountMatcher.resolveOrCreate(
                     existing = existing,
                     bankCode = key.sourceBankCode,
@@ -458,15 +475,17 @@ class RoomAccountRepository(
                     nowEpochMs = nowEpochMs
                 )
                 if (resolved.isNew) {
-                    dao.insertAccount(resolved.account)
+                    if (dao.insertAccount(resolved.account) == -1L) continue
                     existing.add(resolved.account)
                 } else if (resolved.shouldPersist) {
-                    dao.updateAccountKind(
+                    val changed: Int = dao.updateAccountKind(
                         id = resolved.account.id,
                         kind = resolved.account.kind,
                         displayName = resolved.account.displayName,
+                        lastDigits = resolved.account.lastDigits,
                         updatedAt = nowEpochMs
                     )
+                    if (changed == 0) continue
                     val index: Int = existing.indexOfFirst { account -> account.id == resolved.account.id }
                     if (index >= 0) {
                         existing[index] = resolved.account

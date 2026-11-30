@@ -453,7 +453,7 @@ const JOURNEY: Array<{
     step: "5. Cards, due, utilization",
     status: "implemented",
     detail:
-      "Unapproved auto-accounts are a needs-setup chip; tap opens Approve (name + last digits + credit-card limit). Dues show before approval. Kind/status copy is Credit card / Open. Mark-paid on the list has snackbar Undo. CREDIT_CARD add/edit requires a limit. Reward rate is percent in the form (bps in Room). Header Add, no FAB.",
+      "Unapproved auto-accounts are a needs-setup chip; tap opens Approve (name + last digits + credit-card limit). For a same-digits card under another issuer, Merge card moves history after confirmation; overlapping imported statement periods block it. Dues show before approval. Kind/status copy is Credit card / Open. Mark-paid on the list has snackbar Undo. CREDIT_CARD add/edit requires a limit. Reward rate is percent in the form (bps in Room). Header Add, no FAB.",
   },
   {
     step: "6. Statement import",
