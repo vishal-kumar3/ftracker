@@ -1,0 +1,117 @@
+# Pending implementation plan
+
+Status: 2026-12-01 · checked against `main` @ `4e54b14` (PR #33) · items already shipped are left out  
+Audience: implementing agents and Harsh  
+Sources: [`parser-accuracy-plan.md`](../features/parser-accuracy-plan.md), [`spending-insights.md`](../features/spending-insights.md) ("Missing or wrong"), [`feature-credit-utilization-awareness.md`](../features/feature-credit-utilization-awareness.md), open review findings on PRs #23 and #24, [`docs/canvases/`](../canvases/) audits. Each item below was re-checked in code on `main`.
+
+**Privacy.** `parser-accuracy-plan.md` still holds real data from an export. Never copy text, merchants, amounts, names or card digits from it. Every fixture is synthetic (`HDFC ••••1234`, `SAMPLE SHOP`, ₹123.45) per [`privacy-fixtures`](../../.cursor/rules/privacy-fixtures.mdc).
+
+## How to work this list
+
+1. `git fetch && git switch -c fix/<slug> origin/main` (or `feat/<slug>`). One slice per branch and PR. Never commit to `main`.
+2. Take the **first unchecked slice** in order. If it says "Opus · plan first", write the plan in the PR description (or ask) before building.
+3. Implement with tests (synthetic fixtures), update the slice's human docs and, when a gap closes, `docs/canvases/` (see `AGENTS.md` Definition of done).
+4. In the **same PR**, tick the slice's checkbox here and add the PR number. If you ship only part of it, split the leftover into a new unchecked line under it.
+5. `gh pr create`, add the label `READY TO MERGE`, wait for green CI (mobile + web). Fix review findings on the same branch while the PR is open; after merge, start the next slice from fresh `origin/main`.
+
+Model hints: **Sonnet · build** for patterns, copy and small UI fixes; **Opus · plan first, then build** for Room migrations, linking, sync, or cross-cutting rules.
+
+---
+
+## P0 · Parser correctness (notification → ledger)
+
+Shipped already (do not redo): dedupe of Gmail re-posts and account-less twins (#32), sender-first bank, Axis catch-all fix, `*` and gateway prefixes in merchants, zero-width characters in amounts, Slice Gmail spend, Gmail bundle split, adb posts ignored in release (#33).
+
+- [ ] **S0 · Housekeeping (Sonnet · build)**  
+  Goal: no real data in the working tree; e2e scripts run on any day.  
+  Do: rewrite the real examples in `docs/features/parser-accuracy-plan.md` as synthetic ones (keep findings and fix rules; history rewrite only if Harsh asks). Fix `mobile/docs/home_totals_e2e.sh`, which hard-codes the alert date `12-07-26`: use today's date (IST) and a synthetic card suffix.  
+  Accept: `rg` finds no real-looking names, UPI IDs or card digits in `docs/`; script posts alerts dated today.
+
+- [ ] **S1 · Card statement alerts (Sonnet · build)**  
+  Goal: bill alerts create `card_statements` rows.  
+  Files: `RegexTransactionParser.kt` (`parseStatement`, `dueDateToken`, due-date formatter list, `:65`, `:96`), `RoomTransactionInboxRepository.kt` (`:226` digitless drop), `RegexTransactionParserTest.kt`, `supported_transaction_patterns.md`, `transaction_parser.md`.  
+  Do: add the bill-app "smart statement … bill amount … due date" shape and the UPI-app "credit card bill … is now generated, due in N days <yyyy-MM-dd>" shape; due dates `MMMM d, yyyy`, `MMM d, yyyy`, `yyyy-MM-dd`, ordinal `d'th' MMMM, yyyy`; store due date at **IST** start of day (today UTC); fill `statementDateEpochMs` when the text carries a statement/generated date (today always `null`); ignore "eligible for conversion to EMI" promos; a statement with no card digits resolves to the issuer's single active credit card instead of being dropped; skip a statement that already exists for the same account + due date + total.  
+  Accept: synthetic fixtures for each shape parse with total, due date (IST), statement date where present; EMI promo → no statement; digitless → linked when exactly one card, dropped when 0 or 2+; reposted bill → one row.
+
+- [ ] **S2 · Repayment alerts (Sonnet · build)**  
+  Goal: card bill payments land as repayments on the right card.  
+  Files: `IndianBankTransactionPatterns.kt`, `MoneyInSignals.kt`, `RoomTransactionInboxRepository.kt` (`persistParsedResult`), `AccountMatcher.kt`, parser + repository tests.  
+  Do: card-issuer email "we've received your repayment of ₹N for the <issuer> credit card"; bank SMS "Online Payment of Rs.N vide Ref# R was credited to your card ending NNNN" (keep the reference); bank-app/wallet "Your payment of Rs.N to … CC BILLPAY … successful" as `BILL_PAYMENT` debit; bill-payment-app "credit card payment was successful … amount paid … UTR" as evidence of the same repayment (match amount + card + day; never a second credit); a repayment without digits goes to the issuer's single active credit card.  
+  Accept: each synthetic shape → one repayment/bill-payment row with reference; confirmation + bank SMS for one payment → one repayment.
+
+- [ ] **S3 · Repayment ↔ statement linking (Opus · plan first)**  
+  Goal: paid/status on statements is right and idempotent.  
+  Files: Room v18 → v19 migration + schema JSON, new `statement_payments(statementId, transactionId, amountMinor)`, `RoomTransactionInboxRepository.linkPaymentIfTransfer` (`:741`), mark-paid/undo, Sync GET for statements.  
+  Do: allocate a repayment to the **latest** open statement whose statement date ≤ payment date (not the earliest open one); on statement insert, apply repayments captured since its statement date (or previous due date); carry excess as card credit; derive `paidMinor`/status from links so undo, replays and mark-paid agree.  
+  Accept: tests for payment before statement, the same statement reposted many times, payment larger than an old small bill, undo; migration test; `ledger-invariants` kept.
+
+- [ ] **S4 · Account matching and own-account transfers (Opus · plan first)**  
+  Goal: rows land on the right account; moving money between own accounts is not income or spend.  
+  Files: `AccountMatcher.kt` (`:97-104`), `RoomTransactionInboxRepository.kt`, `PossibleDuplicateMatcher`, Accounts UI for merge.  
+  Do: when an alert has no digits and exactly one active account matches bank + kind, use it; compare last digits by suffix (3 vs 4 digits); IMPS/NEFT/UPI reference seen on a debit from own account A and a credit to own account B → one `TRANSFER` with `transferCounterpartyAccountId`; offer to merge a card that was auto-created under the wrong issuer (same digits, card-issuer app vs partner bank) into the right one.  
+  Accept: synthetic IMPS debit + credit with one ref → one transfer, not income; suffix match test; merge keeps transactions and statements, with undo or confirm.
+
+- [ ] **S5 · Missing bank formats (Sonnet · build)**  
+  Goal: common alerts that today give no candidate parse.  
+  Files: `IndianBankTransactionPatterns.kt`, `RegexTransactionParserTest.kt`, `supported_transaction_patterns.md`.  
+  Do (synthetic fixtures for each): ICICI SMS account credit (NEFT info + balance) and IMPS debit with counterparty account; ICICI iMobile IMPS email (parse `p.m.` times); SBI NEFT credit email (UTR, sender); HDFC card SMS with `yyyy-MM-dd:HH:mm:ss` time; Navi "received … deposited in your <bank> account"; Amazon Pay "was paid on Amazon.in" and "your payment of ₹ N to <merchant> was successful".  
+  Accept: each fixture → amount, type, bank, digits, reference/time as listed.
+
+- [ ] **S6 · Date-only times and noise (Sonnet · build)**  
+  Goal: correct times; order/marketing text stays out of Inbox.  
+  Files: `RegexTransactionParser.kt` (`parseOccurredAt`, gate verbs/`ignoreSignals`).  
+  Do: when the alert date equals the IST date it was posted, use the post time and `isTimeUnknown=false` (today: IST midnight); word-bounded money verbs so "Mode of Payment Prepaid … Total Amount ₹N" order mails are not candidates.  
+  Accept: same-day date-only fixture keeps post time; earlier-day fixture stays midnight + unknown; prepaid-order fixture → not a candidate.
+
+- [ ] **S7 · CSV export gaps (Sonnet · build)**  
+  Files: CSV exporter, `mobile/docs/csv_export.md`.  
+  Do: add `raw_alert_text` (masked by default), `parser_version`, `category_id`, `note`, `tags`, `is_time_unknown`, `possible_duplicate_of_id`, an "include pending" option, and a `card_statements.csv`.  
+  Accept: export tests; masking on by default.
+
+- [ ] **S8 · Metadata and counterparties (Opus · plan first)**  
+  Goal: keep what alerts carry so merchants, categories and transfers can be filled automatically.  
+  Do: per parser plan "D. Metadata storage proposal": extra `captured_alerts` fields (channel, sender, sub-text, group-summary flag, matched pattern id), extracted identifiers (VPA, account mask, IFSC, UTR/RRN, gateway descriptor, raw payee), `counterparties` + identifiers, `transactions.counterpartyId`; auto-fill at capture, learn on user edit, never override user fields; own-account counterparties propose transfers; backfill from stored text.  
+  Accept: migration test, capture + backfill tests, sync/web types updated if exposed.
+
+- [ ] **S9 · On-device check of parser work (no code unless a bug shows)**  
+  Do: on an emulator (`-accel off`) post synthetic alerts with `post_test_notifications.sh`: Gmail re-post twice, a Gmail bundle with 2 lines, a statement + repayment pair (after S1–S3). Record results in `docs/canvases/real-user-ux-audit.canvas.tsx`.  
+  Accept: one alert per re-post, two candidates from the bundle, statement marked paid.
+
+## P1 · Insights and UX fixes (open review findings, re-checked on main)
+
+- [ ] **U1 · Spend bridge corrections (Sonnet · build)**  
+  Files: `SpendBridgeSheet.kt` (`:191-199`), `MoneyKindTags.kt`, `SpendBridge.kt` (`isOneOff`), web `BridgeCard.svelte`, `spendBridge.ts`, `OverviewView.svelte:100`, parity fixtures.  
+  Do: (1) the phone dialog sets a message and a multi-choice list together, so the checkbox list never shows for an auto-flagged one-off and Save pins `one_off`; show the hint another way. (2) Only touch one-off state when the user changed that box (phone and web). (3) Web previous-period figure must pass `hideInvestments`. (4) Auto one-off only for plain spend, not `investment` debits (or change the doc). (5) Put money-kind tags first so the 8-tag cap can't drop them. Add a parity scenario where a row is auto-flagged, with the 3× and ₹5,000 edges and a `not_one_off` row.  
+  Accept: unit + parity tests on both sides.
+
+- [ ] **U2 · Insight strip rules (Opus · plan first)**  
+  Files: `InsightStrip.kt`, web `insightStrip.ts`, `InsightStrip.svelte`, `HomeFragment.kt:292`, parity tests.  
+  Do: recurring uses only the trailing run of gaps (one missed month or extra purchase must not disable it); "next" for monthly/quarterly/yearly uses calendar months/years, and a charge a day late does not vanish; "new habit" means no gross spend in the full comparison period(s) and ≥3 distinct IST days; web correction on a habit/recurring row offers the same choices as the phone (not one-tap "This is a transfer"); phone insight dates format in IST; fix "Picks 3-5" KDoc to 0-5; parity tests compare the next-expected date.  
+  Accept: scenarios for each case pass on phone and web.
+
+- [ ] **U3 · Inbox polish (Sonnet · build)**  
+  Do: "N left" counts cards after the one on screen; one-line hint for filter chips; Inbox date windows (Today / This month) use IST, not the device zone (`NotificationsViewModel.kt:479`, `NotificationsFragment.kt:627`).  
+  Accept: unit test for count and IST windows.
+
+- [ ] **U4 · Editable card activity (Sonnet · build)**  
+  Do: card detail activity rows open the same edit dialog as Home (category, note, delete with undo); allow loading more than 50 (`CardDetailViewModel` `ACTIVITY_LIMIT`, `CardDetailActivityAdapter` not clickable).  
+  Accept: tap → edit → saved via LWW path.
+
+- [ ] **U5 · Resolve possible duplicates (Sonnet · build)**  
+  Do: on a flagged row, "Not a duplicate" (clears flag) and "Same as …" (soft-deletes this row, with undo). Never auto-merge.  
+  Accept: repository tests; spend totals update.
+
+- [ ] **U6 · Credit utilization target (Opus · plan first)**  
+  Per [`feature-credit-utilization-awareness.md`](../features/feature-credit-utilization-awareness.md) (not shipped): per-card `utilizationTargetPercent` (default 30 when a limit exists), pill on the account tile, row on card detail, Sync + web mirror, migration backfill.
+
+## P2 · Deferred (pick only when Harsh asks or P0/P1 are done)
+
+- [ ] Title-Case merchant names (parser plan A leftover).
+- [ ] Insights "Missing or wrong": several-cards scope; "Split with friends" action; parser proposing own-transfer / investment / split-payback kinds; history of statement costs and a combined cost line; HDFC annual/late fee and other slice fee lines (need redacted samples); link cashback to the purchase.
+- [ ] Refund ↔ original debit linking and reverse reconciliation (notification rows with no statement line).
+- [ ] More statement PDF formats (M3) and more issuers' notification formats; both need redacted samples from Harsh first.
+- [ ] Encrypted backup / restore (M4); CSV restore.
+- [ ] Statement import and older-month browsing without the web dashboard.
+- [ ] Due-reminder reliability under Doze (exact alarm or WorkManager).
+- [ ] Per-category reward rate editor; move CSV export out of the Inbox overflow.
+- [ ] Display formatting without `Double` in `MoneyFormats` (cosmetic; storage is already `Long` paise).
