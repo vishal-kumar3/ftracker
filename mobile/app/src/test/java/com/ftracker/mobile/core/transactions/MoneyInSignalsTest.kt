@@ -69,4 +69,15 @@ class MoneyInSignalsTest {
             )
         )
     }
+
+    @Test
+    fun accountlessCashbackAndRepaymentWaitInInbox(): Unit {
+        assertFalse(MoneyInSignals.shouldAutoApprove(CaptureKind.CASHBACK, hasAccount = false))
+        assertFalse(MoneyInSignals.shouldAutoApprove(CaptureKind.REPAYMENT, hasAccount = false))
+        assertTrue(MoneyInSignals.shouldAutoApprove(CaptureKind.CASHBACK, hasAccount = true))
+        assertTrue(MoneyInSignals.shouldAutoApprove(CaptureKind.REPAYMENT, hasAccount = true))
+        assertTrue(MoneyInSignals.shouldAutoApprove(CaptureKind.REFUND, hasAccount = false))
+        assertTrue(MoneyInSignals.shouldAutoApprove(CaptureKind.BILL_PAYMENT, hasAccount = false))
+        assertFalse(MoneyInSignals.shouldAutoApprove(CaptureKind.OTHER, hasAccount = true))
+    }
 }

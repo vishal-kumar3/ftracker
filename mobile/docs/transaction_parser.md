@@ -76,8 +76,9 @@ Persisted Room rows add UUID primary keys, `updatedAtEpochMs`, soft-delete `dele
 - Finance-like unmatched alerts are retained in `captured_alerts` without a transaction row.
 - Matched alerts create a transaction candidate with `isReviewed = false`.
 - On process start, `reparseUnmatchedAlerts` re-runs the current parser on visible unmatched rows: newly matching formats become transaction/statement candidates; rows that fail the gate are dismissed.
+- The fingerprint (`AlertFingerprint`) is package + notification key + title + text, so a re-post under the same key refreshes one alert. The same package, title and text under a different key posted within ±60 s (`TransactionInboxDao.findAlertRepost`) is also treated as the same alert, so Gmail posting one email twice stores it once; the same text minutes or days later is a new alert.
 - Exact fingerprint duplicates only refresh `lastSeenAtEpochMs`, unless the stored row is unmatched and the new parse succeeded — then the transaction/statement is attached.
-- A valid explicit reference (UPI Ref / UTR / Ref No) with matching type and amount within a ±3-day IST window, or a matching amount/type/account/merchant close in time, is flagged as a possible duplicate and still requires review.
+- A valid explicit reference (UPI Ref / UTR / Ref No) with matching type and amount within a ±3-day IST window, or a matching amount/type/account/merchant close in time (when either row has no account, the same source bank stands in for it; merchants match after stripping a known gateway prefix such as `RSP*` and a legal suffix such as `PRIVATE LIMITED`; a bank-only match on a date-only row needs a merchant on both rows), is flagged as a possible duplicate and still requires review.
 - Approve/edit set `isReviewed = true`. Reject sets a tombstone and hides the row from the inbox. Card and compact: swipe right approves, swipe left rejects (or dismisses unmatched). See [`inbox.md`](./inbox.md).
 - Android automatic backup is disabled for this sensitive local database.
 
@@ -274,7 +275,7 @@ Minimum due is scraped separately via `min… due` **or** `MAD`. Due dates parse
 
 ## Refunds, cashback, repayment, bill payment
 
-Capture treats inbound money as `CREDIT`. `MoneyInSignals.classify` assigns a kind so those alerts skip Inbox (auto-approve) unless they are a possible duplicate.
+Capture treats inbound money as `CREDIT`. `MoneyInSignals.classify` assigns a kind so those alerts skip Inbox (auto-approve) unless they are a possible duplicate. Cashback and repayment with no identified account stay in Inbox.
 
 1. **Parse** — `generic-refund` / `generic-refund-of`, `generic-cashback`, `slice-credit-card-repayment`, `credit-card-payment-received`. Strong verbs include `refunded`, `cashback`, `repayment`.
 2. **Tag + category** — `refund` / `cashback` / `repayment` / `bill_payment` tags; categories `refund`, `cashback`, `repayment`, or existing `bills`.
