@@ -56,8 +56,14 @@ object MoneyInSignals {
         }
     }
 
-    fun shouldAutoApprove(kind: CaptureKind): Boolean {
-        return kind != CaptureKind.OTHER
+    // Cashback and repayments with no identified account go to Inbox: without digits
+    // they cannot be deduped against an account or linked to a card (parser plan E).
+    fun shouldAutoApprove(kind: CaptureKind, hasAccount: Boolean): Boolean {
+        return when (kind) {
+            CaptureKind.OTHER -> false
+            CaptureKind.CASHBACK, CaptureKind.REPAYMENT -> hasAccount
+            CaptureKind.REFUND, CaptureKind.BILL_PAYMENT -> true
+        }
     }
 
     private fun isRefund(lowerText: String): Boolean {
