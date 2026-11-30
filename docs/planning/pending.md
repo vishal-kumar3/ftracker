@@ -39,7 +39,7 @@ Shipped already (do not redo): dedupe of Gmail re-posts and account-less twins (
   Do: card-issuer email "we've received your repayment of ₹N for the <issuer> credit card"; bank SMS "Online Payment of Rs.N vide Ref# R was credited to your card ending NNNN" (keep the reference); bank-app/wallet "Your payment of Rs.N to … CC BILLPAY … successful" as `BILL_PAYMENT` debit; bill-payment-app "credit card payment was successful … amount paid … UTR" as evidence of the same repayment (match amount + card + day; never a second credit); a repayment without digits goes to the issuer's single active credit card.  
   Accept: each synthetic shape → one repayment/bill-payment row with reference; confirmation + bank SMS for one payment → one repayment.
 
-- [ ] **S3 · Repayment ↔ statement linking (Opus · plan first)**  
+- [x] **S3 · Repayment ↔ statement linking (Opus · plan first)** — PR #37  
   Goal: paid/status on statements is right and idempotent.  
   Files: Room v18 → v19 migration + schema JSON, new `statement_payments(statementId, transactionId, amountMinor)`, `RoomTransactionInboxRepository.linkPaymentIfTransfer` (`:741`), mark-paid/undo, Sync GET for statements.  
   Do: allocate a repayment to the **latest** open statement whose statement date ≤ payment date (not the earliest open one); on statement insert, apply repayments captured since its statement date (or previous due date); carry excess as card credit; derive `paidMinor`/status from links so undo, replays and mark-paid agree.  

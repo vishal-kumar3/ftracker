@@ -97,7 +97,7 @@ First match wins. Bank-specific rules sit above generics:
 
 `kotak-upi-credit` stays above `generic-received-in-account` (same verb-first shape, Kotak-specific). `kotak-upi-debit` stays above generic debits. `generic-debit-no-balance` stays above `generic-debit` and fails when `avl|available|bal` remains so those bodies keep the balance capture. `axis-upi-debit` / `icici-debit` use `\bto\b` so `towards MERCHANT` is not stolen as `to` + `wards`.
 
-CC repayment / bill-payment CREDITS reduce card usage via `AccountMetrics` (`ΣDEBIT − ΣCREDIT`). Capture auto-approves those kinds (and refund/cashback; cashback and repayment only when an account is identified) and bumps open statement `paidMinor` for repayment/bill-payment CREDIT only — not for merchant refunds.
+CC repayment / bill-payment CREDITS reduce card usage via `AccountMetrics` (`ΣDEBIT − ΣCREDIT`). Capture auto-approves those kinds (and refund/cashback; cashback and repayment only when an account is identified) and links repayment/bill-payment CREDITs to statements via `statement_payments` (see `transaction_parser.md`, Statement payments) — not merchant refunds.
 
 A repayment CREDIT with no card digits goes to the issuer's only active credit card (`AccountMatcher.findSingleCreditCard`); with none or several it waits in Inbox. One payment often sends an issuer email, a bank SMS and a bill-app confirmation: once a repayment exists on that card for the same amount and IST day, later ones are kept as evidence only (alert dismissed, no second credit). A `CC BILLPAY` payment from a bank app or wallet is a `bill_payment` DEBIT (out of spend), not a card credit.
 
@@ -537,7 +537,7 @@ adb shell "cmd notification post -t \"AD-SLCBNK-S\" slice_refund \"Refund of Rs.
 
 **Matches:** amount + `refunded|reversed|credited as refund` + optional instrument + optional merchant (`from|by|at|towards`).
 
-**How it works:** `generic-refund` parses as `CREDIT`. Capture classifies it as `CaptureKind.REFUND`, sets `tagsJson` to `["refund"]` and `categoryId` to `refund`, and auto-approves (skip Inbox) unless it is a possible duplicate. `PeriodSpend` subtracts tagged refunds. Merchant refunds do not bump statement `paidMinor`.
+**How it works:** `generic-refund` parses as `CREDIT`. Capture classifies it as `CaptureKind.REFUND`, sets `tagsJson` to `["refund"]` and `categoryId` to `refund`, and auto-approves (skip Inbox) unless it is a possible duplicate. `PeriodSpend` subtracts tagged refunds. Merchant refunds do not pay statements.
 
 **ADB example:**
 

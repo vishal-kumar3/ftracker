@@ -420,6 +420,42 @@ class FtrackerDatabaseMigrationTest {
 
     @Test
     @Throws(IOException::class)
+    fun migrate18To19CreatesStatementPayments(): Unit {
+        helper.createDatabase(TEST_DB_V18, 18).apply {
+            execSQL(
+                """
+                INSERT INTO accounts (id, displayName, kind, bankCode, lastDigits, currencyCode, creditLimitMinor,
+                    rewardBaseBps, rewardCategoryJson, colorHex, isArchived, isApproved, createdAtEpochMs,
+                    updatedAtEpochMs, deletedAtEpochMs, statementDay, pointValueMilliRupees)
+                VALUES ('acc-1', 'HDFC ••••1234', 'CREDIT_CARD', 'HDFC', '1234', 'INR', 10000000,
+                    NULL, NULL, NULL, 0, 1, 1, 1, NULL, NULL, NULL)
+                """.trimIndent()
+            )
+            execSQL(
+                """
+                INSERT INTO card_statements (id, accountId, sourceAlertId, totalDueMinor, minimumDueMinor,
+                    dueDateEpochMs, statementDateEpochMs, paidMinor, status, createdAtEpochMs, updatedAtEpochMs,
+                    deletedAtEpochMs)
+                VALUES ('st-1', 'acc-1', NULL, 500000, NULL, 9, 1, 200000, 'PARTIAL', 1, 1, NULL)
+                """.trimIndent()
+            )
+            close()
+        }
+        helper.runMigrationsAndValidate(TEST_DB_V18, 19, true, FtrackerDatabase.MIGRATION_18_19).use { db ->
+            db.query("SELECT paidMinor, status FROM card_statements WHERE id = 'st-1'").use { cursor ->
+                assert(cursor.moveToFirst())
+                assert(cursor.getLong(0) == 200000L)
+                assert(cursor.getString(1) == "PARTIAL")
+            }
+            db.query("SELECT COUNT(*) FROM statement_payments").use { cursor ->
+                assert(cursor.moveToFirst())
+                assert(cursor.getInt(0) == 0)
+            }
+        }
+    }
+
+    @Test
+    @Throws(IOException::class)
     fun migrate17To18CreatesStatementSummaries(): Unit {
         helper.createDatabase(TEST_DB_V17, 17).apply {
             execSQL(
@@ -525,5 +561,6 @@ class FtrackerDatabaseMigrationTest {
         private const val TEST_DB_V15: String = "migration-test-v15"
         private const val TEST_DB_V16: String = "migration-test-v16"
         private const val TEST_DB_V17: String = "migration-test-v17"
+        private const val TEST_DB_V18: String = "migration-test-v18"
     }
 }

@@ -275,6 +275,31 @@ interface AccountDao {
     )
     suspend fun findOpenStatement(accountId: String): CardStatementEntity?
 
+    @Query("SELECT * FROM card_statements WHERE deletedAtEpochMs IS NULL AND accountId = :accountId")
+    suspend fun listActiveStatementsForAccount(accountId: String): List<CardStatementEntity>
+
+    @Query(
+        """
+        SELECT * FROM statement_payments
+        WHERE statementId IN (SELECT id FROM card_statements WHERE accountId = :accountId)
+        """
+    )
+    suspend fun listStatementPaymentsForAccount(accountId: String): List<StatementPaymentEntity>
+
+    @Query(
+        """
+        DELETE FROM statement_payments
+        WHERE statementId IN (SELECT id FROM card_statements WHERE accountId = :accountId)
+        """
+    )
+    suspend fun deleteStatementPaymentsForAccount(accountId: String): Int
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertStatementPayments(links: List<StatementPaymentEntity>): Unit
+
+    @Query("SELECT COALESCE(SUM(amountMinor), 0) FROM statement_payments WHERE statementId = :statementId")
+    suspend fun sumStatementPayments(statementId: String): Long
+
     @Query(
         """
         UPDATE card_statements
