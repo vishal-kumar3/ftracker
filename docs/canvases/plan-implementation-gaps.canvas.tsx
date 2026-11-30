@@ -435,7 +435,7 @@ const JOURNEY: Array<{
     step: "2. Finance gate + first regex win",
     status: "partial",
     detail:
-      "NFKC + ₹/Rs/INR amount + strong verb. Hard promo (pre-approved / apply now) and failed payments drop; offer/sale/discount keep a completed debit. Statement due patterns run first. kotak-upi-debit and generic-debit-no-balance cover Kotak spend and debit-without-Avl-Bal. Remaining issuers without fixtures stay compact Unsupported.",
+      "NFKC + ₹/Rs/INR amount + strong verb. Hard promo (pre-approved / apply now) and failed payments drop; offer/sale/discount keep a completed debit. Statement due patterns run first, including bill-app smart statement and UPI-app bill-generated shapes (IST due dates, statement date from the post day, digitless bills to the issuer’s single card, reposts kept as one row). kotak-upi-debit and generic-debit-no-balance cover Kotak spend and debit-without-Avl-Bal. Remaining issuers without fixtures stay compact Unsupported.",
   },
   {
     step: "3. Inbox review",

@@ -27,7 +27,7 @@ Shipped already (do not redo): dedupe of Gmail re-posts and account-less twins (
   Do: rewrite the real examples in `docs/features/parser-accuracy-plan.md` as synthetic ones (keep findings and fix rules; history rewrite only if Harsh asks). Fix `mobile/docs/home_totals_e2e.sh`, which hard-codes the alert date `12-07-26`: use today's date (IST) and a synthetic card suffix.  
   Accept: `rg` finds no real-looking names, UPI IDs or card digits in `docs/`; script posts alerts dated today.
 
-- [ ] **S1 · Card statement alerts (Sonnet · build)**  
+- [x] **S1 · Card statement alerts (Sonnet · build)** — PR #35  
   Goal: bill alerts create `card_statements` rows.  
   Files: `RegexTransactionParser.kt` (`parseStatement`, `dueDateToken`, due-date formatter list, `:65`, `:96`), `RoomTransactionInboxRepository.kt` (`:226` digitless drop), `RegexTransactionParserTest.kt`, `supported_transaction_patterns.md`, `transaction_parser.md`.  
   Do: add the bill-app "smart statement … bill amount … due date" shape and the UPI-app "credit card bill … is now generated, due in N days <yyyy-MM-dd>" shape; due dates `MMMM d, yyyy`, `MMM d, yyyy`, `yyyy-MM-dd`, ordinal `d'th' MMMM, yyyy`; store due date at **IST** start of day (today UTC); fill `statementDateEpochMs` when the text carries a statement/generated date (today always `null`); ignore "eligible for conversion to EMI" promos; a statement with no card digits resolves to the issuer's single active credit card instead of being dropped; skip a statement that already exists for the same account + due date + total.  

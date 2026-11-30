@@ -34,6 +34,21 @@ object AccountMatcher {
         return lastDigits?.let { digits -> "$bank ••••$digits" } ?: bank
     }
 
+    /** An alert that names the issuer but no card digits: the issuer's only active credit card, else null. */
+    fun findSingleCreditCard(existing: List<AccountEntity>, bankCode: String?): AccountEntity? {
+        if (bankCode == null) {
+            return null
+        }
+        return existing
+            .filter { account ->
+                account.deletedAtEpochMs == null &&
+                    !account.isArchived &&
+                    account.kind == "CREDIT_CARD" &&
+                    account.bankCode == bankCode
+            }
+            .singleOrNull()
+    }
+
     fun resolveOrCreate(
         existing: List<AccountEntity>,
         bankCode: String?,

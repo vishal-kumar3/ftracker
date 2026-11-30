@@ -43,6 +43,9 @@ class RegexTransactionParser(
     }
 
     private fun parseStatement(input: TransactionAlertInput, rawText: String): ParsedStatement? {
+        if (emiConversionPromo.containsMatchIn(rawText)) {
+            return null
+        }
         val match: MatchResult = statementPatterns
             .firstNotNullOfOrNull { pattern -> pattern.find(rawText) }
             ?: return null
@@ -52,7 +55,7 @@ class RegexTransactionParser(
             ?.get("min")
             ?.value
             ?.let { value -> parseAmountMinor(value) }
-        val dueDateEpochMs: Long = parseDueDateEpochMs(match.groups["due"]?.value.orEmpty()) ?: return null
+        val dueDateEpochMs: Long = parseStatementDateEpochMs(match.groups["due"]?.value.orEmpty()) ?: return null
         val lastDigits: String? = match.readGroup("digits")?.digitsOnly()?.takeLast(INSTRUMENT_LAST_DIGITS_LENGTH)
             ?: extractInstrumentText(rawText)?.digitsOnly()?.takeLast(INSTRUMENT_LAST_DIGITS_LENGTH)
         val bankCode: String? = resolveBankCode(patternBankCode = null, input = input, rawText = rawText).first
@@ -62,38 +65,45 @@ class RegexTransactionParser(
             totalDueMinor = totalDueMinor,
             minimumDueMinor = minimumDueMinor,
             dueDateEpochMs = dueDateEpochMs,
-            statementDateEpochMs = null,
+            statementDateEpochMs = findStatementDateEpochMs(input, rawText, dueDateEpochMs),
             confidence = 0.85,
             rawText = rawText
         )
     }
 
-    private fun parseDueDateEpochMs(value: String): Long? {
-        val trimmed: String = value.trim()
-        val parsers: List<java.time.format.DateTimeFormatter> = listOf(
-            java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH),
-            java.time.format.DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.ENGLISH),
-            java.time.format.DateTimeFormatter.ofPattern("d MMM, yyyy", Locale.ENGLISH),
-            java.time.format.DateTimeFormatter.ofPattern("dd MMM, yyyy", Locale.ENGLISH),
-            java.time.format.DateTimeFormatter.ofPattern("d MMM yy", Locale.ENGLISH),
-            java.time.format.DateTimeFormatter.ofPattern("dd MMM yy", Locale.ENGLISH),
-            java.time.format.DateTimeFormatter.ofPattern("d-MMM-yyyy", Locale.ENGLISH),
-            java.time.format.DateTimeFormatter.ofPattern("d-MMM-yy", Locale.ENGLISH),
-            java.time.format.DateTimeFormatter.ofPattern("dd-MMM-yyyy", Locale.ENGLISH),
-            java.time.format.DateTimeFormatter.ofPattern("dd-MMM-yy", Locale.ENGLISH),
-            java.time.format.DateTimeFormatter.ofPattern("d/MM/yyyy", Locale.ENGLISH),
-            java.time.format.DateTimeFormatter.ofPattern("d/MM/yy", Locale.ENGLISH),
-            java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale.ENGLISH),
-            java.time.format.DateTimeFormatter.ofPattern("dd/MM/yy", Locale.ENGLISH),
-            java.time.format.DateTimeFormatter.ofPattern("d-MM-yyyy", Locale.ENGLISH),
-            java.time.format.DateTimeFormatter.ofPattern("d-MM-yy", Locale.ENGLISH)
-        )
-        for (formatter in parsers) {
+    // A printed "statement date …" / "generated on …" wins; "is (now) generated" means the post day.
+    // Kept only when it falls on or before the due date and within a plausible cycle gap.
+    private fun findStatementDateEpochMs(input: TransactionAlertInput, rawText: String, dueDateEpochMs: Long): Long? {
+        val printed: Long? = statementDatePattern.find(rawText)
+            ?.groups
+            ?.get("stmt")
+            ?.value
+            ?.let { value -> parseStatementDateEpochMs(value) }
+        val candidate: Long = printed
+            ?: if (generatedSignal.containsMatchIn(rawText)) {
+                java.time.Instant.ofEpochMilli(input.postedAtEpochMs).atZone(IST).toLocalDate()
+                    .atStartOfDay(IST).toInstant().toEpochMilli()
+            } else {
+                return null
+            }
+        val isPlausible: Boolean = candidate <= dueDateEpochMs &&
+            dueDateEpochMs - candidate <= MAX_STATEMENT_TO_DUE_MS
+        return candidate.takeIf { isPlausible }
+    }
+
+    /** Statement and due dates are calendar days, stored at IST start of day. */
+    private fun parseStatementDateEpochMs(value: String): Long? {
+        val cleaned: String = value.trim()
+            .replace(ordinalSuffix, "$1")
+            .replace(sept, "Sep")
+            .replace(monthDot, "")
+            .replace(whitespace, " ")
+        for (formatter in statementDateFormatters) {
             val parsed: java.time.LocalDate? = runCatching {
-                java.time.LocalDate.parse(trimmed, formatter)
+                java.time.LocalDate.parse(cleaned, formatter)
             }.getOrNull()
             if (parsed != null) {
-                return parsed.atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli()
+                return parsed.atStartOfDay(IST).toInstant().toEpochMilli()
             }
         }
         return null
@@ -374,14 +384,61 @@ class RegexTransactionParser(
             RegexOption.IGNORE_CASE
         )
         private const val INSTRUMENT_SIGNAL_GROUP_INDEX: Int = 1
-        private const val dueDateToken: String =
-            """(?<due>\d{1,2}[-/\s][A-Za-z]{3}[-/\s]\d{2,4}|\d{1,2}[-/]\d{1,2}[-/]\d{2,4}|\d{1,2}\s+[A-Za-z]{3},?\s+\d{2,4})"""
+        private val IST: java.time.ZoneId = java.time.ZoneId.of("Asia/Kolkata")
+        private const val MAX_STATEMENT_TO_DUE_MS: Long = 62L * 24L * 60L * 60L * 1000L
+        private const val MONTH_NAME: String =
+            """(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]{0,6}\.?"""
+        private const val ORDINAL: String = """(?:st|nd|rd|th)?"""
+        // ISO, "December 13, 2026", "13 Dec 2026" / "22nd November, 2026" / "15-Aug-2026", "28/03/2026".
+        private fun dateToken(group: String): String =
+            """(?<$group>\d{4}-\d{2}-\d{2}|$MONTH_NAME\s+\d{1,2}$ORDINAL,?\s+\d{4}|\d{1,2}$ORDINAL[-/\s]$MONTH_NAME,?[-/\s]+\d{2,4}|\d{1,2}[-/]\d{1,2}[-/]\d{2,4})"""
+        private val dueDateToken: String = dateToken("due")
+        private val ordinalSuffix: Regex = Regex("""(\d)(?:st|nd|rd|th)\b""", RegexOption.IGNORE_CASE)
+        private val sept: Regex = Regex("""\bsept\b""", RegexOption.IGNORE_CASE)
+        private val monthDot: Regex = Regex("""(?<=[A-Za-z])\.""")
+        private val whitespace: Regex = Regex("""\s+""")
+        private val statementDateFormatters: List<java.time.format.DateTimeFormatter> = listOf(
+            "d MMM yyyy", "d MMM, yyyy", "d MMM yy", "d MMMM yyyy", "d MMMM, yyyy", "d MMMM yy",
+            "d-MMM-yyyy", "d-MMM-yy", "d-MMMM-yyyy",
+            "MMMM d, yyyy", "MMM d, yyyy", "MMMM d yyyy", "MMM d yyyy",
+            "yyyy-MM-dd",
+            "d/MM/yyyy", "d/MM/yy", "d/M/yyyy", "d-MM-yyyy", "d-MM-yy", "d-M-yyyy"
+        ).map { pattern ->
+            java.time.format.DateTimeFormatterBuilder()
+                .parseCaseInsensitive()
+                .appendPattern(pattern)
+                .toFormatter(Locale.ENGLISH)
+        }
+        private val statementDatePattern: Regex = Regex(
+            """(?:statement\s+date|generated\s+on)\s*(?:is|:)?\s*${dateToken("stmt")}""",
+            RegexOption.IGNORE_CASE
+        )
+        private val generatedSignal: Regex = Regex(
+            """\b(?:is|has\s+been|was)\s+(?:now\s+)?generated\b""",
+            RegexOption.IGNORE_CASE
+        )
+        // "Bill of Rs.N as on … is eligible for conversion to EMI" is an offer, not a bill.
+        private val emiConversionPromo: Regex = Regex(
+            """\beligible\s+for\s+(?:conversion\s+(?:in)?to\s+)?(?:easy\s+|smart\s*)?emis?\b""",
+            RegexOption.IGNORE_CASE
+        )
         private const val totalAmountToken: String =
             """(?<total>[0-9,]+(?:\.[0-9]{1,2})?)"""
         private val statementOptions: Set<RegexOption> =
             setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL)
         // First match wins. Prefer "total … due" / bill / payable — never bare "amount due" alone (collides with MAD).
         private val statementPatterns: List<Regex> = listOf(
+            // Bill-app "smart statement for your <Bank> XXXX-NNNN … Bill amount: ₹N … Due date: Month d, yyyy".
+            // Card digits are optional; a digitless bill resolves to the issuer's single card on capture.
+            Regex(
+                """smart\s+statement(?:(?:(?!bill\s+amount).)*?[xX*•]{2,}[-\s]?(?<digits>[0-9]{3,6}))?.*?bill\s+amount\s*(?:is|:)?\s*(?:₹|rs\.?|inr)\s*$totalAmountToken.{0,160}?due\s+date\s*(?:is|:)?\s*$dueDateToken""",
+                statementOptions
+            ),
+            // UPI-app "Credit Card bill from <Issuer> Credit Card of ₹N is now generated. Due in K days yyyy-MM-dd".
+            Regex(
+                """credit\s+card\s+bill\s+from\s+.{1,60}?\s+of\s+(?:₹|rs\.?|inr)\s*$totalAmountToken\s+is\s+now\s+generated.{0,80}?due\s+in\s+\d{1,2}\s+days?\s*(?:on|:|-)?\s*$dueDateToken""",
+                statementOptions
+            ),
             Regex(
                 """statement.*?card.*?([xX*•]*?(?<digits>[0-9]{3,6})).*?(?:for|of)\s*(?:₹|rs\.?|inr)\s*$totalAmountToken.*?(?:due\s+date|payment\s+due(?:\s+date)?)\s*(?:is\s*)?$dueDateToken""",
                 statementOptions
