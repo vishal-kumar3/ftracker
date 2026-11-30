@@ -237,7 +237,7 @@ class RegexTransactionParser(
             return defaultChannel
         }
         val lowerText: String = text.lowercase(Locale.US)
-        return channelRules.firstOrNull { rule -> Regex("\\b${rule.keyword}").containsMatchIn(lowerText) }?.channel
+        return channelRules.firstOrNull { rule -> rule.pattern.containsMatchIn(lowerText) }?.channel
             ?: TransactionChannel.UNKNOWN
     }
 
@@ -342,7 +342,10 @@ class RegexTransactionParser(
     private data class ChannelRule(
         val keyword: String,
         val channel: TransactionChannel
-    )
+    ) {
+        // Whole word: "possible" / "post" are not POS; "upi/123" still matches.
+        val pattern: Regex = Regex("\\b$keyword\\b")
+    }
 
     companion object {
         private const val MIN_MERCHANT_LENGTH: Int = 2
@@ -462,14 +465,17 @@ class RegexTransactionParser(
             "com.google.android.gm",
             "com.microsoft.office.outlook"
         )
+        // A bank's insurer, fund house, or broker is not the bank ("HDFC Life", "ICICI Prudential").
+        private const val NOT_THE_BANK: String =
+            """(?!\s+(?:LIFE|ERGO|PRUDENTIAL|LOMBARD|MUTUAL|MF\b|AMC|SECURITIES|SEC\b|DIRECT|FINANCE|MAX))"""
         // Word-bounded names plus SMS DLT headers (VA-HDFCBK-S, JD-SBIINB, AD-SLCBNK).
         // ponytail: fixed list; add a header when a real alert shows a new sender id.
         private val bankSignals: List<Pair<String, Regex>> = listOf(
-            "HDFC" to Regex("""\bHDFC(?:BK|BANK)?\b"""),
-            "AXIS" to Regex("""\bAXISBK\b|\bAXIS\b(?!\s+(?:MUTUAL|MF\b|SECURITIES|FINANCE|MAX))"""),
-            "SBI" to Regex("""\b(?:SBI[A-Z]{0,4}|ATMSBI|CBSSBI)\b|\bSTATE\s+BANK\b"""),
-            "ICICI" to Regex("""\bICICI(?:B|T|BK|BNK|BANK)?\b"""),
-            "KOTAK" to Regex("""\bKOTAK[A-Z]{0,3}\b"""),
+            "HDFC" to Regex("""\bHDFC(?:BK|BANK)?\b$NOT_THE_BANK"""),
+            "AXIS" to Regex("""\bAXISBK\b|\bAXIS\b$NOT_THE_BANK"""),
+            "SBI" to Regex("""\b(?:SBI[A-Z]{0,4}|ATMSBI|CBSSBI)\b$NOT_THE_BANK|\bSTATE\s+BANK\b"""),
+            "ICICI" to Regex("""\bICICI(?:B|T|BK|BNK|BANK)?\b$NOT_THE_BANK"""),
+            "KOTAK" to Regex("""\bKOTAK[A-Z]{0,3}\b$NOT_THE_BANK"""),
             "SLICE" to Regex("""\bSLICE\b|\bSLCBNK\b"""),
             "IDFC" to Regex("""\bIDFC(?:FB)?\b"""),
             "YES" to Regex("""\bYES\s*BANK\b|\bYESBNK\b"""),
