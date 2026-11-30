@@ -115,8 +115,9 @@ approve_or_limit() {
 }
 
 post_spend() {
-  local rupees="$1" tag="$2" ref="$3"
-  adb shell "cmd notification post -t SBICARD ${tag} \"Rs.${rupees}.00 spent on your SBI Credit Card ending with 6402 at SAMPLEMERCHANTSONAME on 12-07-26 via UPI (Ref No. ${ref}).\""
+  local rupees="$1" tag="$2" ref="$3" today
+  today="$(TZ=Asia/Kolkata date +%d-%m-%y)"
+  adb shell "cmd notification post -t SBICARD ${tag} \"Rs.${rupees}.00 spent on your SBI Credit Card ending with 1234 at SAMPLEMERCHANTSONAME on ${today} via UPI (Ref No. ${ref}).\""
   sleep 1
 }
 
