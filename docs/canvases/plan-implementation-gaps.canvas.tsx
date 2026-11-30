@@ -284,7 +284,7 @@ const GAPS: Gap[] = [
     dailyUse:
       "Same spend from bank app + GPay can create two ledger rows. Chip “Possible duplicate” shows; there is no merge or “mark duplicate” action. Auto-approve of refunds is skipped when flagged.",
     evidence:
-      "RoomTransactionInboxRepository findPossibleDuplicateId requires amount, identified account (or the same source bank when either row has none), close time, and similar merchant (gateway prefix / legal suffix stripped); alert fingerprints ignore the notification key, so Gmail re-posts store once; never auto-merged (mobile/AGENTS.md). capture_review.design.md item action “mark duplicate” is not a UI control.",
+      "RoomTransactionInboxRepository findPossibleDuplicateId requires amount, identified account (or the same source bank when either row has none), close time, and similar merchant (gateway prefix / legal suffix stripped); the same alert text under a new key within ±60 s is stored once, so Gmail re-posts store once; never auto-merged (mobile/AGENTS.md). capture_review.design.md item action “mark duplicate” is not a UI control.",
     plan: "Intentional not to auto-merge (constraint). Manual mark-duplicate from the capture design is missing.",
   },
   {

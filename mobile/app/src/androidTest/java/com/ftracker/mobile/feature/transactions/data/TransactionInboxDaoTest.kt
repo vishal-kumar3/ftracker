@@ -75,6 +75,41 @@ class TransactionInboxDaoTest {
     }
 
     @Test
+    fun captureTreatsGmailRepostUnderNewKeyAsOneAlert(): Unit = runTest {
+        val inputText: String = "Rs.450.00 debited from A/c XX1234 on 15-APR for UPI/412839-BIGBASKET."
+        // 1 s apart and straddling a minute edge: still one alert.
+        val first: TransactionAlertInput = createInput(
+            sourceId = "gmail-key-a",
+            sourcePackage = "com.google.android.gm",
+            title = "HDFC Bank",
+            text = inputText,
+            postedAtEpochMs = 1_700_000_039_500L
+        )
+        val second: TransactionAlertInput = first.copy(sourceId = "gmail-key-b", postedAtEpochMs = 1_700_000_040_500L)
+        repository.capture(first, parser.parseResult(first))
+        repository.capture(second, parser.parseResult(second))
+        assertEquals(1, database.transactionInboxDao().countAlerts())
+        assertEquals(1, database.transactionInboxDao().countActiveTransactions())
+    }
+
+    @Test
+    fun captureKeepsSameTextUnderNewKeyMinutesLaterButMergesSameKey(): Unit = runTest {
+        val first: TransactionAlertInput = createInput(
+            sourceId = "repeat-a",
+            title = "HDFCBK",
+            text = "Rs.450.00 debited from A/c XX1234 on 15-APR for UPI/412839-BIGBASKET.",
+            postedAtEpochMs = 1_700_000_000_000L
+        )
+        val sameKeyLater: TransactionAlertInput = first.copy(postedAtEpochMs = 1_700_000_600_000L)
+        val newKeyLater: TransactionAlertInput = first.copy(sourceId = "repeat-b", postedAtEpochMs = 1_700_000_600_000L)
+        repository.capture(first, parser.parseResult(first))
+        repository.capture(sameKeyLater, parser.parseResult(sameKeyLater))
+        assertEquals(1, database.transactionInboxDao().countAlerts())
+        repository.capture(newKeyLater, parser.parseResult(newKeyLater))
+        assertEquals(2, database.transactionInboxDao().countAlerts())
+    }
+
+    @Test
     fun captureKeepsUnmatchedFinanceLikeAlert(): Unit = runTest {
         val input: TransactionAlertInput = createInput(
             sourceId = "key-2",

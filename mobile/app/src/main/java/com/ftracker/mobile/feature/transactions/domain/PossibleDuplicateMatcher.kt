@@ -10,8 +10,11 @@ object PossibleDuplicateMatcher {
     // Explicit references tolerate late SMS: same IST day ±3 days.
     const val REFERENCE_WINDOW_MS: Long = 3L * 24L * 60L * 60L * 1000L
     private const val MIN_SUBSTRING_LENGTH: Int = 3
-    // Gateway descriptor before '*', e.g. "RSP*SHOP" on a card SMS vs "SHOP" on the email.
-    private val GATEWAY_PREFIX: Regex = Regex("^[A-Z0-9]{2,8}\\s*\\*\\s*")
+    // Payment-gateway descriptor before '*', e.g. "RSP*SHOP" on a card SMS vs "SHOP" on the
+    // email. Known codes only: a brand prefix ("ZOMATO*ORDER") must keep its brand.
+    // ponytail: fixed list; add a code when a real card SMS shows a new gateway.
+    private val GATEWAY_PREFIX: Regex =
+        Regex("^(RSP|RZP|RAZ|RAZORPAY|PYU|PAYU|CCA|CCAV|BD|BDSK|PTM|EBS|CF|CASHFREE|JP|JUSPAY)\\s*\\*\\s*")
     // ponytail: fixed legal-suffix list; move to merchant normalization (parser plan) when it lands.
     private val LEGAL_SUFFIX: Regex = Regex("\\b(PRIVATE LIMITED|PVT\\.? LTD\\.?|LIMITED|LTD\\.?|LLP|INC\\.?)\\s*$")
 
@@ -36,7 +39,8 @@ object PossibleDuplicateMatcher {
             .filter { candidate ->
                 isSameSource(accountId, sourceBankCode, candidate) &&
                     isCloseInTime(occurredAtEpochMs, isTimeUnknown, candidate) &&
-                    isSimilarMerchant(merchantName, candidate.merchantName)
+                    isSimilarMerchant(merchantName, candidate.merchantName) &&
+                    hasEnoughEvidence(accountId, merchantName, isTimeUnknown, candidate)
             }
             .minByOrNull { candidate -> abs(occurredAtEpochMs - candidate.occurredAtEpochMs) }
             ?.id
@@ -50,6 +54,21 @@ object PossibleDuplicateMatcher {
         }
         val bank: String = sourceBankCode.orEmpty().trim()
         return bank.isNotEmpty() && bank.equals(candidate.sourceBankCode.orEmpty().trim(), ignoreCase = true)
+    }
+
+    // Matching on bank alone is weak: a date-only row then spans the whole IST day, so it
+    // also needs a merchant on both rows. Identified accounts keep the original rule.
+    private fun hasEnoughEvidence(
+        accountId: String?,
+        merchantName: String?,
+        isTimeUnknown: Boolean,
+        candidate: Candidate
+    ): Boolean {
+        val isBankOnly: Boolean = accountId == null || candidate.accountId == null
+        if (!isBankOnly || (!isTimeUnknown && !candidate.isTimeUnknown)) {
+            return true
+        }
+        return !merchantName.isNullOrBlank() && !candidate.merchantName.isNullOrBlank()
     }
 
     private fun isCloseInTime(
@@ -78,9 +97,12 @@ object PossibleDuplicateMatcher {
 
     internal fun normalizeMerchant(value: String?): String {
         val upper: String = value.orEmpty().uppercase(Locale.ROOT).trim()
-        val withoutPrefix: String = upper.replaceFirst(GATEWAY_PREFIX, "")
-        val withoutSuffix: String = withoutPrefix.replace(LEGAL_SUFFIX, "")
-        return withoutSuffix.filter { char -> char.isLetterOrDigit() }
+        val raw: String = upper.filter { char -> char.isLetterOrDigit() }
+        val stripped: String = upper.replaceFirst(GATEWAY_PREFIX, "")
+            .replace(LEGAL_SUFFIX, "")
+            .filter { char -> char.isLetterOrDigit() }
+        // A cut-off "RSP*" or a bare "LIMITED" would strip to nothing and match everything.
+        return if (stripped.length >= MIN_SUBSTRING_LENGTH) stripped else raw
     }
 
     private fun istDate(epochMs: Long): LocalDate {

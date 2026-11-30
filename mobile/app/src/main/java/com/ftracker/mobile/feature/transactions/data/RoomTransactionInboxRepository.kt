@@ -105,12 +105,24 @@ class RoomTransactionInboxRepository(
         val nowEpochMs: Long = clock.millis()
         val fingerprint: String = AlertFingerprint.create(
             sourcePackage = input.sourcePackage,
+            notificationKey = input.sourceId,
             title = input.title,
-            text = input.text,
-            postedAtEpochMs = input.postedAtEpochMs
+            text = input.text
         )
         database.withTransaction {
             val hasParsed: Boolean = result.transaction != null || result.statement != null
+            val repost: CapturedAlertEntity? = dao.findAlertByFingerprint(fingerprint)
+                ?: dao.findAlertRepost(
+                    sourcePackage = input.sourcePackage,
+                    title = input.title,
+                    text = input.text,
+                    fromEpochMs = input.postedAtEpochMs - AlertFingerprint.REPOST_WINDOW_MS,
+                    toEpochMs = input.postedAtEpochMs + AlertFingerprint.REPOST_WINDOW_MS
+                )
+            if (repost != null) {
+                refreshRepost(existing = repost, result = result, input = input, hasParsed = hasParsed, nowEpochMs = nowEpochMs)
+                return@withTransaction
+            }
             val insertResult: Long = dao.insertAlert(
                 CapturedAlertEntity(
                     id = UUID.randomUUID().toString(),
@@ -127,29 +139,39 @@ class RoomTransactionInboxRepository(
                     hasParsedTransaction = hasParsed
                 )
             )
-            if (insertResult == CONFLICT_IGNORED) {
-                dao.updateLastSeen(fingerprint = fingerprint, seenAt = nowEpochMs)
-                val existing: CapturedAlertEntity = dao.findAlertByFingerprint(fingerprint)
-                    ?: return@withTransaction
-                if (!existing.hasParsedTransaction && hasParsed) {
-                    persistParsedResult(
-                        alert = existing,
-                        result = result,
-                        occurredAtEpochMs = result.transaction?.occurredAtEpochMs ?: input.postedAtEpochMs,
-                        nowEpochMs = nowEpochMs
-                    )
-                    dao.markAlertParsed(existing.id)
-                }
-                return@withTransaction
-            }
             val alert: CapturedAlertEntity = dao.findAlertByFingerprint(fingerprint)
                 ?: return@withTransaction
+            if (insertResult == CONFLICT_IGNORED) {
+                refreshRepost(existing = alert, result = result, input = input, hasParsed = hasParsed, nowEpochMs = nowEpochMs)
+                return@withTransaction
+            }
             persistParsedResult(
                 alert = alert,
                 result = result,
                 occurredAtEpochMs = result.transaction?.occurredAtEpochMs ?: input.postedAtEpochMs,
                 nowEpochMs = nowEpochMs
             )
+        }
+    }
+
+    // Exact duplicate (same key, or a Gmail-style re-post under a new key): keep one alert,
+    // and attach the parse only if the stored copy never had one.
+    private suspend fun refreshRepost(
+        existing: CapturedAlertEntity,
+        result: TransactionParseResult,
+        input: TransactionAlertInput,
+        hasParsed: Boolean,
+        nowEpochMs: Long
+    ): Unit {
+        dao.updateLastSeen(fingerprint = existing.fingerprint, seenAt = nowEpochMs)
+        if (!existing.hasParsedTransaction && hasParsed) {
+            persistParsedResult(
+                alert = existing,
+                result = result,
+                occurredAtEpochMs = result.transaction?.occurredAtEpochMs ?: input.postedAtEpochMs,
+                nowEpochMs = nowEpochMs
+            )
+            dao.markAlertParsed(existing.id)
         }
     }
 

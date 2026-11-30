@@ -78,6 +78,43 @@ class PossibleDuplicateMatcherTest {
         assertEquals("SAMPLESHOP", PossibleDuplicateMatcher.normalizeMerchant("PYU * SAMPLE SHOP PVT LTD"))
         assertEquals("SAMPLESTORE", PossibleDuplicateMatcher.normalizeMerchant("Sample Store Ltd."))
         assertEquals("SAMPLELIMITEDEDITION", PossibleDuplicateMatcher.normalizeMerchant("Sample Limited Edition"))
+        assertEquals("ZOMATOORDER", PossibleDuplicateMatcher.normalizeMerchant("ZOMATO*ORDER"))
+        assertEquals("ABCD", PossibleDuplicateMatcher.normalizeMerchant("AB*CD"))
+        assertEquals("RSP", PossibleDuplicateMatcher.normalizeMerchant("RSP*"))
+        assertEquals("LIMITED", PossibleDuplicateMatcher.normalizeMerchant("Limited"))
+    }
+
+    @Test
+    fun bankOnlyDateOnlyMatchNeedsMerchantsOnBothRows(): Unit {
+        val inputNoMerchant: PossibleDuplicateMatcher.Candidate =
+            candidate.copy(accountId = null, merchantName = null, isTimeUnknown = true)
+        val actualWithoutMerchant: String? = PossibleDuplicateMatcher.findMatchId(
+            accountId = null,
+            sourceBankCode = "HDFC",
+            merchantName = null,
+            occurredAtEpochMs = 1_000_000L + 5L * 3_600_000L,
+            isTimeUnknown = false,
+            candidates = listOf(inputNoMerchant)
+        )
+        assertNull(actualWithoutMerchant)
+        val actualWithMerchant: String? = PossibleDuplicateMatcher.findMatchId(
+            accountId = null,
+            sourceBankCode = "HDFC",
+            merchantName = "BIGBASKET",
+            occurredAtEpochMs = 1_000_000L + 5L * 3_600_000L,
+            isTimeUnknown = false,
+            candidates = listOf(candidate.copy(accountId = null, isTimeUnknown = true))
+        )
+        assertEquals("twin", actualWithMerchant)
+        val actualTimedNoMerchant: String? = PossibleDuplicateMatcher.findMatchId(
+            accountId = null,
+            sourceBankCode = "HDFC",
+            merchantName = null,
+            occurredAtEpochMs = 1_000_000L + 30_000L,
+            isTimeUnknown = false,
+            candidates = listOf(candidate.copy(accountId = null, merchantName = null))
+        )
+        assertEquals("twin", actualTimedNoMerchant)
     }
 
     @Test
