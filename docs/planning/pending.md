@@ -22,7 +22,7 @@ Model hints: **Sonnet · build** for patterns, copy and small UI fixes; **Opus �
 
 Shipped already (do not redo): dedupe of Gmail re-posts and account-less twins (#32), sender-first bank, Axis catch-all fix, `*` and gateway prefixes in merchants, zero-width characters in amounts, Slice Gmail spend, Gmail bundle split, adb posts ignored in release (#33).
 
-- [ ] **S0 · Housekeeping (Sonnet · build)**  
+- [x] **S0 · Housekeeping (Sonnet · build)** — PR #34  
   Goal: no real data in the working tree; e2e scripts run on any day.  
   Do: rewrite the real examples in `docs/features/parser-accuracy-plan.md` as synthetic ones (keep findings and fix rules; history rewrite only if Harsh asks). Fix `mobile/docs/home_totals_e2e.sh`, which hard-codes the alert date `12-07-26`: use today's date (IST) and a synthetic card suffix.  
   Accept: `rg` finds no real-looking names, UPI IDs or card digits in `docs/`; script posts alerts dated today.
