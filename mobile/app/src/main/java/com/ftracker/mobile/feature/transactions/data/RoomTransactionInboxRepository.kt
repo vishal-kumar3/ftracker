@@ -270,7 +270,9 @@ class RoomTransactionInboxRepository(
             )
             accountDao.insertStatement(statement)
             statementPaymentLinker.reallocateCard(account.id)
-            onStatementCaptured?.invoke(statement)
+            if (accountDao.findStatementById(statement.id)?.status != "PAID") {
+                onStatementCaptured?.invoke(statement)
+            }
             dao.dismissAlert(alertId = alert.id, dismissedAt = nowEpochMs)
             return true
         }
