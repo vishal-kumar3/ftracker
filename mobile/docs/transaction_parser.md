@@ -53,7 +53,7 @@ Room Flow -> NotificationsViewModel -> Inbox (card review + compact list; see in
 `ParsedTransaction` currently captures:
 
 - `sourceId`: notification key, used to trace the parsed record back to the source alert.
-- `sourceBankCode`: detected or pattern-provided bank code, such as `HDFC`, `AXIS`, or `SBI`.
+- `sourceBankCode`: bank code, such as `HDFC`, `AXIS`, or `SBI`. A trusted sender (an SMS sender id as the title, or any title from an SMS or email app) wins over a pattern's bank; then the pattern, the app package, and the body (word-bounded, payee-side names skipped). See [`supported_transaction_patterns.md`](./supported_transaction_patterns.md).
 - `type`: `DEBIT` or `CREDIT`.
 - `amountMinor`: amount in minor units. For INR this means paise, so `Rs.450.00` becomes `45000`.
 - `currencyCode`: currently defaults to `INR`.
