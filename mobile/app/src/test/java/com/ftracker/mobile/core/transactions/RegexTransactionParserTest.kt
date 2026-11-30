@@ -861,6 +861,84 @@ class RegexTransactionParserTest {
     }
 
     @Test
+    fun documentedSmsHeadersNameTheBankForRulesWithoutOne(): Unit {
+        val inputText: String = "Rs.999.00 debited from A/c XX4321 at SAMPLE STORE."
+        val expected: Map<String, String> = mapOf(
+            "ICICIBK" to "ICICI",
+            "SBICARD" to "SBI",
+            "SBIBNK" to "SBI",
+            "JD-SBIPSG-S" to "SBI",
+            "AX-SBIUPI-S" to "SBI",
+            "BOBBNK" to "BOB",
+            "HDFCBK" to "HDFC",
+            "AXISBK" to "AXIS",
+            "KOTAKB" to "KOTAK",
+            "YESBNK" to "YES",
+            "PNBSMS" to "PNB",
+            "IDFCFB" to "IDFC",
+            "AD-SLCBNK-S" to "SLICE"
+        )
+        val actual: Map<String, String?> = expected.keys.associateWith { title ->
+            parser.parse(createInput(title = title, text = inputText))?.sourceBankCode
+        }
+        assertEquals(expected, actual)
+    }
+
+    @Test
+    fun senderHeaderEarnsTheBankBonusOnRulesWithoutOwnBank(): Unit {
+        val inputText: String = "Rs.250.00 debited via UPI to SAMPLE CAFE on 12-Nov-26."
+        val withHeader: ParsedTransaction = assertNotNull(parser.parse(createInput(title = "AXISBK", text = inputText)))
+        val withoutHeader: ParsedTransaction = assertNotNull(parser.parse(createInput(title = "Alerts", text = inputText)))
+        assertEquals(withoutHeader.confidence + 0.1, withHeader.confidence, 0.0001)
+    }
+
+    @Test
+    fun bankSignatureAfterAPhoneNumberOrDashIsNotPayeeSide(): Unit {
+        val inputPhone: TransactionAlertInput = createInput(
+            title = "Alerts",
+            text = "Rs. 40.00 debited via UPI to SAMPLE CAFE on 12-Nov-26. Not you? SMS BLOCK to 919000000000 Axis Bank"
+        )
+        val inputDash: TransactionAlertInput = createInput(
+            title = "Alerts",
+            text = "Rs. 40.00 debited via UPI to SAMPLE CAFE on 12-Nov-26. Call 18000000000 to report - Axis Bank"
+        )
+        assertEquals("AXIS", parser.parse(inputPhone)?.sourceBankCode)
+        assertEquals("AXIS", parser.parse(inputDash)?.sourceBankCode)
+    }
+
+    @Test
+    fun chatTitleFromNonSenderAppDoesNotOverridePatternBank(): Unit {
+        val input: TransactionAlertInput = TransactionAlertInput(
+            sourceId = "test-key",
+            sourcePackage = "com.whatsapp",
+            title = "Sample Hdfc Friends",
+            text = "Rs.120.00 spent on your Axis Bank Credit Card 1234 at SAMPLE SHOP on 12-Nov-26.",
+            postedAtEpochMs = 0L
+        )
+        val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
+        assertEquals("AXIS", actualTransaction.sourceBankCode)
+    }
+
+    @Test
+    fun contactNamedBobIsNotBankOfBaroda(): Unit {
+        val input: TransactionAlertInput = createInput(
+            title = "Bob",
+            text = "Rs.120.00 spent on your Axis Bank Credit Card 1234 at SAMPLE SHOP on 12-Nov-26."
+        )
+        assertEquals("AXIS", parser.parse(input)?.sourceBankCode)
+    }
+
+    @Test
+    fun channelKeywordNeedsAWordStart(): Unit {
+        val input: TransactionAlertInput = createInput(
+            title = "Alerts",
+            text = "Rs. 90.00 debited for purpose SAMPLE to SAMPLE STORE on 12-Nov-26."
+        )
+        val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
+        assertEquals(TransactionChannel.UNKNOWN, actualTransaction.channel)
+    }
+
+    @Test
     fun bankCodeNeedsAWordBoundary(): Unit {
         val input: TransactionAlertInput = createInput(
             title = "Alerts",

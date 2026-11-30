@@ -165,7 +165,7 @@ object IndianBankTransactionPatterns {
             id = "axis-upi-debit",
             bankCode = null,
             bodyPattern = Regex(
-                """$inr\s*$amount\s+(?:spent|debited|paid).*?(?:upi\s+to|\bto\b|\bat\b)\s*$merchant(?:\s+rrn\s*$reference|\s+on\b|\.|,|;|$)""",
+                """$inr\s*$amount\s+(?:spent|debited|paid).*?(?:\bupi\s+to|\bto\b|\bat\b)\s*$merchant(?:\s+rrn\s*$reference|\s+on\b|\.|,|;|$)""",
                 options
             ),
             type = TransactionType.DEBIT,

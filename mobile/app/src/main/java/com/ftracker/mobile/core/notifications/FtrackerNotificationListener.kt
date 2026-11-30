@@ -14,6 +14,7 @@ import kotlinx.coroutines.launch
 
 class FtrackerNotificationListener : NotificationListenerService() {
     private val transactionParser: RegexTransactionParser = RegexTransactionParser()
+    private val bundleEpochs: BundleEpochs = BundleEpochs()
 
     override fun onListenerConnected(): Unit {
         CaptureHeartbeat.markConnected(this)
@@ -34,9 +35,16 @@ class FtrackerNotificationListener : NotificationListenerService() {
         val extras: Bundle = notification.extras
         val bundleLines: List<String> = readTextLines(extras)
         val isGroupSummary: Boolean = notification.flags and Notification.FLAG_GROUP_SUMMARY != 0
-        val inputs: List<TransactionAlertInput> = if (isGroupSummary && bundleLines.isNotEmpty()) {
+        val hasChildren: Boolean = isGroupSummary && hasActiveChildren(statusBarNotification)
+        if (hasChildren && bundleLines.isNotEmpty()) {
+            return
+        }
+        val inputs: List<TransactionAlertInput> = if (
+            NotificationBundle.shouldSplit(isGroupSummary, bundleLines.size, hasChildren)
+        ) {
             NotificationBundle.split(
                 key = statusBarNotification.key,
+                epoch = bundleEpochs.epochFor(statusBarNotification.key, statusBarNotification.postTime),
                 sourcePackage = statusBarNotification.packageName,
                 lines = bundleLines,
                 postedAtEpochMs = statusBarNotification.postTime
@@ -60,6 +68,22 @@ class FtrackerNotificationListener : NotificationListenerService() {
                     application.transactionInboxRepository.capture(input, result)
                 }
             }
+        }
+    }
+
+    override fun onNotificationRemoved(statusBarNotification: StatusBarNotification): Unit {
+        if (statusBarNotification.notification.flags and Notification.FLAG_GROUP_SUMMARY != 0) {
+            bundleEpochs.clear(statusBarNotification.key)
+        }
+    }
+
+    // Another notification of the same group (one email) is showing on its own.
+    private fun hasActiveChildren(summary: StatusBarNotification): Boolean {
+        val active: Array<StatusBarNotification> = runCatching { activeNotifications }.getOrNull() ?: return false
+        return active.any { other ->
+            other.key != summary.key &&
+                other.groupKey == summary.groupKey &&
+                other.notification.flags and Notification.FLAG_GROUP_SUMMARY == 0
         }
     }
 
