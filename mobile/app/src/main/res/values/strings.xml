@@ -619,7 +619,7 @@
     <string name="home_bridge_kind_investment">Investment</string>
     <string name="home_bridge_kind_split_payback">A friend paying back their share</string>
     <string name="home_bridge_kind_one_off">One-off (kept out of everyday spend)</string>
-    <string name="home_bridge_auto_one_off">Flagged as a one-off because it is large for this scope. Untick it to say "Not a one-off".</string>
+    <string name="home_bridge_kind_one_off_auto">One-off (flagged as large for this scope; untick it to say "Not a one-off")</string>
     <string name="home_bridge_saved">Saved</string>
     <string name="card_merge_action">Merge card</string>
     <string name="card_merge_choose">Choose the card to keep</string>
