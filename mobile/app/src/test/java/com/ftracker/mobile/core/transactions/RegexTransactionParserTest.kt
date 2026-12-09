@@ -95,14 +95,14 @@ class RegexTransactionParserTest {
     fun parseSliceCreditCardSpent(): Unit {
         val input: TransactionAlertInput = createInput(
             title = "SLICE",
-            text = "Rs. 124 spent on your credit card xx7878 at TESTMERCHANT on 16-Jul-26 (UPI Ref: 616982957103). Not you? Call 080-4832-9999 - slice"
+            text = "Rs. 124 spent on your credit card xx1357 at TESTMERCHANT on 16-Jul-26 (UPI Ref: 616982957103). Not you? Call 080-4832-9999 - slice"
         )
         val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
         assertEquals(TransactionType.DEBIT, actualTransaction.type)
         assertEquals(12400L, actualTransaction.amountMinor)
         assertEquals("SLICE", actualTransaction.sourceBankCode)
         assertEquals(PaymentInstrumentType.CREDIT_CARD, actualTransaction.instrument.type)
-        assertEquals("7878", actualTransaction.instrument.lastDigits)
+        assertEquals("1357", actualTransaction.instrument.lastDigits)
         assertEquals("TESTMERCHANT", actualTransaction.merchantName)
         assertEquals("616982957103", actualTransaction.reference)
         assertEquals(TransactionChannel.UPI, actualTransaction.channel)
@@ -665,13 +665,13 @@ class RegexTransactionParserTest {
     fun parseSliceRefundOfProcessed(): Unit {
         val input: TransactionAlertInput = createInput(
             title = "AD-SLCBNK-S",
-            text = "Refund of Rs. 388.68 from Uber has been successfully processed to your credit card xxxx7878 - slice"
+            text = "Refund of Rs. 388.68 from Uber has been successfully processed to your credit card xxxx1357 - slice"
         )
         val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
         assertEquals(TransactionType.CREDIT, actualTransaction.type)
         assertEquals(38868L, actualTransaction.amountMinor)
         assertEquals("SLICE", actualTransaction.sourceBankCode)
-        assertEquals("7878", actualTransaction.instrument.lastDigits)
+        assertEquals("1357", actualTransaction.instrument.lastDigits)
         assertEquals(PaymentInstrumentType.CREDIT_CARD, actualTransaction.instrument.type)
         assertEquals("Uber", actualTransaction.merchantName)
         assertTrue(MoneyInSignals.isRefundText(input.text))
@@ -802,9 +802,9 @@ class RegexTransactionParserTest {
             ),
             Fixture(
                 title = "AD-SLCBNK-S",
-                text = "Refund of Rs. 388.68 from Uber has been successfully processed to your credit card xxxx7878 - slice",
+                text = "Refund of Rs. 388.68 from Uber has been successfully processed to your credit card xxxx1357 - slice",
                 expectedAmountMinor = 38868L,
-                expectedLastDigits = "7878"
+                expectedLastDigits = "1357"
             ),
             Fixture(
                 title = "Bharat Interface for Money",
