@@ -209,7 +209,7 @@ export default function RealUserUxAudit() {
           why="The first thing you look at after a UPI ping is this hero. Counting queue items made the product feel wrong on day one — that arithmetic is fixed; still no category breakdown on the phone."
         />
         <WorstIssue
-          title="“N left” still counts the card you are looking at"
+          title="“N left” counted the card you are looking at (fixed in U3, PR #42)"
           screen="Inbox card"
           expected="Remaining count is the cards after this one, and filter chips have a one-line hint."
           got="6 left with this card on screen. Supported / Today / This month / More with no helper."
@@ -463,10 +463,10 @@ export default function RealUserUxAudit() {
           ],
           [
             "Low",
-            "Taste",
+            "Shipped",
             "Inbox",
             "“N left” includes the current card; filters unexplained",
-            "6 left with this card on screen. Supported / Today / This month / More with no helper. Date windows use device TZ, not IST.",
+            "U3 (PR #42): “N left” counts cards after the one on screen, a one-line hint sits under the quick chips, and Today / This month (and the empty See {month} label) use IST. Unit-tested; not checked on a device.",
           ],
           [
             "Low",

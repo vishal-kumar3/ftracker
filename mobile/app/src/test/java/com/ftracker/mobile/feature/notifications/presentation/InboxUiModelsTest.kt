@@ -144,6 +144,18 @@ class InboxUiModelsTest {
     }
 
     @Test
+    fun cardsAfterCurrentCount_excludesCardOnScreen(): Unit {
+        assertEquals(0, NotificationsUiState(reviewQueue = emptyList()).cardsAfterCurrentCount)
+        val one: List<TransactionInboxItem> = List(1) { item() }
+        val lastCard: NotificationsUiState = NotificationsUiState(reviewQueue = one)
+        assertEquals(0, lastCard.cardsAfterCurrentCount)
+        assertEquals(1, lastCard.remainingCount)
+        val six: NotificationsUiState = NotificationsUiState(reviewQueue = List(6) { item() })
+        assertEquals(5, six.cardsAfterCurrentCount)
+        assertEquals(6, six.remainingCount)
+    }
+
+    @Test
     fun progress_countsFiledAndUndoLowersFiled(): Unit {
         val start: InboxProgress = InboxUiModels.progress(null, 3)
         assertEquals(InboxProgress(3, 0), start)
