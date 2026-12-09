@@ -94,7 +94,7 @@ Shipped already (do not redo): dedupe of Gmail re-posts and account-less twins (
   Do: "N left" counts cards after the one on screen; one-line hint for filter chips; Inbox date windows (Today / This month) use IST, not the device zone (`NotificationsViewModel.kt:479`, `NotificationsFragment.kt:627`).  
   Accept: unit test for count and IST windows.
 
-- [x] **U4 · Editable card activity (Sonnet · build)** — PR #TBD  
+- [x] **U4 · Editable card activity (Sonnet · build)** — PR #46  
   Do: card detail activity rows open the same edit dialog as Home (category, note, delete with undo); allow loading more than 50 (`CardDetailViewModel` `ACTIVITY_LIMIT`, `CardDetailActivityAdapter` not clickable).  
   Accept: tap → edit → saved via LWW path.
 
