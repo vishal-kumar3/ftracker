@@ -9,7 +9,9 @@ data class AccountsUiState(
     val accounts: List<AccountListItem> = emptyList(),
     val dueGroups: List<DueTimelineGroup> = emptyList(),
     /** IST calendar month across live approved credit cards; null with no eligible spend. */
-    val combinedRewards: CombinedRewards? = null
+    val combinedRewards: CombinedRewards? = null,
+    /** Statement id → amount linked repayments cover. Paid exactly by them: undo says "Mark unpaid". */
+    val linkedRepaymentMinorByStatement: Map<String, Long> = emptyMap()
 )
 
 sealed interface AccountsEvent {

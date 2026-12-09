@@ -1,5 +1,6 @@
 package com.ftracker.mobile.feature.accounts.presentation
 
+import com.ftracker.mobile.feature.accounts.domain.StatementPaidSource
 import android.Manifest
 import android.os.Build
 import android.os.Bundle
@@ -277,14 +278,23 @@ class AccountsFragment : Fragment() {
             }
             return
         }
+        // "Undo paid" only fits a bill you marked paid yourself. A statement a repayment paid is not something to
+        // undo; reopening it is a deliberate override.
+        val linkedMinor: Long = viewModel.uiState.value.linkedRepaymentMinorByStatement[item.statement.id] ?: 0L
+        val paidByRepayment: Boolean =
+            StatementPaidSource.isPaidByRepayment(isPaid, item.statement.paidMinor, linkedMinor)
         itemBinding.dueActionButton.setText(
-            if (isPaid) R.string.action_undo_paid else R.string.action_mark_paid
+            when {
+                paidByRepayment -> R.string.action_mark_unpaid
+                isPaid -> R.string.action_undo_paid
+                else -> R.string.action_mark_paid
+            }
         )
         itemBinding.dueActionButton.contentDescription = getString(
-            if (isPaid) {
-                R.string.action_undo_paid_content_description
-            } else {
-                R.string.action_mark_paid_content_description
+            when {
+                paidByRepayment -> R.string.action_mark_unpaid_content_description
+                isPaid -> R.string.action_undo_paid_content_description
+                else -> R.string.action_mark_paid_content_description
             }
         )
         itemBinding.dueActionButton.setOnClickListener { button ->

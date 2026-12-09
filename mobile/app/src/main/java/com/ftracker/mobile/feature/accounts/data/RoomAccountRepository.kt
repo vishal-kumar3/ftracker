@@ -28,6 +28,7 @@ import com.ftracker.mobile.feature.transactions.data.local.TransactionInboxDao
 import com.ftracker.mobile.feature.transactions.domain.SyncMutationResult
 import com.ftracker.mobile.feature.transactions.domain.TransactionSyncCursor
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import java.time.Clock
 import java.util.UUID
 
@@ -95,6 +96,9 @@ class RoomAccountRepository(
     override fun observeAccounts(): Flow<List<AccountEntity>> {
         return dao.observeAccounts()
     }
+
+    override fun observeLinkedStatementSums(): Flow<Map<String, Long>> =
+        dao.observeLinkedStatementSums().map { rows -> rows.associate { row -> row.statementId to row.linkedMinor } }
 
     override fun observeStatements(): Flow<List<CardStatementEntity>> {
         return dao.observeStatements()
