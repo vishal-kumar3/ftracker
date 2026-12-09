@@ -75,14 +75,14 @@ class EmailAlertParsingTest {
                 gmail(
                     title = "slice",
                     text = "₹60 spent on your credit card\nHi there, you made a UPI payment of ₹60 to SAMPLE CAFE " +
-                        "using your slice credit card xx7878 on 08 Dec 2026."
+                        "using your slice credit card xx4321 on 08 Dec 2026."
                 )
             )
         )
         assertEquals("SLICE", tx.sourceBankCode)
         assertEquals(6_000L, tx.amountMinor)
         assertEquals(TransactionType.DEBIT, tx.type)
-        assertEquals("7878", tx.instrument.lastDigits)
+        assertEquals("4321", tx.instrument.lastDigits)
         assertEquals("SAMPLE CAFE", tx.merchantName)
     }
 
