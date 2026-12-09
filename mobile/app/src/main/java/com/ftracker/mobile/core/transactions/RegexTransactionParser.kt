@@ -180,6 +180,10 @@ class RegexTransactionParser(
                 match.groupValues[4].toIntOrNull() ?: 0
             )
         }.getOrNull()
+        if (time == null && postedAtEpochMs > 0L && localDate == postedDate) {
+            // Date-only alert from the same IST day it was posted: the post time is the best time we have.
+            return postedAtEpochMs to false
+        }
         val zoned: java.time.ZonedDateTime =
             time?.let { value -> localDate.atTime(value).atZone(ist) }
                 ?: localDate.atStartOfDay(ist)
@@ -239,14 +243,14 @@ class RegexTransactionParser(
         if (!hasAmount || zeroAmountSignal.containsMatchIn(lowerText)) {
             return false
         }
-        val hasStrongVerb: Boolean = strongTransactionVerbs.any { verb -> lowerText.contains(verb) }
+        val hasStrongVerb: Boolean = strongTransactionVerbPattern.containsMatchIn(lowerText)
         if (!hasStrongVerb) {
             return false
         }
         if (hardPromotionalSignals.any { signal -> lowerText.contains(signal) }) {
             return false
         }
-        val hasCompletedPayment: Boolean = completedPaymentVerbs.any { verb -> lowerText.contains(verb) }
+        val hasCompletedPayment: Boolean = completedPaymentVerbPattern.containsMatchIn(lowerText)
         val hasSoftPromo: Boolean = softPromotionalSignals.any { signal -> lowerText.contains(signal) }
         return !hasSoftPromo || hasCompletedPayment
     }
@@ -519,6 +523,15 @@ class RegexTransactionParser(
             "refunded",
             "reversed"
         )
+        // Letter-bounded (text is lowercased) so "Prepaid" in order mails or "unpaid" is not a money verb;
+        // a digit may touch the verb ("Rs.500debited").
+        private fun wordPattern(words: List<String>): Regex = Regex(
+            words.joinToString(separator = "|", prefix = """(?<![a-z])(?:""", postfix = """)(?![a-z])""") { word ->
+                Regex.escape(word).replace(" ", """\E\s+\Q""")
+            }
+        )
+        private val strongTransactionVerbPattern: Regex by lazy { wordPattern(strongTransactionVerbs) }
+        private val completedPaymentVerbPattern: Regex by lazy { wordPattern(completedPaymentVerbs) }
         private val hardPromotionalSignals: List<String> = listOf(
             "cashback offer",
             "apply now",
