@@ -149,6 +149,14 @@ class CardDetailViewModel(
                     mutableEffects.emit(AccountsEffect.ShowMessage(R.string.rewards_entry_save_failed))
                 }
             }
+            is AccountsEvent.SetUtilizationTarget -> viewModelScope.launch {
+                val ok: Boolean = runCatching {
+                    accountRepository.setUtilizationTarget(accountId, event.percent)
+                }.getOrDefault(false)
+                if (!ok) {
+                    mutableEffects.emit(AccountsEffect.ShowMessage(R.string.notification_action_failed))
+                }
+            }
             is AccountsEvent.AddRewardEntry -> viewModelScope.launch {
                 val saved: com.ftracker.mobile.feature.accounts.data.local.RewardEntryEntity? = runCatching {
                     accountRepository.addRewardEntry(

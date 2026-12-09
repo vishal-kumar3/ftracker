@@ -1,6 +1,6 @@
 # Feature: credit utilization awareness (default 30%)
 
-Status: proposed · not shipped  
+Status: shipped (U6) · phone edit, web read-only mirror  
 Audience: product + implementers  
 Related screens: Accounts (M5), card detail, optional Settings
 
@@ -57,6 +57,8 @@ Store on the card / account entity (Room + sync payload):
 | (existing) limit, used / outstanding | unchanged | compute `used * 100 / limit` |
 
 Migration: backfill existing credit cards that have a limit to `30`; leave limit-less cards `null`.
+
+**As shipped (U6, Room v21):** `utilizationTargetPercent INTEGER NOT NULL DEFAULT 30`, with **0 = off** instead of null. Every row gets 30 from the column default, so a card that gains a limit later already has the default (with null-as-off there would be no way to tell "never set" from "turned off"). The cue only shows for a credit card with a limit > 0 and a target of 1–100; the threshold is exact (used × 100 ≥ limit × target), not the rounded percent. Phone: Accounts tile caption "Above your N% target", card detail summary plus a "Utilization target · N%" row that opens an edit dialog (empty or 0 = off). Sync: `utilizationTargetPercent` on the accounts payload; the web Cards tile shows "Above your N% target" (read-only; older phones omit the field, so it's treated as 30). Editing from the web is not in v1.
 
 ## Design (Figma)
 

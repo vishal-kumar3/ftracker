@@ -186,6 +186,14 @@
     <string name="accounts_next_due_format">Next due %1$s · %2$s</string>
     <string name="card_detail_statement_meta">%1$s · total %2$s · min %3$s · paid %4$s</string>
     <string name="accounts_utilization_format">Utilization %1$d%%</string>
+    <string name="accounts_above_utilization_target">Above your %1$d%% target</string>
+    <string name="utilization_target_row">Utilization target · %1$d%%</string>
+    <string name="utilization_target_off">No utilization target · we won\'t flag this card</string>
+    <string name="utilization_target_title">Utilization target</string>
+    <string name="utilization_target_body">A common tip is to keep used credit under about 30% of the limit. Yours can be different. This can affect a credit score; ftracker does not check scores.</string>
+    <string name="utilization_target_field">Target</string>
+    <string name="utilization_target_helper">1–100. Leave empty or 0 to turn it off.</string>
+    <string name="utilization_target_error">Enter a number from 0 to 100</string>
     <string name="due_timeline_title">Due timeline</string>
     <string name="due_timeline_hint">Mark paid when you clear a bill outside the app. Ftracker does not pay banks.</string>
     <string name="due_group_overdue">Overdue</string>

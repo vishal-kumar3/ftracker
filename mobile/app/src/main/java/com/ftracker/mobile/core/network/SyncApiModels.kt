@@ -51,7 +51,8 @@ data class SyncAccountResponse(
     val updatedAtEpochMs: Long,
     val deletedAtEpochMs: Long?,
     val statementDay: Int? = null,
-    val pointValueMilliRupees: Int? = null
+    val pointValueMilliRupees: Int? = null,
+    val utilizationTargetPercent: Int = 30
 )
 
 @Serializable

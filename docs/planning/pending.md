@@ -102,7 +102,7 @@ Shipped already (do not redo): dedupe of Gmail re-posts and account-less twins (
   Do: on a flagged row, "Not a duplicate" (clears flag) and "Same as …" (soft-deletes this row, with undo). Never auto-merge.  
   Accept: repository tests; spend totals update.
 
-- [ ] **U6 · Credit utilization target (Opus · plan first)**  
+- [x] **U6 · Credit utilization target (Opus · plan first)** — PR #49  
   Per [`feature-credit-utilization-awareness.md`](../features/feature-credit-utilization-awareness.md) (not shipped): per-card `utilizationTargetPercent` (default 30 when a limit exists), pill on the account tile, row on card detail, Sync + web mirror, migration backfill.
 
 ## P2 · Deferred (pick only when Harsh asks or P0/P1 are done)

@@ -59,6 +59,8 @@ export type SyncAccount = {
   statementDay?: number | null;
   /** Rupee value of one reward point in milli-rupees (₹0.25 = 250; 1..100000). Null/absent = not set. */
   pointValueMilliRupees?: number | null;
+  /** Utilization target percent (0 = off, 1..100). Older phones omit it; treat absent as 30. Read-only here. */
+  utilizationTargetPercent?: number;
 };
 
 export type RewardKind = "EARNED" | "REDEEMED" | "EXPIRED" | "BALANCE";

@@ -238,7 +238,8 @@ interface AccountDao {
                updatedAtEpochMs,
                deletedAtEpochMs,
                statementDay,
-               pointValueMilliRupees
+               pointValueMilliRupees,
+               utilizationTargetPercent
         FROM accounts
         WHERE updatedAtEpochMs > :afterUpdatedAtEpochMs
            OR (updatedAtEpochMs = :afterUpdatedAtEpochMs AND id > :afterId)
@@ -459,6 +460,9 @@ interface AccountDao {
 
     @Query("UPDATE accounts SET pointValueMilliRupees = :value, updatedAtEpochMs = :now WHERE id = :id AND deletedAtEpochMs IS NULL AND kind = 'CREDIT_CARD'")
     suspend fun setPointValue(id: String, value: Int?, now: Long): Int
+
+    @Query("UPDATE accounts SET utilizationTargetPercent = :percent, updatedAtEpochMs = :now WHERE id = :id AND deletedAtEpochMs IS NULL AND kind = 'CREDIT_CARD'")
+    suspend fun setUtilizationTarget(id: String, percent: Int, now: Long): Int
 }
 
 data class AccountSyncRow(
@@ -477,7 +481,8 @@ data class AccountSyncRow(
     val updatedAtEpochMs: Long,
     val deletedAtEpochMs: Long?,
     val statementDay: Int?,
-    val pointValueMilliRupees: Int?
+    val pointValueMilliRupees: Int?,
+    val utilizationTargetPercent: Int = UtilizationTarget.DEFAULT_PERCENT
 )
 
 data class StatementSyncRow(
