@@ -405,6 +405,8 @@ class NotificationsFragment : Fragment() {
             reviewGestures?.reset()
             boundTriageModel = null
             boundReviewTransactionId = item.transactionId
+            // Next card starts at its hero, not where the previous card was scrolled to.
+            viewBinding.reviewCard.reviewCardScroll.scrollTo(0, 0)
             categoryPage = 0
             viewBinding.reviewCard.categoryKeyPager.scrollToPosition(0)
         }
