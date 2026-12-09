@@ -1,4 +1,5 @@
 import type { SyncTransaction } from "../api/types";
+import { MAX_TAGS } from "../transactions/tags";
 import {
   NOT_ONE_OFF,
   ONE_OFF,
@@ -51,13 +52,18 @@ export function medianDebitMinor(rows: readonly SyncTransaction[], hideInvestmen
   return amounts.length < AUTO_ONE_OFF_MIN_HISTORY ? null : amounts[Math.floor(amounts.length / 2)];
 }
 
-/** True when tagged, or (no "not_one_off" correction) the debit is large against [medianMinor]. */
+/**
+ * True when tagged, or (plain spend with no "not_one_off" correction) the debit is large against [medianMinor].
+ * Investment, own-transfer and bill-payment debits are never auto-flagged.
+ */
 export function isOneOff(row: SyncTransaction, medianMinor: number | null): boolean {
   const tags: readonly string[] = row.tags ?? [];
   if (tags.includes(ONE_OFF)) {
     return true;
   }
+  // Only plain spend is auto-flagged: an investment (e.g. a monthly SIP) is not a one-off.
   return (
+    debitBucket(row) === "spend" &&
     !tags.includes(NOT_ONE_OFF) &&
     medianMinor !== null &&
     row.amountMinor >= AUTO_ONE_OFF_FLOOR_MINOR &&
@@ -122,12 +128,30 @@ export function computeBridge(
 /**
  * New tag list after the user picks [selected] kinds. Unticking a one-off that was only auto-flagged
  * ([wasOneOff] without the tag) stores "not_one_off"; ticking it again clears that and stores "one_off".
+ * Money kinds (and "not_one_off") go first so the 8-tag cap can never drop them.
  */
 export function applyMoneyKinds(tags: readonly string[], selected: ReadonlySet<string>, wasOneOff: boolean): string[] {
-  const next: string[] = tags.filter((t) => !USER_KINDS.includes(t) && t !== NOT_ONE_OFF);
-  next.push(...USER_KINDS.filter((k) => selected.has(k)));
+  const kinds: string[] = USER_KINDS.filter((k) => selected.has(k));
   if (!selected.has(ONE_OFF) && wasOneOff) {
-    next.push(NOT_ONE_OFF);
+    kinds.push(NOT_ONE_OFF);
   }
-  return next;
+  const others: string[] = tags.filter((t) => !USER_KINDS.includes(t) && t !== NOT_ONE_OFF);
+  return [...kinds, ...others].slice(0, MAX_TAGS);
+}
+
+/**
+ * Tags to save from a correction UI (phone: MoneyKindTags.applyCorrection). The one-off state is only touched
+ * when the user changed that box ([oneOffChanged]): an auto-flagged one-off (shown ticked, no "one_off" tag)
+ * stays automatic when the user only changes another kind, so neither "one_off" nor "not_one_off" is written.
+ */
+export function applyMoneyKindCorrection(
+  tags: readonly string[],
+  selected: ReadonlySet<string>,
+  wasOneOff: boolean,
+  oneOffChanged: boolean
+): string[] {
+  const autoFlagged: boolean = wasOneOff && !tags.includes(ONE_OFF);
+  return autoFlagged && !oneOffChanged
+    ? applyMoneyKinds(tags, new Set([...selected].filter((k) => k !== ONE_OFF)), false)
+    : applyMoneyKinds(tags, selected, wasOneOff);
 }

@@ -97,7 +97,7 @@
     if (prevBounds.startMs === null || prevBounds.endMs === null) {
       return null;
     }
-    return monthlyBurn(prevRows, prevBounds.startMs, prevBounds.endMs);
+    return monthlyBurn(prevRows, prevBounds.startMs, prevBounds.endMs, spendChoice.choice.hideInvestments);
   });
   const change = $derived(
     compareSpend === null ? null : percentChange(spendThisPeriod, compareSpend)

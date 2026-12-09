@@ -177,25 +177,31 @@ object SpendBridgeSheet {
         val checked: BooleanArray = BooleanArray(kinds.size) { i: Int ->
             if (kinds[i] == MoneyKindTags.ONE_OFF) wasOneOff else tags.contains(kinds[i])
         }
+        val autoFlagged: Boolean = wasOneOff && !tags.contains(MoneyKindTags.ONE_OFF)
+        // The auto-flag hint goes on the one-off item itself: a dialog message would replace the checkbox list.
         val labels: Array<String> = kinds.map { kind: String ->
             context.getString(
                 when (kind) {
                     MoneyKindTags.OWN_TRANSFER -> R.string.home_bridge_kind_own_transfer
                     MoneyKindTags.INVESTMENT -> R.string.home_bridge_kind_investment
                     MoneyKindTags.SPLIT_PAYBACK -> R.string.home_bridge_kind_split_payback
-                    else -> R.string.home_bridge_kind_one_off
+                    else -> if (autoFlagged) R.string.home_bridge_kind_one_off_auto else R.string.home_bridge_kind_one_off
                 }
             )
         }.toTypedArray()
         val initial: BooleanArray = checked.copyOf()
-        val autoFlagged: Boolean = wasOneOff && !tags.contains(MoneyKindTags.ONE_OFF)
+        val oneOffIndex: Int = kinds.indexOf(MoneyKindTags.ONE_OFF)
+        fun savedTags(): List<String> = MoneyKindTags.applyCorrection(
+            tags = tags,
+            selected = kinds.filterIndexed { i: Int, _ -> checked[i] }.toSet(),
+            wasOneOff = wasOneOff,
+            oneOffChanged = oneOffIndex >= 0 && checked[oneOffIndex] != initial[oneOffIndex]
+        )
         MaterialAlertDialogBuilder(context)
             .setTitle(R.string.home_bridge_row_title)
-            .apply { if (autoFlagged) setMessage(R.string.home_bridge_auto_one_off) }
             .setMultiChoiceItems(labels, checked) { _, index: Int, isChecked: Boolean -> checked[index] = isChecked }
             .setPositiveButton(R.string.home_bridge_row_save) { _, _ ->
-                val selected: Set<String> = kinds.filterIndexed { i: Int, _ -> checked[i] }.toSet()
-                onSetTags(row.id, row.note, MoneyKindTags.apply(tags, selected, wasOneOff))
+                onSetTags(row.id, row.note, savedTags())
             }
             .setNegativeButton(R.string.home_bridge_close, null)
             .apply {
@@ -203,8 +209,7 @@ object SpendBridgeSheet {
                     setNeutralButton(R.string.home_insight_change_category) { _, _ ->
                         // Keep ticks changed before leaving this dialog, so moving on never drops them.
                         if (!checked.contentEquals(initial)) {
-                            val selected: Set<String> = kinds.filterIndexed { i: Int, _ -> checked[i] }.toSet()
-                            onSetTags(row.id, row.note, MoneyKindTags.apply(tags, selected, wasOneOff))
+                            onSetTags(row.id, row.note, savedTags())
                         }
                         showCategoryPicker(context, row, actions)
                     }

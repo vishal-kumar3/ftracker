@@ -80,7 +80,7 @@ Shipped already (do not redo): dedupe of Gmail re-posts and account-less twins (
 
 ## P1 · Insights and UX fixes (open review findings, re-checked on main)
 
-- [ ] **U1 · Spend bridge corrections (Sonnet · build)**  
+- [x] **U1 · Spend bridge corrections (Sonnet · build)** — PR #41  
   Files: `SpendBridgeSheet.kt` (`:191-199`), `MoneyKindTags.kt`, `SpendBridge.kt` (`isOneOff`), web `BridgeCard.svelte`, `spendBridge.ts`, `OverviewView.svelte:100`, parity fixtures.  
   Do: (1) the phone dialog sets a message and a multi-choice list together, so the checkbox list never shows for an auto-flagged one-off and Save pins `one_off`; show the hint another way. (2) Only touch one-off state when the user changed that box (phone and web). (3) Web previous-period figure must pass `hideInvestments`. (4) Auto one-off only for plain spend, not `investment` debits (or change the doc). (5) Put money-kind tags first so the 8-tag cap can't drop them. Add a parity scenario where a row is auto-flagged, with the 3× and ₹5,000 edges and a `not_one_off` row.  
   Accept: unit + parity tests on both sides.
