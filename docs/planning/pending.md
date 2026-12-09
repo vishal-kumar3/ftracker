@@ -56,6 +56,7 @@ Shipped already (do not redo): dedupe of Gmail re-posts and account-less twins (
   Files: `IndianBankTransactionPatterns.kt`, `RegexTransactionParserTest.kt`, `supported_transaction_patterns.md`.  
   Do (synthetic fixtures for each): ICICI SMS account credit (NEFT info + balance) and IMPS debit with counterparty account; ICICI iMobile IMPS email (parse `p.m.` times); SBI NEFT credit email (UTR, sender); HDFC card SMS with `yyyy-MM-dd:HH:mm:ss` time; Navi "received … deposited in your <bank> account"; Amazon Pay "was paid on Amazon.in" and "your payment of ₹ N to <merchant> was successful".  
   Accept: each fixture → amount, type, bank, digits, reference/time as listed.
+  Progress: `fix/grok-email-alerts-card-scroll` covers SBI NEFT credit email, HDFC `yyyy-MM-dd:HH:mm:ss` card SMS and Navi (plus Slice payee and AutoPay e-mails). Still open: ICICI SMS credit / IMPS, ICICI iMobile email, Amazon Pay.
 
 - [ ] **S6 · Date-only times and noise (Sonnet · build)**  
   Goal: correct times; order/marketing text stays out of Inbox.  
