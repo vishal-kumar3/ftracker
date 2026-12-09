@@ -3,7 +3,13 @@ import fixture from "./spendComparison.fixture.json";
 import type { SyncAccount, SyncStatement, SyncTransaction } from "../api/types";
 import { istDayStartMs } from "./aggregates";
 import { notRecurringTarget, pickInsights } from "./insightStrip";
-import { applyMoneyKinds, computeBridge, isOneOff, medianDebitMinor } from "./spendBridge";
+import {
+  applyMoneyKindCorrection,
+  applyMoneyKinds,
+  computeBridge,
+  isOneOff,
+  medianDebitMinor,
+} from "./spendBridge";
 import { computeBreakdown } from "./spendComparison";
 import { cardCycleRows, cardsWithoutStatementDay, statementDayOf } from "./cardCycles";
 import {
@@ -400,11 +406,79 @@ describe("money-kind bridge (shared fixture, phone parity)", () => {
     expect(isOneOff(small, 100)).toBe(false);
   });
 
-  it("applyMoneyKinds keeps other tags and replaces money kinds", () => {
+  it("applyMoneyKinds keeps other tags and puts money kinds first", () => {
     expect(applyMoneyKinds(["refund", "own_transfer", "food"], new Set(["investment"]), false)).toEqual([
-      "refund", "food", "investment",
+      "investment", "refund", "food",
     ]);
   });
+
+  it("applyMoneyKinds keeps money kinds when the row already has 8 tags", () => {
+    const full = ["t1", "t2", "t3", "t4", "t5", "t6", "t7", "t8"];
+    expect(applyMoneyKinds(full, new Set(["investment"]), false)).toEqual([
+      "investment", "t1", "t2", "t3", "t4", "t5", "t6", "t7",
+    ]);
+    expect(applyMoneyKinds(full, new Set(), true)).toEqual(["not_one_off", "t1", "t2", "t3", "t4", "t5", "t6", "t7"]);
+  });
+
+  it("a correction only touches the one-off state when that box changed", () => {
+    // Auto-flagged row: ticking Investment leaves the one-off automatic.
+    expect(applyMoneyKindCorrection([], new Set(["investment", "one_off"]), true, false)).toEqual(["investment"]);
+    // Unticking the auto-flagged one-off stores the correction.
+    expect(applyMoneyKindCorrection([], new Set(), true, true)).toEqual(["not_one_off"]);
+    // An explicit one_off tag is kept when another kind changes.
+    expect(applyMoneyKindCorrection(["one_off"], new Set(["investment", "one_off"]), true, false)).toEqual([
+      "investment", "one_off",
+    ]);
+    // Saving with nothing changed on an auto-flagged row writes nothing new.
+    expect(applyMoneyKindCorrection([], new Set(["one_off"]), true, false)).toEqual([]);
+  });
+
+  it("investment debits are not auto-flagged, but an explicit one_off tag still counts", () => {
+    const base = bridgeRows.find((r) => r.id === "x17")!;
+    expect(isOneOff({ ...base, tags: [] }, 100000)).toBe(true);
+    expect(isOneOff({ ...base, tags: ["investment"] }, 100000)).toBe(false);
+    expect(isOneOff({ ...base, tags: ["own_transfer"] }, 100000)).toBe(false);
+    expect(isOneOff({ ...base, tags: ["investment", "one_off"] }, 100000)).toBe(true);
+  });
+});
+
+describe("money-kind bridge auto-flag edges (shared fixture, phone parity)", () => {
+  const bridge = fixture.bridge as unknown as {
+    rows: SyncTransaction[];
+    autoFlag: {
+      rows: SyncTransaction[];
+      scenarios: {
+        name: string;
+        hideInvestments: boolean;
+        startMs: number;
+        endMs: number;
+        expected: Record<string, number> & { oneOffIds: string[] };
+      }[];
+    };
+  };
+  const rows = bridge.autoFlag.rows;
+
+  it("has the auto-flag scenarios the Kotlin parity test counts", () => {
+    expect(bridge.autoFlag.scenarios).toHaveLength(2);
+    expect(medianDebitMinor(rows, false)).toBe(120000);
+  });
+
+  for (const sc of bridge.autoFlag.scenarios) {
+    it(sc.name, () => {
+      const b = computeBridge(scopeRows(rows, { kind: "combined" }), sc.startMs, sc.endMs, sc.hideInvestments);
+      const e = sc.expected;
+      expect({
+        moneyOut: b.moneyOutMinor, own: b.ownTransferMinor, bill: b.billPaymentMinor, inv: b.investmentMinor,
+        gross: b.grossMinor, refund: b.refundMinor, cashback: b.cashbackMinor, split: b.splitPaybackMinor,
+        net: b.netMinor, oneOff: b.oneOffMinor, everyday: b.everydayMinor,
+      }).toEqual({
+        moneyOut: e.moneyOut, own: e.ownTransfer, bill: e.billPayment, inv: e.investment,
+        gross: e.gross, refund: e.refund, cashback: e.cashback, split: e.splitPayback,
+        net: e.net, oneOff: e.oneOff, everyday: e.everyday,
+      });
+      expect(b.rows.one_off.map((r) => r.id).sort()).toEqual([...e.oneOffIds].sort());
+    });
+  }
 });
 
 describe("insight strip (shared fixture, phone parity)", () => {
