@@ -193,15 +193,15 @@ adb shell 'BODY=$(cat /data/local/tmp/sbi_cc_body.txt); cmd notification post -t
 
 **Bank:** `SLICE` · **Type:** `DEBIT` · **Channel:** `UPI` · **Instrument:** `CREDIT_CARD`
 
-**Matches:** amount + `spent on your credit card` + last digits (`xx7878` / `ending with`) + merchant after `at` + optional `UPI Ref`. Lives above `axis-upi-debit` so Slice CC is not mis-labeled as Axis.
+**Matches:** amount + `spent on your credit card` + last digits (`xx1357` / `ending with`) + merchant after `at` + optional `UPI Ref`. Lives above `axis-upi-debit` so Slice CC is not mis-labeled as Axis.
 
-**ADB example (device card ••••7878):**
+**ADB example (synthetic card ••••1357):**
 
 ```shell
-adb shell "cmd notification post -t \"SLICE\" slice_cc \"Rs. 124 spent on your credit card xx7878 at TESTMERCHANT on 16-Jul-26 (UPI Ref: 616982957103). Not you? Call 080-4832-9999 - slice\""
+adb shell "cmd notification post -t \"SLICE\" slice_cc \"Rs. 124 spent on your credit card xx1357 at TESTMERCHANT on 16-Jul-26 (UPI Ref: 616982957103). Not you? Call 080-4832-9999 - slice\""
 ```
 
-**Expected parse:** `DEBIT ₹124.00 • UPI • TESTMERCHANT • **7878 • Ref 616982957103`
+**Expected parse:** `DEBIT ₹124.00 • UPI • TESTMERCHANT • **1357 • Ref 616982957103`
 
 ---
 
@@ -524,10 +524,10 @@ adb shell "cmd notification post -t \"HDFCBK\" hdfc_pay \"DEAR HDFCBANK CARDMEMB
 **ADB example:**
 
 ```shell
-adb shell "cmd notification post -t \"AD-SLCBNK-S\" slice_refund \"Refund of Rs. 388.68 from Uber has been successfully processed to your credit card xxxx7878 - slice\""
+adb shell "cmd notification post -t \"AD-SLCBNK-S\" slice_refund \"Refund of Rs. 388.68 from Uber has been successfully processed to your credit card xxxx1357 - slice\""
 ```
 
-**Expected parse:** `CREDIT ₹388.68 • Uber • **7878` with tag `refund`.
+**Expected parse:** `CREDIT ₹388.68 • Uber • **1357` with tag `refund`.
 
 ---
 
@@ -886,6 +886,6 @@ Posted via `post_test_notifications.sh` on `moto g96 5G` with `com.ftracker.mobi
 | --- | --- | --- | --- | --- |
 | BHIM truncated receive | `generic-received-in-account` | CREDIT | ₹3.00 | **7310 |
 | BHIM full receive | `generic-received-in-account` | CREDIT | ₹15,000.00 | **7310 · SAMPLE PAYER |
-| Slice refund of | `generic-refund-of` | CREDIT | ₹388.68 | **7878 · Uber · `["refund"]` |
+| Slice refund of | `generic-refund-of` | CREDIT | ₹388.68 | **1357 · Uber · `["refund"]` |
 | Slice repayment | `slice-credit-card-repayment` | CREDIT | ₹1,567.00 | SLICE · usage drops via AccountMetrics |
 | SBI A/c credited by | `generic-account-credited-by` | CREDIT | ₹3,000.00 | **7310 · DEMO SENDER |
