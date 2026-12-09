@@ -32,8 +32,13 @@ data class NotificationsUiState(
         get() = selectedAlertIds.isNotEmpty()
     val currentReviewItem: TransactionInboxItem?
         get() = reviewQueue.firstOrNull()
+    /** Parsed cards in the review queue, including the one on screen. Drives Filed n/total and the card stack. */
     val remainingCount: Int
         get() = reviewQueue.size
+
+    /** "N left": parsed cards still waiting after the one on screen. */
+    val cardsAfterCurrentCount: Int
+        get() = (reviewQueue.size - 1).coerceAtLeast(0)
     val unmatchedCount: Int
         get() = items.count { item -> !item.hasParsedTransaction }
 

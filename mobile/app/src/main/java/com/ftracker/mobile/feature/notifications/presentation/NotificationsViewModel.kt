@@ -25,6 +25,7 @@ import com.ftracker.mobile.feature.transactions.domain.CategoryUsage
 import com.ftracker.mobile.feature.transactions.domain.CategoryUsageRanking
 import com.ftracker.mobile.feature.transactions.domain.CategoryUsageSource
 import com.ftracker.mobile.feature.transactions.domain.LedgerCategory
+import com.ftracker.mobile.feature.transactions.domain.StatementLineMatcher
 import com.ftracker.mobile.feature.transactions.domain.TransactionCandidateUpdate
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxRepository
@@ -476,7 +477,8 @@ class NotificationsViewModel internal constructor(
 
     private fun refreshDerived(state: NotificationsUiState): NotificationsUiState {
         val nowEpochMs: Long = nowEpochMs()
-        val zone: ZoneId = ZoneId.systemDefault()
+        // Inbox date windows (Today / 7 days / This month) follow IST, like statement days.
+        val zone: ZoneId = StatementLineMatcher.IST
         val visible: List<TransactionInboxItem> =
             InboxFilteredItems.apply(state.items, state.filter, nowEpochMs, zone)
         val queue: List<TransactionInboxItem> =

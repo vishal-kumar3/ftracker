@@ -61,6 +61,21 @@
     </HorizontalScrollView>
 
     <TextView
+        android:id="@+id/inboxFilterHintText"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_4"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:text="@string/inbox_filter_hint"
+        android:textAppearance="@style/TextAppearance.Ftracker.Caption"
+        android:textColor="@color/c_text_secondary"
+        android:visibility="gone"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/filterScroll" />
+
+    <TextView
         android:id="@+id/parserMissHintText"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
@@ -71,7 +86,9 @@
         android:visibility="gone"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/filterScroll" />
+        app:layout_constraintTop_toBottomOf="@id/inboxFilterHintText"
+        app:layout_goneMarginTop="@dimen/content_spacing" />
+
 
     <LinearLayout
         android:id="@+id/reviewContainer"

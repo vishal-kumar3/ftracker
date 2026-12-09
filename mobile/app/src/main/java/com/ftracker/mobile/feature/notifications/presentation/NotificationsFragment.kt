@@ -56,10 +56,11 @@ import com.ftracker.mobile.databinding.FragmentNotificationsBinding
 import com.ftracker.mobile.feature.accounts.domain.AccountApproval
 import com.ftracker.mobile.feature.notifications.domain.CategoryLabelMatch
 import com.ftracker.mobile.feature.notifications.domain.EmojiSuggester
-import com.ftracker.mobile.feature.transactions.domain.CategoryEmoji
 import com.ftracker.mobile.feature.notifications.domain.InboxDateFilter
+import com.ftracker.mobile.feature.transactions.domain.CategoryEmoji
 import com.ftracker.mobile.feature.notifications.domain.InboxParseStatus
 import com.ftracker.mobile.feature.transactions.domain.LedgerCategory
+import com.ftracker.mobile.feature.transactions.domain.StatementLineMatcher
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
 import com.ftracker.mobile.feature.transactions.presentation.EditTransactionDialog
 import com.google.android.material.bottomsheet.BottomSheetDialog
@@ -343,6 +344,7 @@ class NotificationsFragment : Fragment() {
         viewBinding.notificationsList.isVisible = showList
         viewBinding.parserMissHintText.isVisible = state.isCompactView && state.unmatchedCount > 0
         viewBinding.filterScroll.isVisible = state.isFilterRowVisible || state.filter.isActive
+        viewBinding.inboxFilterHintText.isVisible = viewBinding.filterScroll.isVisible
         viewBinding.approveSelectedButton.isVisible = state.isSelecting
         renderToolbar(state)
         renderFilterChips(state)
@@ -459,8 +461,8 @@ class NotificationsFragment : Fragment() {
         card.reviewFiledText.text = getString(R.string.inbox_filed_progress, session.filed, session.total)
         card.remainingCountText.text = resources.getQuantityString(
             R.plurals.inbox_remaining,
-            state.remainingCount,
-            state.remainingCount
+            state.cardsAfterCurrentCount,
+            state.cardsAfterCurrentCount
         )
         renderSegments(card.reviewProgressSegments, session)
         card.reviewStack1.isVisible = state.remainingCount >= 2
@@ -624,7 +626,7 @@ class NotificationsFragment : Fragment() {
             return
         }
         val month: String = java.time.format.DateTimeFormatter.ofPattern("MMMM", java.util.Locale.getDefault())
-            .format(LocalDate.now(ZoneId.systemDefault()))
+            .format(LocalDate.now(StatementLineMatcher.IST))
         val model: EmptyStateModel = when {
             showGlobalEmpty && !state.isListenerEnabled -> {
                 emptyAction = { showListenerTrustDialog() }

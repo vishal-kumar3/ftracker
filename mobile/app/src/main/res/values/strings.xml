@@ -201,6 +201,7 @@
     <string name="action_mark_paid_content_description">Mark statement as paid</string>
     <string name="action_undo_paid_content_description">Undo mark paid for statement</string>
     <string name="home_open_inbox_content_description">Open inbox to review waiting transactions</string>
+    <string name="inbox_filter_hint">Supported shows parsed alerts only; Today and This month follow India time (IST).</string>
     <string name="parser_miss_hint">Unsupported alerts stay in Inbox as raw text. Data is still on this phone.</string>
     <plurals name="home_dues_attention_count">
         <item quantity="one">%d statement overdue or due soon</item>
