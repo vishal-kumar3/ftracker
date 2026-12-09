@@ -53,6 +53,18 @@
         android:layout_weight="1"
         android:minHeight="@dimen/comp_review_swipe_min_height">
 
+        <!-- Tall cards (long merchant, duplicate body, expanded raw alert) scroll vertically inside
+             the swipe area. InboxReviewCardGestures intercepts only horizontal-dominant drags, so
+             vertical drags reach this NestedScrollView and horizontal swipes still file the card. -->
+        <androidx.core.widget.NestedScrollView
+            android:id="@+id/reviewCardScroll"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:fillViewport="true"
+            android:overScrollMode="never"
+            android:scrollbarStyle="outsideOverlay"
+            android:scrollbars="vertical">
+
         <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content">
@@ -94,6 +106,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="@dimen/space_16" />
         </FrameLayout>
+        </androidx.core.widget.NestedScrollView>
     </com.ftracker.mobile.feature.notifications.presentation.InboxSwipeFrameLayout>
 
     <com.google.android.material.card.MaterialCardView

@@ -154,7 +154,20 @@ class RegexTransactionParser(
 
     // ponytail: naive `on DATE [at HH:mm[:ss]]` scrape; named dateGroup per pattern if issuers collide.
     private fun parseOccurredAt(rawText: String, postedAtEpochMs: Long): Pair<Long, Boolean>? {
-        val match: MatchResult = OCCURRED_ON_DATE.find(rawText) ?: return null
+        OCCURRED_ON_ISO.find(rawText)?.let { iso ->
+            val values: List<String> = iso.groupValues
+            val parsed: java.time.LocalDateTime? = runCatching {
+                java.time.LocalDate.parse(values[1]).atTime(
+                    values[2].toInt(), values[3].toInt(), values[4].toIntOrNull() ?: 0
+                )
+            }.getOrNull()
+            if (parsed != null) {
+                return parsed.atZone(IST).toInstant().toEpochMilli() to false
+            }
+        }
+        val match: MatchResult = OCCURRED_ON_DATE.find(rawText)
+            ?: OCCURRED_DATE_LABEL.find(rawText)
+            ?: return null
         val token: String = match.groupValues[1].trim()
         val ist: java.time.ZoneId = java.time.ZoneId.of("Asia/Kolkata")
         val postedDate: java.time.LocalDate =
@@ -343,8 +356,9 @@ class RegexTransactionParser(
     }
 
     private fun String.cleanMerchantName(): String? {
-        val cleaned: String = MerchantNames.stripGatewayPrefix(trim()).trim('.', ',', ';', '-', ' ')
-        if (cleaned.length < MIN_MERCHANT_LENGTH) {
+        val bounded: String = replace(MERCHANT_TRAILING_BOILERPLATE, "")
+        val cleaned: String = MerchantNames.stripGatewayPrefix(bounded.trim()).trim('.', ',', ';', '-', ' ')
+        if (cleaned.length < MIN_MERCHANT_LENGTH || cleaned.length > MAX_MERCHANT_LENGTH) {
             return null
         }
         return cleaned
@@ -560,6 +574,22 @@ class RegexTransactionParser(
             ChannelRule("wallet", TransactionChannel.WALLET),
             ChannelRule("online", TransactionChannel.ONLINE)
         )
+        // HDFC card SMS: "On 2026-12-08:23:12:59" (also "T" or a space before the time).
+        private val OCCURRED_ON_ISO: Regex = Regex(
+            """\bon\s+(\d{4}-\d{2}-\d{2})[:T\s](\d{2}):(\d{2})(?::(\d{2}))?""",
+            RegexOption.IGNORE_CASE
+        )
+        // E-mail tables: "Date: 01/12/2026" (no "on"). Same groups as OCCURRED_ON_DATE.
+        private val OCCURRED_DATE_LABEL: Regex = Regex(
+            """\bdate\s*:\s*(\d{1,2}[-/]\d{1,2}[-/]\d{2,4}|\d{1,2}[-/ ][A-Za-z]{3}[-/ ,]*\d{2,4})(?:\s+(?:at\s+)?(\d{1,2}):(\d{2})(?::(\d{2}))?)?""",
+            RegexOption.IGNORE_CASE
+        )
+        // Footer text that a lazy merchant capture can run into on e-mails and card SMS.
+        private val MERCHANT_TRAILING_BOILERPLATE: Regex = Regex(
+            """\s+(?:via\b|using\b|please\b|if\s+you\b|not\s+you\b|for\s+(?:any|related|more)\b|report\b|powered\s+by\b|to\s+block\b|call\s+\d|sms\s+block\b|sender\s+bank\b|ifsc\b|(?:is\s+|was\s+)?successful(?:ly)?\b).*$""",
+            RegexOption.IGNORE_CASE
+        )
+        private const val MAX_MERCHANT_LENGTH: Int = 60
         private val OCCURRED_ON_DATE: Regex = Regex(
             """\bon\s+(\d{1,2}[-/ ][A-Za-z]{3}(?:,?\s*\d{2,4})?|\d{1,2}[-/]\d{1,2}[-/]\d{2,4}|[A-Za-z]{3}\s+\d{1,2},?\s+\d{4})(?:\s+at\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?""",
             RegexOption.IGNORE_CASE

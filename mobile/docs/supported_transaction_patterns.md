@@ -58,7 +58,11 @@ First match wins. Bank-specific rules sit above generics:
 2. `hdfc-credit-card-debit`
 3. `sbi-credit-card-spent`
 4. `slice-credit-card-spent`
-4b. `slice-gmail-spent`
+4a. `slice-paid-to`
+4b. `slice-spent-at`
+4c. `hdfc-card-spent-on`
+4d. `upi-autopay-mandate-debit`
+4e. `slice-gmail-spent`
 5. `axis-credit-card-spent`
 6. `yes-upi-debit`
 7. `idfc-upi-debit`
@@ -88,6 +92,8 @@ First match wins. Bank-specific rules sit above generics:
 27. `generic-debit-no-balance`
 28. `generic-debit`
 29. `generic-credit`
+29b. `sbi-neft-credit-email`
+29c. `received-from-deposited-in-bank`
 30. `sbi-neft-credit`
 31. `generic-money-in`
 
@@ -96,6 +102,10 @@ First match wins. Bank-specific rules sit above generics:
 `generic-refund` / `generic-refund-of` / `generic-cashback` must stay above `generic-credit` / `generic-money-in` so those CREDITS are not treated as ordinary money-in.
 
 `kotak-upi-credit` stays above `generic-received-in-account` (same verb-first shape, Kotak-specific). `kotak-upi-debit` stays above generic debits. `generic-debit-no-balance` stays above `generic-debit` and fails when `avl|available|bal` remains so those bodies keep the balance capture. `axis-upi-debit` / `icici-debit` use `\bto\b` so `towards MERCHANT` is not stolen as `to` + `wards`.
+
+Merchant captures are bounded twice: lead-ins `to` / `at` / `for` / `from` / `by` are whole words (so `related queries` no longer reads as `at` + `ed queries`), and the parser cuts e-mail / SMS footer text from a merchant (`via`, `using`, `please`, `if you`, `not you`, `for any|related|more`, `report`, `powered by`, `to block`, `call <digits>`, `sms block`, `sender bank`, `ifsc`, `successful`). A merchant over 60 characters is dropped (shown as Unknown) rather than kept as boilerplate.
+
+Occurred-at also reads ISO `On yyyy-MM-dd:HH:mm:ss` (HDFC card SMS) and e-mail table labels `Date: dd/MM/yyyy` when there is no `on DATE`.
 
 CC repayment / bill-payment CREDITS reduce card usage via `AccountMetrics` (`ΣDEBIT − ΣCREDIT`). Capture auto-approves those kinds (and refund/cashback; cashback and repayment only when an account is identified) and links repayment/bill-payment CREDITs to statements via `statement_payments` (see `transaction_parser.md`, Statement payments) — not merchant refunds.
 
@@ -205,7 +215,43 @@ adb shell "cmd notification post -t \"SLICE\" slice_cc \"Rs. 124 spent on your c
 
 ---
 
-## 4b. `slice-gmail-spent`
+## 4a. `slice-paid-to`
+
+**Bank:** `SLICE` · **Type:** `DEBIT` · **Channel:** `UPI` · **Instrument:** `CREDIT_CARD`
+
+**Matches:** Slice app / e-mail bodies `payment of ₹N to PAYEE` or `₹N (was) paid to PAYEE`, where `slice` appears before or after. PAYEE may be a name or a VPA (`name@okaxis`, kept as is). Ends before `via` / `using` / `on` / `from` / `successful` / punctuation. Placed above `slice-gmail-spent` so a Gmail subject + body notification keeps the payee from the body.
+
+**Expected parse (synthetic):** `slice ₹60 spent on your credit card Hi there, you made a UPI payment of ₹60 to SAMPLE CAFE using your slice credit card xx4321` → `DEBIT ₹60.00 • SLICE • card 4321 • SAMPLE CAFE`
+
+---
+
+## 4b. `slice-spent-at`
+
+**Bank:** `SLICE` · **Type:** `DEBIT` · **Instrument:** `CREDIT_CARD`
+
+**Matches:** `You've spent ₹N at MERCHANT on slice` (verb before amount).
+
+---
+
+## 4c. `hdfc-card-spent-on`
+
+**Bank:** `HDFC` · **Type:** `DEBIT` · **Instrument:** `CREDIT_CARD`
+
+**Matches:** HDFC card SMS `Spent Rs.N On HDFC Bank Card NNNN At MERCHANT On yyyy-MM-dd:HH:mm:ss`. Gateway prefixes (`PTM*`, `RAZ*`, …) are stripped from the merchant; the ISO timestamp is the occurred time.
+
+**Expected parse (synthetic):** `Spent Rs.285 On HDFC Bank Card 1234 At PTM*SAMPLE STORE On 2026-12-08:23:12:59.Not You? …` → `DEBIT ₹285.00 • HDFC • card 1234 • SAMPLE STORE • 8 Dec 2026 23:12:59 IST`
+
+---
+
+## 4d. `upi-autopay-mandate-debit`
+
+**Bank:** from sender/body · **Type:** `DEBIT` · **Channel:** `UPI` · **Instrument:** `ACCOUNT`
+
+**Matches:** UPI AutoPay / mandate e-mails `INR N has been debited from your A/c no. XXNNNN … AutoPay | Mandate …`; payee is the first `to NAME` after the account (optional), cut before footer text.
+
+---
+
+## 4e. `slice-gmail-spent`
 
 **Bank:** `SLICE` · **Type:** `DEBIT` · **Instrument:** `CREDIT_CARD`
 
@@ -688,6 +734,24 @@ adb shell "cmd notification post -t \"JK-SBIPSG-T\" sbi_imps \"Dear Customer, Yo
 ```
 
 **Expect:** `CREDIT ₹5,465.92 • IMPS • SBI • **7310 • GROWW INVE • Ref 600000000102`
+
+---
+
+## 29b. `sbi-neft-credit-email`
+
+**Bank:** `SBI` · **Type:** `CREDIT` · **Channel:** `NEFT` · **Instrument:** `ACCOUNT`
+
+**Matches:** SBI NEFT credit e-mail table `Credited to Your A/c: XXNNNN Amount: INR N UTR No.: REF Date: dd/MM/yyyy Sent by: NAME Sender Bank IFSC: …`. Counterparty = `Sent by`, reference = UTR, date from `Date:`.
+
+**Expected parse (synthetic):** `… Credited to Your A/c: XX1234 Amount: INR 10,000.00 UTR No.: ABCDH00000000001 Date: 01/12/2026 Sent by: ACME PRIVATE LIMITED …` → `CREDIT ₹10,000.00 • SBI • a/c 1234 • ACME PRIVATE LIMITED • NEFT`
+
+---
+
+## 29c. `received-from-deposited-in-bank`
+
+**Bank:** from body (e.g. `State Bank of India` → `SBI`) · **Type:** `CREDIT` · **Instrument:** `ACCOUNT`
+
+**Matches:** Navi-style app alerts `Received ₹N from NAME Deposited in your <Bank> account.` No digits, so the row has no account until approved.
 
 ---
 
