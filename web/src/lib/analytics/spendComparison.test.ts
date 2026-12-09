@@ -492,7 +492,7 @@ describe("insight strip (shared fixture, phone parity)", () => {
   });
 
   it("has every scenario the Kotlin parity test counts", () => {
-    expect(fixture.insights.scenarios).toHaveLength(11);
+    expect(fixture.insights.scenarios).toHaveLength(14);
   });
 
   type InsightScenario = {
@@ -508,6 +508,8 @@ describe("insight strip (shared fixture, phone parity)", () => {
     statements?: SyncStatement[];
     /** Per-row tag overrides, e.g. a "Not recurring" dismissal. */
     tags?: Record<string, string[]>;
+    /** Rows only this scenario sees (on top of the shared rows). */
+    extraRows?: SyncTransaction[];
     expected: unknown[];
   };
 
@@ -519,7 +521,7 @@ describe("insight strip (shared fixture, phone parity)", () => {
           ? customRange(sc.custom[0], sc.custom[1])
           : calendarMonth(sc.year!, sc.month!);
       const scopeAccountId: string | null = sc.scopeAccountId ?? null;
-      const tagged = insightRows.map((r) => (sc.tags?.[r.id] ? { ...r, tags: sc.tags[r.id] } : r));
+      const tagged = [...insightRows, ...(sc.extraRows ?? [])].map((r) => (sc.tags?.[r.id] ? { ...r, tags: sc.tags[r.id] } : r));
       const scoped = scopeAccountId === null ? tagged : tagged.filter((r) => r.accountId === scopeAccountId);
       const result = compareSpend(scoped, period, { kind: "single", period: previousEquivalent(period) }, sc.nowMs);
       const [sy, sm, sd] = period.startDate.split("-").map(Number);
@@ -537,6 +539,7 @@ describe("insight strip (shared fixture, phone parity)", () => {
         causeMinor: i.causeMinor,
         count: i.count,
         cadenceDays: i.cadenceDays,
+        dateMs: i.dateMs,
         rowIds: i.rowIds,
         subjectId: i.subjectId ?? null,
         capMinor: i.capMinor ?? 0,

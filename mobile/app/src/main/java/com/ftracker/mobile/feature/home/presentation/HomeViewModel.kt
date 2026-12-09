@@ -1,5 +1,6 @@
 package com.ftracker.mobile.feature.home.presentation
 
+import com.ftracker.mobile.feature.insights.domain.ComparisonBasis
 import android.app.Application
 import android.content.Intent
 import android.provider.Settings
@@ -157,7 +158,11 @@ class HomeViewModel(
                 )
                 val insights: List<Insight> = InsightStrip.pick(
                     base.transactions, base.allAccounts, active.scope, resolved.period, comparison, bridge,
-                    base.nowEpochMs, active.hideInvestments, base.budgets, base.statements
+                    base.nowEpochMs, active.hideInvestments, base.budgets, base.statements,
+                    comparisonPeriods = when (val basis: ComparisonBasis = resolved.basis) {
+                        is ComparisonBasis.Single -> listOf(basis.period)
+                        is ComparisonBasis.Average -> basis.periods
+                    }
                 )
                 val insightIds: Set<String> = insights.flatMap { insight -> insight.rowIds }.toSet()
                 val isCombined: Boolean = active.scope == SpendScope.Combined

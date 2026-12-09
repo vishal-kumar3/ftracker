@@ -8,6 +8,7 @@ import {
   daysBetween,
   istDateIso,
   merchantKey,
+  previousEquivalent,
   type SpendComparisonResult,
   type SpendPeriod,
 } from "./spendComparison";
@@ -42,6 +43,8 @@ export type InsightContext = {
   statements?: readonly SyncStatement[];
   accounts?: readonly SyncAccount[];
   scopeAccountId?: string | null;
+  /** The comparison basis periods (one, or several for an average). Default: the previous equivalent. */
+  comparisonPeriods?: readonly SpendPeriod[];
 };
 
 export const MAX_INSIGHTS = 5;
@@ -49,13 +52,15 @@ const MAX_NEW_HABITS = 2;
 const NEW_HABIT_MIN_ROWS = 3;
 const RECURRING_MIN_OCCURRENCES = 3;
 const RECURRING_LOOKAHEAD_DAYS = 7;
+/** A charge this many days late still shows (with its expected day) instead of vanishing. */
+const RECURRING_LATE_DAYS = 3;
 /** Ahead of pace only counts once the gap is at least this share of the cap (or the cap is passed). */
 const BUDGET_AHEAD_MIN_PERCENT = 10;
 /** Same flat month as the phone's PeriodSpend proration. */
 const PRORATE_DAYS = 30;
 const UNKNOWN = "unknown";
 
-/** Cadence in days, with the inclusive gap range every gap must fall in. */
+/** Cadence in days, with the inclusive gap range a regular gap falls in. */
 const CADENCES: readonly [number, number, number][] = [
   [7, 5, 9],
   [30, 25, 35],
@@ -82,7 +87,7 @@ function groupByMerchant(rows: readonly SyncTransaction[]): Map<string, SyncTran
 }
 
 /**
- * Picks 3-5 insights in priority order: change with cause, one-offs, budget pace, card due, new habits (up to 2),
+ * Picks 0-5 insights in priority order: change with cause, one-offs, budget pace, card due, new habits (up to 2),
  * upcoming recurring. `rows` must already be scoped (`scopeRows`). A kind with nothing to say is skipped, so the list can be empty.
  */
 export function pickInsights(
@@ -116,7 +121,7 @@ export function pickInsights(
     const due: Insight | null = pickCardDue(context.statements ?? [], context.accounts ?? [], scopeAccountId, nowMs);
     if (due) out.push(due);
   }
-  out.push(...pickNewHabits(inWindow, result));
+  out.push(...pickNewHabits(inWindow, spends, context.comparisonPeriods ?? [previousEquivalent(period)]));
   if (today < period.endDateExclusive) {
     const recurring: Insight | null = pickRecurring(spends, today, nowMs);
     if (recurring) out.push(recurring);
@@ -249,9 +254,28 @@ function pickCardDue(
   };
 }
 
-function pickNewHabits(inWindow: readonly SyncTransaction[], result: SpendComparisonResult): Insight[] {
+/**
+ * A merchant with gross spend on NEW_HABIT_MIN_ROWS+ distinct IST days in the window and none at all in the full
+ * comparison period(s) (not just the same days to date).
+ */
+function pickNewHabits(
+  inWindow: readonly SyncTransaction[],
+  spends: readonly SyncTransaction[],
+  comparisonPeriods: readonly SpendPeriod[]
+): Insight[] {
+  const ranges = comparisonPeriods.map((p) => [dayStartMs(p.startDate), dayStartMs(p.endDateExclusive)] as const);
+  const seenBefore = new Set(
+    spends
+      .filter((r) => ranges.some(([a, b]) => r.occurredAtEpochMs >= a && r.occurredAtEpochMs < b))
+      .map((r) => merchantKey(r.merchantName))
+  );
   return [...groupByMerchant(inWindow)]
-    .filter(([key, group]) => key !== UNKNOWN && group.length >= NEW_HABIT_MIN_ROWS && (result.comparison.byMerchant.get(key) ?? 0) === 0)
+    .filter(
+      ([key, group]) =>
+        key !== UNKNOWN &&
+        !seenBefore.has(key) &&
+        new Set(group.map((r) => istDateIso(r.occurredAtEpochMs))).size >= NEW_HABIT_MIN_ROWS
+    )
     .map(([key, group]): Insight => ({
       kind: "new_habit",
       merchantKey: key,
@@ -267,8 +291,10 @@ function pickNewHabits(inWindow: readonly SyncTransaction[], result: SpendCompar
 }
 
 /**
- * A merchant seen on 3+ days whose every gap fits one cadence, and whose next expected day is within a week.
- * A merchant with any in-scope spend tagged `not_recurring` is skipped (the user dismissed it).
+ * A merchant whose latest IST days form a run of 3+ at one cadence, allowing one irregularity in the run (a missed
+ * period, or one extra purchase between two regular ones, including after the last one). The next day is the run's
+ * last day plus 7 days or 1/3/12 calendar months; it shows from RECURRING_LATE_DAYS late to RECURRING_LOOKAHEAD_DAYS
+ * ahead. A merchant with any in-scope spend tagged `not_recurring` is skipped (the user dismissed it).
  */
 function pickRecurring(spends: readonly SyncTransaction[], today: string, nowMs: number): Insight | null {
   const found: Insight[] = [];
@@ -277,26 +303,88 @@ function pickRecurring(spends: readonly SyncTransaction[], today: string, nowMs:
     const perDay = new Map<string, SyncTransaction>();
     for (const row of group) perDay.set(istDateIso(row.occurredAtEpochMs), row);
     const days: string[] = [...perDay.keys()].sort();
-    if (days.length < RECURRING_MIN_OCCURRENCES) continue;
-    const gaps: number[] = days.slice(1).map((d, i) => daysBetween(days[i], d));
-    const cadence = CADENCES.find(([, lo, hi]) => gaps.every((g) => g >= lo && g <= hi));
-    if (!cadence) continue;
-    const next: string = addDays(days[days.length - 1], cadence[0]);
+    let match: { cadence: number; run: number[] } | null = null;
+    for (const c of CADENCES) {
+      const run = recurringRun(days, c);
+      if (run) {
+        match = { cadence: c[0], run };
+        break;
+      }
+    }
+    if (!match) continue;
+    const last: string = days[match.run[match.run.length - 1]];
+    const next: string = nextRecurringDay(last, match.cadence);
     const away: number = daysBetween(today, next);
-    if (away < 0 || away > RECURRING_LOOKAHEAD_DAYS) continue;
+    if (away < -RECURRING_LATE_DAYS || away > RECURRING_LOOKAHEAD_DAYS) continue;
     found.push({
       kind: "recurring",
       merchantKey: key,
-      amountMinor: perDay.get(days[days.length - 1])!.amountMinor,
+      amountMinor: perDay.get(last)!.amountMinor,
       causeMinor: 0,
-      count: days.length,
-      cadenceDays: cadence[0],
+      count: match.run.length,
+      cadenceDays: match.cadence,
       dateMs: dayStartMs(next),
-      rowIds: days.map((d) => perDay.get(d)!.id),
+      rowIds: match.run.map((i) => perDay.get(days[i])!.id),
     });
   }
   found.sort((a, b) => a.dateMs - b.dateMs || (a.merchantKey! < b.merchantKey! ? -1 : 1));
   return found[0] ?? null;
+}
+
+/** Indexes (ascending) of the trailing run at `cadence`, or null when it has fewer than 3 days. Phone: `recurringRun`. */
+export function recurringRun(days: readonly string[], cadence: readonly [number, number, number]): number[] | null {
+  if (days.length < RECURRING_MIN_OCCURRENCES) return null;
+  // Start at the last day, or treat the last day as the one extra purchase and start one earlier.
+  for (const [start, skippedLast] of [
+    [days.length - 1, false],
+    [days.length - 2, true],
+  ] as const) {
+    const run = walkRun(days, cadence, start, skippedLast);
+    if (run && run.length >= RECURRING_MIN_OCCURRENCES) return run;
+  }
+  return null;
+}
+
+function walkRun(days: readonly string[], cadence: readonly [number, number, number], start: number, irregular: boolean): number[] | null {
+  if (start < 0) return null;
+  const [, lo, hi] = cadence;
+  if (irregular && daysBetween(days[start], days[start + 1]) >= lo) return null;
+  let usedIrregular: boolean = irregular;
+  let anchor: number = start;
+  const run: number[] = [start];
+  for (let i = start - 1; i >= 0; i--) {
+    const gap: number = daysBetween(days[i], days[anchor]);
+    if (gap >= lo && gap <= hi) {
+      run.push(i);
+      anchor = i;
+    } else if (!usedIrregular && gap >= 2 * lo && gap <= 2 * hi) {
+      run.push(i);
+      anchor = i;
+      usedIrregular = true;
+    } else if (!usedIrregular && gap < lo) {
+      usedIrregular = true;
+    } else {
+      break;
+    }
+  }
+  return run.reverse();
+}
+
+/** Calendar months clamp to the month's last day, like java.time's plusMonths. */
+function addMonthsIso(iso: string, months: number): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  const total: number = y * 12 + (m - 1) + months;
+  const ny: number = Math.floor(total / 12);
+  const nm: number = (total % 12) + 1;
+  const lastDay: number = new Date(Date.UTC(ny, nm, 0)).getUTCDate();
+  return `${ny}-${String(nm).padStart(2, "0")}-${String(Math.min(d, lastDay)).padStart(2, "0")}`;
+}
+
+function nextRecurringDay(last: string, cadence: number): string {
+  if (cadence === 7) return addDays(last, 7);
+  if (cadence === 30) return addMonthsIso(last, 1);
+  if (cadence === 91) return addMonthsIso(last, 3);
+  return addMonthsIso(last, 12);
 }
 
 /**
