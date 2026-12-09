@@ -17,6 +17,12 @@ interface TransactionInboxRepository {
     suspend fun unapprove(transactionId: String): Boolean
     suspend fun reject(transactionId: String): Boolean
     suspend fun unreject(transactionId: String): Boolean
+
+    /** Clears the possible-duplicate flag on an Inbox row; returns the twin id it pointed at (for Undo), or null. */
+    suspend fun markNotDuplicate(transactionId: String): String? = null
+
+    /** Undo of [markNotDuplicate]. */
+    suspend fun restorePossibleDuplicate(transactionId: String, duplicateOfId: String): Boolean = false
     suspend fun dismiss(alertId: String): Boolean
     suspend fun undismiss(alertId: String): Boolean
     suspend fun clearInbox(): Int

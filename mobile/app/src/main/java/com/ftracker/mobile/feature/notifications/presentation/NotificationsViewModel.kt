@@ -201,6 +201,31 @@ class NotificationsViewModel internal constructor(
                     mutableEffects.emit(NotificationsEffect.ShowMessage(R.string.notification_action_failed))
                 }
             }
+            is NotificationsEvent.NotDuplicate -> viewModelScope.launch {
+                val twinId: String? = repository.markNotDuplicate(event.transactionId)
+                if (twinId != null) {
+                    mutableEffects.emit(
+                        NotificationsEffect.OfferUndo(
+                            messageResId = R.string.inbox_marked_not_duplicate,
+                            undo = InboxUndo.NotDuplicate(event.transactionId, twinId)
+                        )
+                    )
+                } else {
+                    mutableEffects.emit(NotificationsEffect.ShowMessage(R.string.notification_action_failed))
+                }
+            }
+            is NotificationsEvent.SameAsDuplicate -> viewModelScope.launch {
+                if (repository.reject(event.transactionId)) {
+                    mutableEffects.emit(
+                        NotificationsEffect.OfferUndo(
+                            messageResId = R.string.inbox_removed_duplicate,
+                            undo = InboxUndo.Reject(event.transactionId)
+                        )
+                    )
+                } else {
+                    mutableEffects.emit(NotificationsEffect.ShowMessage(R.string.notification_action_failed))
+                }
+            }
             is NotificationsEvent.Dismiss -> viewModelScope.launch {
                 if (repository.dismiss(event.alertId)) {
                     mutableEffects.emit(
@@ -226,6 +251,7 @@ class NotificationsViewModel internal constructor(
                     }
                     is InboxUndo.Reject -> repository.unreject(undo.transactionId)
                     is InboxUndo.Dismiss -> repository.undismiss(undo.alertId)
+                    is InboxUndo.NotDuplicate -> repository.restorePossibleDuplicate(undo.transactionId, undo.duplicateOfId)
                 }
                 if (!wasRestored) {
                     mutableEffects.emit(NotificationsEffect.ShowMessage(R.string.notification_action_failed))

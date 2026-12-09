@@ -50,7 +50,10 @@ interface TransactionInboxDao {
     @Query(
         """
         SELECT transactions.id AS transactionId,
-               COALESCE(twin.isReviewed, 0) AS twinReviewed
+               COALESCE(twin.isReviewed, 0) AS twinReviewed,
+               twin.merchantName AS twinMerchantName,
+               twin.amountMinor AS twinAmountMinor,
+               twin.occurredAtEpochMs AS twinOccurredAtEpochMs
         FROM transactions
         LEFT JOIN transactions twin
           ON twin.id = transactions.possibleDuplicateOfId
@@ -244,6 +247,27 @@ interface TransactionInboxDao {
         """
     )
     suspend fun clearDuplicateLinksTo(id: String): Int
+
+    /** "Not a duplicate" on one Inbox row. Same no-bump reasoning as [clearDuplicateLinksTo]. */
+    @Query(
+        """
+        UPDATE transactions
+        SET possibleDuplicateOfId = NULL
+        WHERE id = :id AND isReviewed = 0 AND deletedAtEpochMs IS NULL AND possibleDuplicateOfId IS NOT NULL
+        """
+    )
+    suspend fun clearPossibleDuplicate(id: String): Int
+
+    /** Undo of [clearPossibleDuplicate]: only while the row is still unreviewed and the twin still live. */
+    @Query(
+        """
+        UPDATE transactions
+        SET possibleDuplicateOfId = :duplicateId
+        WHERE id = :id AND isReviewed = 0 AND deletedAtEpochMs IS NULL AND possibleDuplicateOfId IS NULL
+          AND EXISTS (SELECT 1 FROM transactions twin WHERE twin.id = :duplicateId AND twin.deletedAtEpochMs IS NULL)
+        """
+    )
+    suspend fun restorePossibleDuplicate(id: String, duplicateId: String): Int
 
     @Query(
         """

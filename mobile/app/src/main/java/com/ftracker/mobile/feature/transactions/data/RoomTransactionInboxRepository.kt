@@ -84,7 +84,16 @@ class RoomTransactionInboxRepository(
             val twinReviewedById: Map<String, Boolean> = twinStates.associate { state ->
                 state.transactionId to state.twinReviewed
             }
-            rows.map { row -> mapInboxItem(row, accountsById, twinReviewedById) }
+            val twinsById: Map<String, InboxTwinState> = twinStates.associateBy { state -> state.transactionId }
+            rows.map { row ->
+                val item: TransactionInboxItem = mapInboxItem(row, accountsById, twinReviewedById)
+                val twin: InboxTwinState? = item.transactionId?.let { id -> twinsById[id] }
+                if (twin == null || !item.isPossibleDuplicate) item else item.copy(
+                    duplicateOfMerchant = twin.twinMerchantName,
+                    duplicateOfAmountMinor = twin.twinAmountMinor,
+                    duplicateOfOccurredAtEpochMs = twin.twinOccurredAtEpochMs
+                )
+            }
         }
     }
 
@@ -579,6 +588,15 @@ class RoomTransactionInboxRepository(
             relinkCardPayments(transaction)
         }
         return wasRestored
+    }
+
+    override suspend fun markNotDuplicate(transactionId: String): String? {
+        val twinId: String = dao.findTransactionById(transactionId)?.possibleDuplicateOfId ?: return null
+        return twinId.takeIf { dao.clearPossibleDuplicate(transactionId) > 0 }
+    }
+
+    override suspend fun restorePossibleDuplicate(transactionId: String, duplicateOfId: String): Boolean {
+        return dao.restorePossibleDuplicate(transactionId, duplicateOfId) > 0
     }
 
     override suspend fun dismiss(alertId: String): Boolean {

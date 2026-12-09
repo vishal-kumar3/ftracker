@@ -219,6 +219,17 @@ class NotificationsFragment : Fragment() {
             HapticFeedbacks.performConfirm(button)
             rejectCurrent()
         }
+        // Possible-duplicate box: these buttons existed but were never wired (U5).
+        cardBinding.reviewTriageCard.setOnKeepBothClick {
+            if (reviewGestures?.isLocked() != true) {
+                currentSwipeTarget()?.let { target -> viewModel.onEvent(NotificationsEvent.NotDuplicate(target.transactionId)) }
+            }
+        }
+        cardBinding.reviewTriageCard.setOnDiscardDuplicateClick {
+            if (reviewGestures?.isLocked() != true) {
+                currentSwipeTarget()?.let { target -> viewModel.onEvent(NotificationsEvent.SameAsDuplicate(target.transactionId)) }
+            }
+        }
         cardBinding.editButton.setOnClickListener { button: View ->
             HapticFeedbacks.performClick(button)
             if (reviewGestures?.isLocked() == true) {

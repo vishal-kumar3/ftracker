@@ -57,5 +57,9 @@ data class TransactionInboxItem(
     val transferCounterpartyAccountId: String? = null,
     val isTimeUnknown: Boolean = false,
     val isDuplicateOfReviewed: Boolean = false,
-    val tags: List<String> = emptyList()
+    val tags: List<String> = emptyList(),
+    /** The flagged twin, for "Same as …" (only set on a possible duplicate). */
+    val duplicateOfMerchant: String? = null,
+    val duplicateOfAmountMinor: Long? = null,
+    val duplicateOfOccurredAtEpochMs: Long? = null
 )
