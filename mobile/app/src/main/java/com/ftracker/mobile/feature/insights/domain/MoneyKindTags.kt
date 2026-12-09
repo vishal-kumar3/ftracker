@@ -30,14 +30,34 @@ object MoneyKindTags {
     /**
      * New tag list after the user picks [selected] kinds. Unticking a one-off that was only auto-flagged
      * ([wasOneOff] without the tag) stores [NOT_ONE_OFF]; ticking it again clears that and stores [ONE_OFF].
+     * Money kinds (and [NOT_ONE_OFF]) go first so the [TransactionTags.MAX_TAGS] cap can never drop them.
      */
     fun apply(tags: List<String>, selected: Set<String>, wasOneOff: Boolean): List<String> {
-        val next: MutableList<String> = tags.filter { tag: String -> tag !in USER_KINDS && tag != NOT_ONE_OFF }.toMutableList()
-        next.addAll(USER_KINDS.filter { kind: String -> kind in selected })
+        val kinds: MutableList<String> = USER_KINDS.filter { kind: String -> kind in selected }.toMutableList()
         if (ONE_OFF !in selected && wasOneOff) {
-            next.add(NOT_ONE_OFF)
+            kinds.add(NOT_ONE_OFF)
         }
-        return next
+        val others: List<String> = tags.filter { tag: String -> tag !in USER_KINDS && tag != NOT_ONE_OFF }
+        return (kinds + others).take(TransactionTags.MAX_TAGS)
+    }
+
+    /**
+     * Tags to save from a correction UI. The one-off state is only touched when the user changed that box
+     * ([oneOffChanged]): an auto-flagged one-off (shown ticked, no [ONE_OFF] tag) stays automatic when the user
+     * only changes another kind, so neither [ONE_OFF] nor [NOT_ONE_OFF] is written.
+     */
+    fun applyCorrection(
+        tags: List<String>,
+        selected: Set<String>,
+        wasOneOff: Boolean,
+        oneOffChanged: Boolean
+    ): List<String> {
+        val autoFlagged: Boolean = wasOneOff && !tags.contains(ONE_OFF)
+        return if (autoFlagged && !oneOffChanged) {
+            apply(tags, selected - ONE_OFF, wasOneOff = false)
+        } else {
+            apply(tags, selected, wasOneOff)
+        }
     }
 
     /**
