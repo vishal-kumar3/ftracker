@@ -90,7 +90,7 @@ Shipped already (do not redo): dedupe of Gmail re-posts and account-less twins (
   Do: recurring uses only the trailing run of gaps (one missed month or extra purchase must not disable it); "next" for monthly/quarterly/yearly uses calendar months/years, and a charge a day late does not vanish; "new habit" means no gross spend in the full comparison period(s) and ≥3 distinct IST days; web correction on a habit/recurring row offers the same choices as the phone (not one-tap "This is a transfer"); phone insight dates format in IST; fix "Picks 3-5" KDoc to 0-5; parity tests compare the next-expected date.  
   Accept: scenarios for each case pass on phone and web.
 
-- [ ] **U3 · Inbox polish (Sonnet · build)**  
+- [x] **U3 · Inbox polish (Sonnet · build)** — PR #42  
   Do: "N left" counts cards after the one on screen; one-line hint for filter chips; Inbox date windows (Today / This month) use IST, not the device zone (`NotificationsViewModel.kt:479`, `NotificationsFragment.kt:627`).  
   Accept: unit test for count and IST windows.
 
