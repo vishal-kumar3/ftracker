@@ -2,12 +2,14 @@ package com.ftracker.mobile.core.ui
 
 import com.ftracker.mobile.R
 import com.ftracker.mobile.core.transactions.TransactionType
+import java.math.BigDecimal
 import java.text.NumberFormat
 import java.util.Currency
 import java.util.Locale
 
 object MoneyFormats {
-    private const val MINOR_UNIT_DIVISOR: Double = 100.0
+    /** Paise per rupee, as a scale: exact decimal (`BigDecimal.valueOf(minor, 2)`), no `Double` rounding. */
+    private const val MINOR_UNIT_SCALE: Int = 2
 
     fun formatSignedAmount(
         amountMinor: Long,
@@ -31,7 +33,7 @@ object MoneyFormats {
     ): String {
         val formatter: NumberFormat = NumberFormat.getCurrencyInstance(locale)
         formatter.currency = Currency.getInstance(currencyCode)
-        return formatter.format(amountMinor.toDouble() / MINOR_UNIT_DIVISOR)
+        return formatter.format(BigDecimal.valueOf(amountMinor, MINOR_UNIT_SCALE))
     }
 
     fun amountColorRes(type: TransactionType?): Int {

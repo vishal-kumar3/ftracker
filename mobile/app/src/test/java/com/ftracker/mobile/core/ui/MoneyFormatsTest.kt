@@ -18,6 +18,15 @@ class MoneyFormatsTest {
     }
 
     @Test
+    fun formatAbsolute_isExactBeyondDoublePrecision(): Unit {
+        // 2^53 + 1 paise: a Double cannot hold it, so the old path printed ...992.00 instead of ...993.00 paise.
+        val actual: String = MoneyFormats.formatAbsolute(9_007_199_254_740_993L, "INR", Locale.US)
+        assertTrue(actual.endsWith("90,071,992,547,409.93"), actual)
+        assertTrue(MoneyFormats.formatAbsolute(1L, "INR", Locale.US).endsWith("0.01"))
+        assertTrue(MoneyFormats.formatAbsolute(0L, "INR", Locale.US).endsWith("0.00"))
+    }
+
+    @Test
     fun formatSignedAmount_prefixesDebitAndCredit(): Unit {
         val debit: String = MoneyFormats.formatSignedAmount(
             amountMinor = 10000L,

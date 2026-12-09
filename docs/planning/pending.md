@@ -115,4 +115,4 @@ Shipped already (do not redo): dedupe of Gmail re-posts and account-less twins (
 - [ ] Statement import and older-month browsing without the web dashboard.
 - [ ] Due-reminder reliability under Doze (exact alarm or WorkManager).
 - [ ] Per-category reward rate editor; move CSV export out of the Inbox overflow.
-- [ ] Display formatting without `Double` in `MoneyFormats` (cosmetic; storage is already `Long` paise).
+- [x] Display formatting without `Double` in `MoneyFormats` (cosmetic; storage is already `Long` paise).
