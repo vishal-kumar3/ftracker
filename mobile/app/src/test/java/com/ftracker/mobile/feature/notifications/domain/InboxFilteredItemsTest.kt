@@ -2,6 +2,7 @@ package com.ftracker.mobile.feature.notifications.domain
 
 import com.ftracker.mobile.core.transactions.TransactionChannel
 import com.ftracker.mobile.core.transactions.TransactionType
+import com.ftracker.mobile.feature.transactions.domain.StatementLineMatcher
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
 import java.time.Instant
 import java.time.ZoneOffset
@@ -163,6 +164,72 @@ class InboxFilteredItemsTest {
             zone = zone
         ).map { item -> item.alertId }
         assertEquals(listOf("pending"), actual)
+    }
+
+    /**
+     * 2026-11-30T20:00Z is 2026-12-01 01:30 IST. In UTC the day is still 30 Nov; in IST it is 1 Dec.
+     * 18:00Z is 23:30 IST on 30 Nov; 19:00Z is 00:30 IST on 1 Dec.
+     */
+    @Test
+    fun apply_todayUsesIstCalendarDay(): Unit {
+        val nowIstDec1: Long = Instant.parse("2026-11-30T20:00:00Z").toEpochMilli()
+        val istNov30: TransactionInboxItem = sampleItem(
+            alertId = "ist-nov-30",
+            hasParsedTransaction = true,
+            postedAtEpochMs = Instant.parse("2026-11-30T18:00:00Z").toEpochMilli()
+        )
+        val istDec1: TransactionInboxItem = sampleItem(
+            alertId = "ist-dec-1",
+            hasParsedTransaction = true,
+            postedAtEpochMs = Instant.parse("2026-11-30T19:00:00Z").toEpochMilli()
+        )
+        val items: List<TransactionInboxItem> = listOf(istNov30, istDec1)
+        val filter = InboxListFilter(date = InboxDateFilter.Today)
+        val actualIst: List<String> = InboxFilteredItems.apply(
+            items = items,
+            filter = filter,
+            nowEpochMs = nowIstDec1,
+            zone = StatementLineMatcher.IST
+        ).map { item -> item.alertId }
+        assertEquals(listOf("ist-dec-1"), actualIst)
+        val actualUtc: List<String> = InboxFilteredItems.apply(
+            items = items,
+            filter = filter,
+            nowEpochMs = nowIstDec1,
+            zone = zone
+        ).map { item -> item.alertId }
+        assertEquals(listOf("ist-nov-30", "ist-dec-1"), actualUtc)
+    }
+
+    @Test
+    fun apply_thisMonthUsesIstCalendarMonth(): Unit {
+        val nowIstDecember: Long = Instant.parse("2026-11-30T20:00:00Z").toEpochMilli()
+        val istNovember: TransactionInboxItem = sampleItem(
+            alertId = "ist-november",
+            hasParsedTransaction = true,
+            postedAtEpochMs = Instant.parse("2026-11-30T18:00:00Z").toEpochMilli()
+        )
+        val istDecember: TransactionInboxItem = sampleItem(
+            alertId = "ist-december",
+            hasParsedTransaction = true,
+            postedAtEpochMs = Instant.parse("2026-11-30T19:00:00Z").toEpochMilli()
+        )
+        val items: List<TransactionInboxItem> = listOf(istNovember, istDecember)
+        val filter = InboxListFilter(date = InboxDateFilter.ThisMonth)
+        val actualIst: List<String> = InboxFilteredItems.apply(
+            items = items,
+            filter = filter,
+            nowEpochMs = nowIstDecember,
+            zone = StatementLineMatcher.IST
+        ).map { item -> item.alertId }
+        assertEquals(listOf("ist-december"), actualIst)
+        val actualUtc: List<String> = InboxFilteredItems.apply(
+            items = items,
+            filter = filter,
+            nowEpochMs = nowIstDecember,
+            zone = zone
+        ).map { item -> item.alertId }
+        assertEquals(listOf("ist-november", "ist-december"), actualUtc)
     }
 
     private fun sampleItem(
