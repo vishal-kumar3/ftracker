@@ -92,8 +92,12 @@ object MoneyInSignals {
             CC_BILLPAY.containsMatchIn(lowerText) ||
             lowerText.contains("towards your credit card") ||
             lowerText.contains("credit card bill") ||
-            (lowerText.contains("payment of") && lowerText.contains("credit card"))
+            (lowerText.contains("payment of") && lowerText.contains("credit card") && !isSpendOnCard(lowerText))
     }
+
+    // "UPI payment of Rs.60 to SAMPLE CAFE using your slice credit card" is a spend made with the card,
+    // not a payment of the card bill, so it must stay a normal reviewed debit.
+    private fun isSpendOnCard(lowerText: String): Boolean = SPEND_USING_CARD.containsMatchIn(lowerText)
 
     private val REFUND_SIGNALS: List<String> = listOf(
         "refunded",
@@ -109,6 +113,7 @@ object MoneyInSignals {
         "non refundable"
     )
     private val CARD_PAYMENT_SUCCESSFUL: Regex = Regex("""credit\s+card\s+payment\s+(?:was|is|has\s+been)\s+successful""")
+    private val SPEND_USING_CARD: Regex = Regex("""\b(?:using|via|with)\s+(?:your\s+)?(?:[a-z]+\s+)?credit\s+card""")
     private val CC_BILLPAY: Regex = Regex("""\bcc\s*bill\s*pay\b""")
     const val TAG_REFUND: String = "refund"
     const val TAG_CASHBACK: String = "cashback"
