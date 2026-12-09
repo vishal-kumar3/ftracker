@@ -49,13 +49,18 @@ data class SpendBridge(
             return if (amounts.size < AUTO_ONE_OFF_MIN_HISTORY) null else amounts[amounts.size / 2]
         }
 
-        /** True when the tag says so, or (no "not_one_off" correction) the debit is large against [medianMinor]. */
+        /**
+         * True when the tag says so, or (plain spend with no "not_one_off" correction) the debit is large against
+         * [medianMinor]. Investment, own-transfer and bill-payment debits are never auto-flagged.
+         */
         fun isOneOff(row: TransactionEntity, medianMinor: Long?): Boolean {
             val tags: List<String> = TransactionTags.decode(row.tagsJson)
             if (tags.contains(MoneyKindTags.ONE_OFF)) {
                 return true
             }
-            return !tags.contains(MoneyKindTags.NOT_ONE_OFF) && medianMinor != null &&
+            // Only plain spend is auto-flagged: an investment (e.g. a monthly SIP) is not a one-off.
+            return SpendFilter.debitBucket(tags) == SpendFilter.DebitBucket.SPEND &&
+                !tags.contains(MoneyKindTags.NOT_ONE_OFF) && medianMinor != null &&
                 row.amountMinor >= AUTO_ONE_OFF_FLOOR_MINOR && row.amountMinor > AUTO_ONE_OFF_MULTIPLE * medianMinor
         }
 
