@@ -201,7 +201,7 @@ class HomeFragment : Fragment() {
         renderNeeds(viewBinding, state, isFirstRun)
         renderLedger(viewBinding, state, isFirstRun)
         (activity as? MainActivity)?.updateInboxBadge(state.pendingCount)
-        maybeShowGrantedListenerTrust(state)
+        markTrustSeenWhenAlreadyGranted(state)
     }
 
     private fun renderHero(viewBinding: FragmentHomeBinding, state: HomeUiState, isFirstRun: Boolean): Unit {
@@ -948,23 +948,18 @@ class HomeFragment : Fragment() {
         }
     }
 
-    private fun maybeShowGrantedListenerTrust(state: HomeUiState): Unit {
+    /**
+     * Access is already on (granted in system settings, by an earlier version, or by adb), so asking "Allow
+     * notification access?" is the wrong question. Remember the trust step as done and stay quiet.
+     */
+    private fun markTrustSeenWhenAlreadyGranted(state: HomeUiState): Unit {
         if (hasOfferedListenerTrust || !state.isListenerEnabled || !isAdded) {
             return
         }
-        if (CaptureHeartbeat.hasSeenListenerTrust(requireContext())) {
-            return
-        }
         hasOfferedListenerTrust = true
-        PermissionPrompts.showRationale(
-            fragment = this,
-            titleResId = R.string.listener_trust_title,
-            bodyResId = R.string.listener_trust_body,
-            continueResId = R.string.listener_trust_continue,
-            cancelResId = R.string.listener_trust_cancel,
-            onContinue = { CaptureHeartbeat.markListenerTrustSeen(requireContext()) },
-            onCancel = { CaptureHeartbeat.markListenerTrustSeen(requireContext()) }
-        )
+        if (!CaptureHeartbeat.hasSeenListenerTrust(requireContext())) {
+            CaptureHeartbeat.markListenerTrustSeen(requireContext())
+        }
     }
 
     private fun showListenerTrustDialog(): Unit {
