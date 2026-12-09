@@ -120,9 +120,9 @@ post "hdfc-upi-debit" "HDFCBK" "hdfc_upi" \
 post "sbi-credit-card-spent" "SBICARD" "sbi_cc" \
   "Rs.70.00 spent on your SBI Credit Card ending with 6402 at SAMPLEMERCHANTSONAME on 12-07-26 via UPI (Ref No. 600000000103)."
 
-# Slice CC (real last4 7878) — must stay above axis-upi-debit
+# Slice CC (synthetic last4 1357) — must stay above axis-upi-debit
 post "slice-credit-card-spent" "SLICE" "slice_cc" \
-  "Rs. 124 spent on your credit card xx7878 at TESTMERCHANT on 16-Jul-26 (UPI Ref: 616982957103). Not you? Call 080-4832-9999 - slice"
+  "Rs. 124 spent on your credit card xx1357 at TESTMERCHANT on 16-Jul-26 (UPI Ref: 616982957103). Not you? Call 080-4832-9999 - slice"
 
 post "axis-credit-card-spent" "AXISBK" "axis_cc" \
   "Rs.999.00 spent on your Axis Bank Credit Card XX1234 at AMAZON on 15-Jul-26. UPI Ref: 771122334455."
@@ -199,7 +199,7 @@ post "credit-card-payment-received" "HDFCBK" "hdfc_pay" \
   "DEAR HDFCBANK CARDMEMBER, PAYMENT OF Rs. 5000.00 RECEIVED TOWARDS YOUR CREDIT CARD ENDING WITH 0518 ON 16-4-2025.YOUR AVAILABLE LIMIT IS RS. 420518"
 
 post "generic-refund-of" "AD-SLCBNK-S" "slice_refund" \
-  "Refund of Rs. 388.68 from Uber has been successfully processed to your credit card xxxx7878 - slice"
+  "Refund of Rs. 388.68 from Uber has been successfully processed to your credit card xxxx1357 - slice"
 
 post "generic-received-in-account" "Bharat Interface for Money" "bhim_full" \
   "Received INR 15000.00 in your State Bank Of India account(XX7310) from SAMPLE PAYER (9000000005@axl). For further details, please check the transaction history on your BHIM app."
