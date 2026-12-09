@@ -265,6 +265,15 @@ interface TransactionInboxDao {
 
     @Query(
         """
+        UPDATE transactions
+        SET isReviewed = 1, deletedAtEpochMs = NULL, updatedAtEpochMs = :updatedAt
+        WHERE id = :id AND deletedAtEpochMs IS NOT NULL AND :updatedAt > updatedAtEpochMs
+        """
+    )
+    suspend fun restoreDeletedReviewed(id: String, updatedAt: Long): Int
+
+    @Query(
+        """
         UPDATE captured_alerts
         SET dismissedAtEpochMs = NULL
         WHERE id = :alertId AND dismissedAtEpochMs IS NOT NULL

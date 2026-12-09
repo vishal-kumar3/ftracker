@@ -32,4 +32,6 @@ sealed interface HomeEvent {
         val undo: SetCategory? = null
     ) : HomeEvent
     data class LedgerQueryChanged(val query: String) : HomeEvent
+    data class DeleteTransaction(val transactionId: String) : HomeEvent
+    data class RestoreTransaction(val transactionId: String) : HomeEvent
 }

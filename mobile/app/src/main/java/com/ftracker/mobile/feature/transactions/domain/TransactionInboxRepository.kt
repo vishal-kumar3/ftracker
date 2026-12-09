@@ -25,5 +25,7 @@ interface TransactionInboxRepository {
     suspend fun updateCategoryIfNewer(update: CategorySyncUpdate): SyncMutationResult
     suspend fun updateAnnotationsIfNewer(update: AnnotationsSyncUpdate): SyncMutationResult
     suspend fun softDeleteIfNewer(update: DeleteSyncUpdate): SyncMutationResult
+    /** Undo for a ledger delete: clears the tombstone with a newer updatedAt, keeps it reviewed. */
+    suspend fun restoreDeleted(transactionId: String): Boolean
     suspend fun importStatementTransactions(request: StatementImportRequest): StatementImportResult
 }

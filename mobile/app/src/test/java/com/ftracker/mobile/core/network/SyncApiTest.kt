@@ -1006,6 +1006,7 @@ class SyncApiTest {
             return annotationsResult
         }
 
+        override suspend fun restoreDeleted(transactionId: String): Boolean = false
         override suspend fun softDeleteIfNewer(update: DeleteSyncUpdate): SyncMutationResult {
             return deleteResult
         }

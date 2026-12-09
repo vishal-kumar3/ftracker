@@ -1,5 +1,7 @@
 package com.ftracker.mobile.feature.transactions.data
 
+import com.ftracker.mobile.feature.transactions.domain.SyncMutationResult
+import com.ftracker.mobile.feature.transactions.domain.DeleteSyncUpdate
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
@@ -702,6 +704,26 @@ class TransactionInboxDaoTest {
         assertTrue(csv.contains("BIGBASKET"))
         assertFalse(csv.contains("OLA-CABS"))
         assertFalse(csv.contains("ZOMATO"))
+    }
+
+    @Test
+    fun ledgerDeleteThenRestoreBringsBackAReviewedRow(): Unit = runTest {
+        val input: TransactionAlertInput = createInput(
+            sourceId = "ledger-delete-restore",
+            title = "HDFCBK",
+            text = "Rs.450.00 debited from A/c XX1357 on 15-APR for UPI/412839-TEST MERCHANT. Avl Bal: Rs. 23,450.00"
+        )
+        repository.capture(input, parser.parseResult(input))
+        val transactionId: String = repository.observeInbox().first().first().transactionId!!
+        repository.approve(transactionId)
+        val deleted = repository.softDeleteIfNewer(DeleteSyncUpdate(transactionId, System.currentTimeMillis() + 1_000L))
+        assertTrue(deleted is SyncMutationResult.Applied)
+        assertNotNull(database.transactionInboxDao().findTransactionById(transactionId)?.deletedAtEpochMs)
+        assertTrue(repository.restoreDeleted(transactionId))
+        val restored = database.transactionInboxDao().findTransactionById(transactionId)!!
+        assertNull(restored.deletedAtEpochMs)
+        assertTrue(restored.isReviewed)
+        assertFalse(repository.restoreDeleted(transactionId))
     }
 
     @Test
