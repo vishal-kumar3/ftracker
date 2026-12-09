@@ -1,6 +1,6 @@
 <script lang="ts">
   import { effectiveSpendChoice, resolveSpendChoice, periodLabel, scopeRows, type SpendChoice } from "../analytics/spendChoice";
-  import { applyMoneyKinds, computeBridge, type BridgeLine } from "../analytics/spendBridge";
+  import { applyMoneyKindCorrection, computeBridge, type BridgeLine } from "../analytics/spendBridge";
   import { INVESTMENT, ONE_OFF, OWN_TRANSFER, SPLIT_PAYBACK, istDayStartMs } from "../analytics/aggregates";
   import { formatDateOnly, formatInrMajor } from "../format/money";
   import type { SyncAccount, SyncStatement, SyncTransaction } from "../api/types";
@@ -83,7 +83,12 @@
   function toggle(row: SyncTransaction, kind: string, checked: boolean): void {
     const kinds: string[] = kindsFor(row);
     const selected = new Set(kinds.filter((k) => (k === kind ? checked : isChecked(row, k))));
-    onSetTags(row.id, row.note ?? null, applyMoneyKinds(row.tags ?? [], selected, isOneOffRow(row)));
+    // Only the one-off box itself changes the one-off state; an auto flag is not pinned by another kind.
+    onSetTags(
+      row.id,
+      row.note ?? null,
+      applyMoneyKindCorrection(row.tags ?? [], selected, isOneOffRow(row), kind === ONE_OFF)
+    );
   }
 
   function setHide(hide: boolean): void {

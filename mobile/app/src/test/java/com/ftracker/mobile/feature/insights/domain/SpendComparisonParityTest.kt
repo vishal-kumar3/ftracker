@@ -99,6 +99,39 @@ class SpendComparisonParityTest {
     }
 
     @Test
+    fun phoneBridgeAutoFlagEdgesMatchSharedFixture(): Unit {
+        val root: JsonObject = Json.parseToJsonElement(
+            File("../../web/src/lib/analytics/spendComparison.fixture.json").readText()
+        ).jsonObject
+        val bridge: JsonObject = root.getValue("bridge").jsonObject
+        val auto: JsonObject = bridge.getValue("autoFlag").jsonObject
+        val rows: List<TransactionEntity> = (auto.getValue("rows").jsonArray)
+            .map { row -> toEntity(row.jsonObject) }
+        val scenarios: JsonArray = auto.getValue("scenarios").jsonArray
+        assertEquals(2, scenarios.size)
+        assertEquals(120_000L, SpendBridge.medianDebitMinor(rows, emptyList(), SpendScope.Combined, false))
+        for (element: JsonElement in scenarios) {
+            val sc: JsonObject = element.jsonObject
+            val name: String = sc.getValue("name").jsonPrimitive.content
+            val hide: Boolean = sc.getValue("hideInvestments").jsonPrimitive.boolean
+            val b: SpendBridge = SpendBridge.compute(rows, emptyList(), SpendScope.Combined, sc.long("startMs"), sc.long("endMs"), hide)
+            val e: JsonObject = sc.getValue("expected").jsonObject
+            assertEquals(
+                listOf("moneyOut", "ownTransfer", "billPayment", "investment", "gross", "refund", "cashback",
+                    "splitPayback", "net", "oneOff", "everyday").map { k -> e.long(k) },
+                listOf(b.moneyOutMinor, b.ownTransferMinor, b.billPaymentMinor, b.investmentMinor, b.grossMinor,
+                    b.refundMinor, b.cashbackMinor, b.splitPaybackMinor, b.netMinor, b.oneOffMinor, b.everydayMinor),
+                name
+            )
+            assertEquals(
+                e.getValue("oneOffIds").jsonArray.map { id -> id.jsonPrimitive.content }.sorted(),
+                b.rows.getValue(BridgeLine.ONE_OFF).map { row -> row.id }.sorted(),
+                name
+            )
+        }
+    }
+
+    @Test
     fun phoneInsightStripMatchesSharedWebFixture(): Unit {
         val root: JsonObject = Json.parseToJsonElement(
             File("../../web/src/lib/analytics/spendComparison.fixture.json").readText()

@@ -115,10 +115,63 @@ class SpendBridgeTest {
 
     @Test
     fun applyKeepsOtherTagsAndOnlyAddsNotOneOffWhenAutoFlagged(): Unit {
+        // Money kinds go first so the 8-tag cap cannot drop them.
         assertEquals(
-            listOf("refund", MoneyKindTags.INVESTMENT),
+            listOf(MoneyKindTags.INVESTMENT, "refund"),
             MoneyKindTags.apply(listOf("refund", MoneyKindTags.OWN_TRANSFER), setOf(MoneyKindTags.INVESTMENT), false)
         )
+    }
+
+    @Test
+    fun applyKeepsMoneyKindsWhenTheRowAlreadyHasEightTags(): Unit {
+        val full: List<String> = (1..8).map { i -> "t$i" }
+        assertEquals(
+            listOf(MoneyKindTags.INVESTMENT) + (1..7).map { i -> "t$i" },
+            MoneyKindTags.apply(full, setOf(MoneyKindTags.INVESTMENT), false)
+        )
+        assertEquals(
+            listOf(MoneyKindTags.NOT_ONE_OFF) + (1..7).map { i -> "t$i" },
+            MoneyKindTags.apply(full, emptySet(), wasOneOff = true)
+        )
+    }
+
+    @Test
+    fun correctionOnlyTouchesOneOffWhenThatBoxChanged(): Unit {
+        // Auto-flagged row: ticking Investment leaves the one-off automatic.
+        assertEquals(
+            listOf(MoneyKindTags.INVESTMENT),
+            MoneyKindTags.applyCorrection(emptyList(), setOf(MoneyKindTags.INVESTMENT, MoneyKindTags.ONE_OFF),
+                wasOneOff = true, oneOffChanged = false)
+        )
+        // Unticking the auto-flagged one-off stores the correction.
+        assertEquals(
+            listOf(MoneyKindTags.NOT_ONE_OFF),
+            MoneyKindTags.applyCorrection(emptyList(), emptySet(), wasOneOff = true, oneOffChanged = true)
+        )
+        // An explicit one_off tag is kept when another kind changes.
+        assertEquals(
+            listOf(MoneyKindTags.INVESTMENT, MoneyKindTags.ONE_OFF),
+            MoneyKindTags.applyCorrection(listOf(MoneyKindTags.ONE_OFF), setOf(MoneyKindTags.INVESTMENT, MoneyKindTags.ONE_OFF),
+                wasOneOff = true, oneOffChanged = false)
+        )
+        // Saving with nothing changed on an auto-flagged row writes nothing new.
+        assertEquals(
+            emptyList<String>(),
+            MoneyKindTags.applyCorrection(emptyList(), setOf(MoneyKindTags.ONE_OFF), wasOneOff = true, oneOffChanged = false)
+        )
+    }
+
+    @Test
+    fun investmentDebitsAreNotAutoFlaggedButAnExplicitOneOffTagStillCounts(): Unit {
+        val history: List<TransactionEntity> = (1..5).map { i -> row("h$i", "DEBIT", 100_000) }
+        val median: Long? = SpendBridge.medianDebitMinor(history, emptyList(), SpendScope.Combined, false)
+        assertEquals(100_000L, median)
+        assertTrue(SpendBridge.isOneOff(row("plain", "DEBIT", 900_000), median))
+        assertFalse(SpendBridge.isOneOff(row("sip", "DEBIT", 900_000, listOf(MoneyKindTags.INVESTMENT)), median))
+        assertFalse(SpendBridge.isOneOff(row("move", "DEBIT", 900_000, listOf(MoneyKindTags.OWN_TRANSFER)), median))
+        assertTrue(SpendBridge.isOneOff(row("tagged", "DEBIT", 900_000, listOf(MoneyKindTags.INVESTMENT, MoneyKindTags.ONE_OFF)), median))
+        val b: SpendBridge = bridge(history + row("sip", "DEBIT", 900_000, listOf(MoneyKindTags.INVESTMENT)))
+        assertEquals(0L, b.oneOffMinor)
     }
 
     @Test
