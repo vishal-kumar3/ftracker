@@ -1,11 +1,13 @@
 package com.ftracker.mobile.feature.transactions.data.export
 
+import com.ftracker.mobile.feature.accounts.data.local.CardStatementEntity
 import com.ftracker.mobile.feature.transactions.data.local.TransactionExportRow
 import com.ftracker.mobile.feature.transactions.data.local.UnmatchedAlertExportRow
 import java.io.StringWriter
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 
 class CsvLedgerExporterTest {
     private val exporter: CsvLedgerExporter = CsvLedgerExporter()
@@ -44,6 +46,101 @@ class CsvLedgerExporterTest {
             unmatchedAlerts = listOf(createUnmatchedAlert(normalizedText = "Line one\nLine two\rLine three"))
         )
         assertContains(writer.toString(), "Line one Line two Line three")
+    }
+
+    @Test
+    fun writeLedgerAddsReviewMetadataColumnsAndMasksRawTextByDefault(): Unit {
+        val writer = StringWriter()
+        exporter.writeLedger(
+            writer = writer,
+            transactions = listOf(
+                createTransaction(merchantName = "TEST MERCHANT").copy(
+                    isReviewed = false,
+                    categoryId = "groceries",
+                    note = "weekly",
+                    tagsJson = "[\"refund\",\"one_off\"]",
+                    isTimeUnknown = true,
+                    parserVersion = 7,
+                    rawAlertText = "Rs.450.00 debited from A/c XX1357 to test.merchant@okbank Ref 412839001"
+                )
+            ),
+            unmatchedAlerts = emptyList()
+        )
+        val lines: List<String> = writer.toString().trim().lines()
+        val header: List<String> = lines[0].split(",").map { cell -> cell.trim('"') }
+        val row: List<String> = lines[1].split("\",\"").map { cell -> cell.trim('"') }
+        fun cell(name: String): String = row[header.indexOf(name)]
+        assertEquals("false", cell("is_reviewed"))
+        assertEquals("groceries", cell("category_id"))
+        assertEquals("weekly", cell("note"))
+        assertEquals("refund;one_off", cell("tags"))
+        assertEquals("true", cell("is_time_unknown"))
+        assertEquals("7", cell("parser_version"))
+        assertEquals("Rs.450.00 debited from A/c XXXXXX to ***@okbank Ref XXXXXXXXX", cell("raw_alert_text"))
+    }
+
+    @Test
+    fun writeLedgerCanExportFullRawText(): Unit {
+        val writer = StringWriter()
+        exporter.writeLedger(
+            writer = writer,
+            transactions = listOf(createTransaction(merchantName = "M").copy(rawAlertText = "Card XX1357 used")),
+            unmatchedAlerts = listOf(createUnmatchedAlert(normalizedText = "A/c 13579 credited")),
+            maskRawText = false
+        )
+        assertContains(writer.toString(), "Card XX1357 used")
+        assertContains(writer.toString(), "A/c 13579 credited")
+    }
+
+    @Test
+    fun writeLedgerMasksUnmatchedAlertTextByDefault(): Unit {
+        val writer = StringWriter()
+        exporter.writeLedger(
+            writer = writer,
+            transactions = emptyList(),
+            unmatchedAlerts = listOf(createUnmatchedAlert(normalizedText = "A/c 13579 credited"))
+        )
+        assertContains(writer.toString(), "A/c XXXXX credited")
+        assertFalse(writer.toString().contains("13579"))
+    }
+
+    @Test
+    fun writeCardStatementsUsesIstDatesAndAccountNames(): Unit {
+        val writer = StringWriter()
+        val dueIst: Long = java.time.LocalDate.of(2026, 12, 20)
+            .atStartOfDay(java.time.ZoneId.of("Asia/Kolkata")).toInstant().toEpochMilli()
+        val count: Int = exporter.writeCardStatements(
+            writer = writer,
+            statements = listOf(
+                CardStatementEntity(
+                    id = "stmt-1",
+                    accountId = "acct-1",
+                    sourceAlertId = null,
+                    totalDueMinor = 1234500L,
+                    minimumDueMinor = 61700L,
+                    dueDateEpochMs = dueIst,
+                    statementDateEpochMs = null,
+                    paidMinor = 0L,
+                    status = "OPEN",
+                    createdAtEpochMs = 1_700_000_000_000L,
+                    updatedAtEpochMs = 1_700_000_000_000L,
+                    deletedAtEpochMs = null
+                )
+            )
+        )
+        val csv: String = writer.toString()
+        assertEquals(1, count)
+        assertContains(csv.lines()[0], "\"due_date_ist\"")
+        assertContains(csv, "\"stmt-1\",\"acct-1\",\"\",\"\",\"2026-12-20\",\"12345.00\",\"1234500\",\"617.00\",\"61700\",\"0.00\",\"0\",\"OPEN\"")
+    }
+
+    @Test
+    fun maskerKeepsAmountsAndShortNumbers(): Unit {
+        assertEquals(
+            "INR 12345.00 spent on card XXXXXX on 09-12-26 at 10:05, call XXXXXXXXXX",
+            AlertTextMasker.mask("INR 12345.00 spent on card XX1357 on 09-12-26 at 10:05, call 1800123456")
+        )
+        assertEquals("₹1,23,456 to ***@upi", AlertTextMasker.mask("₹1,23,456 to sample.shop@upi"))
     }
 
     private fun createTransaction(merchantName: String): TransactionExportRow {

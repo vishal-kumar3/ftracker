@@ -236,8 +236,12 @@ class NotificationsViewModel internal constructor(
             }
             is NotificationsEvent.ExportCsv -> exportCsv(
                 uri = event.uri,
-                includeUnmatchedAlerts = event.includeUnmatchedAlerts
-            )
+                successResId = R.plurals.export_csv_success
+            ) { writer -> repository.exportLedgerCsv(options = event.options, writer = writer) }
+            is NotificationsEvent.ExportCardStatementsCsv -> exportCsv(
+                uri = event.uri,
+                successResId = R.plurals.export_statements_csv_success
+            ) { writer -> repository.exportCardStatementsCsv(writer) }
             NotificationsEvent.ToggleCompactView -> {
                 val isCompact: Boolean = !mutableUiState.value.isCompactView
                 persistCompactView(isCompact)
@@ -491,7 +495,11 @@ class NotificationsViewModel internal constructor(
         )
     }
 
-    private fun exportCsv(uri: Uri, includeUnmatchedAlerts: Boolean): Unit {
+    private fun exportCsv(
+        uri: Uri,
+        successResId: Int,
+        write: suspend (java.io.Writer) -> Int
+    ): Unit {
         viewModelScope.launch {
             mutableUiState.update { currentState -> currentState.copy(isExporting = true) }
             runCatching {
@@ -499,16 +507,13 @@ class NotificationsViewModel internal constructor(
                     val outputStream: OutputStream = openOutput(uri)
                         ?: error("Export destination could not be opened")
                     OutputStreamWriter(outputStream, StandardCharsets.UTF_8).buffered().use { writer ->
-                        repository.exportLedgerCsv(
-                            includeUnmatchedAlerts = includeUnmatchedAlerts,
-                            writer = writer
-                        )
+                        write(writer)
                     }
                 }
             }.onSuccess { rowCount ->
                 mutableEffects.emit(
                     NotificationsEffect.ShowQuantityMessage(
-                        messageResId = R.plurals.export_csv_success,
+                        messageResId = successResId,
                         quantity = rowCount
                     )
                 )

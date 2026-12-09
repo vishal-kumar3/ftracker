@@ -64,7 +64,7 @@ Shipped already (do not redo): dedupe of Gmail re-posts and account-less twins (
   Do: when the alert date equals the IST date it was posted, use the post time and `isTimeUnknown=false` (today: IST midnight); word-bounded money verbs so "Mode of Payment Prepaid … Total Amount ₹N" order mails are not candidates.  
   Accept: same-day date-only fixture keeps post time; earlier-day fixture stays midnight + unknown; prepaid-order fixture → not a candidate.
 
-- [ ] **S7 · CSV export gaps (Sonnet · build)**  
+- [x] **S7 · CSV export gaps (Sonnet · build)** — PR #TBD  
   Files: CSV exporter, `mobile/docs/csv_export.md`.  
   Do: add `raw_alert_text` (masked by default), `parser_version`, `category_id`, `note`, `tags`, `is_time_unknown`, `possible_duplicate_of_id`, an "include pending" option, and a `card_statements.csv`.  
   Accept: export tests; masking on by default.
