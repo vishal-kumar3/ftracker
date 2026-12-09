@@ -208,7 +208,7 @@ adb shell 'BODY=$(cat /data/local/tmp/sbi_cc_body.txt); cmd notification post -t
 **ADB example (device card ••••7878):**
 
 ```shell
-adb shell "cmd notification post -t \"SLICE\" slice_cc \"Rs. 124 spent on your credit card xx7878 at TESTMERCHANT on 16-Jul-26 (UPI Ref: 616982957103). Not you? Call 080-4832-9999 - slice\""
+adb shell "cmd notification post -t \"SLICE\" slice_cc \"Rs. 124 spent on your credit card xx4321 at TESTMERCHANT on 16-Jul-26 (UPI Ref: 616982957103). Not you? Call 080-4832-9999 - slice\""
 ```
 
 **Expected parse:** `DEBIT ₹124.00 • UPI • TESTMERCHANT • **7878 • Ref 616982957103`
@@ -221,7 +221,7 @@ adb shell "cmd notification post -t \"SLICE\" slice_cc \"Rs. 124 spent on your c
 
 **Matches:** Slice app / e-mail bodies `payment of ₹N to PAYEE` or `₹N (was) paid to PAYEE`, where `slice` appears before or after. PAYEE may be a name or a VPA (`name@okaxis`, kept as is). Ends before `via` / `using` / `on` / `from` / `successful` / punctuation. Placed above `slice-gmail-spent` so a Gmail subject + body notification keeps the payee from the body.
 
-**Expected parse (synthetic):** `slice ₹60 spent on your credit card Hi there, you made a UPI payment of ₹60 to SAMPLE CAFE using your slice credit card xx7878` → `DEBIT ₹60.00 • SLICE • card 7878 • SAMPLE CAFE`
+**Expected parse (synthetic):** `slice ₹60 spent on your credit card Hi there, you made a UPI payment of ₹60 to SAMPLE CAFE using your slice credit card xx4321` → `DEBIT ₹60.00 • SLICE • card 4321 • SAMPLE CAFE`
 
 ---
 
