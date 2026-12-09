@@ -57,6 +57,18 @@ class MoneyInSignalsTest {
     }
 
     @Test
+    fun upiSpendUsingCardIsNotBillPayment(): Unit {
+        assertEquals(
+            CaptureKind.OTHER,
+            MoneyInSignals.classify("slice Hi there, you made a UPI payment of ₹60 to SAMPLE CAFE using your slice credit card xx1357")
+        )
+        assertEquals(
+            CaptureKind.BILL_PAYMENT,
+            MoneyInSignals.classify("Your payment of Rs.500 on your credit card ending 1234 is successful")
+        )
+    }
+
+    @Test
     fun classifiesBillPaymentAndLeavesUtilitySiAsOther(): Unit {
         assertEquals(
             CaptureKind.BILL_PAYMENT,
