@@ -56,6 +56,7 @@ class InboxReviewCardLayoutTest {
         assertNotNull(view.findViewById(R.id.triageKeepBoth))
         assertNotNull(view.findViewById(R.id.triageDiscardDuplicate))
         assertNotNull(view.findViewById(R.id.reviewSwipeArea))
+        assertNotNull(view.findViewById(R.id.reviewCardScroll))
         assertNotNull(view.findViewById(R.id.reviewFiledText))
         assertNotNull(view.findViewById(R.id.statusChip))
         assertNull(view.findViewById(R.id.lastDigitsInput))
