@@ -160,7 +160,7 @@ export default function RealUserUxAudit() {
             "A spend just happened — did it land?",
             "6/10",
             "Posted HDFC UPI / CC / Axis / SBI fixtures with Inbox open",
-            "Badge went to 6. Home Recent stayed empty until I approved (account gate). ADB 14 Aug recheck: healthy capture card gone; one-shot privacy rationale if access was already granted.",
+            "Badge went to 6. Home Recent stayed empty until I approved (account gate). ADB 14 Aug recheck: healthy capture card gone. PR #51: if access is already enabled externally, Home silently records the trust step instead of showing a misleading permission ask; the explicit Enable capture flow still shows the rationale before opening Settings.",
           ],
           [
             "Approve / categorize",
@@ -670,6 +670,47 @@ export default function RealUserUxAudit() {
             (large), Fallback URL on LAN, Copy URL, Discovery name Ftracker.
             Device curl health ok; GET / dashboard HTML 200. Stop Sync returned
             to off. Daily listener restored after the fixture window.
+          </Text>
+        </Stack>
+      </CollapsibleSection>
+
+      <CollapsibleSection title="Parser on-device check (S9 · 9 Dec 2026)" count={3}>
+        <Stack gap={8}>
+          <Text size="small" tone="secondary">
+            Emulator ft35lite (API 35 ATD, -accel off), main @ d88dd12, synthetic
+            alerts only. Gmail cases came from a stand-in app installed as
+            com.google.android.gm (adb cannot post a group summary). Checked in
+            the Room DB and uiautomator dumps.
+          </Text>
+          <Table
+            headers={["Case", "Expected", "Result"]}
+            rows={[
+              [
+                "Gmail re-post: one HDFC card e-mail under two keys, 0.5 s apart",
+                "One alert, one candidate",
+                "Pass: 1 captured_alerts row, 1 transaction (both notifications active)",
+              ],
+              [
+                "Gmail group summary, 2 lines, no single e-mail showing",
+                "Two candidates",
+                "Pass: 2 alerts (summary key #line0), slice ₹60 and ₹145 TEST CAFE",
+              ],
+              [
+                "HDFC card spend, then statement ₹1,234 due 28 Dec, then bank SMS Online Payment ₹1,234 Ref# for the same card",
+                "Statement marked paid",
+                "Pass: statement PAID, paid ₹1,234, one statement_payments link, repayment row tagged repayment with Ref. Accounts shows Paid",
+              ],
+            ]}
+          />
+          <Text>
+            Notes: a summary is skipped while any single e-mail of the group is
+            still showing (by design), so a test must clear the group first.
+            Accounts offers Undo paid on a statement paid by a captured
+            repayment; tapping it reopens the bill as a user override (₹1,234
+            due, link kept). That is the S3 rule, but the label reads as if the
+            user had marked it paid by hand. The first-run "Allow notification
+            access?" sheet still shows when access is already granted (trust
+            notice copy).
           </Text>
         </Stack>
       </CollapsibleSection>

@@ -435,6 +435,23 @@ class FtrackerDatabaseMigrationTest {
 
     @Test
     @Throws(IOException::class)
+    fun migrate20To21DefaultsUtilizationTargetTo30(): Unit {
+        val name = "migration-test-v20-utilization"
+        helper.createDatabase(name, 20).apply {
+            execSQL("INSERT INTO accounts (id, displayName, kind, currencyCode, creditLimitMinor, isArchived, isApproved, createdAtEpochMs, updatedAtEpochMs) VALUES ('card','Test Card','CREDIT_CARD','INR',10000000,0,1,1,1)")
+            close()
+        }
+        helper.runMigrationsAndValidate(name, 21, true, FtrackerDatabase.MIGRATION_20_21).use { db ->
+            db.query("SELECT utilizationTargetPercent, updatedAtEpochMs FROM accounts WHERE id='card'").use {
+                org.junit.Assert.assertTrue(it.moveToFirst())
+                org.junit.Assert.assertEquals(30, it.getInt(0))
+                org.junit.Assert.assertEquals(1L, it.getLong(1))
+            }
+        }
+    }
+
+    @Test
+    @Throws(IOException::class)
     fun migrate18To19CreatesStatementPayments(): Unit {
         helper.createDatabase(TEST_DB_V18, 18).apply {
             execSQL(

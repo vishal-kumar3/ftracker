@@ -123,6 +123,7 @@ class AccountsViewModel(
                 accountRepository.updateAccount(
                     accountId = event.accountId,
                     displayName = event.displayName,
+                    kind = event.kind,
                     lastDigits = event.lastDigits,
                     creditLimitMinor = event.creditLimitMinor,
                     rewardBaseBps = event.rewardBaseBps,

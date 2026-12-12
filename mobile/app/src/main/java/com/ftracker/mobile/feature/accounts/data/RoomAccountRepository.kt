@@ -1,5 +1,6 @@
 package com.ftracker.mobile.feature.accounts.data
 
+import com.ftracker.mobile.feature.accounts.data.local.UtilizationTarget
 import androidx.room.withTransaction
 import com.ftracker.mobile.core.database.FtrackerDatabase
 import com.ftracker.mobile.core.transactions.PaymentInstrumentType
@@ -56,6 +57,11 @@ class RoomAccountRepository(
             "pointValueMilliRupees must be 1-$MAX_POINT_VALUE_MILLI_RUPEES or null"
         }
         return dao.setPointValue(accountId, pointValueMilliRupees, clock.millis()) > 0
+    }
+
+    override suspend fun setUtilizationTarget(accountId: String, percent: Int): Boolean {
+        require(UtilizationTarget.isValid(percent)) { "utilizationTargetPercent must be 0-100" }
+        return dao.setUtilizationTarget(accountId, percent, clock.millis()) > 0
     }
 
     override suspend fun addRewardEntry(
@@ -341,7 +347,8 @@ class RoomAccountRepository(
                 updatedAtEpochMs = row.updatedAtEpochMs,
                 deletedAtEpochMs = row.deletedAtEpochMs,
                 statementDay = row.statementDay,
-                pointValueMilliRupees = row.pointValueMilliRupees
+                pointValueMilliRupees = row.pointValueMilliRupees,
+                utilizationTargetPercent = row.utilizationTargetPercent
             )
         }
         val nextCursor: TransactionSyncCursor? = if (items.size < limit) {

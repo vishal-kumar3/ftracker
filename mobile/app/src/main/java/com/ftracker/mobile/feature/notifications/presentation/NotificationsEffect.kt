@@ -9,6 +9,7 @@ sealed interface InboxUndo {
     data class Approve(val transactionIds: List<String>) : InboxUndo
     data class Reject(val transactionId: String) : InboxUndo
     data class Dismiss(val alertId: String) : InboxUndo
+    data class NotDuplicate(val transactionId: String, val duplicateOfId: String) : InboxUndo
 }
 
 sealed interface NotificationsEffect {

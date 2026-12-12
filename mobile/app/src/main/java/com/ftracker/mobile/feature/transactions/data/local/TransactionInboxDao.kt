@@ -50,7 +50,10 @@ interface TransactionInboxDao {
     @Query(
         """
         SELECT transactions.id AS transactionId,
-               COALESCE(twin.isReviewed, 0) AS twinReviewed
+               COALESCE(twin.isReviewed, 0) AS twinReviewed,
+               twin.merchantName AS twinMerchantName,
+               twin.amountMinor AS twinAmountMinor,
+               twin.occurredAtEpochMs AS twinOccurredAtEpochMs
         FROM transactions
         LEFT JOIN transactions twin
           ON twin.id = transactions.possibleDuplicateOfId
@@ -245,6 +248,27 @@ interface TransactionInboxDao {
     )
     suspend fun clearDuplicateLinksTo(id: String): Int
 
+    /** "Not a duplicate" on one Inbox row. Same no-bump reasoning as [clearDuplicateLinksTo]. */
+    @Query(
+        """
+        UPDATE transactions
+        SET possibleDuplicateOfId = NULL
+        WHERE id = :id AND isReviewed = 0 AND deletedAtEpochMs IS NULL AND possibleDuplicateOfId IS NOT NULL
+        """
+    )
+    suspend fun clearPossibleDuplicate(id: String): Int
+
+    /** Undo of [clearPossibleDuplicate]: only while the row is still unreviewed and the twin still live. */
+    @Query(
+        """
+        UPDATE transactions
+        SET possibleDuplicateOfId = :duplicateId
+        WHERE id = :id AND isReviewed = 0 AND deletedAtEpochMs IS NULL AND possibleDuplicateOfId IS NULL
+          AND EXISTS (SELECT 1 FROM transactions twin WHERE twin.id = :duplicateId AND twin.deletedAtEpochMs IS NULL)
+        """
+    )
+    suspend fun restorePossibleDuplicate(id: String, duplicateId: String): Int
+
     @Query(
         """
         UPDATE transactions
@@ -262,6 +286,15 @@ interface TransactionInboxDao {
         """
     )
     suspend fun restoreRejected(id: String, updatedAt: Long): Int
+
+    @Query(
+        """
+        UPDATE transactions
+        SET isReviewed = 1, deletedAtEpochMs = NULL, updatedAtEpochMs = :updatedAt
+        WHERE id = :id AND deletedAtEpochMs IS NOT NULL AND :updatedAt > updatedAtEpochMs
+        """
+    )
+    suspend fun restoreDeletedReviewed(id: String, updatedAt: Long): Int
 
     @Query(
         """
@@ -373,15 +406,22 @@ interface TransactionInboxDao {
                transactions.updatedAtEpochMs AS updatedAtEpochMs,
                transactions.possibleDuplicateOfId AS possibleDuplicateOfId,
                transactions.accountId AS accountId,
-               transactions.transferCounterpartyAccountId AS transferCounterpartyAccountId
+               transactions.transferCounterpartyAccountId AS transferCounterpartyAccountId,
+               transactions.isReviewed AS isReviewed,
+               transactions.categoryId AS categoryId,
+               transactions.note AS note,
+               transactions.tagsJson AS tagsJson,
+               transactions.isTimeUnknown AS isTimeUnknown,
+               captured_alerts.parserVersion AS parserVersion,
+               COALESCE(captured_alerts.normalizedText, captured_alerts.text) AS rawAlertText
         FROM transactions
         INNER JOIN captured_alerts ON captured_alerts.id = transactions.sourceAlertId
         WHERE transactions.deletedAtEpochMs IS NULL
-          AND transactions.isReviewed = 1
+          AND (transactions.isReviewed = 1 OR :includePending)
         ORDER BY transactions.occurredAtEpochMs ASC, transactions.createdAtEpochMs ASC
         """
     )
-    suspend fun listReviewedTransactionsForExport(): List<TransactionExportRow>
+    suspend fun listTransactionsForExport(includePending: Boolean = false): List<TransactionExportRow>
 
     @Query(
         """

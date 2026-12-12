@@ -21,6 +21,8 @@ data class TriageCardModel(
     val meta: String,
     val kind: TriageKind,
     val duplicateBody: String? = null,
+    /** "Same as …" button label naming the twin; null keeps the default label. */
+    val duplicateSameAsLabel: String? = null,
     val creditPillText: String? = null,
     val rawAlert: String? = null,
     val alertSource: String? = null
@@ -100,6 +102,8 @@ class TriageCardView @JvmOverloads constructor(
         binding.triageMeta.text = model.meta
         binding.triageDuplicate.isVisible = model.kind == TriageKind.DUPLICATE
         binding.triageDuplicateBody.text = model.duplicateBody.orEmpty()
+        binding.triageDiscardDuplicate.text = model.duplicateSameAsLabel
+            ?: context.getString(R.string.component_discard_this)
         binding.triageCreditPill.isVisible = model.kind == TriageKind.CREDIT && !model.creditPillText.isNullOrBlank()
         if (binding.triageCreditPill.isVisible) {
             binding.triageCreditPill.bindStatus(StatusTone.CREDIT, model.creditPillText.orEmpty())
