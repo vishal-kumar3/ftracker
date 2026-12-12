@@ -47,11 +47,13 @@ class RegexTransactionParser(
                 hasCompletedPayment = hasCompletedPayment
             )
         ) {
+            val noiseReason: NoiseReason? = NoiseClassifier.labelReason(rawText)
+                ?: if (input.isBundleLine) NoiseReason.BUNDLE_LINE else null
             return TransactionParseResult(
                 normalizedText = rawText,
                 isFinancialCandidate = false,
                 transaction = null,
-                noiseReason = NoiseClassifier.labelReason(rawText)
+                noiseReason = noiseReason
             )
         }
         val matchedPattern: Pair<BankTransactionPattern, MatchResult>? = patterns

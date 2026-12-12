@@ -47,7 +47,7 @@ type Gap = {
   plan: string;
 };
 
-const AUDIT_DATE = "2026-12-12";
+const AUDIT_DATE = "2026-12-13";
 
 const COVERAGE: CoverageRow[] = [
   {
@@ -81,7 +81,7 @@ const COVERAGE: CoverageRow[] = [
     planned: "Axio-style auto-capture; failed/duplicate/low-confidence visible",
     status: "partial",
     evidence:
-      "46 patterns in IndianBankTransactionPatterns.kt. Sender registry resolves trusted SMS/email senders before patterns; Gmail bundle lines parse one by one. P-E2 adds iMobile IMPS email (AM/PM, time-before-date) and account credit/debit SMS shapes. Unmatched stay in Inbox; ₹ is a valid amount signal; remaining issuer and wallet formats need fixtures",
+      "48 patterns in IndianBankTransactionPatterns.kt. Sender registry resolves trusted SMS/email senders before patterns; Gmail bundle lines parse one by one. P-E2 adds iMobile IMPS email (AM/PM, time-before-date) and account credit/debit SMS shapes. P-E3 adds Amazon Pay wallet success and was-paid-on alerts plus BUNDLE_LINE noise routing. Remaining issuer formats need fixtures",
   },
   {
     id: "p2-inbox",

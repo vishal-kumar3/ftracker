@@ -5,7 +5,8 @@ import java.util.Locale
 enum class NoiseReason {
     OTP,
     PROMO,
-    DENYLISTED_APP
+    DENYLISTED_APP,
+    BUNDLE_LINE
 }
 
 object NoiseClassifier {

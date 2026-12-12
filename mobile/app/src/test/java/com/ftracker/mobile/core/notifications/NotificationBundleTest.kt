@@ -1,12 +1,15 @@
 package com.ftracker.mobile.core.notifications
 
 import com.ftracker.mobile.core.transactions.ParsedTransaction
+import com.ftracker.mobile.core.transactions.NoiseReason
 import com.ftracker.mobile.core.transactions.RegexTransactionParser
 import com.ftracker.mobile.core.transactions.TransactionAlertInput
+import com.ftracker.mobile.core.transactions.TransactionParseResult
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class NotificationBundleTest {
@@ -23,8 +26,28 @@ class NotificationBundleTest {
             NotificationBundle.split("0|com.google.android.gm|1|g", 1_000L, "com.google.android.gm", inputLines, 1_000L)
         val actualSpends: List<ParsedTransaction> = actualInputs.mapNotNull { input -> parser.parse(input) }
         assertEquals(3, actualInputs.size)
+        assertTrue(actualInputs.all { input -> input.isBundleLine })
         assertEquals(listOf(6_000L, 2_600L), actualSpends.map { spend -> spend.amountMinor })
         assertEquals(listOf("SLICE", "SLICE"), actualSpends.map { spend -> spend.sourceBankCode })
+    }
+
+    @Test
+    fun bundleFinancialLineAndWorkLineUseDifferentRoutes(): Unit {
+        val inputs: List<TransactionAlertInput> = NotificationBundle.split(
+            "0|com.google.android.gm|1|g",
+            1_000L,
+            "com.google.android.gm",
+            listOf("Amazon Pay Rs.350.00 was paid on BLUEMART", "Sample Team weekly sync notes"),
+            1_000L
+        )
+        val walletResult: TransactionParseResult = parser.parseResult(inputs[0])
+        val workResult: TransactionParseResult = parser.parseResult(inputs[1])
+
+        assertTrue(walletResult.isFinancialCandidate)
+        assertNotNull(walletResult.transaction)
+        assertFalse(workResult.isFinancialCandidate)
+        assertEquals(NoiseReason.BUNDLE_LINE, workResult.noiseReason)
+        assertTrue(workResult.isCapturable)
     }
 
     @Test
