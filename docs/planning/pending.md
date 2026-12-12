@@ -1,6 +1,7 @@
 # Pending implementation plan
 
-Status: 2026-12-01 · checked against `main` @ `4e54b14` (PR #33) · items already shipped are left out  
+Status: 2026-12-01 · checked against `main` @ `4e54b14` (PR #33) · items already shipped are left out    
+Updated 2026-12-12: added P0b (parsing and identity mapping) against `main` @ `f3f6f9e`.
 Audience: implementing agents and Harsh  
 Sources: [`parser-accuracy-plan.md`](../features/parser-accuracy-plan.md), [`spending-insights.md`](../features/spending-insights.md) ("Missing or wrong"), [`feature-credit-utilization-awareness.md`](../features/feature-credit-utilization-awareness.md), open review findings on PRs #23 and #24, [`docs/canvases/`](../canvases/) audits. Each item below was re-checked in code on `main`.
 
@@ -56,7 +57,7 @@ Shipped already (do not redo): dedupe of Gmail re-posts and account-less twins (
   Files: `IndianBankTransactionPatterns.kt`, `RegexTransactionParserTest.kt`, `supported_transaction_patterns.md`.  
   Do (synthetic fixtures for each): ICICI SMS account credit (NEFT info + balance) and IMPS debit with counterparty account; ICICI iMobile IMPS email (parse `p.m.` times); SBI NEFT credit email (UTR, sender); HDFC card SMS with `yyyy-MM-dd:HH:mm:ss` time; Navi "received … deposited in your <bank> account"; Amazon Pay "was paid on Amazon.in" and "your payment of ₹ N to <merchant> was successful".  
   Accept: each fixture → amount, type, bank, digits, reference/time as listed.
-  Progress: `fix/grok-email-alerts-card-scroll` covers SBI NEFT credit email, HDFC `yyyy-MM-dd:HH:mm:ss` card SMS and Navi (plus Slice payee and AutoPay e-mails). Still open: ICICI SMS credit / IMPS, ICICI iMobile email, Amazon Pay.
+  Progress: `fix/grok-email-alerts-card-scroll` covers SBI NEFT credit email, HDFC `yyyy-MM-dd:HH:mm:ss` card SMS and Navi (plus Slice payee and AutoPay e-mails). Still open: ICICI SMS credit / IMPS, ICICI iMobile email, Amazon Pay — now tracked as P-E2 and P-E3 below.
 
 - [x] **S6 · Date-only times and noise (Sonnet · build)** — PR #43  
   Goal: correct times; order/marketing text stays out of Inbox.  
@@ -69,7 +70,7 @@ Shipped already (do not redo): dedupe of Gmail re-posts and account-less twins (
   Do: add `raw_alert_text` (masked by default), `parser_version`, `category_id`, `note`, `tags`, `is_time_unknown`, `possible_duplicate_of_id`, an "include pending" option, and a `card_statements.csv`.  
   Accept: export tests; masking on by default.
 
-- [ ] **S8 · Metadata and counterparties (Opus · plan first)**  
+- [ ] **S8 · Metadata and counterparties (Opus · plan first)** — superseded: folded into P-C1 + P-C2 below; work those instead  
   Goal: keep what alerts carry so merchants, categories and transfers can be filled automatically.  
   Do: per parser plan "D. Metadata storage proposal": extra `captured_alerts` fields (channel, sender, sub-text, group-summary flag, matched pattern id), extracted identifiers (VPA, account mask, IFSC, UTR/RRN, gateway descriptor, raw payee), `counterparties` + identifiers, `transactions.counterpartyId`; auto-fill at capture, learn on user edit, never override user fields; own-account counterparties propose transfers; backfill from stored text.  
   Accept: migration test, capture + backfill tests, sync/web types updated if exposed.
@@ -77,6 +78,32 @@ Shipped already (do not redo): dedupe of Gmail re-posts and account-less twins (
 - [x] **S9 · On-device check of parser work (no code unless a bug shows)** — PR #45  
   Do: on an emulator (`-accel off`) post synthetic alerts with `post_test_notifications.sh`: Gmail re-post twice, a Gmail bundle with 2 lines, a statement + repayment pair (after S1–S3). Record results in `docs/canvases/real-user-ux-audit.canvas.tsx`.  
   Accept: one alert per re-post, two candidates from the bundle, statement marked paid.
+
+## P0b · Parsing and identity mapping (Dec 2026 plan)
+
+Spec: [`parsing-identity-plan.md`](../features/parsing-identity-plan.md) (requirements, findings with aggregate counts, design, tests per area). **UI changes must follow the Figma page "Parsing & identity mapping — Dec 2026": https://www.figma.com/design/OCEPKwkGXRPi5mPAiamgTD/?node-id=2137-2196** (frame links in the spec). Work these in order after S5/S8 (both folded in here). Fixtures stay synthetic.
+
+- [ ] **P-R1 · Regression corpus + `ParserCorpusTest` (synthetic)** (S · Sonnet build) — depends on: —
+- [ ] **P-E1 · Sender registry: DLT prefix normalise, email sender map, trusted senders** (S · Sonnet build) — depends on: —
+- [ ] **P-R3 · Noise classifier: package denylist, promo veto, drop not store** (S · Sonnet build) — depends on: P-R1
+- [ ] **P-E2 · iMobile IMPS email (`a.m./p.m.`) + bank SMS `credited:Rs` / `debited with … & Acct XX credited` (S5 leftover)** (S · Sonnet build) — depends on: P-R1
+- [ ] **P-E3 · Wallet `payment of ₹ N to X was successful` / `was paid on <shop>` + per-line gate in Gmail bundles (S5 leftover)** (S · Sonnet build) — depends on: P-E1
+- [ ] **P-N1 · `CounterpartyNameExtractor` + cleanup (payee/payer groups, own-name and issuer rejection)** (M · Sonnet build) — depends on: P-R1
+- [ ] **P-E4 · Email body vs subject, footer stripping, truncation flag** (M · Sonnet build) — depends on: P-E1
+- [ ] **P-C1 · Capture metadata: `captured_alerts` columns, `transaction_facts`, backfill (S8 part 1, Room v22)** (L · Opus plan first) — depends on: P-N1
+- [ ] **P-A1 · `account_identifiers` + matcher order, 3-vs-4 digit + issuer alias (same v22 migration)** (L · Opus plan first) — depends on: P-C1
+- [ ] **P-C2 · Counterparties + identifiers, autofill at capture, learn on edit, apply to similar (S8 part 2)** (L · Opus plan first) — depends on: P-C1
+- [ ] **P-A4 · Own-transfer proposals (second mask in alert, shared ref, OWN_ACCOUNT counterparty)** (M · Opus plan first) — depends on: P-A1, P-C2
+- [ ] **P-R2 · Confidence v2 with stored reasons** (M · Sonnet build) — depends on: P-C1
+- [ ] **P-U1 · Inbox card: payee, identifier, confidence + why (Figma P5)** (M · Sonnet build) — depends on: P-R2, P-C2
+- [ ] **P-A2 · "Which account is this?" prompt in Inbox (Figma P2)** (M · Sonnet build) — depends on: P-A1
+- [ ] **P-A3 · Account identifiers screen + issuer alias (Figma P1)** (M · Sonnet build) — depends on: P-A1
+- [ ] **P-C3 · Counterparty detail + "Link this UPI ID" sheet, merge/split/forget (Figma P3, P4)** (M · Opus plan first) — depends on: P-C2
+- [ ] **P-N2 · Display Title Case with acronym keep-list (closes the P2 Title-Case item)** (S · Sonnet build) — depends on: P-N1
+- [ ] **P-E5 · Info alerts routing: refund initiated, payment failed, mandate, SIP, gift card** (M · Sonnet build) — depends on: P-C1
+- [ ] **P-C4 · Learn identifiers from statement import (UTR, else amount + IST day + account)** (M · Opus plan first) — depends on: P-C2
+- [ ] **P-C5 · Sync GET counterparties + web Counterparties view (Figma W1)** (M · Sonnet build) — depends on: P-C2
+- [ ] **P-R4 · Teach the parser: local user templates (Figma P6)** (L · Opus plan first) — depends on: P-R2
 
 ## P1 · Insights and UX fixes (open review findings, re-checked on main)
 

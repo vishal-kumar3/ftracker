@@ -8,6 +8,8 @@ Cursor: read this file first. Then open the nested `AGENTS.md` in the tree you a
 
 Before starting implementation work, open [`docs/planning/pending.md`](docs/planning/pending.md). Unless Harsh names a different task, take the **first unchecked slice**, implement it on a fresh `fix/` or `feat/` branch from `origin/main` per that file's workflow (one slice per PR, label `READY TO MERGE`, green CI), and tick its checkbox with the PR number in the same PR. Skip this for Q&A, reviews, or plan-only asks.
 
+Parser, account-matching and counterparty work (P0b slices) follows [`docs/features/parsing-identity-plan.md`](docs/features/parsing-identity-plan.md). For any UI change in those slices, build from the Figma page "Parsing & identity mapping — Dec 2026" (https://www.figma.com/design/OCEPKwkGXRPi5mPAiamgTD/?node-id=2137-2196) and the tokens in `design-tokens.mdc`.
+
 ## Instruction stack
 
 | Layer | Role |
