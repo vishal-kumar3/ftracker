@@ -271,6 +271,15 @@ interface AccountDao {
     )
     fun observeStatements(): Flow<List<CardStatementEntity>>
 
+    @Query(
+        """
+        SELECT * FROM card_statements
+        WHERE deletedAtEpochMs IS NULL
+        ORDER BY dueDateEpochMs ASC, createdAtEpochMs ASC
+        """
+    )
+    suspend fun listActiveStatementsForExport(): List<CardStatementEntity>
+
     @Query("SELECT * FROM card_statements WHERE id = :id LIMIT 1")
     suspend fun findStatementById(id: String): CardStatementEntity?
 

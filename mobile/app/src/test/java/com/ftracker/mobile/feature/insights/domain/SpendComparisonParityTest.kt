@@ -139,11 +139,13 @@ class SpendComparisonParityTest {
         val insights: JsonObject = root.getValue("insights").jsonObject
         val baseRows: List<TransactionEntity> = insights.getValue("rows").jsonArray.map { row -> toEntity(row.jsonObject) }
         val scenarios: JsonArray = insights.getValue("scenarios").jsonArray
-        assertEquals(11, scenarios.size)
+        assertEquals(14, scenarios.size)
         for (element: JsonElement in scenarios) {
             val sc: JsonObject = element.jsonObject
             val tagOverrides: JsonObject? = sc["tags"]?.jsonObject
-            val rows: List<TransactionEntity> = baseRows.map { row ->
+            val extraRows: List<TransactionEntity> =
+                sc["extraRows"]?.jsonArray?.map { row -> toEntity(row.jsonObject) } ?: emptyList()
+            val rows: List<TransactionEntity> = (baseRows + extraRows).map { row ->
                 tagOverrides?.get(row.id)?.jsonArray
                     ?.let { tags -> row.copy(tagsJson = TransactionTags.encode(tags.map { t -> t.jsonPrimitive.content })) }
                     ?: row
@@ -179,7 +181,7 @@ class SpendComparisonParityTest {
                 rows, accounts, scope, period, result, bridge, now, budgets = budgets, statements = statements
             ).map { i ->
                 listOf(
-                    i.kind.name, i.merchantKey, i.amountMinor, i.causeMinor, i.count, i.cadenceDays, i.rowIds,
+                    i.kind.name, i.merchantKey, i.amountMinor, i.causeMinor, i.count, i.cadenceDays, i.dateEpochMs, i.rowIds,
                     i.subjectId, i.capMinor, i.isOverdue
                 )
             }
@@ -187,7 +189,7 @@ class SpendComparisonParityTest {
                 val o: JsonObject = x.jsonObject
                 listOf(
                     o.getValue("kind").jsonPrimitive.content, o.getValue("merchantKey").jsonPrimitive.contentOrNull,
-                    o.long("amountMinor"), o.long("causeMinor"), o.int("count"), o.int("cadenceDays"),
+                    o.long("amountMinor"), o.long("causeMinor"), o.int("count"), o.int("cadenceDays"), o.long("dateMs"),
                     o.getValue("rowIds").jsonArray.map { id -> id.jsonPrimitive.content },
                     o.getValue("subjectId").jsonPrimitive.contentOrNull, o.long("capMinor"),
                     o.getValue("isOverdue").jsonPrimitive.boolean
