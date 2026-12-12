@@ -86,6 +86,34 @@ class AccountRepositoryUpdateTest {
     }
 
     @Test
+    fun approvingVagueCardAccountAsCreditCardNeedsALimitAndKeepsTheSameRow(): Unit = runTest {
+        database.accountDao().insertAccount(
+            AccountEntity(
+                id = "acc-vague", displayName = "HDFC ••••2468", kind = "BANK", bankCode = "HDFC", lastDigits = "2468",
+                currencyCode = "INR", creditLimitMinor = null, rewardBaseBps = null, rewardCategoryJson = null,
+                colorHex = null, isArchived = false, isApproved = false, createdAtEpochMs = 1L, updatedAtEpochMs = 1L,
+                deletedAtEpochMs = null
+            )
+        )
+        assertFalse(
+            repository.updateAccount(
+                accountId = "acc-vague", displayName = "HDFC ••••2468", kind = "CREDIT_CARD", lastDigits = "2468",
+                creditLimitMinor = null, rewardBaseBps = null, isArchived = false, isApproved = true
+            )
+        )
+        assertEquals("BANK", database.accountDao().findAccountById("acc-vague")!!.kind)
+        assertTrue(
+            repository.updateAccount(
+                accountId = "acc-vague", displayName = "HDFC ••••2468", kind = "CREDIT_CARD", lastDigits = "2468",
+                creditLimitMinor = 100_000_00L, rewardBaseBps = null, isArchived = false, isApproved = true
+            )
+        )
+        val after: AccountEntity = database.accountDao().findAccountById("acc-vague")!!
+        assertEquals("CREDIT_CARD", after.kind)
+        assertTrue(after.isApproved)
+    }
+
+    @Test
     fun updateAccount_keepsRewardCategoryJsonAndEditsStatementDay(): Unit = runTest {
         database.accountDao().insertAccount(
             AccountEntity(
