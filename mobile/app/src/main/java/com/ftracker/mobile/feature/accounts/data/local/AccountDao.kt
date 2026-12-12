@@ -334,6 +334,10 @@ interface AccountDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertStatementPayments(links: List<StatementPaymentEntity>): Unit
 
+    /** What linked repayments cover per statement; equal to its paid amount means "paid" was detected, not marked. */
+    @Query("SELECT statementId, SUM(amountMinor) AS linkedMinor FROM statement_payments GROUP BY statementId")
+    fun observeLinkedStatementSums(): kotlinx.coroutines.flow.Flow<List<LinkedStatementSum>>
+
     @Query("SELECT COALESCE(SUM(amountMinor), 0) FROM statement_payments WHERE statementId = :statementId")
     suspend fun sumStatementPayments(statementId: String): Long
 
@@ -473,6 +477,8 @@ interface AccountDao {
     @Query("UPDATE accounts SET utilizationTargetPercent = :percent, updatedAtEpochMs = :now WHERE id = :id AND deletedAtEpochMs IS NULL AND kind = 'CREDIT_CARD'")
     suspend fun setUtilizationTarget(id: String, percent: Int, now: Long): Int
 }
+
+data class LinkedStatementSum(val statementId: String, val linkedMinor: Long)
 
 data class AccountSyncRow(
     val id: String,

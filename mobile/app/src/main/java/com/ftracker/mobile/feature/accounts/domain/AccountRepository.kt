@@ -98,6 +98,9 @@ sealed interface CardMergeResult {
 interface AccountRepository {
     fun observeAccounts(): Flow<List<AccountEntity>>
     fun observeStatements(): Flow<List<CardStatementEntity>>
+
+    /** Statement id → what linked repayments cover. Default empty keeps simple fakes working. */
+    fun observeLinkedStatementSums(): Flow<Map<String, Long>> = kotlinx.coroutines.flow.flowOf(emptyMap())
     fun observeActiveTransactions(): Flow<List<TransactionEntity>>
     suspend fun listActiveAccounts(): List<AccountEntity>
     suspend fun createAccount(request: AccountCreateRequest): SyncMutationResult
