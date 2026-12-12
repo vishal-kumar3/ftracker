@@ -223,6 +223,7 @@ Fixtures:
 - Grocery-app `Your ₹300 wallet balance is waiting!` → not a candidate. Add an allowlist or denylist by package/title.
 
 ### D. Date-only time (Sonnet)
+**Shipped (S6).** Same-IST-day date-only alerts keep the post time; noise verbs are letter-bounded (see below).
 `parseOccurredAt` (`:141-159`): if parsed date == IST date of `postedAtEpochMs`, use the posted time and set `isTimeUnknown=false`. Fixture: `Rs.70.00 spent on your credit card xx1234 at SAMPLE SHOP on 22-Oct-26.` posted `2026-10-22T09:20:52Z` → `occurredAt = 2026-10-22T09:20:52Z`.
 
 ### E. Dedupe (Opus)

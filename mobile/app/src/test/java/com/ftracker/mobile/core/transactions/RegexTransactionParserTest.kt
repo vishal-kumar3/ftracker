@@ -907,6 +907,67 @@ class RegexTransactionParserTest {
     }
 
     @Test
+    fun sameDayDateOnlyAlertKeepsPostTime(): Unit {
+        val postedAtEpochMs: Long = istWallClock(2026, 8, 14, 15, 42)
+        val input: TransactionAlertInput = createInput(
+            title = "HDFCBK",
+            text = "Rs.450.00 debited from A/c XX1234 on 14-AUG for UPI/412839-SAMPLE SHOP. Avl Bal: Rs. 23,450.00",
+            postedAtEpochMs = postedAtEpochMs
+        )
+        val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
+        assertEquals(postedAtEpochMs, actualTransaction.occurredAtEpochMs)
+        assertFalse(actualTransaction.isTimeUnknown)
+    }
+
+    @Test
+    fun sameDayDateOnlyAlertUsesIstDayNotUtcDay(): Unit {
+        // 00:30 IST on 14 Aug is still 13 Aug in UTC; the alert's 14-AUG is the post day in IST.
+        val postedAtEpochMs: Long = istWallClock(2026, 8, 14, 0, 30)
+        val input: TransactionAlertInput = createInput(
+            title = "HDFCBK",
+            text = "Rs.450.00 debited from A/c XX1234 on 14-AUG for UPI/412839-SAMPLE SHOP. Avl Bal: Rs. 23,450.00",
+            postedAtEpochMs = postedAtEpochMs
+        )
+        val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
+        assertEquals(postedAtEpochMs, actualTransaction.occurredAtEpochMs)
+        assertFalse(actualTransaction.isTimeUnknown)
+    }
+
+    @Test
+    fun earlierDayDateOnlyAlertStaysMidnightAndUnknown(): Unit {
+        val postedAtEpochMs: Long = istWallClock(2026, 8, 15, 9, 5)
+        val input: TransactionAlertInput = createInput(
+            title = "HDFCBK",
+            text = "Rs.450.00 debited from A/c XX1234 on 14-AUG for UPI/412839-SAMPLE SHOP. Avl Bal: Rs. 23,450.00",
+            postedAtEpochMs = postedAtEpochMs
+        )
+        val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
+        assertEquals(istStartOfDay(2026, 8, 14), actualTransaction.occurredAtEpochMs)
+        assertTrue(actualTransaction.isTimeUnknown)
+    }
+
+    @Test
+    fun prepaidOrderMailIsNotACandidate(): Unit {
+        val input: TransactionAlertInput = createInput(
+            title = "Sample Store",
+            text = "Your order #SO-1357 has been placed. Mode of Payment: Prepaid. Total Amount ₹1,234.00. Track your order in the app.",
+            sourcePackage = "com.google.android.gm"
+        )
+        val result: TransactionParseResult = parser.parseResult(input)
+        assertFalse(result.isFinancialCandidate)
+        assertNull(result.transaction)
+    }
+
+    @Test
+    fun moneyVerbTouchingAmountStillCounts(): Unit {
+        val input: TransactionAlertInput = createInput(
+            title = "HDFCBK",
+            text = "Rs.450.00debited from A/c XX1234 for UPI/412839-SAMPLE SHOP."
+        )
+        assertTrue(parser.parseResult(input).isFinancialCandidate)
+    }
+
+    @Test
     fun parseAxisUpiDebitUsesYearlessJulyDate(): Unit {
         val postedAtEpochMs: Long = istWallClock(2026, 8, 14, 10, 30)
         val input: TransactionAlertInput = createInput(
