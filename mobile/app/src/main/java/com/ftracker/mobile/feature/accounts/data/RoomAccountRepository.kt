@@ -6,6 +6,7 @@ import com.ftracker.mobile.core.database.FtrackerDatabase
 import com.ftracker.mobile.core.transactions.PaymentInstrumentType
 import com.ftracker.mobile.feature.accounts.data.local.AccountDao
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
+import com.ftracker.mobile.feature.accounts.data.local.AccountIdentifierEntity
 import com.ftracker.mobile.feature.accounts.data.local.CardStatementEntity
 import com.ftracker.mobile.feature.accounts.data.local.RewardEntryEntity
 import com.ftracker.mobile.feature.accounts.data.local.StatementSummaryEntity
@@ -282,6 +283,9 @@ class RoomAccountRepository(
         dao.moveRewards(source, target, now)
         dao.moveSummaries(source, target, now)
         dao.markMerged(source, target, now)
+        if (from.bankCode != null && from.lastDigits != null) {
+            dao.insertIdentifier(AccountIdentifierEntity.issuerAlias(target, from.bankCode, from.lastDigits, AccountIdentifierEntity.SOURCE_MERGE, now))
+        }
         statementPaymentLinker.reallocateCard(target)
         CardMergeResult.Merged
     }
@@ -477,6 +481,7 @@ class RoomAccountRepository(
                 val instrumentType: PaymentInstrumentType = runCatching {
                     PaymentInstrumentType.valueOf(key.instrumentType)
                 }.getOrDefault(PaymentInstrumentType.UNKNOWN)
+                if (instrumentType == PaymentInstrumentType.CARD) continue
                 if (AccountMatcher.ambiguousSuffix(existing, key.sourceBankCode, instrumentType, digits)) continue
                 val resolved: AccountResolveResult = AccountMatcher.resolveOrCreate(
                     existing = existing,

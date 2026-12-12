@@ -2,6 +2,7 @@ package com.ftracker.mobile.feature.accounts.domain
 
 import com.ftracker.mobile.core.transactions.PaymentInstrumentType
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
+import com.ftracker.mobile.feature.accounts.data.local.AccountIdentifierEntity
 import java.util.UUID
 
 data class AccountResolveResult(
@@ -58,6 +59,27 @@ object AccountMatcher {
         if (row.mergedIntoAccountId == null) row.takeIf { it.deletedAtEpochMs == null }
         else existing.find { it.id == row.mergedIntoAccountId && it.deletedAtEpochMs == null && !it.isArchived }
 
+    private fun digitsMatch(stored: String, digits: String): Boolean =
+        stored == digits ||
+            (stored.length == 3 && digits.length == 4 && digits.endsWith(stored)) ||
+            (stored.length == 4 && digits.length == 3 && stored.endsWith(digits))
+
+    private fun aliasAccounts(existing: List<AccountEntity>, identifiers: List<AccountIdentifierEntity>, matches: (String) -> Boolean): List<AccountEntity> =
+        identifiers.filter { it.deletedAtEpochMs == null && it.idType == AccountIdentifierEntity.ISSUER_ALIAS && matches(it.value) }
+            .mapNotNull { identifier -> existing.find { it.id == identifier.accountId } }
+
+    /** Vague "card" alert: the one saved account (any bank or kind) whose digits or alias match; 0 or 2+ gives null and nothing is created. */
+    fun findVagueCard(existing: List<AccountEntity>, identifiers: List<AccountIdentifierEntity>, digits: String): AccountEntity? =
+        (existing.filter { row -> row.lastDigits?.let { digitsMatch(it, digits) } == true } +
+            aliasAccounts(existing, identifiers) { value -> digitsMatch(value.substringAfter(':'), digits) })
+            .mapNotNull { canonical(existing, it) }.filterNot { it.isArchived }.distinctBy { it.id }.singleOrNull()
+
+    /** An exact issuer alias ("SLICE:1357") routes to its account before bank/kind matching. */
+    fun findByAlias(existing: List<AccountEntity>, identifiers: List<AccountIdentifierEntity>, bankCode: String?, digits: String): AccountEntity? =
+        if (bankCode == null) null
+        else aliasAccounts(existing, identifiers) { value -> value == "$bankCode:$digits" }
+            .mapNotNull { canonical(existing, it) }.filterNot { it.isArchived }.distinctBy { it.id }.singleOrNull()
+
     private fun suffixMatches(existing: List<AccountEntity>, bank: String?, kind: String, digits: String): List<AccountEntity> =
         existing.filter { row ->
             val stored: String = row.lastDigits.orEmpty()
@@ -81,6 +103,7 @@ object AccountMatcher {
         nowEpochMs: Long
     ): AccountResolveResult {
         require(!lastDigits.isNullOrBlank()) { "lastDigits required to create an account" }
+        require(instrumentType != PaymentInstrumentType.CARD) { "vague card alerts never create accounts; use findVagueCard" }
         val kind: String = kindFromInstrument(instrumentType)
         val match: AccountEntity? = findMatch(
             existing = existing,
@@ -149,7 +172,7 @@ object AccountMatcher {
             return null
         }
         return when (instrumentType) {
-            PaymentInstrumentType.CARD, PaymentInstrumentType.UNKNOWN ->
+            PaymentInstrumentType.UNKNOWN ->
                 active.firstOrNull { account -> account.kind == "CREDIT_CARD" }
                     ?: active.firstOrNull { account -> account.kind == "DEBIT_CARD" }
             PaymentInstrumentType.DEBIT_CARD -> active.firstOrNull { account -> account.kind == "BANK" }

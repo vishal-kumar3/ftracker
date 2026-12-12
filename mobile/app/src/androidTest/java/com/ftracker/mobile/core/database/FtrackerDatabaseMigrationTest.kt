@@ -494,6 +494,37 @@ class FtrackerDatabaseMigrationTest {
 
     @Test
     @Throws(IOException::class)
+    fun migrate22To23BackfillsIssuerAliasForMergedCards(): Unit {
+        val name: String = "migration-test-v22-identifiers"
+        helper.createDatabase(name, 22).apply {
+            execSQL(
+                """
+                INSERT INTO accounts (
+                    id, displayName, kind, bankCode, lastDigits, currencyCode,
+                    creditLimitMinor, rewardBaseBps, rewardCategoryJson, colorHex,
+                    isArchived, isApproved, createdAtEpochMs, updatedAtEpochMs, deletedAtEpochMs,
+                    statementDay, pointValueMilliRupees, mergedIntoAccountId, utilizationTargetPercent
+                ) VALUES
+                    ('target', 'HDFC ••••1357', 'CREDIT_CARD', 'HDFC', '1357', 'INR',
+                     10000000, NULL, NULL, NULL, 0, 1, 1, 1, NULL, NULL, NULL, NULL, 30),
+                    ('src', 'SLICE ••••1357', 'CREDIT_CARD', 'SLICE', '1357', 'INR',
+                     NULL, NULL, NULL, NULL, 0, 0, 1, 5, 2, NULL, NULL, 'target', 30)
+                """.trimIndent()
+            )
+            close()
+        }
+        helper.runMigrationsAndValidate(name, 23, true, FtrackerDatabase.MIGRATION_22_23).use { db ->
+            db.query("SELECT accountId, value, source FROM account_identifiers").use { cursor ->
+                assert(cursor.moveToFirst())
+                assert(cursor.getString(0) == "target")
+                assert(cursor.getString(1) == "SLICE:1357")
+                assert(cursor.getString(2) == "MERGE")
+            }
+        }
+    }
+
+    @Test
+    @Throws(IOException::class)
     fun migrate18To19CreatesStatementPayments(): Unit {
         helper.createDatabase(TEST_DB_V18, 18).apply {
             execSQL(
