@@ -989,7 +989,11 @@ class SyncApiTest {
         override suspend fun dismiss(alertId: String): Boolean = true
         override suspend fun undismiss(alertId: String): Boolean = true
         override suspend fun clearInbox(): Int = 0
-        override suspend fun exportLedgerCsv(includeUnmatchedAlerts: Boolean, writer: Writer): Int = 0
+        override suspend fun exportLedgerCsv(
+            options: com.ftracker.mobile.feature.transactions.domain.CsvExportOptions,
+            writer: Writer
+        ): Int = 0
+        override suspend fun exportCardStatementsCsv(writer: Writer): Int = 0
         override suspend fun listTransactionsForSync(
             cursor: TransactionSyncCursor,
             limit: Int
@@ -1006,6 +1010,7 @@ class SyncApiTest {
             return annotationsResult
         }
 
+        override suspend fun restoreDeleted(transactionId: String): Boolean = false
         override suspend fun softDeleteIfNewer(update: DeleteSyncUpdate): SyncMutationResult {
             return deleteResult
         }

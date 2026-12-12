@@ -85,6 +85,7 @@ class HomeFragment : Fragment() {
             item = item,
             accounts = viewModel.uiState.value.accounts,
             categories = viewModel.uiState.value.categories,
+            onDelete = { item.transactionId?.let { id -> viewModel.onEvent(HomeEvent.DeleteTransaction(id)) } },
             onSave = { update -> viewModel.onEvent(HomeEvent.EditAndApprove(update)) }
         )
     }

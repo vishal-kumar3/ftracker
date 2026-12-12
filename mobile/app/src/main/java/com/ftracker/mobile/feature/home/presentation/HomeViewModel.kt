@@ -1,6 +1,8 @@
 package com.ftracker.mobile.feature.home.presentation
 
 import com.ftracker.mobile.feature.insights.domain.ComparisonBasis
+import com.ftracker.mobile.feature.transactions.domain.DeleteSyncUpdate
+import com.ftracker.mobile.feature.transactions.presentation.LedgerItems
 import android.app.Application
 import android.content.Intent
 import android.provider.Settings
@@ -271,6 +273,17 @@ class HomeViewModel(
                 )
                 emitSaved(result, event.messageResId, event.undo)
             }
+            is HomeEvent.DeleteTransaction -> viewModelScope.launch {
+                val result = repository.softDeleteIfNewer(
+                    DeleteSyncUpdate(event.transactionId, System.currentTimeMillis())
+                )
+                emitSaved(result, R.string.transaction_deleted, HomeEvent.RestoreTransaction(event.transactionId))
+            }
+            is HomeEvent.RestoreTransaction -> viewModelScope.launch {
+                if (!repository.restoreDeleted(event.transactionId)) {
+                    mutableEffects.emit(HomeEffect.ShowMessage(R.string.notification_action_failed))
+                }
+            }
             is HomeEvent.LedgerQueryChanged -> mutableUiState.update { currentState ->
                 applyLedger(currentState.copy(ledgerQuery = event.query))
             }
@@ -307,38 +320,7 @@ class HomeViewModel(
     private fun toLedgerItem(
         row: TransactionEntity,
         accounts: List<AccountEntity>
-    ): TransactionInboxItem {
-        val type: TransactionType? = runCatching { TransactionType.valueOf(row.type) }.getOrNull()
-        val channel: TransactionChannel? =
-            runCatching { TransactionChannel.valueOf(row.channel) }.getOrNull()
-        return TransactionInboxItem(
-            alertId = row.sourceAlertId,
-            transactionId = row.id,
-            sourcePackage = "",
-            title = row.merchantName.orEmpty(),
-            text = "",
-            postedAtEpochMs = row.occurredAtEpochMs,
-            sourceBankCode = row.sourceBankCode,
-            type = type,
-            amountMinor = row.amountMinor,
-            currencyCode = row.currencyCode,
-            channel = channel,
-            instrumentType = row.instrumentType,
-            instrumentLastDigits = row.instrumentLastDigits,
-            merchantName = row.merchantName,
-            reference = row.reference,
-            confidence = row.confidence,
-            isReviewed = row.isReviewed,
-            isPossibleDuplicate = row.possibleDuplicateOfId != null,
-            hasParsedTransaction = true,
-            categoryId = row.categoryId,
-            accountId = row.accountId,
-            accountDisplayName = row.accountId?.let { id ->
-                accounts.firstOrNull { account -> account.id == id }?.displayName
-            },
-            transferCounterpartyAccountId = row.transferCounterpartyAccountId
-        )
-    }
+    ): TransactionInboxItem = LedgerItems.fromEntity(row, accounts)
 
     private fun refreshListenerStatus(): Unit {
         val application: Application = getApplication()

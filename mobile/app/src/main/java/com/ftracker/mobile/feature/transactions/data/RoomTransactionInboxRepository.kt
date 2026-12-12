@@ -38,6 +38,7 @@ import com.ftracker.mobile.feature.transactions.domain.AlertFingerprint
 import com.ftracker.mobile.feature.transactions.domain.AnnotationsSyncUpdate
 import com.ftracker.mobile.feature.transactions.domain.CategorySyncUpdate
 import com.ftracker.mobile.feature.transactions.domain.DeleteSyncUpdate
+import com.ftracker.mobile.feature.transactions.domain.CsvExportOptions
 import com.ftracker.mobile.feature.transactions.domain.ManualTransactionCreate
 import com.ftracker.mobile.feature.transactions.domain.StatementImportMiss
 import com.ftracker.mobile.feature.transactions.domain.StatementImportRequest
@@ -88,8 +89,18 @@ class RoomTransactionInboxRepository(
         }
     }
 
-    override suspend fun exportLedgerCsv(includeUnmatchedAlerts: Boolean, writer: Writer): Int {
-        val unmatchedAlerts: List<UnmatchedAlertExportRow> = if (includeUnmatchedAlerts) {
+    override suspend fun exportCardStatementsCsv(writer: Writer): Int {
+        val accountsById: Map<String, AccountEntity> = accountDao.listActiveAccounts()
+            .associateBy { account -> account.id }
+        return csvLedgerExporter.writeCardStatements(
+            writer = writer,
+            statements = accountDao.listActiveStatementsForExport(),
+            accountsById = accountsById
+        )
+    }
+
+    override suspend fun exportLedgerCsv(options: CsvExportOptions, writer: Writer): Int {
+        val unmatchedAlerts: List<UnmatchedAlertExportRow> = if (options.includeUnmatchedAlerts) {
             dao.listUnmatchedAlertsForExport()
         } else {
             emptyList()
@@ -98,9 +109,10 @@ class RoomTransactionInboxRepository(
             .associateBy { account -> account.id }
         return csvLedgerExporter.writeLedger(
             writer = writer,
-            transactions = dao.listReviewedTransactionsForExport(),
+            transactions = dao.listTransactionsForExport(includePending = options.includePending),
             unmatchedAlerts = unmatchedAlerts,
-            accountsById = accountsById
+            accountsById = accountsById,
+            maskRawText = !options.showFullAlertText
         )
     }
 
@@ -799,6 +811,17 @@ class RoomTransactionInboxRepository(
         return classifyFailedMutation(transactionId = update.transactionId, requireActiveReviewed = false)
     }
 
+    override suspend fun restoreDeleted(transactionId: String): Boolean {
+        val existing: TransactionEntity = dao.findTransactionById(transactionId) ?: return false
+        // Strictly newer than the delete even when undo lands in the same millisecond (LWW).
+        val updatedAt: Long = maxOf(clock.millis(), existing.updatedAtEpochMs + 1L)
+        val restored: Boolean = dao.restoreDeletedReviewed(id = transactionId, updatedAt = updatedAt) > 0
+        if (restored) {
+            relinkCardPayments(dao.findTransactionById(transactionId))
+        }
+        return restored
+    }
+
     private suspend fun relinkCardPayments(vararg rows: TransactionEntity?): Unit {
         statementPaymentLinker.reallocateCards(
             rows.filterNotNull().flatMap { row -> listOf(row.accountId, row.transferCounterpartyAccountId) }
@@ -1020,7 +1043,8 @@ class RoomTransactionInboxRepository(
             transferCounterpartyAccountId = transaction?.transferCounterpartyAccountId,
             isTimeUnknown = transaction?.isTimeUnknown == true,
             isDuplicateOfReviewed = transaction?.id?.let { id -> twinReviewedById[id] == true } == true,
-            tags = TransactionTags.decode(transaction?.tagsJson)
+            tags = TransactionTags.decode(transaction?.tagsJson),
+            note = transaction?.note
         )
     }
 
