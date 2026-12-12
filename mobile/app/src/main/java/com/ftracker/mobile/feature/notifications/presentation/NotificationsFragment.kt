@@ -1,5 +1,6 @@
 package com.ftracker.mobile.feature.notifications.presentation
 
+import com.ftracker.mobile.feature.transactions.domain.CsvExportOptions
 import android.content.res.ColorStateList
 import android.graphics.Rect
 import android.os.Bundle
@@ -87,7 +88,8 @@ class NotificationsFragment : Fragment() {
             }
         }
     }
-    private var pendingExportIncludesUnmatchedAlerts: Boolean = false
+    private var pendingExportOptions: CsvExportOptions = CsvExportOptions()
+    private var pendingExportIncludesStatements: Boolean = false
     private var reviewGestures: InboxReviewCardGestures? = null
     private var categoryPagerAdapter: CategoryKeyPagerAdapter? = null
     private var categoryPageSnap: PagerSnapHelper? = null
@@ -115,12 +117,17 @@ class NotificationsFragment : Fragment() {
         ActivityResultContracts.CreateDocument("text/csv")
     ) { uri ->
         if (uri != null) {
-            viewModel.onEvent(
-                NotificationsEvent.ExportCsv(
-                    uri = uri,
-                    includeUnmatchedAlerts = pendingExportIncludesUnmatchedAlerts
-                )
-            )
+            viewModel.onEvent(NotificationsEvent.ExportCsv(uri = uri, options = pendingExportOptions))
+            if (pendingExportIncludesStatements) {
+                launchCsvPicker(createStatementsCsvDocument, createExportFileName(prefix = "ftracker-card-statements"))
+            }
+        }
+    }
+    private val createStatementsCsvDocument: ActivityResultLauncher<String> = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("text/csv")
+    ) { uri ->
+        if (uri != null) {
+            viewModel.onEvent(NotificationsEvent.ExportCardStatementsCsv(uri))
         }
     }
     private val adapter: NotificationsAdapter = NotificationsAdapter(
@@ -1199,22 +1206,29 @@ class NotificationsFragment : Fragment() {
 
     private fun showExportConfirmation(): Unit {
         val dialogBinding: DialogExportCsvBinding = DialogExportCsvBinding.inflate(layoutInflater)
-        dialogBinding.includeUnmatchedCheck.setOnCheckedChangeListener { _, isChecked ->
+        val updateMessage: () -> Unit = {
             dialogBinding.exportMessage.setText(
-                if (isChecked) {
-                    R.string.export_csv_confirm_with_unmatched
-                } else {
-                    R.string.export_csv_confirm_reviewed_only
+                when {
+                    dialogBinding.showFullAlertTextCheck.isChecked -> R.string.export_csv_confirm_full_text
+                    dialogBinding.includeUnmatchedCheck.isChecked -> R.string.export_csv_confirm_with_unmatched
+                    else -> R.string.export_csv_confirm_reviewed_only
                 }
             )
         }
+        dialogBinding.includeUnmatchedCheck.setOnCheckedChangeListener { _, _ -> updateMessage() }
+        dialogBinding.showFullAlertTextCheck.setOnCheckedChangeListener { _, _ -> updateMessage() }
         MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.export_csv_confirm_title)
             .setView(dialogBinding.root)
             .setNegativeButton(R.string.export_csv_cancel, null)
             .setPositiveButton(R.string.export_csv_action) { _, _ ->
-                pendingExportIncludesUnmatchedAlerts = dialogBinding.includeUnmatchedCheck.isChecked
-                createCsvDocument.launch(createExportFileName())
+                pendingExportOptions = CsvExportOptions(
+                    includeUnmatchedAlerts = dialogBinding.includeUnmatchedCheck.isChecked,
+                    includePending = dialogBinding.includePendingCheck.isChecked,
+                    showFullAlertText = dialogBinding.showFullAlertTextCheck.isChecked
+                )
+                pendingExportIncludesStatements = dialogBinding.includeStatementsCheck.isChecked
+                launchCsvPicker(createCsvDocument, createExportFileName())
             }
             .show()
     }
@@ -1244,9 +1258,18 @@ class NotificationsFragment : Fragment() {
         ) { viewModel.onEvent(NotificationsEvent.Undo(effect.undo)) }
     }
 
-    private fun createExportFileName(): String {
+    /** Devices without a system file picker (some test images, locked-down builds) must not crash. */
+    private fun launchCsvPicker(launcher: ActivityResultLauncher<String>, fileName: String): Unit {
+        try {
+            launcher.launch(fileName)
+        } catch (error: android.content.ActivityNotFoundException) {
+            showSnackbar(getString(R.string.export_csv_no_picker))
+        }
+    }
+
+    private fun createExportFileName(prefix: String = "ftracker-ledger"): String {
         val today: LocalDate = LocalDate.now(ZoneId.of("Asia/Kolkata"))
-        return "ftracker-ledger-$today.csv"
+        return "$prefix-$today.csv"
     }
 
     private fun showEditDialog(item: TransactionInboxItem): Unit {

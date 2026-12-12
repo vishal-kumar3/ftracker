@@ -20,4 +20,25 @@
         android:layout_marginTop="@dimen/content_spacing"
         android:minHeight="@dimen/min_touch_target"
         android:text="@string/export_csv_include_unmatched" />
+
+    <com.google.android.material.checkbox.MaterialCheckBox
+        android:id="@+id/includePendingCheck"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="@dimen/min_touch_target"
+        android:text="@string/export_csv_include_pending" />
+
+    <com.google.android.material.checkbox.MaterialCheckBox
+        android:id="@+id/showFullAlertTextCheck"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="@dimen/min_touch_target"
+        android:text="@string/export_csv_show_full_text" />
+
+    <com.google.android.material.checkbox.MaterialCheckBox
+        android:id="@+id/includeStatementsCheck"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="@dimen/min_touch_target"
+        android:text="@string/export_csv_include_statements" />
 </LinearLayout>
