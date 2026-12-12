@@ -4164,6 +4164,7 @@
             "causeMinor": 400000,
             "count": 0,
             "cadenceDays": 0,
+            "dateMs": 0,
             "rowIds": [
               "i12"
             ],
@@ -4178,6 +4179,7 @@
             "causeMinor": 0,
             "count": 1,
             "cadenceDays": 0,
+            "dateMs": 1936161000000,
             "rowIds": [
               "i12"
             ],
@@ -4192,6 +4194,7 @@
             "causeMinor": 0,
             "count": 4,
             "cadenceDays": 0,
+            "dateMs": 0,
             "rowIds": [
               "i08",
               "i09",
@@ -4209,6 +4212,7 @@
             "causeMinor": 0,
             "count": 3,
             "cadenceDays": 30,
+            "dateMs": 1937154600000,
             "rowIds": [
               "i01",
               "i02",
@@ -4384,6 +4388,7 @@
             "causeMinor": 400000,
             "count": 0,
             "cadenceDays": 0,
+            "dateMs": 0,
             "rowIds": [
               "i12"
             ],
@@ -4398,6 +4403,7 @@
             "causeMinor": 0,
             "count": 1,
             "cadenceDays": 0,
+            "dateMs": 1936161000000,
             "rowIds": [
               "i12"
             ],
@@ -4412,6 +4418,7 @@
             "causeMinor": 645161,
             "count": 1,
             "cadenceDays": 0,
+            "dateMs": 0,
             "rowIds": [
               "i08",
               "i07",
@@ -4431,6 +4438,7 @@
             "causeMinor": 0,
             "count": 2,
             "cadenceDays": 0,
+            "dateMs": 1936852200000,
             "rowIds": [],
             "subjectId": "acct-c",
             "capMinor": 200000,
@@ -4443,6 +4451,7 @@
             "causeMinor": 0,
             "count": 4,
             "cadenceDays": 0,
+            "dateMs": 0,
             "rowIds": [
               "i08",
               "i09",
@@ -4613,6 +4622,7 @@
             "causeMinor": 400000,
             "count": 0,
             "cadenceDays": 0,
+            "dateMs": 0,
             "rowIds": [
               "i12"
             ],
@@ -4627,6 +4637,7 @@
             "causeMinor": 0,
             "count": 1,
             "cadenceDays": 0,
+            "dateMs": 1936161000000,
             "rowIds": [
               "i12"
             ],
@@ -4641,6 +4652,7 @@
             "causeMinor": 0,
             "count": 1,
             "cadenceDays": 0,
+            "dateMs": 1937284200000,
             "rowIds": [],
             "subjectId": "acct-b",
             "capMinor": 500000,
@@ -4653,6 +4665,7 @@
             "causeMinor": 0,
             "count": 4,
             "cadenceDays": 0,
+            "dateMs": 0,
             "rowIds": [
               "i08",
               "i09",
@@ -4670,6 +4683,7 @@
             "causeMinor": 0,
             "count": 3,
             "cadenceDays": 30,
+            "dateMs": 1937154600000,
             "rowIds": [
               "i01",
               "i02",
@@ -4700,6 +4714,7 @@
             "causeMinor": 400000,
             "count": 0,
             "cadenceDays": 0,
+            "dateMs": 0,
             "rowIds": [
               "i12"
             ],
@@ -4714,6 +4729,7 @@
             "causeMinor": 0,
             "count": 1,
             "cadenceDays": 0,
+            "dateMs": 1936161000000,
             "rowIds": [
               "i12"
             ],
@@ -4728,6 +4744,7 @@
             "causeMinor": 516129,
             "count": 1,
             "cadenceDays": 0,
+            "dateMs": 0,
             "rowIds": [
               "i08",
               "i07",
@@ -4747,6 +4764,7 @@
             "causeMinor": 0,
             "count": 4,
             "cadenceDays": 0,
+            "dateMs": 0,
             "rowIds": [
               "i08",
               "i09",
@@ -4764,6 +4782,7 @@
             "causeMinor": 0,
             "count": 3,
             "cadenceDays": 30,
+            "dateMs": 1937154600000,
             "rowIds": [
               "i01",
               "i02",
@@ -4796,6 +4815,7 @@
             "causeMinor": 400000,
             "count": 0,
             "cadenceDays": 0,
+            "dateMs": 0,
             "rowIds": [
               "i12"
             ],
@@ -4810,6 +4830,7 @@
             "causeMinor": 0,
             "count": 1,
             "cadenceDays": 0,
+            "dateMs": 1936161000000,
             "rowIds": [
               "i12"
             ],
@@ -4824,6 +4845,7 @@
             "causeMinor": 666666,
             "count": 1,
             "cadenceDays": 0,
+            "dateMs": 0,
             "rowIds": [
               "i08",
               "i07",
@@ -4843,6 +4865,7 @@
             "causeMinor": 0,
             "count": 4,
             "cadenceDays": 0,
+            "dateMs": 0,
             "rowIds": [
               "i08",
               "i09",
@@ -4860,6 +4883,7 @@
             "causeMinor": 0,
             "count": 3,
             "cadenceDays": 30,
+            "dateMs": 1937154600000,
             "rowIds": [
               "i01",
               "i02",
@@ -4890,6 +4914,7 @@
             "causeMinor": 400000,
             "count": 0,
             "cadenceDays": 0,
+            "dateMs": 0,
             "rowIds": [
               "i12"
             ],
@@ -4904,6 +4929,7 @@
             "causeMinor": 0,
             "count": 1,
             "cadenceDays": 0,
+            "dateMs": 1936161000000,
             "rowIds": [
               "i12"
             ],
@@ -4918,6 +4944,7 @@
             "causeMinor": 0,
             "count": 4,
             "cadenceDays": 0,
+            "dateMs": 0,
             "rowIds": [
               "i08",
               "i09",
@@ -4935,6 +4962,7 @@
             "causeMinor": 0,
             "count": 3,
             "cadenceDays": 30,
+            "dateMs": 1937154600000,
             "rowIds": [
               "i01",
               "i02",
@@ -4969,6 +4997,7 @@
             "causeMinor": 400000,
             "count": 0,
             "cadenceDays": 0,
+            "dateMs": 0,
             "rowIds": [
               "i12"
             ],
@@ -4983,6 +5012,7 @@
             "causeMinor": 0,
             "count": 1,
             "cadenceDays": 0,
+            "dateMs": 1936161000000,
             "rowIds": [
               "i12"
             ],
@@ -4997,6 +5027,7 @@
             "causeMinor": 9677,
             "count": 2,
             "cadenceDays": 0,
+            "dateMs": 0,
             "rowIds": [
               "i13"
             ],
@@ -5011,6 +5042,7 @@
             "causeMinor": 0,
             "count": 4,
             "cadenceDays": 0,
+            "dateMs": 0,
             "rowIds": [
               "i08",
               "i09",
@@ -5028,6 +5060,7 @@
             "causeMinor": 0,
             "count": 3,
             "cadenceDays": 30,
+            "dateMs": 1937154600000,
             "rowIds": [
               "i01",
               "i02",
@@ -5060,6 +5093,7 @@
             "causeMinor": 400000,
             "count": 0,
             "cadenceDays": 0,
+            "dateMs": 0,
             "rowIds": [
               "i12"
             ],
@@ -5074,6 +5108,7 @@
             "causeMinor": 0,
             "count": 1,
             "cadenceDays": 0,
+            "dateMs": 1936161000000,
             "rowIds": [
               "i12"
             ],
@@ -5088,6 +5123,7 @@
             "causeMinor": 0,
             "count": 4,
             "cadenceDays": 0,
+            "dateMs": 0,
             "rowIds": [
               "i08",
               "i09",
@@ -5105,6 +5141,7 @@
             "causeMinor": 0,
             "count": 3,
             "cadenceDays": 30,
+            "dateMs": 1937154600000,
             "rowIds": [
               "i01",
               "i02",
@@ -5285,6 +5322,7 @@
             "causeMinor": 400000,
             "count": 0,
             "cadenceDays": 0,
+            "dateMs": 0,
             "rowIds": [
               "i12"
             ],
@@ -5299,6 +5337,7 @@
             "causeMinor": 0,
             "count": 1,
             "cadenceDays": 0,
+            "dateMs": 1936161000000,
             "rowIds": [
               "i12"
             ],
@@ -5313,11 +5352,424 @@
             "causeMinor": 0,
             "count": 4,
             "cadenceDays": 0,
+            "dateMs": 0,
             "rowIds": [
               "i08",
               "i09",
               "i10",
               "i11"
+            ],
+            "subjectId": null,
+            "capMinor": 0,
+            "isOverdue": false
+          }
+        ]
+      },
+      {
+        "name": "monthly run with one missed month shows 2 days late on the calendar day",
+        "nowMs": 1967524200000,
+        "year": 2032,
+        "month": 5,
+        "extraRows": [
+          {
+            "id": "u01",
+            "sourceBankCode": "HDFC",
+            "type": "DEBIT",
+            "amountMinor": 150000,
+            "currencyCode": "INR",
+            "channel": "UPI",
+            "instrumentType": "CREDIT_CARD",
+            "instrumentLastDigits": "1234",
+            "merchantName": "Test Gym",
+            "reference": "u01",
+            "availableBalanceMinor": null,
+            "occurredAtEpochMs": 1956897000000,
+            "createdAtEpochMs": 1956897000000,
+            "updatedAtEpochMs": 1956897000000,
+            "deletedAtEpochMs": null,
+            "categoryId": "shopping",
+            "accountId": "acct-b",
+            "isPossibleDuplicate": false,
+            "tags": [],
+            "transferCounterpartyAccountId": null
+          },
+          {
+            "id": "u02",
+            "sourceBankCode": "HDFC",
+            "type": "DEBIT",
+            "amountMinor": 150000,
+            "currencyCode": "INR",
+            "channel": "UPI",
+            "instrumentType": "CREDIT_CARD",
+            "instrumentLastDigits": "1234",
+            "merchantName": "Test Gym",
+            "reference": "u02",
+            "availableBalanceMinor": null,
+            "occurredAtEpochMs": 1959575400000,
+            "createdAtEpochMs": 1959575400000,
+            "updatedAtEpochMs": 1959575400000,
+            "deletedAtEpochMs": null,
+            "categoryId": "shopping",
+            "accountId": "acct-b",
+            "isPossibleDuplicate": false,
+            "tags": [],
+            "transferCounterpartyAccountId": null
+          },
+          {
+            "id": "u03",
+            "sourceBankCode": "HDFC",
+            "type": "DEBIT",
+            "amountMinor": 150000,
+            "currencyCode": "INR",
+            "channel": "UPI",
+            "instrumentType": "CREDIT_CARD",
+            "instrumentLastDigits": "1234",
+            "merchantName": "Test Gym",
+            "reference": "u03",
+            "availableBalanceMinor": null,
+            "occurredAtEpochMs": 1964759400000,
+            "createdAtEpochMs": 1964759400000,
+            "updatedAtEpochMs": 1964759400000,
+            "deletedAtEpochMs": null,
+            "categoryId": "shopping",
+            "accountId": "acct-b",
+            "isPossibleDuplicate": false,
+            "tags": [],
+            "transferCounterpartyAccountId": null
+          }
+        ],
+        "expected": [
+          {
+            "kind": "CHANGE",
+            "merchantKey": "test gym",
+            "amountMinor": -150000,
+            "causeMinor": -150000,
+            "count": 0,
+            "cadenceDays": 0,
+            "dateMs": 0,
+            "rowIds": [],
+            "subjectId": null,
+            "capMinor": 0,
+            "isOverdue": false
+          },
+          {
+            "kind": "RECURRING",
+            "merchantKey": "test gym",
+            "amountMinor": 150000,
+            "causeMinor": 0,
+            "count": 3,
+            "cadenceDays": 30,
+            "dateMs": 1967308200000,
+            "rowIds": [
+              "u01",
+              "u02",
+              "u03"
+            ],
+            "subjectId": null,
+            "capMinor": 0,
+            "isOverdue": false
+          }
+        ]
+      },
+      {
+        "name": "extra purchase after a monthly run keeps it, next day clamps to 29 Feb",
+        "nowMs": 1961303400000,
+        "year": 2032,
+        "month": 2,
+        "extraRows": [
+          {
+            "id": "u11",
+            "sourceBankCode": "HDFC",
+            "type": "DEBIT",
+            "amountMinor": 11900,
+            "currencyCode": "INR",
+            "channel": "UPI",
+            "instrumentType": "CREDIT_CARD",
+            "instrumentLastDigits": "1234",
+            "merchantName": "Test Tunes",
+            "reference": "u11",
+            "availableBalanceMinor": null,
+            "occurredAtEpochMs": 1953786600000,
+            "createdAtEpochMs": 1953786600000,
+            "updatedAtEpochMs": 1953786600000,
+            "deletedAtEpochMs": null,
+            "categoryId": "shopping",
+            "accountId": "acct-b",
+            "isPossibleDuplicate": false,
+            "tags": [],
+            "transferCounterpartyAccountId": null
+          },
+          {
+            "id": "u12",
+            "sourceBankCode": "HDFC",
+            "type": "DEBIT",
+            "amountMinor": 11900,
+            "currencyCode": "INR",
+            "channel": "UPI",
+            "instrumentType": "CREDIT_CARD",
+            "instrumentLastDigits": "1234",
+            "merchantName": "Test Tunes",
+            "reference": "u12",
+            "availableBalanceMinor": null,
+            "occurredAtEpochMs": 1956378600000,
+            "createdAtEpochMs": 1956378600000,
+            "updatedAtEpochMs": 1956378600000,
+            "deletedAtEpochMs": null,
+            "categoryId": "shopping",
+            "accountId": "acct-b",
+            "isPossibleDuplicate": false,
+            "tags": [],
+            "transferCounterpartyAccountId": null
+          },
+          {
+            "id": "u13",
+            "sourceBankCode": "HDFC",
+            "type": "DEBIT",
+            "amountMinor": 11900,
+            "currencyCode": "INR",
+            "channel": "UPI",
+            "instrumentType": "CREDIT_CARD",
+            "instrumentLastDigits": "1234",
+            "merchantName": "Test Tunes",
+            "reference": "u13",
+            "availableBalanceMinor": null,
+            "occurredAtEpochMs": 1959143400000,
+            "createdAtEpochMs": 1959143400000,
+            "updatedAtEpochMs": 1959143400000,
+            "deletedAtEpochMs": null,
+            "categoryId": "shopping",
+            "accountId": "acct-b",
+            "isPossibleDuplicate": false,
+            "tags": [],
+            "transferCounterpartyAccountId": null
+          },
+          {
+            "id": "u14",
+            "sourceBankCode": "HDFC",
+            "type": "DEBIT",
+            "amountMinor": 30000,
+            "currencyCode": "INR",
+            "channel": "UPI",
+            "instrumentType": "CREDIT_CARD",
+            "instrumentLastDigits": "1234",
+            "merchantName": "Test Tunes",
+            "reference": "u14",
+            "availableBalanceMinor": null,
+            "occurredAtEpochMs": 1960007400000,
+            "createdAtEpochMs": 1960007400000,
+            "updatedAtEpochMs": 1960007400000,
+            "deletedAtEpochMs": null,
+            "categoryId": "shopping",
+            "accountId": "acct-b",
+            "isPossibleDuplicate": false,
+            "tags": [],
+            "transferCounterpartyAccountId": null
+          }
+        ],
+        "expected": [
+          {
+            "kind": "CHANGE",
+            "merchantKey": "test tunes",
+            "amountMinor": 30000,
+            "causeMinor": 30000,
+            "count": 0,
+            "cadenceDays": 0,
+            "dateMs": 0,
+            "rowIds": [
+              "u14"
+            ],
+            "subjectId": null,
+            "capMinor": 0,
+            "isOverdue": false
+          },
+          {
+            "kind": "RECURRING",
+            "merchantKey": "test tunes",
+            "amountMinor": 11900,
+            "causeMinor": 0,
+            "count": 3,
+            "cadenceDays": 30,
+            "dateMs": 1961605800000,
+            "rowIds": [
+              "u11",
+              "u12",
+              "u13"
+            ],
+            "subjectId": null,
+            "capMinor": 0,
+            "isOverdue": false
+          }
+        ]
+      },
+      {
+        "name": "new habit needs 3 distinct days",
+        "nowMs": 1963377000000,
+        "year": 2032,
+        "month": 3,
+        "extraRows": [
+          {
+            "id": "u21",
+            "sourceBankCode": "HDFC",
+            "type": "DEBIT",
+            "amountMinor": 5000,
+            "currencyCode": "INR",
+            "channel": "UPI",
+            "instrumentType": "CREDIT_CARD",
+            "instrumentLastDigits": "1234",
+            "merchantName": "Test Kiosk",
+            "reference": "u21",
+            "availableBalanceMinor": null,
+            "occurredAtEpochMs": 1961821800000,
+            "createdAtEpochMs": 1961821800000,
+            "updatedAtEpochMs": 1961821800000,
+            "deletedAtEpochMs": null,
+            "categoryId": "shopping",
+            "accountId": "acct-b",
+            "isPossibleDuplicate": false,
+            "tags": [],
+            "transferCounterpartyAccountId": null
+          },
+          {
+            "id": "u22",
+            "sourceBankCode": "HDFC",
+            "type": "DEBIT",
+            "amountMinor": 5000,
+            "currencyCode": "INR",
+            "channel": "UPI",
+            "instrumentType": "CREDIT_CARD",
+            "instrumentLastDigits": "1234",
+            "merchantName": "Test Kiosk",
+            "reference": "u22",
+            "availableBalanceMinor": null,
+            "occurredAtEpochMs": 1961821800000,
+            "createdAtEpochMs": 1961821800000,
+            "updatedAtEpochMs": 1961821800000,
+            "deletedAtEpochMs": null,
+            "categoryId": "shopping",
+            "accountId": "acct-b",
+            "isPossibleDuplicate": false,
+            "tags": [],
+            "transferCounterpartyAccountId": null
+          },
+          {
+            "id": "u23",
+            "sourceBankCode": "HDFC",
+            "type": "DEBIT",
+            "amountMinor": 5000,
+            "currencyCode": "INR",
+            "channel": "UPI",
+            "instrumentType": "CREDIT_CARD",
+            "instrumentLastDigits": "1234",
+            "merchantName": "Test Kiosk",
+            "reference": "u23",
+            "availableBalanceMinor": null,
+            "occurredAtEpochMs": 1962081000000,
+            "createdAtEpochMs": 1962081000000,
+            "updatedAtEpochMs": 1962081000000,
+            "deletedAtEpochMs": null,
+            "categoryId": "shopping",
+            "accountId": "acct-b",
+            "isPossibleDuplicate": false,
+            "tags": [],
+            "transferCounterpartyAccountId": null
+          },
+          {
+            "id": "u24",
+            "sourceBankCode": "HDFC",
+            "type": "DEBIT",
+            "amountMinor": 8000,
+            "currencyCode": "INR",
+            "channel": "UPI",
+            "instrumentType": "CREDIT_CARD",
+            "instrumentLastDigits": "1234",
+            "merchantName": "Test Bakery",
+            "reference": "u24",
+            "availableBalanceMinor": null,
+            "occurredAtEpochMs": 1961908200000,
+            "createdAtEpochMs": 1961908200000,
+            "updatedAtEpochMs": 1961908200000,
+            "deletedAtEpochMs": null,
+            "categoryId": "shopping",
+            "accountId": "acct-b",
+            "isPossibleDuplicate": false,
+            "tags": [],
+            "transferCounterpartyAccountId": null
+          },
+          {
+            "id": "u25",
+            "sourceBankCode": "HDFC",
+            "type": "DEBIT",
+            "amountMinor": 8000,
+            "currencyCode": "INR",
+            "channel": "UPI",
+            "instrumentType": "CREDIT_CARD",
+            "instrumentLastDigits": "1234",
+            "merchantName": "Test Bakery",
+            "reference": "u25",
+            "availableBalanceMinor": null,
+            "occurredAtEpochMs": 1961994600000,
+            "createdAtEpochMs": 1961994600000,
+            "updatedAtEpochMs": 1961994600000,
+            "deletedAtEpochMs": null,
+            "categoryId": "shopping",
+            "accountId": "acct-b",
+            "isPossibleDuplicate": false,
+            "tags": [],
+            "transferCounterpartyAccountId": null
+          },
+          {
+            "id": "u26",
+            "sourceBankCode": "HDFC",
+            "type": "DEBIT",
+            "amountMinor": 8000,
+            "currencyCode": "INR",
+            "channel": "UPI",
+            "instrumentType": "CREDIT_CARD",
+            "instrumentLastDigits": "1234",
+            "merchantName": "Test Bakery",
+            "reference": "u26",
+            "availableBalanceMinor": null,
+            "occurredAtEpochMs": 1962167400000,
+            "createdAtEpochMs": 1962167400000,
+            "updatedAtEpochMs": 1962167400000,
+            "deletedAtEpochMs": null,
+            "categoryId": "shopping",
+            "accountId": "acct-b",
+            "isPossibleDuplicate": false,
+            "tags": [],
+            "transferCounterpartyAccountId": null
+          }
+        ],
+        "expected": [
+          {
+            "kind": "CHANGE",
+            "merchantKey": "test bakery",
+            "amountMinor": 39000,
+            "causeMinor": 24000,
+            "count": 0,
+            "cadenceDays": 0,
+            "dateMs": 0,
+            "rowIds": [
+              "u24",
+              "u25",
+              "u26"
+            ],
+            "subjectId": null,
+            "capMinor": 0,
+            "isOverdue": false
+          },
+          {
+            "kind": "NEW_HABIT",
+            "merchantKey": "test bakery",
+            "amountMinor": 24000,
+            "causeMinor": 0,
+            "count": 3,
+            "cadenceDays": 0,
+            "dateMs": 0,
+            "rowIds": [
+              "u24",
+              "u25",
+              "u26"
             ],
             "subjectId": null,
             "capMinor": 0,

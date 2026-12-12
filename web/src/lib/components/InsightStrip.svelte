@@ -48,6 +48,7 @@
       statements,
       accounts,
       scopeAccountId: active.scope.kind === "account" ? active.scope.accountId : null,
+      comparisonPeriods: resolved.basis.kind === "single" ? [resolved.basis.period] : resolved.basis.periods,
     })
   );
   const against = $derived(

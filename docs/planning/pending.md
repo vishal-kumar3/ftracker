@@ -85,10 +85,15 @@ Shipped already (do not redo): dedupe of Gmail re-posts and account-less twins (
   Do: (1) the phone dialog sets a message and a multi-choice list together, so the checkbox list never shows for an auto-flagged one-off and Save pins `one_off`; show the hint another way. (2) Only touch one-off state when the user changed that box (phone and web). (3) Web previous-period figure must pass `hideInvestments`. (4) Auto one-off only for plain spend, not `investment` debits (or change the doc). (5) Put money-kind tags first so the 8-tag cap can't drop them. Add a parity scenario where a row is auto-flagged, with the 3× and ₹5,000 edges and a `not_one_off` row.  
   Accept: unit + parity tests on both sides.
 
-- [ ] **U2 · Insight strip rules (Opus · plan first)**  
+- [x] **U2 · Insight strip rules (Opus · plan first)** — PR #47 (web correction choices split out as U2b)  
   Files: `InsightStrip.kt`, web `insightStrip.ts`, `InsightStrip.svelte`, `HomeFragment.kt:292`, parity tests.  
   Do: recurring uses only the trailing run of gaps (one missed month or extra purchase must not disable it); "next" for monthly/quarterly/yearly uses calendar months/years, and a charge a day late does not vanish; "new habit" means no gross spend in the full comparison period(s) and ≥3 distinct IST days; web correction on a habit/recurring row offers the same choices as the phone (not one-tap "This is a transfer"); phone insight dates format in IST; fix "Picks 3-5" KDoc to 0-5; parity tests compare the next-expected date.  
   Accept: scenarios for each case pass on phone and web.
+
+- [ ] **U2b · Web insight corrections match the phone (Sonnet · build)**  
+  Files: web `InsightStrip.svelte`, `BridgeCard.svelte` (reuse its money-kind choices).  
+  Do: a habit/recurring/change row offers the phone's choices (own transfer, investment, one-off, split payback, change category) instead of the one-tap "This is a transfer"; keep Undo via the store toast.  
+  Accept: component test or `npm run check` plus a manual check against the phone Sync server.
 
 - [x] **U3 · Inbox polish (Sonnet · build)** — PR #42  
   Do: "N left" counts cards after the one on screen; one-line hint for filter chips; Inbox date windows (Today / This month) use IST, not the device zone (`NotificationsViewModel.kt:479`, `NotificationsFragment.kt:627`).  
