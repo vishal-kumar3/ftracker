@@ -57,7 +57,7 @@ Default export excludes:
 - rejected / soft-deleted transactions
 - unmatched finance-like alerts
 
-Optional checkbox **Include unsupported raw alerts** also exports `captured_alerts` where `hasParsedTransaction = 0`. Those rows contain NFKC-normalized bank text and are more sensitive.
+Optional checkbox **Include unsupported raw alerts** also exports `captured_alerts` where `hasParsedTransaction = 0`, excluding noise rows marked with parser version `300`. Those rows contain NFKC-normalized bank text and are more sensitive.
 
 Other dialog options (all off by default):
 

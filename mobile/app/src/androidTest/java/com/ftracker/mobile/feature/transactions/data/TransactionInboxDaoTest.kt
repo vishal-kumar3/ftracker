@@ -8,6 +8,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ftracker.mobile.core.database.FtrackerDatabase
+import com.ftracker.mobile.core.transactions.NoiseReason
 import com.ftracker.mobile.core.transactions.RegexTransactionParser
 import com.ftracker.mobile.core.transactions.TransactionAlertInput
 import com.ftracker.mobile.core.transactions.TransactionChannel
@@ -18,10 +19,12 @@ import com.ftracker.mobile.feature.accounts.data.local.CardStatementEntity
 import com.ftracker.mobile.feature.accounts.data.local.StatementSummaryEntity
 import com.ftracker.mobile.feature.accounts.domain.CardMergeResult
 import com.ftracker.mobile.feature.transactions.domain.ManualTransactionCreate
+import com.ftracker.mobile.feature.transactions.domain.AlertFingerprint
 import com.ftracker.mobile.feature.rules.domain.InMemoryMerchantRuleStore
 import com.ftracker.mobile.feature.rules.domain.MerchantRuleRow
 import com.ftracker.mobile.feature.home.domain.PeriodSpend
 import com.ftracker.mobile.feature.transactions.data.local.CapturedAlertEntity
+import com.ftracker.mobile.feature.transactions.data.local.TransactionInboxDao
 import com.ftracker.mobile.feature.transactions.domain.TransactionCandidateUpdate
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
 import com.ftracker.mobile.feature.transactions.domain.TransactionTags
@@ -128,6 +131,89 @@ class TransactionInboxDaoTest {
         assertFalse(items[0].hasParsedTransaction)
         assertNull(items[0].transactionId)
         assertEquals(0, database.transactionInboxDao().countActiveTransactions())
+    }
+
+    @Test
+    fun captureStoresOtpNoiseVerbatimButHidesAndExcludesItFromExport(): Unit = runTest {
+        val dao: TransactionInboxDao = database.transactionInboxDao()
+        val otpText: String = "482913 is your OTP for login. Do not share it with anyone."
+        val first: TransactionAlertInput = createInput(
+            sourceId = "noise-otp-a",
+            title = "HDFCBK",
+            text = otpText
+        )
+        val result = parser.parseResult(first)
+        assertEquals(NoiseReason.OTP, result.noiseReason)
+        repository.capture(first, result)
+        val fingerprint: String = AlertFingerprint.create(
+            sourcePackage = first.sourcePackage,
+            notificationKey = first.sourceId,
+            title = first.title,
+            text = first.text
+        )
+        val stored: CapturedAlertEntity = dao.findAlertByFingerprint(fingerprint)!!
+        assertEquals(RoomTransactionInboxRepository.NOISE_PARSER_VERSION, stored.parserVersion)
+        assertEquals(otpText, stored.text)
+        assertNotNull(stored.dismissedAtEpochMs)
+        assertTrue(repository.observeInbox().first().isEmpty())
+        val repost: TransactionAlertInput = first.copy(
+            sourceId = "noise-otp-b",
+            postedAtEpochMs = first.postedAtEpochMs + 1_000L
+        )
+        val laterRepository: RoomTransactionInboxRepository = RoomTransactionInboxRepository(
+            database = database,
+            clock = Clock.fixed(fixedClock.instant().plusSeconds(1), ZoneOffset.UTC)
+        )
+        laterRepository.capture(repost, parser.parseResult(repost))
+        val refreshed: CapturedAlertEntity = dao.findAlertByFingerprint(fingerprint)!!
+        assertEquals(1, dao.countAlerts())
+        assertEquals(fixedClock.millis() + 1_000L, refreshed.lastSeenAtEpochMs)
+        assertEquals(0, dao.countActiveTransactions())
+        val unmatched: TransactionAlertInput = createInput(
+            sourceId = "noise-export-financial",
+            title = "UNKNOWNBK",
+            text = "Rs.250.00 debited for mystery rail XYZ-999."
+        )
+        repository.capture(unmatched, parser.parseResult(unmatched))
+        val unmatchedAlertId: String = repository.observeInbox().first().single().alertId
+        assertTrue(repository.dismiss(unmatchedAlertId))
+        val writer: StringWriter = StringWriter()
+        val rowCount: Int = repository.exportLedgerCsv(
+            CsvExportOptions(includeUnmatchedAlerts = true),
+            writer = writer
+        )
+        assertEquals(1, rowCount)
+        assertTrue(writer.toString().contains("mystery rail XYZ-999"))
+        assertFalse(writer.toString().contains("482913"))
+        assertFalse(writer.toString().contains("OTP for login"))
+    }
+
+    @Test
+    fun reparseMarksNoiseAndDoesNotReparseItAgain(): Unit = runTest {
+        val dao: TransactionInboxDao = database.transactionInboxDao()
+        val chatText: String = "Are we still meeting at 6 for dinner?"
+        dao.insertAlert(
+            CapturedAlertEntity(
+                id = "legacy-noise",
+                fingerprint = "legacy-noise-fingerprint",
+                notificationKey = "legacy-noise-key",
+                sourcePackage = "com.whatsapp",
+                title = "Riya",
+                text = chatText,
+                normalizedText = "Riya $chatText",
+                postedAtEpochMs = 1_700_000_000_000L,
+                firstSeenAtEpochMs = 1_700_000_000_000L,
+                lastSeenAtEpochMs = 1_700_000_000_000L,
+                parserVersion = RoomTransactionInboxRepository.PARSER_VERSION,
+                hasParsedTransaction = false
+            )
+        )
+        assertEquals(1, repository.reparseUnmatchedAlerts())
+        val stored: CapturedAlertEntity = dao.findAlertById("legacy-noise")!!
+        assertEquals(RoomTransactionInboxRepository.NOISE_PARSER_VERSION, stored.parserVersion)
+        assertNotNull(stored.dismissedAtEpochMs)
+        assertTrue(repository.observeInbox().first().isEmpty())
+        assertEquals(0, repository.reparseUnmatchedAlerts())
     }
 
     @Test
