@@ -103,6 +103,8 @@ Before running the bank patterns, the parser requires:
 
 Bare “statement” in Gmail/marketing copy is not enough. Credit-card bill SMS still match first via `parseStatement` when they include total due and a pay-by date.
 
+Gmail bundle summaries are split into one alert input per `EXTRA_TEXT_LINES` line. Each split line is marked as a bundle line. A financial line runs through the same gate and pattern order; an unmatched bundle line is kept as `BUNDLE_LINE` noise and dismissed from Inbox. OTP and promotional reasons keep their existing classifications. This prevents work-mail and other non-financial subjects from becoming transaction candidates without dropping the underlying capture.
+
 This prevents common false positives such as credit card offers that mention spending, brokerage e-statements, and failed repayment SMS.
 
 ### 3. Match First Pattern

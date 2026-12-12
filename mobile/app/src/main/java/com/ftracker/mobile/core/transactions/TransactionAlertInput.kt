@@ -5,5 +5,6 @@ data class TransactionAlertInput(
     val sourcePackage: String,
     val title: String,
     val text: String,
-    val postedAtEpochMs: Long
+    val postedAtEpochMs: Long,
+    val isBundleLine: Boolean = false
 )

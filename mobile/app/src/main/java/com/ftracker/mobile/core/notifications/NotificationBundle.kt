@@ -40,7 +40,8 @@ object NotificationBundle {
                     sourcePackage = sourcePackage,
                     title = "",
                     text = line,
-                    postedAtEpochMs = postedAtEpochMs
+                    postedAtEpochMs = postedAtEpochMs,
+                    isBundleLine = true
                 )
             }
     }
