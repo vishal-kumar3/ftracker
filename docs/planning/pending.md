@@ -96,7 +96,7 @@ Spec: [`parsing-identity-plan.md`](../features/parsing-identity-plan.md) (requir
 ### Implementation order
 
 1. [x] **P-R1 · Regression corpus + `ParserCorpusTest` (synthetic)** (S · Sonnet build) — PR #54 — depends on: —
-2. [ ] **P-E1 · Sender registry: DLT prefix normalise, email sender map, trusted senders** (S · Sonnet build) — depends on: —
+2. [x] **P-E1 · Sender registry: DLT prefix normalise, email sender map, trusted senders** (S · Sonnet build) — PR #55 — depends on: —
 3. [ ] **P-R3 · Noise classifier: package denylist, promo veto; keep noise stored and flagged, hidden from Inbox (decision 2)** (S · Sonnet build) — depends on: P-R1
 4. [ ] **P-E2 · iMobile IMPS email (`a.m./p.m.`) + bank SMS `credited:Rs` / `debited with … & Acct XX credited` (S5 leftover)** (S · Sonnet build) — depends on: P-R1
 5. [ ] **P-E3 · Wallet `payment of ₹ N to X was successful` / `was paid on <shop>` + per-line gate in Gmail bundles (S5 leftover); non-financial bundle lines kept as noise, not dropped** (S · Sonnet build) — depends on: P-E1
