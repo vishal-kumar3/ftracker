@@ -2,7 +2,7 @@
 
 Status: plan only, nothing here is shipped · checked against `main` @ `f3f6f9e` (after PR #53, Room v21) · 2026-12-12  
 Audience: implementing agents and Harsh  
-Supersedes: pending.md **S8** (folded in as P-C1 and P-C2) and the **S5** leftovers (folded in as P-E2 and P-E3). Builds on [`parser-accuracy-plan.md`](parser-accuracy-plan.md) section D (metadata proposal).  
+Decisions: owner decisions of 2026-12-12 recorded in [Decisions (2026-12-12)](#decisions-2026-12-12) · supersedes: pending.md **S8** (folded in as P-C1 and P-C2) and the **S5** leftovers (folded in as P-E2 and P-E3). Builds on [`parser-accuracy-plan.md`](parser-accuracy-plan.md) section D (metadata proposal).  
 UI: Figma page **"Parsing & identity mapping — Dec 2026"** in the redesign file: https://www.figma.com/design/OCEPKwkGXRPi5mPAiamgTD/?node-id=2137-2196 (frame links in each area below).
 
 **Privacy.** The findings come from Harsh's real app CSV exports and statements, which stay off the repo. This doc keeps only **aggregate counts** and **synthetic shapes**: card `••••1357`, account `XX2468`, `asha.test@okaxis`, `Test Merchant`, `SAMPLE CO PVT LTD`, IFSC `SAMP0001234`, refs `600000001357`. Never paste real alert text, names, VPAs, digits or amounts into code, fixtures, Figma or docs ([`privacy-fixtures`](../../.cursor/rules/privacy-fixtures.mdc)).
@@ -69,7 +69,7 @@ UI: Figma page **"Parsing & identity mapping — Dec 2026"** in the redesign fil
 - As Harsh, when a bank or wallet emails me an alert, it lands in Inbox as one transaction with the right account, payee and reference, even if Gmail also shows a bundle or re-posts it.
 - Acceptance:
   - Each email family in the table below → one candidate with amount, type, account digits (when present), payee, reference.
-  - A Gmail "N new messages" bundle never produces a candidate for a non-financial line (work email, promos) and never stores those lines.
+  - A Gmail "N new messages" bundle never produces a candidate for a non-financial line (work email, promos) and never shows those lines in Inbox (they are kept, flagged noise, for analysis).
   - Footers ("If you are unable to view…", T&C, "Call … for dispute") never feed the payee.
   - Sender decides the bank before the body does; an unknown sender with a bank name in the body gets lower confidence.
 
@@ -80,7 +80,7 @@ UI: Figma page **"Parsing & identity mapping — Dec 2026"** in the redesign fil
 
 ### Design and plan
 - **Sender registry** (`core/transactions/SenderRegistry.kt`, no DB): normalise SMS DLT headers by dropping the 2-letter operator prefix and `-S/-T/-P` suffix (`XX-HDFCBK-S` → `HDFCBK`); map email sender display names/addresses to `bankCode` + `channelKind` (EMAIL). Allowlist decides *trusted* senders; chat apps are never trusted for bank code.
-- **Body vs subject**: for email, parse `title` (subject) and body separately; prefer body fields, fall back to subject for amount + direction (slice-style subjects). Keep the existing bundle split (`NotificationBundle`) and add a per-line financial gate so non-financial lines are dropped, not stored.
+- **Body vs subject**: for email, parse `title` (subject) and body separately; prefer body fields, fall back to subject for amount + direction (slice-style subjects). Keep the existing bundle split (`NotificationBundle`) and add a per-line financial gate so non-financial lines never become candidates; they are still stored as `captured_alerts` rows flagged **noise**, hidden from Inbox (decision 2).
 - **Footer stripping**: cut at known footer markers before matching (`If you are unable to view`, `*Terms`, `Call … for dispute`, `This is a system generated`, `________`). Set `isTruncated` when text ends at the notification limit.
 - **Info alerts** (refund initiated, payment failed, mandate request, SIP, gift card, order cancelled): a new `AlertKind.INFO` result → stored as unmatched with `dismissed` state "Info" (no Inbox card), linkable later (refund ↔ debit is P2).
 - No Room change for E1–E3; E5 reuses `captured_alerts` columns from P-C1.
@@ -99,7 +99,7 @@ UI: Figma page **"Parsing & identity mapping — Dec 2026"** in the redesign fil
 
 ### Requirements
 - Every candidate carries a confidence and the reasons behind it; low-confidence rows never auto-approve.
-- Promos, shipping and chat messages don't become Inbox cards.
+- Promos, OTPs, shipping and chat messages don't become Inbox cards, but they are **kept**: stored and flagged as noise, hidden from Inbox by default, kept for future analysis (decision 2).
 - When an alert can't be parsed, I can teach the app once (locally) and similar alerts parse next time.
 - Any parser change is checked against a corpus of every known shape.
 
@@ -111,11 +111,12 @@ UI: Figma page **"Parsing & identity mapping — Dec 2026"** in the redesign fil
 ### Design and plan
 - **Regression corpus** `mobile/app/src/test/resources/parser-corpus/*.jsonl` (synthetic): one line per shape with expected type, amount, bank, digits length, payee, reference kind, `kind` (tx/statement/info/noise). `ParserCorpusTest` runs all. A **local-only** replay harness (not committed) can point at a private export to print aggregates, like the one used for this plan.
 - **Confidence v2**: `ParseConfidence(score, reasons: Set<Reason>)` with reasons `TRUSTED_SENDER`, `SENDER_BANK_MISMATCH`, `DIGITS_PRESENT`, `DIGITS_3`, `PAYEE_FROM_PATTERN`, `PAYEE_CLEANED`, `REFERENCE`, `GENERIC_PATTERN`, `CHAT_SOURCE`, `TRUNCATED`. Bands: High ≥0.85, Medium 0.65–0.85, Low <0.65. Stored in `captured_alerts.parseReasons` (P-C1).
-- **Noise classifier**: package denylist (shopping, food, assistant apps unless a bank sender is in the title), promo signals (`offer`, `get ₹N`, `voucher`, `wishes`, `Order #`, `shipped`) that veto unless an account mask or bank sender is present. Noise is dropped, not stored (keeps privacy).
+- **Noise classifier**: package denylist (shopping, food, assistant apps unless a bank sender is in the title), promo signals (`offer`, `get ₹N`, `voucher`, `wishes`, `Order #`, `shipped`) that veto unless an account mask or bank sender is present. Noise is **kept, not dropped** (decision 2): stored in `captured_alerts` with a noise flag (`kind = NOISE` / `isNoise`, plus `noiseReason`), never shown in Inbox by default, excluded from ledger, totals and CSV transaction rows, and kept for future analysis (no automatic expiry). A hidden "Noise" filter can list them later for debugging.
+- Noise storage: before P-C1 adds `captured_alerts` columns, P-R3 may use the existing unmatched/`dismissed` state marked as noise; P-C1 then gives noise its own column.
 - **Teach the parser** (local learning loop): from an unmatched alert the user taps spans (amount, direction, account, payee, ref); the app saves a `user_alert_templates` row (sender, a tokenised template with slots, created by user). Matching runs after built-in patterns. Never uploaded; optional "copy synthetic sample" for a bug report.
 
 ### Tests
-- `ParserCorpusTest` (≥1 line per pattern + the new families + 10 noise lines); `ParseConfidenceTest` bands and reasons; `NoiseClassifierTest`; `UserTemplateMatcherTest` (slot extraction, sender scoping); Room migration test for `user_alert_templates`; androidTest for the teach flow.
+- `ParserCorpusTest` (≥1 line per pattern + the new families + 10 noise lines); `ParseConfidenceTest` bands and reasons; `NoiseClassifierTest` (promo/OTP line → stored, flagged noise, not an Inbox card, not in ledger or CSV transaction rows); `UserTemplateMatcherTest` (slot extraction, sender scoping); Room migration test for `user_alert_templates`; androidTest for the teach flow.
 
 ### UI
 - Teach the parser: [2137:2311](https://www.figma.com/design/OCEPKwkGXRPi5mPAiamgTD/?node-id=2137-2311). Confidence chip + "why" line on the Inbox card: [2137:2287](https://www.figma.com/design/OCEPKwkGXRPi5mPAiamgTD/?node-id=2137-2287).
@@ -127,6 +128,8 @@ UI: Figma page **"Parsing & identity mapping — Dec 2026"** in the redesign fil
 - A co-branded card (issuer app vs partner bank) is one account.
 - When digits are ambiguous, Inbox asks me once and remembers.
 - Money between my own accounts is a transfer, not income or spend.
+- A vague "card" alert (`Card 1357`, `card ending 1357`) gets **no default account type and no fallback account** (decision 3). It is matched by last 4 against saved account identifiers: real cards/accounts, user-created custom cards, and aliases. Exactly one match → assigned to that account with that account's type. No match or 2+ matches → unassigned, and Inbox shows the "which account?" prompt (Figma P2).
+- Account and merchant pickers list options from the DB, ordered by usage frequency, ties broken by most recent use, with type-to-filter (decision 4, section F).
 
 ### Findings
 - Same account seen as a 3-digit SMS mask (9 rows) and a 4-digit email mask (9 unique) → S4's suffix rule covers it only while one candidate exists.
@@ -137,12 +140,14 @@ UI: Figma page **"Parsing & identity mapping — Dec 2026"** in the redesign fil
 ### Design and plan
 - **`account_identifiers`** table (Room v22, with P-C1): `(id, accountId FK, idType LAST4|MASK3|ISSUER_ALIAS|SENDER|VPA|IFSC, value, source PARSER|USER|MERGE, createdAt, updatedAt, deletedAt)`, unique `(idType, value, accountId)`. Backfill one `LAST4` per account; merges (S4) add `ISSUER_ALIAS` (`SLICE:1357` → the card).
 - `AccountMatcher` order: exact identifier → issuer alias → 4-digit suffix → 3-digit suffix (unique) → single account for bank+kind → **ambiguous** (≥2) → ask. Never create a new account when an identifier match exists under another bank code.
-- **Ambiguity prompt**: candidate stays in Inbox with `accountChoiceIds`; choosing one optionally saves a `MASK3`/`SENDER`-scoped identifier.
+- **Vague `CARD` instrument (decision 3):** no default type, no fallback account. Look up the last 4 (suffix match for 3-digit masks) in `account_identifiers` across **all** saved accounts regardless of bank code or kind, including custom cards and `ISSUER_ALIAS`/user aliases. Exactly one account → use it (its stored kind stays). Zero or 2+ → leave the transaction unassigned (`accountId = null`, no account created) and mark it for the "which account?" prompt. The single-account-for-bank+kind step and any auto-create-as-`BANK` path are skipped for vague card alerts.
+- **Existing test to change (P-A1):** `AccountMatcherTest.resolveOrCreateNeverTurnsBankIntoCreditCard` (and any sibling) pins a vague `CARD` alert with no existing account to a new account of kind `BANK`. Under decision 3 it must instead assert: no account created, transaction unassigned, prompt flagged. The reuse tests (`…ReusesAcrossProvidersWhenKindDriftsToBank`, `…ReusesDebitAcrossProvidersWhenKindDriftsToBank`) still hold, since the digits match exactly one saved account. Accounts already auto-created as `BANK` from vague card alerts are not rewritten by this slice.
+- **Ambiguity prompt** ("Which account is this?", Figma P2, slice P-A2): candidate stays in Inbox with `accountChoiceIds`; choosing one optionally saves a `MASK3`/`SENDER`-scoped identifier. The same prompt covers vague card alerts that matched no saved identifier (decision 3). Options come from the DB-backed, frequency-ordered account picker (section F). The account type picker added in #50 (bank / debit card / credit card when approving a vague card account) is **part of this prompt**: when the user picks an existing account its type is used; when they create a new account from the prompt they choose its type there, so no type is ever guessed.
 - **Own transfers**: (1) a second account mask in the same alert, (2) same UTR/IMPS ref on a debit and a credit across own accounts (S4 rule), (3) counterparty = an `OWN_ACCOUNT` counterparty (P-C2) or own-name alias → propose `TRANSFER` with `transferCounterpartyAccountId`; user confirms in Inbox.
 - Web: accounts payload gains `identifiers[]` (read-only).
 
 ### Tests
-- `AccountMatcherTest`: 3↔4 digit, two accounts sharing 3 digits → ambiguous, issuer alias, identifier beats bank code. Repository test: "& Acct XX468 credited" → TRANSFER proposal. Migration v21→v22 test with backfill. Emulator: post a synthetic 3-digit SMS + 4-digit email for one account → one account, one transfer pair.
+- `AccountMatcherTest`: 3↔4 digit, two accounts sharing 3 digits → ambiguous, issuer alias, identifier beats bank code; vague `CARD` + last 4 matching exactly one saved/custom card or alias → that account; vague `CARD` + no match → unassigned, no account created, no `BANK` default; vague `CARD` + two matches (e.g. a debit and a credit card ending 1357) → unassigned + prompt. Repository test: "& Acct XX468 credited" → TRANSFER proposal. Migration v21→v22 test with backfill. Emulator: post a synthetic 3-digit SMS + 4-digit email for one account → one account, one transfer pair.
 
 ### UI
 - Alias management: [2137:2197](https://www.figma.com/design/OCEPKwkGXRPi5mPAiamgTD/?node-id=2137-2197). Which account is this?: [2137:2222](https://www.figma.com/design/OCEPKwkGXRPi5mPAiamgTD/?node-id=2137-2222).
@@ -189,7 +194,7 @@ UI: Figma page **"Parsing & identity mapping — Dec 2026"** in the redesign fil
 - **Merge/split/forget**: merge moves identifiers and `transactions.counterpartyId` with undo; split moves chosen identifiers to a new counterparty; forget soft-deletes identifiers (privacy).
 - **Rules**: merchant rules can target a counterparty id, not only a name substring.
 - **Sync/web (P-C5)**: `GET /api/v1/counterparties` (+identifiers, masked VPAs by default) and `counterpartyId` on transactions; read-only in v1. Web Counterparties view.
-- Privacy: everything local; third-party VPAs/phones masked in UI by default and in CSV unless "include sensitive identifiers".
+- Privacy (decision 1): other people's VPAs, phone numbers and account identifiers are **stored in full** in the on-device DB (`counterparty_identifiers.normalizedValue`, `transaction_facts` VPA/phone/mask fields). They stay **masked** in CSV exports (unless the user ticks "include sensitive identifiers"), logs, screenshots and repo fixtures, and the privacy-fixtures rule still applies: never commit real data; use synthetic values such as `1357`, `2468`, `asha.test@okaxis`.
 
 ### Tests
 - Migration v21→v22 (`MigrationTestHelper`), backfill test; `CounterpartyResolverTest` priority order and "never override USER"; repository tests for learn-on-edit and apply-to-similar; statement-learning test with a synthetic SBI-style narration `UPI/DR/600000001357/TESTMERC/SAMP/asha.test@ok/UPI`; merge/split/forget with undo; Sync GET contract test (`SyncApi`); web `syncClient` types + `CounterpartiesView` component test; emulator: post two synthetic alerts with the same VPA → second fills the name.
@@ -199,35 +204,75 @@ UI: Figma page **"Parsing & identity mapping — Dec 2026"** in the redesign fil
 
 ---
 
-## Slices (in order)
+## F. DB-backed account and merchant pickers (decision 4, new slice P-P1)
 
-Sizes: **S** ≤1 day Sonnet build · **M** 1–3 days · **L** Opus plan-then-build. Each slice is one branch/PR per [`pending.md`](../planning/pending.md) workflow.
+### Requirements
+- Every picker where I choose an account or a merchant/payee is filled from the DB, not from free text or a fixed list:
+  - **Account**: the Approve dialog, transaction edit screens (Home, card detail), the "Which account is this?" prompt (P2), and statement/repayment account choice.
+  - **Merchant / payee / counterparty**: the Approve dialog, edit screens, and counterparty linking ("Link this UPI ID", P4).
+- Accounts listed: all saved cards and accounts (imported or auto-created and approved) **plus user-created custom cards**. Archived or deleted accounts are left out.
+- Merchants listed: known merchants (past payees, merchant rules) and counterparties (`counterparties.displayName`), deduplicated case-insensitively; display name follows the display Title Case rule (P-N2) when that has shipped.
+- Order: **usage frequency** (number of approved, non-deleted transactions using that account or merchant/counterparty), **ties broken by most recent use**, then name. Accounts and merchants never used yet come last, alphabetically.
+- **Type-to-filter**: typing narrows the list (case-insensitive substring; accounts also match last 4 or alias). The filtered list keeps the same order. A typed merchant that matches nothing can still be saved as a new name.
+- Pickers never change a stored value on their own; they only offer choices.
 
-| # | Slice | Size | Depends on |
-| --- | --- | --- | --- |
-| 1 | **P-R1** Regression corpus + `ParserCorpusTest` (synthetic) | S | — |
-| 2 | **P-E1** Sender registry (DLT prefix normalise, email sender map, trusted senders) | S | — |
-| 3 | **P-R3** Noise classifier (package denylist, promo veto, drop not store) | S | P-R1 |
-| 4 | **P-E2** Bank iMobile IMPS email (`a.m./p.m.`) + bank SMS "credited:Rs" and "debited with … & Acct XX credited" (S5 leftover) | S | P-R1 |
-| 5 | **P-E3** Wallet "payment of ₹ N to X was successful" / "was paid on <shop>" + per-line gate in bundles | S | P-E1 |
-| 6 | **P-N1** `CounterpartyNameExtractor` + cleanup (payee/payer groups, own-name and issuer rejection) | M | P-R1 |
-| 7 | **P-E4** Email body vs subject, footer stripping, truncation flag | M | P-E1 |
-| 8 | **P-C1** Capture metadata (`captured_alerts` cols, `transaction_facts`, backfill) — was S8 part 1 | L | P-N1 |
-| 9 | **P-A1** `account_identifiers` + matcher order (same v22 migration as P-C1) | L | P-C1 |
-| 10 | **P-C2** Counterparties + identifiers, autofill at capture, learn on edit, apply to similar — was S8 part 2 | L | P-C1 |
-| 11 | **P-A4** Own-transfer proposals (second mask in alert, shared ref, OWN_ACCOUNT counterparty) | M | P-A1, P-C2 |
-| 12 | **P-R2** Confidence v2 with reasons (stored) | M | P-C1 |
-| 13 | **P-U1** Inbox card: payee, identifier, confidence + why (Figma P5) | M | P-R2, P-C2 |
-| 14 | **P-A2** "Which account is this?" prompt (Figma P2) | M | P-A1 |
-| 15 | **P-A3** Account identifiers screen + issuer alias (Figma P1) | M | P-A1 |
-| 16 | **P-C3** Counterparty detail + "Link this UPI ID" sheet, merge/split/forget (Figma P3, P4) | M | P-C2 |
-| 17 | **P-N2** Display Title Case with keep-list (closes P2 item) | S | P-N1 |
-| 18 | **P-E5** Info alerts routing (refund initiated, failed, mandate, SIP, gift card) | M | P-C1 |
-| 19 | **P-C4** Learn identifiers from statement import (UTR / amount+day join) | M | P-C2 |
-| 20 | **P-C5** Sync GET counterparties + web Counterparties view (Figma W1) | M | P-C2 |
-| 21 | **P-R4** Teach the parser (local templates, Figma P6) | L | P-R2 |
+### Design and plan
+- `PickerOptionsRepository` (or DAO queries) returning `PickerOption(id, label, subtitle, usageCount, lastUsedAt)` for accounts and merchants.
+- Accounts: `accounts` LEFT JOIN approved transactions, `COUNT` + `MAX(occurredAt)`, include custom cards; aliases from `account_identifiers` (P-A1) shown as subtitle and searchable.
+- Merchants: union of distinct transaction payees/counterparties and `counterparties` (P-C2), grouped by case-insensitive cleaned name or `counterpartyId`, with count + last use.
+- One shared ordering function `PickerOrdering.byFrequencyThenRecent` used by all pickers; XML Views (`AutoCompleteTextView`/list dialog with a filter), no Compose.
 
-## Open questions for Harsh
-- Vague "card" alerts: keep defaulting to bank account (today) or credit card?
-- Should third-party VPAs/phones be stored at all, or only hashed + masked?
-- OK to drop noise alerts entirely (not stored), or keep them 7 days for debugging?
+### Tests
+- Unit `PickerOrderingTest`: higher count first; equal counts → most recent first; unused → last, alphabetical.
+- DAO/repository tests (Room in-memory): account list includes custom cards, excludes archived/deleted and soft-deleted transactions from counts; merchant list merges a payee and a counterparty with the same name ignoring case; type-to-filter keeps order and matches last 4 / alias.
+- androidTest: Approve dialog account spinner/list shows the most-used account first; typing `1357` filters to the card ending 1357.
+- Emulator: post synthetic alerts, approve with different accounts/merchants, reopen Approve → order follows frequency.
+- Privacy: screenshots for reports mask names and digits.
+
+### UI
+- "Which account is this?" (P2): [2137:2222](https://www.figma.com/design/OCEPKwkGXRPi5mPAiamgTD/?node-id=2137-2222). Inbox card (P5): [2137:2287](https://www.figma.com/design/OCEPKwkGXRPi5mPAiamgTD/?node-id=2137-2287). Link this UPI ID (P4): [2137:2269](https://www.figma.com/design/OCEPKwkGXRPi5mPAiamgTD/?node-id=2137-2269).
+- **Figma note (frames not edited):** the picker and "which account?" frames (P2, P5) should show frequency-ordered options loaded from the DB (saved + custom cards; known merchants/counterparties), with a type-to-filter field. Treat that as the intended design where the frames differ.
+
+---
+
+## Implementation order
+
+Sizes: **S** ≤1 day Sonnet build · **M** 1–3 days · **L** Opus plan-then-build. Each slice is one branch/PR per [`pending.md`](../planning/pending.md) workflow. The same numbered order is in the P0b section of [`pending.md`](../planning/pending.md).
+
+UI for every slice with screens: [Figma page "Parsing & identity mapping — Dec 2026"](https://www.figma.com/design/OCEPKwkGXRPi5mPAiamgTD/?node-id=2137-2196).
+
+| # | Slice | Goal | Size | Depends on |
+| --- | --- | --- | --- | --- |
+| 1 | **P-R1** | Regression corpus + `ParserCorpusTest` (synthetic) | S | — |
+| 2 | **P-E1** | Sender registry (DLT prefix normalise, email sender map, trusted senders) | S | — |
+| 3 | **P-R3** | Noise classifier (package denylist, promo veto); **keep** noise, stored and flagged, hidden from Inbox | S | P-R1 |
+| 4 | **P-E2** | Bank iMobile IMPS email (`a.m./p.m.`) + bank SMS "credited:Rs" and "debited with … & Acct XX credited" (S5 leftover) | S | P-R1 |
+| 5 | **P-E3** | Wallet "payment of ₹ N to X was successful" / "was paid on <shop>" + per-line gate in bundles (non-financial lines kept as noise) | S | P-E1 |
+| 6 | **P-N1** | `CounterpartyNameExtractor` + cleanup (payee/payer groups, own-name and issuer rejection) | M | P-R1 |
+| 7 | **P-E4** | Email body vs subject, footer stripping, truncation flag | M | P-E1 |
+| 8 | **P-C1** | Capture metadata (`captured_alerts` cols incl. noise flag, `transaction_facts` with full identifiers, backfill) — was S8 part 1 | L | P-N1 |
+| 9 | **P-A1** | `account_identifiers` + matcher order (same v22 migration as P-C1); vague card: exact-one identifier match or unassigned, change the test pinning vague card to `BANK` | L | P-C1 |
+| 10 | **P-C2** | Counterparties + identifiers stored in full, autofill at capture, learn on edit, apply to similar — was S8 part 2 | L | P-C1 |
+| 11 | **P-A4** | Own-transfer proposals (second mask in alert, shared ref, OWN_ACCOUNT counterparty) | M | P-A1, P-C2 |
+| 12 | **P-R2** | Confidence v2 with reasons (stored) | M | P-C1 |
+| 13 | **P-U1** | Inbox card: payee, identifier, confidence + why (Figma P5) | M | P-R2, P-C2 |
+| 14 | **P-P1** | **New.** DB-backed account and merchant pickers, ordered by usage frequency then most recent use, type-to-filter (section F) | M | P-A1, P-C2 |
+| 15 | **P-A2** | "Which account is this?" prompt (Figma P2), incl. unmatched vague card alerts and #50's account type picker; uses the P-P1 account picker | M | P-A1, P-P1 |
+| 16 | **P-A3** | Account identifiers screen + issuer alias (Figma P1) | M | P-A1 |
+| 17 | **P-C3** | Counterparty detail + "Link this UPI ID" sheet, merge/split/forget (Figma P3, P4); linking uses the P-P1 merchant picker | M | P-C2, P-P1 |
+| 18 | **P-N2** | Display Title Case with keep-list (closes P2 item) | S | P-N1 |
+| 19 | **P-E5** | Info alerts routing (refund initiated, failed, mandate, SIP, gift card) | M | P-C1 |
+| 20 | **P-C4** | Learn identifiers from statement import (UTR / amount+day join) | M | P-C2 |
+| 21 | **P-C5** | Sync GET counterparties + web Counterparties view (Figma W1); identifiers masked in sync/web by default | M | P-C2 |
+| 22 | **P-R4** | Teach the parser (local templates, Figma P6) | L | P-R2 |
+
+Order change from the first draft: **P-P1** (DB-backed frequency pickers) is new and sits at 14, after P-A1 and P-C2, because it lists saved accounts/aliases and stored counterparties; P-A2 and P-C3 now depend on it because their prompts and linking sheet use those pickers. Nothing else moved. P-R3 stays at 3 although noise storage gets its own column only in P-C1: until then it can mark noise with the existing unmatched state.
+
+## Decisions (2026-12-12)
+
+Owner decisions. They replace the earlier open questions.
+
+1. **Other people's identifiers are stored in full on the device.** UPI IDs, phone numbers and account identifiers of counterparties are stored in full in the on-device DB. They stay **masked** in CSV exports, logs, screenshots and any repo fixtures. The privacy-fixtures rule still applies: never commit real data; use synthetic digits such as `1357` or `2468`. Affects: E (privacy line), P-C1, P-C2, P-C5.
+2. **Noise alerts are kept, not dropped.** Promos, OTPs and similar alerts are stored and flagged as noise, hidden from Inbox by default, and kept for future analysis. Affects: A (bundle lines), B (noise classifier), P-R3, P-E3, P-C1.
+3. **Vague "card" alerts: no default account type and no fallback account.** First match the last 4 against saved account identifiers: real cards and accounts, plus user-created custom cards and aliases. Exactly one match → assign that account. Otherwise leave the transaction unassigned and show the "which account?" prompt in Inbox (Figma P2). The existing test pinning a vague card to `BANK` (`AccountMatcherTest.resolveOrCreateNeverTurnsBankIntoCreditCard`) must change in P-A1. #50's account type picker is part of the prompt. Affects: C, P-A1, P-A2.
+4. **Account and merchant pickers are filled from the DB.** Used by the Approve dialog, edit screens, "which account?" and counterparty linking. Accounts: saved cards and accounts plus custom cards. Merchants and payees: known merchants and counterparties. Both ordered by usage frequency, ties broken by most recent use, with type-to-filter search. New slice P-P1 (section F). Figma frames P2 and P5 should show frequency-ordered DB options (frames not edited).
