@@ -116,6 +116,44 @@ class EmailAlertParsingTest {
     }
 
     @Test
+    fun amazonPayPaymentSuccessfulParsesWalletMerchant(): Unit {
+        val tx: ParsedTransaction = assertNotNull(
+            parser.parse(
+                gmail(
+                    title = "Amazon Pay",
+                    text = "Your payment of ₹799.0 to SAMPLE CAFE PRIVATE LIMITED was successful."
+                )
+            )
+        )
+        assertEquals("AMAZON", tx.sourceBankCode)
+        assertEquals(79_900L, tx.amountMinor)
+        assertEquals(TransactionType.DEBIT, tx.type)
+        assertEquals(TransactionChannel.WALLET, tx.channel)
+        assertEquals(PaymentInstrumentType.WALLET, tx.instrument.type)
+        assertNull(tx.instrument.lastDigits)
+        assertEquals("SAMPLE CAFE PRIVATE LIMITED", tx.merchantName)
+    }
+
+    @Test
+    fun amazonPayWasPaidOnParsesWalletMerchant(): Unit {
+        val tx: ParsedTransaction = assertNotNull(
+            parser.parse(
+                gmail(
+                    title = "Amazon Pay",
+                    text = "Rs.350.00 was paid on BLUEMART from your Amazon Pay wallet on 12-12-26."
+                )
+            )
+        )
+        assertEquals("AMAZON", tx.sourceBankCode)
+        assertEquals(35_000L, tx.amountMinor)
+        assertEquals(TransactionType.DEBIT, tx.type)
+        assertEquals(TransactionChannel.WALLET, tx.channel)
+        assertEquals(PaymentInstrumentType.WALLET, tx.instrument.type)
+        assertNull(tx.instrument.lastDigits)
+        assertEquals("BLUEMART", tx.merchantName)
+    }
+
+    @Test
     fun sliceSpentAtMerchantOnSlice(): Unit {
         val tx: ParsedTransaction = assertNotNull(
             parser.parse(gmail(title = "slice", text = "You've spent ₹60 at SAMPLE CAFE on slice"))
