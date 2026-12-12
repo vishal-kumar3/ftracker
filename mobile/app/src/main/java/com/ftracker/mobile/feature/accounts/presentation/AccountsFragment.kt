@@ -7,6 +7,7 @@ import android.view.LayoutInflater
 import android.view.View
 import com.ftracker.mobile.feature.accounts.domain.CombinedRewards
 import android.view.ViewGroup
+import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.TextView
 import androidx.activity.result.ActivityResultLauncher
@@ -426,6 +427,21 @@ class AccountsFragment : Fragment() {
             .setNegativeButton(R.string.edit_cancel, null)
             .setPositiveButton(R.string.approve_account_save, null)
             .create()
+        if (canPickKind) {
+            dialogBinding.kindSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+                override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long): Unit {
+                    val selectedKind: String = kinds.getOrNull(position)?.code ?: account.kind
+                    dialog.setMessage(
+                        AccountCopy.kindAndDigits(
+                            requireContext(),
+                            selectedKind,
+                            account.lastDigits
+                        )
+                    )
+                }
+                override fun onNothingSelected(parent: AdapterView<*>?): Unit = Unit
+            }
+        }
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 val displayName: String = dialogBinding.displayNameInput.text?.toString()?.trim().orEmpty()
