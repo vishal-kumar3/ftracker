@@ -306,9 +306,9 @@ class RegexTransactionParser(
         input: TransactionAlertInput,
         rawText: String
     ): Pair<String?, Boolean> {
-        val titleBank: String? = findBank(input.title, skipPayeeSide = true)
-        val isSenderTitle: Boolean = input.sourcePackage in senderApps ||
-            SENDER_HEADER.matches(input.title.trim())
+        val sender: SenderMatch? = SenderRegistry.resolve(input.title, input.sourcePackage)
+        val titleBank: String? = sender?.bankCode
+        val isSenderTitle: Boolean = sender?.isTrusted == true
         if (titleBank != null && isSenderTitle) {
             return titleBank to (patternBankCode == null || patternBankCode == titleBank)
         }
@@ -316,18 +316,9 @@ class RegexTransactionParser(
             return patternBankCode to true
         }
         val fallback: String? = titleBank
-            ?: findBank(input.sourcePackage.replace('.', ' '), skipPayeeSide = false)
-            ?: findBank(rawText, skipPayeeSide = true)
+            ?: SenderRegistry.bankInText(input.sourcePackage.replace('.', ' '), skipPayeeSide = false)
+            ?: SenderRegistry.bankInText(rawText, skipPayeeSide = true)
         return fallback to false
-    }
-
-    private fun findBank(text: String, skipPayeeSide: Boolean): String? {
-        val upper: String = text.uppercase(Locale.US)
-        return bankSignals
-            .flatMap { signal -> signal.second.findAll(upper).map { match -> signal.first to match.range.first } }
-            .filter { hit -> !skipPayeeSide || !PAYEE_SIDE.containsMatchIn(upper.substring(0, hit.second)) }
-            .minByOrNull { hit -> hit.second }
-            ?.first
     }
 
     private fun extractInstrumentText(text: String): String? {
@@ -544,38 +535,6 @@ class RegexTransactionParser(
             "discount"
         )
         private val ZERO_WIDTH: Regex = Regex("[\u200B-\u200D\uFEFF]")
-        // Bank name within three words after "to" / "towards" (not "to your") is the payee. A
-        // token with no letter (a phone number, "-") is not a payee word: "call 1800 to report - AXIS BANK".
-        private val PAYEE_SIDE: Regex = Regex("""\b(?:TO|TOWARDS)\s+(?!YOUR\b|UR\b)(?:\S*[A-Z]\S*\s+){0,2}$""")
-        // SMS sender id shown as the title: "VA-SLCBNK-S", "JD-SBIINB", "HDFCBK".
-        private val SENDER_HEADER: Regex = Regex("""^(?:[A-Z]{2}-)?[A-Z0-9]{5,8}(?:-[A-Z])?$""")
-        // Apps whose title is the sender (SMS header or contact, email sender name).
-        private val senderApps: Set<String> = setOf(
-            "com.google.android.apps.messaging",
-            "com.android.messaging",
-            "com.android.mms",
-            "com.samsung.android.messaging",
-            "com.google.android.gm",
-            "com.microsoft.office.outlook"
-        )
-        // A bank's insurer, fund house, or broker is not the bank ("HDFC Life", "ICICI Prudential").
-        private const val NOT_THE_BANK: String =
-            """(?!\s+(?:LIFE|ERGO|PRUDENTIAL|LOMBARD|MUTUAL|MF\b|AMC|SECURITIES|SEC\b|DIRECT|FINANCE|MAX))"""
-        // Word-bounded names plus SMS DLT headers (VA-HDFCBK-S, JD-SBIINB, AD-SLCBNK).
-        // ponytail: fixed list; add a header when a real alert shows a new sender id.
-        private val bankSignals: List<Pair<String, Regex>> = listOf(
-            "HDFC" to Regex("""\bHDFC(?:BK|BANK)?\b$NOT_THE_BANK"""),
-            "AXIS" to Regex("""\bAXISBK\b|\bAXIS\b$NOT_THE_BANK"""),
-            "SBI" to Regex("""\b(?:SBI[A-Z]{0,4}|ATMSBI|CBSSBI)\b$NOT_THE_BANK|\bSTATE\s+BANK\b"""),
-            "ICICI" to Regex("""\bICICI(?:B|T|BK|BNK|BANK)?\b$NOT_THE_BANK"""),
-            "KOTAK" to Regex("""\bKOTAK[A-Z]{0,3}\b$NOT_THE_BANK"""),
-            "SLICE" to Regex("""\bSLICE\b|\bSLCBNK\b"""),
-            "IDFC" to Regex("""\bIDFC(?:FB)?\b"""),
-            "YES" to Regex("""\bYES\s*BANK\b|\bYESBNK\b"""),
-            // No bare "BOB": a chat titled "Bob" is not Bank of Baroda.
-            "BOB" to Regex("""\bBANK\s+OF\s+BARODA\b|\bBOB(?:TXN|SMS|CRD|BNK)\b"""),
-            "PNB" to Regex("""\bPNB(?:SMS)?\b|\bPUNJAB\s+NATIONAL\b""")
-        )
         private val channelRules: List<ChannelRule> = listOf(
             ChannelRule("upi", TransactionChannel.UPI),
             ChannelRule("imps", TransactionChannel.IMPS),
