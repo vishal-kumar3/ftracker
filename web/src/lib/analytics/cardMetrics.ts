@@ -15,6 +15,9 @@ export type CardStackRow = {
   outstandingMinor: number | null;
   availableMinor: number | null;
   utilizationPct: number | null;
+  /** The card's target when it applies (credit card with a limit, target on), else null. Phone: AccountMetrics. */
+  utilizationTargetPercent: number | null;
+  isAboveUtilizationTarget: boolean;
   nextDueEpochMs: number | null;
   nextDueStatus: string | null;
   statementDateEpochMs: number | null;
@@ -184,6 +187,14 @@ export function outstandingForAccount(
   };
 }
 
+export const DEFAULT_UTILIZATION_TARGET_PERCENT = 30;
+
+/** Exact (not the rounded percent): used × 100 ≥ limit × target. Phone: `UtilizationTarget.isAbove`. */
+export function isAboveUtilizationTargetMinor(usedMinor: number, creditLimitMinor: number, targetPercent: number): boolean {
+  if (creditLimitMinor <= 0 || targetPercent < 1 || targetPercent > 100) return false;
+  return usedMinor * 100 >= creditLimitMinor * targetPercent;
+}
+
 export function buildCardStack(
   accounts: readonly SyncAccount[],
   statements: readonly SyncStatement[],
@@ -197,6 +208,8 @@ export function buildCardStack(
       const due = outstandingForAccount(account, statements);
       let utilizationPct: number | null = null;
       let availableMinor: number | null = null;
+      let utilizationTargetPercent: number | null = null;
+      let isAboveUtilizationTarget = false;
       if (
         account.kind === "CREDIT_CARD" &&
         account.creditLimitMinor !== null &&
@@ -211,12 +224,19 @@ export function buildCardStack(
         );
         utilizationPct = credit.utilizationPct;
         availableMinor = credit.availableMinor;
+        const target: number = account.utilizationTargetPercent ?? DEFAULT_UTILIZATION_TARGET_PERCENT;
+        if (target > 0 && target <= 100) {
+          utilizationTargetPercent = target;
+          isAboveUtilizationTarget = isAboveUtilizationTargetMinor(credit.usedMinor, account.creditLimitMinor, target);
+        }
       }
       return {
         account,
         outstandingMinor: due.outstandingMinor,
         availableMinor,
         utilizationPct,
+        utilizationTargetPercent,
+        isAboveUtilizationTarget,
         nextDueEpochMs: due.nextDueEpochMs,
         nextDueStatus: due.nextDueStatus,
         statementDateEpochMs: due.statementDateEpochMs,

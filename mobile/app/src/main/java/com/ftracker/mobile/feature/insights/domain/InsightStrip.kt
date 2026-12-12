@@ -35,7 +35,7 @@ data class Insight(
 )
 
 /**
- * Picks 3-5 insights in priority order: change with cause, one-offs, budget pace, card due, new habits (up to 2),
+ * Picks 0-5 insights in priority order: change with cause, one-offs, budget pace, card due, new habits (up to 2),
  * upcoming recurring. A kind with nothing to say is skipped, so the strip can be empty. Web mirror: `insightStrip.ts`.
  */
 object InsightStrip {
@@ -44,12 +44,14 @@ object InsightStrip {
     const val NEW_HABIT_MIN_ROWS: Int = 3
     const val RECURRING_MIN_OCCURRENCES: Int = 3
     const val RECURRING_LOOKAHEAD_DAYS: Int = 7
+    /** A charge this many days late still shows (with its expected day) instead of vanishing. */
+    const val RECURRING_LATE_DAYS: Int = 3
     /** Ahead of pace only counts once the gap is at least this share of the cap (or the cap is passed). */
     const val BUDGET_AHEAD_MIN_PERCENT: Long = 10L
     /** Same flat month as PeriodSpend's proration. */
     private const val PRORATE_DAYS: Long = 30L
 
-    /** Cadence in days with the gap range (inclusive) every gap must fall in. */
+    /** Cadence in days with the gap range (inclusive) a regular gap falls in. */
     private val CADENCES: List<Triple<Int, Int, Int>> = listOf(
         Triple(7, 5, 9), Triple(30, 25, 35), Triple(91, 80, 102), Triple(365, 345, 385)
     )
@@ -64,7 +66,9 @@ object InsightStrip {
         nowEpochMs: Long,
         hideInvestments: Boolean = false,
         budgets: List<CategoryBudgetRow> = emptyList(),
-        statements: List<CardStatementEntity> = emptyList()
+        statements: List<CardStatementEntity> = emptyList(),
+        /** The comparison basis periods (one, or several for an average). Default: the previous equivalent. */
+        comparisonPeriods: List<SpendPeriod> = listOf(period.previousEquivalent())
     ): List<Insight> {
         val today: LocalDate = SpendPeriod.istDate(nowEpochMs)
         val windowEndMs: Long = minOf(
@@ -85,7 +89,7 @@ object InsightStrip {
         if (isOpen) {
             cardDue(statements, accounts, scope, nowEpochMs)?.let { insight: Insight -> out.add(insight) }
         }
-        out.addAll(newHabits(inWindow, result))
+        out.addAll(newHabits(inWindow, spends, comparisonPeriods))
         if (today < period.endDateExclusive) {
             recurring(spends, today, nowEpochMs)?.let { insight: Insight -> out.add(insight) }
         }
@@ -200,12 +204,26 @@ object InsightStrip {
         )
     }
 
-    private fun newHabits(inWindow: List<TransactionEntity>, result: SpendComparisonResult): List<Insight> {
+    /**
+     * A merchant with gross spend on [NEW_HABIT_MIN_ROWS]+ distinct IST days in the window and none at all in the
+     * full comparison period(s) (not just the same days to date).
+     */
+    private fun newHabits(
+        inWindow: List<TransactionEntity>,
+        spends: List<TransactionEntity>,
+        comparisonPeriods: List<SpendPeriod>
+    ): List<Insight> {
+        val seenBefore: Set<String> = spends
+            .filter { row ->
+                comparisonPeriods.any { p -> row.occurredAtEpochMs >= p.startEpochMs && row.occurredAtEpochMs < p.endEpochMs }
+            }
+            .map { row -> SpendBreakdown.merchantKey(row.merchantName) }
+            .toSet()
         return inWindow
             .groupBy { row -> SpendBreakdown.merchantKey(row.merchantName) }
             .filter { (key: String, group: List<TransactionEntity>) ->
-                key != SpendBreakdown.UNKNOWN_MERCHANT && group.size >= NEW_HABIT_MIN_ROWS &&
-                    (result.comparison.byMerchant[key] ?: 0L) == 0L
+                key != SpendBreakdown.UNKNOWN_MERCHANT && key !in seenBefore &&
+                    group.map { row -> SpendPeriod.istDate(row.occurredAtEpochMs) }.toSet().size >= NEW_HABIT_MIN_ROWS
             }
             .map { (key: String, group: List<TransactionEntity>) ->
                 Insight(
@@ -219,8 +237,11 @@ object InsightStrip {
     }
 
     /**
-     * A merchant seen on 3+ days whose every gap fits one cadence, and whose next expected day is within a week.
-     * A merchant with any in-scope spend tagged [MoneyKindTags.NOT_RECURRING] is skipped (the user dismissed it).
+     * A merchant whose latest IST days form a run of 3+ at one cadence, allowing one irregularity in the run (a
+     * missed period, or one extra purchase between two regular ones, including after the last one). The next
+     * day is the run's last day plus 7 days or 1/3/12 calendar months; it shows from [RECURRING_LATE_DAYS] late
+     * to [RECURRING_LOOKAHEAD_DAYS] ahead. A merchant with any in-scope spend tagged
+     * [MoneyKindTags.NOT_RECURRING] is skipped (the user dismissed it).
      */
     private fun recurring(spends: List<TransactionEntity>, today: LocalDate, nowEpochMs: Long): Insight? {
         val candidates: List<Insight> = spends
@@ -234,26 +255,64 @@ object InsightStrip {
                 val lastPerDay: List<TransactionEntity> = group
                     .groupBy { row -> SpendPeriod.istDate(row.occurredAtEpochMs) }
                     .toSortedMap().values.map { sameDay -> sameDay.last() }
-                if (lastPerDay.size < RECURRING_MIN_OCCURRENCES) {
-                    return@mapNotNull null
-                }
                 val days: List<LocalDate> = lastPerDay.map { row -> SpendPeriod.istDate(row.occurredAtEpochMs) }
-                val gaps: List<Long> = days.zipWithNext { a: LocalDate, b: LocalDate -> ChronoUnit.DAYS.between(a, b) }
-                val cadence: Int = CADENCES.firstOrNull { (_, lo: Int, hi: Int) -> gaps.all { gap -> gap in lo..hi } }
-                    ?.first ?: return@mapNotNull null
-                val next: LocalDate = days.last().plusDays(cadence.toLong())
+                val (cadence: Int, run: List<Int>) = CADENCES.firstNotNullOfOrNull { c -> recurringRun(days, c)?.let { r -> c.first to r } }
+                    ?: return@mapNotNull null
+                val next: LocalDate = nextRecurringDay(days[run.last()], cadence)
                 val away: Long = ChronoUnit.DAYS.between(today, next)
-                if (away < 0L || away > RECURRING_LOOKAHEAD_DAYS) {
+                if (away < -RECURRING_LATE_DAYS || away > RECURRING_LOOKAHEAD_DAYS) {
                     return@mapNotNull null
                 }
                 Insight(
-                    kind = InsightKind.RECURRING, merchantKey = key, amountMinor = lastPerDay.last().amountMinor,
-                    causeMinor = 0L, count = lastPerDay.size, cadenceDays = cadence,
+                    kind = InsightKind.RECURRING, merchantKey = key, amountMinor = lastPerDay[run.last()].amountMinor,
+                    causeMinor = 0L, count = run.size, cadenceDays = cadence,
                     dateEpochMs = next.atStartOfDay(SpendPeriod.IST).toInstant().toEpochMilli(),
-                    rowIds = lastPerDay.map { row -> row.id }
+                    rowIds = run.map { index -> lastPerDay[index].id }
                 )
             }
         return candidates.sortedWith(compareBy<Insight> { insight -> insight.dateEpochMs }.thenBy { insight -> insight.merchantKey })
             .firstOrNull()
+    }
+
+    /** Indexes (ascending) of the trailing run at [cadence], or null when it has fewer than 3 days. */
+    internal fun recurringRun(days: List<LocalDate>, cadence: Triple<Int, Int, Int>): List<Int>? {
+        if (days.size < RECURRING_MIN_OCCURRENCES) {
+            return null
+        }
+        // Start at the last day, or treat the last day as the one extra purchase and start one earlier.
+        return listOf(days.lastIndex to false, days.lastIndex - 1 to true)
+            .firstNotNullOfOrNull { (start: Int, skippedLast: Boolean) ->
+                walkRun(days, cadence, start, skippedLast)?.takeIf { run -> run.size >= RECURRING_MIN_OCCURRENCES }
+            }
+    }
+
+    private fun walkRun(days: List<LocalDate>, cadence: Triple<Int, Int, Int>, start: Int, irregular: Boolean): List<Int>? {
+        if (start < 0) {
+            return null
+        }
+        val (_, lo: Int, hi: Int) = cadence
+        if (irregular && ChronoUnit.DAYS.between(days[start], days[start + 1]) >= lo) {
+            return null
+        }
+        var usedIrregular: Boolean = irregular
+        var anchor: Int = start
+        val run: MutableList<Int> = mutableListOf(start)
+        for (index in start - 1 downTo 0) {
+            val gap: Long = ChronoUnit.DAYS.between(days[index], days[anchor])
+            when {
+                gap in lo..hi -> { run.add(index); anchor = index }
+                !usedIrregular && gap in (2L * lo)..(2L * hi) -> { run.add(index); anchor = index; usedIrregular = true }
+                !usedIrregular && gap < lo -> usedIrregular = true
+                else -> break
+            }
+        }
+        return run.reversed()
+    }
+
+    private fun nextRecurringDay(last: LocalDate, cadence: Int): LocalDate = when (cadence) {
+        7 -> last.plusDays(7L)
+        30 -> last.plusMonths(1L)
+        91 -> last.plusMonths(3L)
+        else -> last.plusYears(1L)
     }
 }

@@ -271,6 +271,21 @@ class InboxUiModelsTest {
     }
 
     @Test
+    fun duplicateSameAsLabel_namesTheTwinOrFallsBack(): Unit {
+        val text = InboxText { resId: Int, args: Array<out Any> ->
+            if (resId == com.ftracker.mobile.R.string.inbox_duplicate_same_as) "Same as ${args[0]}" else "x"
+        }
+        val flagged = item(isDuplicate = true).copy(duplicateOfMerchant = "Test Cafe", duplicateOfAmountMinor = 14500L)
+        val label: String? = InboxUiModels.duplicateSameAsLabel(flagged, text)
+        org.junit.Assert.assertTrue(label!!.startsWith("Same as Test Cafe · "))
+        org.junit.Assert.assertTrue(label.contains("145"))
+        org.junit.Assert.assertNull(InboxUiModels.duplicateSameAsLabel(item(isDuplicate = true), text))
+        org.junit.Assert.assertNull(
+            InboxUiModels.duplicateSameAsLabel(item().copy(duplicateOfMerchant = "Test Cafe"), text)
+        )
+    }
+
+    @Test
     fun titleCase_capitalizesEachWordAndTrims(): Unit {
         org.junit.Assert.assertEquals("Gym MEMBERSHIP", InboxUiModels.titleCase("  gym   MEMBERSHIP "))
         org.junit.Assert.assertEquals("iPhone", InboxUiModels.titleCase("iPhone"))

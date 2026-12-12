@@ -179,5 +179,16 @@
             android:textAppearance="?attr/textAppearanceBodySmall"
             android:textColor="?attr/colorOnSurfaceVariant"
             android:textIsSelectable="true" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/deleteTransactionButton"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/section_spacing"
+            android:minHeight="@dimen/min_touch_target"
+            android:text="@string/edit_delete"
+            android:textColor="?attr/colorError"
+            android:visibility="gone" />
     </LinearLayout>
 </ScrollView>

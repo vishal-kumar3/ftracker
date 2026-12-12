@@ -73,6 +73,12 @@
         </dd>
       </div>
     {/if}
+    {#if row.isAboveUtilizationTarget && row.utilizationTargetPercent !== null}
+      <div>
+        <dt>Target</dt>
+        <dd class="warn">Above your {row.utilizationTargetPercent}% target</dd>
+      </div>
+    {/if}
     <div>
       <dt>Spend MTD</dt>
       <dd class="tabular">{formatInrMajor(row.spendMtdMinor)}</dd>

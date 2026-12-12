@@ -1,6 +1,6 @@
 # Feature: credit utilization awareness (default 30%)
 
-Status: proposed · not shipped  
+Status: shipped (U6) · phone edit, web read-only mirror  
 Audience: product + implementers  
 Related screens: Accounts (M5), card detail, optional Settings
 
@@ -53,10 +53,12 @@ Store on the card / account entity (Room + sync payload):
 
 | Field | Type | Notes |
 | --- | --- | --- |
-| `utilizationTargetPercent` | `Int?` | `null` = off; default `30` for new credit cards with a limit |
+| `utilizationTargetPercent` | `Int` | `0` = off; `1..100` = target. Room defaults every account to `30`; it applies only to a credit card with a limit. |
 | (existing) limit, used / outstanding | unchanged | compute `used * 100 / limit` |
 
-Migration: backfill existing credit cards that have a limit to `30`; leave limit-less cards `null`.
+Migration: `INTEGER NOT NULL DEFAULT 30` backfills all existing accounts and gives new accounts the same default. A card without a limit does not show a target until a limit is set.
+
+**As shipped (U6, Room v21):** `utilizationTargetPercent INTEGER NOT NULL DEFAULT 30`, with **0 = off** instead of null. Every row gets 30 from the column default, so a card that gains a limit later already has the default (with null-as-off there would be no way to tell "never set" from "turned off"). The cue only shows for a credit card with a limit > 0 and a target of 1–100; the threshold is exact (used × 100 ≥ limit × target), not the rounded percent. Phone: Accounts tile caption "Above your N% target", card detail summary plus a "Utilization target · N%" row that opens an edit dialog (empty or 0 = off). Sync: `utilizationTargetPercent` on the accounts payload; the web Cards tile shows "Above your N% target" (read-only; older phones omit the field, so it's treated as 30). Editing from the web is not in v1.
 
 ## Design (Figma)
 
@@ -67,12 +69,12 @@ Migration: backfill existing credit cards that have a limit to `30`; leave limit
 
 ## Acceptance criteria
 
-- [ ] New credit card with a limit defaults to 30% target.
-- [ ] User can change target per card; value persists across restart and Sync Mode session.
-- [ ] Tile / detail show “above target” only when used/limit ≥ target and limit > 0.
-- [ ] No target when limit missing or target cleared.
-- [ ] Copy never claims a guaranteed credit-score outcome.
-- [ ] Unit tests for threshold math; no network calls.
+- [x] New credit card with a limit defaults to 30% target.
+- [x] User can change target per card; value persists across restart and Sync Mode session.
+- [x] Tile / detail show “above target” only when used/limit ≥ target and limit > 0.
+- [x] No target when limit missing or target cleared.
+- [x] Copy never claims a guaranteed credit-score outcome.
+- [x] Unit tests for threshold math; no network calls.
 
 ## Out of scope (later)
 
@@ -80,12 +82,9 @@ Migration: backfill existing credit cards that have a limit to `30`; leave limit
 - Global default in Settings that overrides every card at once (nice-to-have).
 - Push notifications for crossing the target.
 
-## Implementation sketch
+## Implementation
 
-1. Schema + migration + sync DTO field.
-2. Mapper: `usedPercent` vs `utilizationTargetPercent` → `AccountAttention.UTILIZATION` (or similar).
-3. Wire M5 tile + detail + edit sheet on Android; mirror on web Cards page.
-4. Docs: link from `docs/canvases/plan-implementation-gaps` when scheduled.
+Room v21 persists the target on each account; `AccountMetrics` computes the exact threshold for the phone, and `cardMetrics.ts` mirrors it for the web. Android edits the per-card target; web displays it read-only. The Room schema and v20→v21 migration test cover the default backfill.
 
 ## Open questions
 

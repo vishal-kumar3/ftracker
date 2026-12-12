@@ -1,5 +1,6 @@
 package com.ftracker.mobile.feature.accounts.domain
 
+import com.ftracker.mobile.feature.accounts.data.local.UtilizationTarget
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 import com.ftracker.mobile.feature.accounts.data.local.CardStatementEntity
 import com.ftracker.mobile.feature.insights.domain.SpendFilter
@@ -16,7 +17,10 @@ data class AccountGlanceMetrics(
     val nextDueEpochMs: Long?,
     val nextDueStatus: String?,
     val utilizationPct: Int?,
-    val openStatementId: String?
+    val openStatementId: String?,
+    /** The card's target when it applies (credit card with a limit, target on); null otherwise. */
+    val utilizationTargetPercent: Int? = null,
+    val isAboveUtilizationTarget: Boolean = false
 )
 
 object AccountMetrics {
@@ -59,7 +63,11 @@ object AccountMetrics {
             nextDueEpochMs = open?.dueDateEpochMs,
             nextDueStatus = open?.status,
             utilizationPct = credit?.utilizationPct,
-            openStatementId = open?.id
+            openStatementId = open?.id,
+            utilizationTargetPercent = account.utilizationTargetPercent.takeIf { target -> credit != null && target > 0 },
+            isAboveUtilizationTarget = credit != null && UtilizationTarget.isAbove(
+                credit.usedMinor, account.creditLimitMinor ?: 0L, account.utilizationTargetPercent
+            )
         )
     }
 

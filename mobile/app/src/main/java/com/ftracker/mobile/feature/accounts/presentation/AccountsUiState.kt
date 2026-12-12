@@ -1,5 +1,6 @@
 package com.ftracker.mobile.feature.accounts.presentation
 
+import com.ftracker.mobile.feature.transactions.domain.TransactionCandidateUpdate
 import com.ftracker.mobile.feature.accounts.domain.AccountStatementDay
 import com.ftracker.mobile.feature.accounts.domain.AccountListItem
 import com.ftracker.mobile.feature.accounts.domain.CombinedRewards
@@ -41,7 +42,9 @@ sealed interface AccountsEvent {
         val displayName: String,
         val lastDigits: String,
         val creditLimitMinor: Long?,
-        val rewardBaseBps: Int?
+        val rewardBaseBps: Int?,
+        /** Null keeps the stored kind. Set when the user picked one while approving a vague "card" account. */
+        val kind: String? = null
     ) : AccountsEvent
 
     data class RejectAccount(val accountId: String) : AccountsEvent
@@ -52,6 +55,8 @@ sealed interface AccountsEvent {
 
     /** Null clears the value. */
     data class SetPointValue(val pointValueMilliRupees: Int?) : AccountsEvent
+    /** 0 = off; 1..100 otherwise. */
+    data class SetUtilizationTarget(val percent: Int) : AccountsEvent
 
     data class AddRewardEntry(
         val kind: String,
@@ -63,6 +68,14 @@ sealed interface AccountsEvent {
     data class DeleteRewardEntry(val entryId: String) : AccountsEvent
 
     data class RestoreRewardEntry(val entryId: String) : AccountsEvent
+
+    data class EditActivityTransaction(val update: TransactionCandidateUpdate) : AccountsEvent
+
+    data class DeleteActivityTransaction(val transactionId: String) : AccountsEvent
+
+    data class RestoreActivityTransaction(val transactionId: String) : AccountsEvent
+
+    data object LoadMoreActivity : AccountsEvent
 }
 
 sealed interface AccountsEffect {
@@ -70,4 +83,5 @@ sealed interface AccountsEffect {
     data class ShowMessage(val messageResId: Int) : AccountsEffect
     data class StatementMarkedPaid(val statementId: String) : AccountsEffect
     data class RewardEntryDeleted(val entryId: String) : AccountsEffect
+    data class ActivityTransactionDeleted(val transactionId: String) : AccountsEffect
 }
