@@ -842,6 +842,34 @@ From `mobile/`:
 
 Last run: **BUILD SUCCESSFUL** (includes `generic-refund`, `generic-money-in`, `MoneyInSignals`, period-spend refund netting).
 
+## Regression corpus
+
+`mobile/app/src/test/resources/parser-corpus/*.jsonl` holds synthetic notifications: one `tx` line per pattern id, plus statement, info, noise and known-gap lines. `ParserCorpusTest` replays every line through `RegexTransactionParser.parseResult`.
+
+Each line is one JSON object:
+
+- `id`, `pattern`, `kind` (`tx`, `statement`, `info`, `noise`, `known-gap`), `title`, `text`.
+- `package` (default `com.android.messaging`) and `postedAt` (default `0`).
+- `expect` (every key optional): for `tx`, `type`, `amountMinor`, `bank`, `digits` (length of `lastDigits`, `0` when none), `payee` (case-insensitive), `refKind` (`none`, `upi`, `imps`, `neft`, `utr`, `other`). For `statement`, `totalDueMinor`, `bank`, `digits`.
+- `known-gap` lines also carry `gap`, the future slice that will parse them (P-E2, P-E3, P-E4 or P-N1). They must parse to no transaction and no statement. When a slice lands, the test fails and the line moves to `tx`.
+
+The test enforces:
+
+- Every id in `IndianBankTransactionPatterns.all` has a `tx` line, and that line's first matching pattern is that id.
+- `info` lines are financial candidates with no transaction or statement. `noise` lines are not financial candidates (at least 10).
+- No parsed merchant name contains a date, URL, `ref`, `utr`, `www`, `avl` or `balance` word.
+- Payee accuracy is at least 95% over the `tx` lines that pin a payee.
+
+Corpus rules: pin only the correct value the parser returns. If the parser is wrong, omit that key (or make the line a known-gap). Never pin wrong behaviour. Use synthetic data only: fake merchants (`BLUEMART`, `SAMPLE CAFE`), masked accounts (`XX1234`), and made-up references. Do not copy a real notification or a line from the parser accuracy notes.
+
+Parser quirks the corpus works around (not fixed in P-R1):
+
+- `generic-debit-no-balance` can match a `… A/c XX… Avl Bal: Rs.N.` text, because the `.` after `Rs` passes its lookahead, so the balance is dropped. The `generic-debit` line uses a card with no digits.
+- `axis-upi-debit` does not capture its `RRN`, so that line omits `refKind`.
+- Pattern default channels (for example `sbi-credit-card-spent` is tagged `UPI`) make `refKind` unreliable, so it is not pinned there.
+
+Run: `cd mobile && ./gradlew :app:testDebugUnitTest --tests '*ParserCorpusTest*'`.
+
 ## Device checklist result (2026-07-12)
 
 | Case | Parsed? | Observed summary |
