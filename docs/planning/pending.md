@@ -102,7 +102,7 @@ Spec: [`parsing-identity-plan.md`](../features/parsing-identity-plan.md) (requir
 5. [x] **P-E3 · Wallet `payment of ₹ N to X was successful` / `was paid on <shop>` + per-line gate in Gmail bundles (S5 leftover); non-financial bundle lines kept as noise, not dropped** (S · Sonnet build) — PR #58 — depends on: P-E1
 6. [ ] **P-N1 · `CounterpartyNameExtractor` + cleanup (payee/payer groups, own-name and issuer rejection)** (M · Sonnet build) — depends on: P-R1
 7. [ ] **P-E4 · Email body vs subject, footer stripping, truncation flag** (M · Sonnet build) — depends on: P-E1
-8. [ ] **P-C1 · Capture metadata: `captured_alerts` columns, `transaction_facts`, backfill (S8 part 1, Room v22); noise flag; counterparty identifiers stored in full** (L · Opus plan first) — depends on: P-N1
+8. [x] **P-C1 · Capture metadata: `captured_alerts` columns, `transaction_facts`, backfill (S8 part 1, Room v22); noise flag; counterparty identifiers stored in full** (L · Opus plan first) — PR #60 — depends on: P-N1
 9. [ ] **P-A1 · `account_identifiers` + matcher order, 3-vs-4 digit + issuer alias (same v22 migration); vague card: assign only on exactly one identifier match (saved/custom cards, aliases), else unassigned with no `BANK` default or fallback; change `AccountMatcherTest.resolveOrCreateNeverTurnsBankIntoCreditCard` (decision 3)** (L · Opus plan first) — depends on: P-C1
 10. [ ] **P-C2 · Counterparties + identifiers, autofill at capture, learn on edit, apply to similar (S8 part 2); identifiers stored in full (decision 1)** (L · Opus plan first) — depends on: P-C1
 11. [ ] **P-A4 · Own-transfer proposals (second mask in alert, shared ref, OWN_ACCOUNT counterparty)** (M · Opus plan first) — depends on: P-A1, P-C2
