@@ -122,7 +122,8 @@ class SyncApiTest {
                     id = transactionId, displayName = "AXIS ••••1234", kind = "CREDIT_CARD", bankCode = "AXIS",
                     lastDigits = "1234", currencyCode = "INR", creditLimitMinor = 10_000_000L, rewardBaseBps = 100,
                     rewardCategoryJson = "{\"dining\":500}", colorHex = null, isArchived = false, isApproved = true,
-                    updatedAtEpochMs = 1L, deletedAtEpochMs = null, statementDay = 4
+                    updatedAtEpochMs = 1L, deletedAtEpochMs = null, statementDay = 4,
+                    utilizationTargetPercent = 40
                 )
             ),
             mutationResult = SyncMutationResult.Applied(updatedAtEpochMs = 50L)
@@ -139,6 +140,7 @@ class SyncApiTest {
         val listed = client.get("/api/v1/accounts") { header(HttpHeaders.Authorization, "Bearer $pinValue") }
         assertEquals(HttpStatusCode.OK, listed.status)
         assertTrue(listed.bodyAsText().contains("\"statementDay\":4"))
+        assertTrue(listed.bodyAsText().contains("\"utilizationTargetPercent\":40"))
         suspend fun put(extra: String): HttpStatusCode = client.put("/api/v1/accounts/$transactionId") {
             header(HttpHeaders.Authorization, "Bearer $pinValue")
             contentType(ContentType.Application.Json)

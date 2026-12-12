@@ -25,6 +25,8 @@ import com.ftracker.mobile.core.ui.MoneyFormats
 import com.ftracker.mobile.core.ui.showAnchoredSnackbar
 import com.ftracker.mobile.databinding.DialogEditAccountBinding
 import com.ftracker.mobile.databinding.DialogPointValueBinding
+import com.ftracker.mobile.databinding.DialogUtilizationTargetBinding
+import com.ftracker.mobile.feature.accounts.data.local.UtilizationTarget
 import com.ftracker.mobile.databinding.DialogRewardEntryBinding
 import com.ftracker.mobile.databinding.FragmentCardDetailBinding
 import com.ftracker.mobile.databinding.ItemRewardEntryBinding
@@ -86,6 +88,11 @@ class CardDetailFragment : Fragment() {
             HapticFeedbacks.performClick(button)
             val account: AccountEntity = viewModel.uiState.value.account ?: return@setOnClickListener
             showEditDialog(account)
+        }
+        viewBinding.utilizationTargetButton.setOnClickListener { button ->
+            HapticFeedbacks.performClick(button)
+            val account: AccountEntity = viewModel.uiState.value.account ?: return@setOnClickListener
+            showUtilizationTargetDialog(account)
         }
         viewBinding.rewardsSetValueButton.setOnClickListener { button ->
             HapticFeedbacks.performClick(button)
@@ -206,6 +213,18 @@ class CardDetailFragment : Fragment() {
                     MoneyFormats.formatAbsolute(state.estimatedRewardsMtdMinor, account.currencyCode)
                 )
             )
+        }
+        if (metrics?.isAboveUtilizationTarget == true) {
+            metrics.utilizationTargetPercent?.let { target ->
+                parts.add(getString(R.string.accounts_above_utilization_target, target))
+            }
+        }
+        val hasLimit: Boolean = account.kind == "CREDIT_CARD" && (account.creditLimitMinor ?: 0L) > 0L
+        viewBinding.utilizationTargetButton.isVisible = hasLimit && account.isApproved
+        viewBinding.utilizationTargetButton.text = if (account.utilizationTargetPercent > 0) {
+            getString(R.string.utilization_target_row, account.utilizationTargetPercent)
+        } else {
+            getString(R.string.utilization_target_off)
         }
         viewBinding.summaryMetricsText.isVisible = parts.isNotEmpty()
         viewBinding.summaryMetricsText.text = parts.joinToString(" · ")
@@ -361,6 +380,33 @@ class CardDetailFragment : Fragment() {
             else -> R.string.rewards_kind_earned
         }
     )
+
+    private fun showUtilizationTargetDialog(account: AccountEntity): Unit {
+        val dialogBinding: DialogUtilizationTargetBinding = DialogUtilizationTargetBinding.inflate(layoutInflater)
+        dialogBinding.utilizationTargetInput.setText(
+            account.utilizationTargetPercent.takeIf { percent -> percent > 0 }?.toString().orEmpty()
+        )
+        val dialog: AlertDialog = MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.utilization_target_title)
+            .setView(dialogBinding.root)
+            .setNegativeButton(R.string.edit_cancel, null)
+            .setPositiveButton(R.string.edit_save_account, null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val text: String = dialogBinding.utilizationTargetInput.text?.toString()?.trim().orEmpty()
+                val percent: Int? = if (text.isBlank()) 0 else text.toIntOrNull()
+                if (percent == null || !UtilizationTarget.isValid(percent)) {
+                    dialogBinding.utilizationTargetLayout.error = getString(R.string.utilization_target_error)
+                    return@setOnClickListener
+                }
+                viewModel.onEvent(AccountsEvent.SetUtilizationTarget(percent))
+                HapticFeedbacks.performConfirm(dialog.getButton(AlertDialog.BUTTON_POSITIVE))
+                dialog.dismiss()
+            }
+        }
+        dialog.show()
+    }
 
     private fun showPointValueDialog(account: AccountEntity): Unit {
         val dialogBinding: DialogPointValueBinding = DialogPointValueBinding.inflate(layoutInflater)

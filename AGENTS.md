@@ -93,7 +93,7 @@ Settings → Start Sync Mode → SyncForegroundService → Ktor :8080
 
 **Spend math:** period spend = reviewed DEBIT (except `repayment` / `bill_payment` tags) − reviewed CREDIT tagged `refund` or `cashback`. Unreviewed Inbox rows and flagged possible-duplicates (`possibleDuplicateOfId`) are excluded. Possible duplicates are flagged by a valid explicit reference (UPI Ref / UTR / Ref No) with matching type, amount, and a ±3-day IST window, or by the same identified account (or, when either row has no identified account, the same source bank), amount, close occurrence time, and similar merchant when known (known gateway prefixes like `RSP*` and legal suffixes like `PVT LTD` are ignored). The same notification text re-posted under a new key within ±60 s is stored once (Gmail re-posts one email). Approving a flagged row as a new spend clears the duplicate flag so it counts in spend and sync totals. Untagged credits (salary, UPI receive) do not reduce spend. Refund / cashback / repayment / bill-payment captures auto-categorize and auto-approve (skip Inbox) unless flagged as a possible duplicate; cashback and repayment with no identified account wait in Inbox. See `PeriodSpend` and `MoneyInSignals`.
 
-## Data (Room v20)
+## Data (Room v21)
 
 Database: `FtrackerDatabase` → `mobile/schemas/com.ftracker.mobile.core.database.FtrackerDatabase/`. Schema export is required. Never bump `version` without a `Migration` and a new JSON schema.
 

@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { SyncAccount, SyncStatement, SyncTransaction } from "../api/types";
-import { buildCardStack, compareCardAttention, estimateRewardsMinor, spendMtdForAccount } from "./cardMetrics";
+import {
+  buildCardStack,
+  compareCardAttention,
+  estimateRewardsMinor,
+  isAboveUtilizationTargetMinor,
+  spendMtdForAccount,
+} from "./cardMetrics";
 
 function account(overrides: Partial<SyncAccount> = {}): SyncAccount {
   return {
@@ -74,6 +80,20 @@ describe("buildCardStack", () => {
     expect(row.nextDueEpochMs).toBe(Date.UTC(2026, 6, 20));
     expect(row.statementDateEpochMs).toBe(Date.UTC(2026, 6, 1));
     expect(row.spendMtdMinor).toBe(1_000_00);
+  });
+
+  it("mirrors the phone's utilization target (default 30, 0 = off, exact threshold)", () => {
+    const now = new Date(Date.UTC(2026, 6, 15));
+    const under = buildCardStack([account()], [statement()], [txn()], now)[0];
+    expect(under.utilizationTargetPercent).toBe(30);
+    expect(under.isAboveUtilizationTarget).toBe(false);
+    const tight = buildCardStack([account({ utilizationTargetPercent: 20 })], [statement()], [txn()], now)[0];
+    expect(tight.isAboveUtilizationTarget).toBe(true);
+    const off = buildCardStack([account({ utilizationTargetPercent: 0 })], [statement()], [txn()], now)[0];
+    expect(off.utilizationTargetPercent).toBeNull();
+    expect(off.isAboveUtilizationTarget).toBe(false);
+    expect(isAboveUtilizationTargetMinor(2_999_999, 10_000_000, 30)).toBe(false);
+    expect(isAboveUtilizationTargetMinor(3_000_000, 10_000_000, 30)).toBe(true);
   });
 
   it("raises usage when debit net exceeds statement outstanding", () => {
