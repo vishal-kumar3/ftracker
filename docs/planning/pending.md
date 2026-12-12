@@ -3,7 +3,8 @@
 Status: 2026-12-01 · checked against `main` @ `4e54b14` (PR #33) · items already shipped are left out    
 Updated 2026-12-12: added P0b (parsing and identity mapping) against `main` @ `f3f6f9e`.  
 Updated 2026-12-12: recorded the owner decisions for P0b (see spec "Decisions (2026-12-12)"), added P-P1, and numbered the implementation order.  
-Updated 2026-12-12: recorded decision 5 (identifiers shown in full in the app; every export asks Masked or Full) and added P-X1.
+Updated 2026-12-12: recorded decision 5 (identifiers shown in full in the app; every export asks Masked or Full) and added P-X1.  
+Updated 2026-12-12: Figma P2, P3 and P5 updated to match the decisions; new frame P7 (export Masked or Full) linked.
 Audience: implementing agents and Harsh  
 Sources: [`parser-accuracy-plan.md`](../features/parser-accuracy-plan.md), [`spending-insights.md`](../features/spending-insights.md) ("Missing or wrong"), [`feature-credit-utilization-awareness.md`](../features/feature-credit-utilization-awareness.md), open review findings on PRs #23 and #24, [`docs/canvases/`](../canvases/) audits. Each item below was re-checked in code on `main`.
 
@@ -107,7 +108,7 @@ Spec: [`parsing-identity-plan.md`](../features/parsing-identity-plan.md) (requir
 11. [ ] **P-A4 · Own-transfer proposals (second mask in alert, shared ref, OWN_ACCOUNT counterparty)** (M · Opus plan first) — depends on: P-A1, P-C2
 12. [ ] **P-R2 · Confidence v2 with stored reasons** (M · Sonnet build) — depends on: P-C1
 13. [ ] **P-U1 · Inbox card: payee, identifier, confidence + why (Figma P5)** (M · Sonnet build) — depends on: P-R2, P-C2
-14. [ ] **P-P1 · DB-backed account and merchant pickers: saved cards/accounts + custom cards; known merchants and counterparties; ordered by usage frequency, ties by most recent use; type-to-filter (decision 4, spec section F; Figma P2/P5 should show frequency-ordered DB options)** (M · Sonnet build) — depends on: P-A1, P-C2
+14. [ ] **P-P1 · DB-backed account and merchant pickers: saved cards/accounts + custom cards; known merchants and counterparties; ordered by usage frequency, ties by most recent use; type-to-filter (decision 4, spec section F; Figma P2/P5 show the frequency-ordered DB options)** (M · Sonnet build) — depends on: P-A1, P-C2
 15. [ ] **P-A2 · "Which account is this?" prompt in Inbox (Figma P2), also for vague card alerts with no unique identifier match; includes #50's account type picker; options from the P-P1 frequency-ordered account picker** (M · Sonnet build) — depends on: P-A1, P-P1
 16. [ ] **P-A3 · Account identifiers screen + issuer alias (Figma P1)** (M · Sonnet build) — depends on: P-A1
 17. [ ] **P-C3 · Counterparty detail + "Link this UPI ID" sheet, merge/split/forget (Figma P3, P4); linking uses the P-P1 frequency-ordered merchant picker** (M · Opus plan first) — depends on: P-C2, P-P1
@@ -116,7 +117,7 @@ Spec: [`parsing-identity-plan.md`](../features/parsing-identity-plan.md) (requir
 20. [ ] **P-C4 · Learn identifiers from statement import (UTR, else amount + IST day + account)** (M · Opus plan first) — depends on: P-C2
 21. [ ] **P-C5 · Sync GET counterparties + web Counterparties view (Figma W1)** (M · Sonnet build) — depends on: P-C2
 22. [ ] **P-R4 · Teach the parser: local user templates (Figma P6)** (L · Opus plan first) — depends on: P-R2
-23. [ ] **P-X1 · Export asks Masked or Full (default Masked, always asked) for CSV, card statements CSV and future/web exports; Masked masks third-party VPAs/phones/account numbers and raw text, Full writes as stored; replaces S7's "Show full alert text" checkbox (#44, merged); app shows identifiers in full (decision 5, spec section G; export-choice dialog needs a Figma frame later)** (S · Sonnet build) — depends on: P-C2, S7 (#44, merged)
+23. [ ] **P-X1 · Export asks Masked or Full (default Masked, always asked) for CSV, card statements CSV and future/web exports; Masked masks third-party VPAs/phones/account numbers and raw text, Full writes as stored; replaces S7's "Show full alert text" checkbox (#44, merged); app shows identifiers in full (decision 5, spec section G; Figma P7 [2140:2226](https://www.figma.com/design/OCEPKwkGXRPi5mPAiamgTD/?node-id=2140-2226))** (S · Sonnet build) — depends on: P-C2, S7 (#44, merged)
 
 Order note: P-P1 is new (decision 4) and placed after P-A1 and P-C2, which store the accounts/aliases and counterparties it lists; P-A2 and P-C3 depend on P-P1. The rest of the order is unchanged.
 
