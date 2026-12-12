@@ -23,11 +23,35 @@ class RegexTransactionParser(
                 statement = statement
             )
         }
-        if (!hasTransactionSignal(rawText)) {
+        val hasAccountMask: Boolean = instrumentSignal.containsMatchIn(rawText)
+        val isTrustedBankSender: Boolean = NoiseClassifier.isTrustedBankSender(input)
+        val lowerText: String = rawText.lowercase(Locale.US)
+        val hasCompletedPayment: Boolean = completedPaymentVerbPattern.containsMatchIn(lowerText)
+        val noiseReason: NoiseReason? = NoiseClassifier.vetoReason(
+            input = input,
+            text = rawText,
+            hasAccountMask = hasAccountMask,
+            hasCompletedPayment = hasCompletedPayment
+        )
+        if (noiseReason != null) {
             return TransactionParseResult(
                 normalizedText = rawText,
                 isFinancialCandidate = false,
-                transaction = null
+                transaction = null,
+                noiseReason = noiseReason
+            )
+        }
+        if (!hasTransactionSignal(
+                text = rawText,
+                allowPromotionalSignals = hasAccountMask || isTrustedBankSender,
+                hasCompletedPayment = hasCompletedPayment
+            )
+        ) {
+            return TransactionParseResult(
+                normalizedText = rawText,
+                isFinancialCandidate = false,
+                transaction = null,
+                noiseReason = NoiseClassifier.labelReason(rawText)
             )
         }
         val matchedPattern: Pair<BankTransactionPattern, MatchResult>? = patterns
@@ -234,7 +258,11 @@ class RegexTransactionParser(
         return Normalizer.normalize(collapsed, Normalizer.Form.NFKC)
     }
 
-    private fun hasTransactionSignal(text: String): Boolean {
+    private fun hasTransactionSignal(
+        text: String,
+        allowPromotionalSignals: Boolean,
+        hasCompletedPayment: Boolean
+    ): Boolean {
         val lowerText: String = text.lowercase(Locale.US)
         if (ignoreSignals.any { signal -> lowerText.contains(signal) }) {
             return false
@@ -247,12 +275,11 @@ class RegexTransactionParser(
         if (!hasStrongVerb) {
             return false
         }
-        if (hardPromotionalSignals.any { signal -> lowerText.contains(signal) }) {
+        if (!allowPromotionalSignals && NoiseClassifier.hasHardPromotionalSignal(lowerText)) {
             return false
         }
-        val hasCompletedPayment: Boolean = completedPaymentVerbPattern.containsMatchIn(lowerText)
-        val hasSoftPromo: Boolean = softPromotionalSignals.any { signal -> lowerText.contains(signal) }
-        return !hasSoftPromo || hasCompletedPayment
+        val hasSoftPromo: Boolean = NoiseClassifier.hasSoftPromotionalSignal(lowerText)
+        return allowPromotionalSignals || !hasSoftPromo || hasCompletedPayment
     }
 
     private fun parseAmountMinor(value: String): Long? {
@@ -523,17 +550,6 @@ class RegexTransactionParser(
         )
         private val strongTransactionVerbPattern: Regex by lazy { wordPattern(strongTransactionVerbs) }
         private val completedPaymentVerbPattern: Regex by lazy { wordPattern(completedPaymentVerbs) }
-        private val hardPromotionalSignals: List<String> = listOf(
-            "cashback offer",
-            "apply now",
-            "pre-approved",
-            "pre approved"
-        )
-        private val softPromotionalSignals: List<String> = listOf(
-            "offer",
-            "sale",
-            "discount"
-        )
         private val ZERO_WIDTH: Regex = Regex("[\u200B-\u200D\uFEFF]")
         private val channelRules: List<ChannelRule> = listOf(
             ChannelRule("upi", TransactionChannel.UPI),

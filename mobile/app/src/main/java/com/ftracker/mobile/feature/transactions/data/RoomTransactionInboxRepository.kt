@@ -110,7 +110,7 @@ class RoomTransactionInboxRepository(
 
     override suspend fun exportLedgerCsv(options: CsvExportOptions, writer: Writer): Int {
         val unmatchedAlerts: List<UnmatchedAlertExportRow> = if (options.includeUnmatchedAlerts) {
-            dao.listUnmatchedAlertsForExport()
+            dao.listUnmatchedAlertsForExport(noiseParserVersion = NOISE_PARSER_VERSION)
         } else {
             emptyList()
         }
@@ -126,9 +126,10 @@ class RoomTransactionInboxRepository(
     }
 
     override suspend fun capture(input: TransactionAlertInput, result: TransactionParseResult): Unit {
-        if (!result.isFinancialCandidate) {
+        if (!result.isCapturable) {
             return
         }
+        val isNoise: Boolean = !result.isFinancialCandidate && result.noiseReason != null
         val nowEpochMs: Long = clock.millis()
         val fingerprint: String = AlertFingerprint.create(
             sourcePackage = input.sourcePackage,
@@ -162,8 +163,9 @@ class RoomTransactionInboxRepository(
                     postedAtEpochMs = input.postedAtEpochMs,
                     firstSeenAtEpochMs = nowEpochMs,
                     lastSeenAtEpochMs = nowEpochMs,
-                    parserVersion = PARSER_VERSION,
-                    hasParsedTransaction = hasParsed
+                    parserVersion = if (isNoise) NOISE_PARSER_VERSION else PARSER_VERSION,
+                    hasParsedTransaction = hasParsed,
+                    dismissedAtEpochMs = if (isNoise) nowEpochMs else null
                 )
             )
             val alert: CapturedAlertEntity = dao.findAlertByFingerprint(fingerprint)
@@ -172,12 +174,14 @@ class RoomTransactionInboxRepository(
                 refreshRepost(existing = alert, result = result, input = input, hasParsed = hasParsed, nowEpochMs = nowEpochMs)
                 return@withTransaction
             }
-            persistParsedResult(
-                alert = alert,
-                result = result,
-                occurredAtEpochMs = result.transaction?.occurredAtEpochMs ?: input.postedAtEpochMs,
-                nowEpochMs = nowEpochMs
-            )
+            if (!isNoise) {
+                persistParsedResult(
+                    alert = alert,
+                    result = result,
+                    occurredAtEpochMs = result.transaction?.occurredAtEpochMs ?: input.postedAtEpochMs,
+                    nowEpochMs = nowEpochMs
+                )
+            }
         }
     }
 
@@ -191,6 +195,14 @@ class RoomTransactionInboxRepository(
         nowEpochMs: Long
     ): Unit {
         dao.updateLastSeen(fingerprint = existing.fingerprint, seenAt = nowEpochMs)
+        if (!existing.hasParsedTransaction && !result.isFinancialCandidate && result.noiseReason != null) {
+            dao.markAlertNoise(
+                alertId = existing.id,
+                parserVersion = NOISE_PARSER_VERSION,
+                dismissedAt = nowEpochMs
+            )
+            return
+        }
         if (!existing.hasParsedTransaction && hasParsed) {
             persistParsedResult(
                 alert = existing,
@@ -229,6 +241,12 @@ class RoomTransactionInboxRepository(
                         dao.markAlertParsed(alert.id)
                     }
                     persisted
+                } else if (result.noiseReason != null) {
+                    dao.markAlertNoise(
+                        alertId = alert.id,
+                        parserVersion = NOISE_PARSER_VERSION,
+                        dismissedAt = clock.millis()
+                    ) > 0
                 } else if (!result.isFinancialCandidate) {
                     dao.dismissAlert(alertId = alert.id, dismissedAt = clock.millis()) > 0
                 } else {
@@ -1172,6 +1190,8 @@ class RoomTransactionInboxRepository(
 
     companion object {
         const val PARSER_VERSION: Int = 1
+        // ponytail: temporary noise marker; P-C1 replaces it with a dedicated persisted kind.
+        const val NOISE_PARSER_VERSION: Int = 300
         private const val STATEMENT_IMPORT_PARSER_VERSION: Int = 100
         private const val STATEMENT_IMPORT_PACKAGE_PREFIX: String = "statement.import."
         private const val MANUAL_SOURCE_PACKAGE: String = "manual.entry"
