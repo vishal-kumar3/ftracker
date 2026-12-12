@@ -1,5 +1,6 @@
 package com.ftracker.mobile.feature.accounts.data.local
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -32,5 +33,11 @@ data class AccountEntity(
     /** Value of one reward point in milli-rupees (₹0.25 = 250). Null = "value unknown". */
     val pointValueMilliRupees: Int? = null,
     /** A merged tombstone keeps its issuer identity for subsequent alerts. Phone-local. */
-    val mergedIntoAccountId: String? = null
+    val mergedIntoAccountId: String? = null,
+    /**
+     * Credit cards: flag utilization at or above this share of the limit (1–100). 0 = off. Defaults to 30 (a common
+     * tip, not a rule) for every account; only shown for a credit card with a limit.
+     */
+    @ColumnInfo(defaultValue = "30")
+    val utilizationTargetPercent: Int = UtilizationTarget.DEFAULT_PERCENT
 )

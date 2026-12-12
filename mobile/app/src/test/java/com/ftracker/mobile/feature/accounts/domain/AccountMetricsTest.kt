@@ -26,6 +26,30 @@ class AccountMetricsTest {
     }
 
     @Test
+    fun utilizationTargetDefaultsTo30AndFlagsAtOrAboveIt(): Unit {
+        val account: AccountEntity = creditCard(creditLimitMinor = 100_000_00L)
+        val under: AccountGlanceMetrics =
+            AccountMetrics.forAccount(account, listOf(openStatement(totalDueMinor = 29_000_00L, paidMinor = 0L)))
+        assertEquals(30, under.utilizationTargetPercent)
+        assertEquals(false, under.isAboveUtilizationTarget)
+        val over: AccountGlanceMetrics =
+            AccountMetrics.forAccount(account, listOf(openStatement(totalDueMinor = 30_000_00L, paidMinor = 0L)))
+        assertEquals(true, over.isAboveUtilizationTarget)
+        val off: AccountGlanceMetrics = AccountMetrics.forAccount(
+            account.copy(utilizationTargetPercent = 0),
+            listOf(openStatement(totalDueMinor = 90_000_00L, paidMinor = 0L))
+        )
+        assertEquals(null, off.utilizationTargetPercent)
+        assertEquals(false, off.isAboveUtilizationTarget)
+        val noLimit: AccountGlanceMetrics = AccountMetrics.forAccount(
+            account.copy(creditLimitMinor = null),
+            listOf(openStatement(totalDueMinor = 90_000_00L, paidMinor = 0L))
+        )
+        assertEquals(null, noLimit.utilizationTargetPercent)
+        assertEquals(false, noLimit.isAboveUtilizationTarget)
+    }
+
+    @Test
     fun forAccountKeepsBilledFloorWhenTxnNetIsBelowOutstanding(): Unit {
         val account: AccountEntity = creditCard(creditLimitMinor = 200_000_00L)
         val open: CardStatementEntity = openStatement(
