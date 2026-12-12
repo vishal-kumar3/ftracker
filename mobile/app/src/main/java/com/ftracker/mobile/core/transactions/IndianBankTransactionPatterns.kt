@@ -10,6 +10,34 @@ object IndianBankTransactionPatterns {
     private const val merchant: String = "(?<merchant>[a-zA-Z0-9 ._&/@*\\-]+?)"
     // Order: bank-specific before generics; CC "spent at" rules before axis-upi-debit.
     val all: List<BankTransactionPattern> = listOf(
+        // Amazon Pay wallet: the title identifies the wallet, and the completed-payment verb keeps
+        // this above generic fallbacks.
+        BankTransactionPattern(
+            id = "amazon-pay-wallet-payment-successful",
+            bankCode = "AMAZON",
+            bodyPattern = Regex(
+                """(?:\bamazon(?:\s+pay|\.(?:in|com))?\b.*?|(?=.*\bamazon(?:\s+pay|\.(?:in|com))?\b))(?:your\s+)?payment\s+of\s+$inr\s*$amount\s+to\s+(?!your\b)$merchant(?=\s+(?:was\s+)?successful(?:ly)?\b|\.|,|;|$)""",
+                options
+            ),
+            type = TransactionType.DEBIT,
+            channel = TransactionChannel.WALLET,
+            instrumentType = PaymentInstrumentType.WALLET,
+            merchantGroup = "merchant",
+            confidenceBonus = 0.16
+        ),
+        BankTransactionPattern(
+            id = "amazon-pay-wallet-was-paid-on",
+            bankCode = "AMAZON",
+            bodyPattern = Regex(
+                """(?:\bamazon(?:\s+pay|\.(?:in|com))?\b.*?|(?=.*\bamazon(?:\s+pay|\.(?:in|com))?\b))$inr\s*$amount\s+was\s+paid\s+on\s+$merchant(?=\s+from\b|\.|,|;|$)""",
+                options
+            ),
+            type = TransactionType.DEBIT,
+            channel = TransactionChannel.WALLET,
+            instrumentType = PaymentInstrumentType.WALLET,
+            merchantGroup = "merchant",
+            confidenceBonus = 0.16
+        ),
         BankTransactionPattern(
             id = "hdfc-upi-debit",
             bankCode = "HDFC",

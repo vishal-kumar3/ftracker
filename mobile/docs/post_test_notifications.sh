@@ -43,6 +43,8 @@ usage() {
 Usage: post_test_notifications.sh [all|<pattern-id>]
 
 Pattern ids:
+  amazon-pay-wallet-payment-successful
+  amazon-pay-wallet-was-paid-on
   hdfc-upi-debit
   sbi-credit-card-spent
   slice-credit-card-spent
@@ -114,6 +116,12 @@ fi
 require_device
 
 # Matched patterns (first match wins on device)
+post "amazon-pay-wallet-payment-successful" "Amazon Pay" "amazon_pay_success" \
+  "Your payment of ₹799.0 to SAMPLE CAFE PRIVATE LIMITED was successful."
+
+post "amazon-pay-wallet-was-paid-on" "Amazon Pay" "amazon_pay_paid" \
+  "Rs.350.00 was paid on BLUEMART from your Amazon Pay wallet on 12-12-26."
+
 post "hdfc-upi-debit" "HDFCBK" "hdfc_upi" \
   "Rs.450.00 debited from A/c XX1234 on 15-APR for UPI/412839-BIGBASKET. Avl Bal: Rs. 23,450.00"
 

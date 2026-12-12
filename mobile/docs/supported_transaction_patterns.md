@@ -4,7 +4,7 @@ Regex registry source: `IndianBankTransactionPatterns.kt`.
 Parser gate + scoring: `RegexTransactionParser.kt`.  
 Device used for ADB checks: `moto g96 5G` (notification access on, Ftracker in foreground).
 
-> **Planned, not supported yet** (see [`parsing-identity-plan.md`](../../docs/features/parsing-identity-plan.md), slices P-E3/P-E4/P-N1): wallet `Your payment of ₹ N to Test Merchant was successful` and `Rs N was paid on <shop>`, e-mail footer stripping, and labelled payer/payee names (`Sent by:`, `Info NEFT-…-NAME`). P-E2 iMobile IMPS and account SMS shapes are supported below.
+> **Planned, not supported yet** (see [`parsing-identity-plan.md`](../../docs/features/parsing-identity-plan.md), slices P-E4/P-N1): e-mail footer stripping and labelled payer/payee names (`Sent by:`, `Info NEFT-…-NAME`). P-E2 iMobile IMPS and account SMS shapes and P-E3 Amazon Pay wallet alerts are supported below.
 
 ## ADB notification format (this device)
 
@@ -270,6 +270,38 @@ adb shell "cmd notification post -t \"slice\" slice_gmail \"₹60 spent on your 
 ```
 
 **Expected parse:** `DEBIT ₹60.00 • SLICE • credit card • no merchant`
+
+---
+
+## 4f. `amazon-pay-wallet-payment-successful`
+
+**Bank:** `AMAZON` · **Type:** `DEBIT` · **Channel:** `WALLET` · **Instrument:** `WALLET`
+
+**Matches:** Amazon Pay `Your payment of ₹N to MERCHANT was successful`, with an Amazon Pay/title or Amazon in-text signal. No card digits or account fallback are inferred.
+
+**ADB example:**
+
+```shell
+adb shell "cmd notification post -t \"Amazon Pay\" amazon_pay_success \"Your payment of ₹799.0 to SAMPLE CAFE PRIVATE LIMITED was successful.\""
+```
+
+**Expected parse:** `DEBIT ₹799.00 • AMAZON • wallet • SAMPLE CAFE PRIVATE LIMITED`
+
+---
+
+## 4g. `amazon-pay-wallet-was-paid-on`
+
+**Bank:** `AMAZON` · **Type:** `DEBIT` · **Channel:** `WALLET` · **Instrument:** `WALLET`
+
+**Matches:** Amazon Pay `Rs.N was paid on SHOP`, including Gmail bundle lines that retain `Amazon Pay`, `Amazon.in`, or `Amazon.com`. No card digits or account fallback are inferred.
+
+**ADB example:**
+
+```shell
+adb shell "cmd notification post -t \"Amazon Pay\" amazon_pay_paid \"Rs.350.00 was paid on BLUEMART from your Amazon Pay wallet on 12-12-26.\""
+```
+
+**Expected parse:** `DEBIT ₹350.00 • AMAZON • wallet • BLUEMART`
 
 ---
 
