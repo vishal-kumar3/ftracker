@@ -1,7 +1,8 @@
 # Pending implementation plan
 
 Status: 2026-12-01 · checked against `main` @ `4e54b14` (PR #33) · items already shipped are left out    
-Updated 2026-12-12: added P0b (parsing and identity mapping) against `main` @ `f3f6f9e`.
+Updated 2026-12-12: added P0b (parsing and identity mapping) against `main` @ `f3f6f9e`.  
+Updated 2026-12-12: recorded the owner decisions for P0b (see spec "Decisions (2026-12-12)"), added P-P1, and numbered the implementation order.
 Audience: implementing agents and Harsh  
 Sources: [`parser-accuracy-plan.md`](../features/parser-accuracy-plan.md), [`spending-insights.md`](../features/spending-insights.md) ("Missing or wrong"), [`feature-credit-utilization-awareness.md`](../features/feature-credit-utilization-awareness.md), open review findings on PRs #23 and #24, [`docs/canvases/`](../canvases/) audits. Each item below was re-checked in code on `main`.
 
@@ -81,29 +82,40 @@ Shipped already (do not redo): dedupe of Gmail re-posts and account-less twins (
 
 ## P0b · Parsing and identity mapping (Dec 2026 plan)
 
-Spec: [`parsing-identity-plan.md`](../features/parsing-identity-plan.md) (requirements, findings with aggregate counts, design, tests per area). **UI changes must follow the Figma page "Parsing & identity mapping — Dec 2026": https://www.figma.com/design/OCEPKwkGXRPi5mPAiamgTD/?node-id=2137-2196** (frame links in the spec). Work these in order after S5/S8 (both folded in here). Fixtures stay synthetic.
+Spec: [`parsing-identity-plan.md`](../features/parsing-identity-plan.md) (requirements, findings with aggregate counts, design, tests per area). **UI changes must follow the Figma page "Parsing & identity mapping — Dec 2026": https://www.figma.com/design/OCEPKwkGXRPi5mPAiamgTD/?node-id=2137-2196** (frame links in the spec). Work these in the numbered order below, after S5/S8 (both folded in here). Fixtures stay synthetic.
 
-- [ ] **P-R1 · Regression corpus + `ParserCorpusTest` (synthetic)** (S · Sonnet build) — depends on: —
-- [ ] **P-E1 · Sender registry: DLT prefix normalise, email sender map, trusted senders** (S · Sonnet build) — depends on: —
-- [ ] **P-R3 · Noise classifier: package denylist, promo veto, drop not store** (S · Sonnet build) — depends on: P-R1
-- [ ] **P-E2 · iMobile IMPS email (`a.m./p.m.`) + bank SMS `credited:Rs` / `debited with … & Acct XX credited` (S5 leftover)** (S · Sonnet build) — depends on: P-R1
-- [ ] **P-E3 · Wallet `payment of ₹ N to X was successful` / `was paid on <shop>` + per-line gate in Gmail bundles (S5 leftover)** (S · Sonnet build) — depends on: P-E1
-- [ ] **P-N1 · `CounterpartyNameExtractor` + cleanup (payee/payer groups, own-name and issuer rejection)** (M · Sonnet build) — depends on: P-R1
-- [ ] **P-E4 · Email body vs subject, footer stripping, truncation flag** (M · Sonnet build) — depends on: P-E1
-- [ ] **P-C1 · Capture metadata: `captured_alerts` columns, `transaction_facts`, backfill (S8 part 1, Room v22)** (L · Opus plan first) — depends on: P-N1
-- [ ] **P-A1 · `account_identifiers` + matcher order, 3-vs-4 digit + issuer alias (same v22 migration)** (L · Opus plan first) — depends on: P-C1
-- [ ] **P-C2 · Counterparties + identifiers, autofill at capture, learn on edit, apply to similar (S8 part 2)** (L · Opus plan first) — depends on: P-C1
-- [ ] **P-A4 · Own-transfer proposals (second mask in alert, shared ref, OWN_ACCOUNT counterparty)** (M · Opus plan first) — depends on: P-A1, P-C2
-- [ ] **P-R2 · Confidence v2 with stored reasons** (M · Sonnet build) — depends on: P-C1
-- [ ] **P-U1 · Inbox card: payee, identifier, confidence + why (Figma P5)** (M · Sonnet build) — depends on: P-R2, P-C2
-- [ ] **P-A2 · "Which account is this?" prompt in Inbox (Figma P2)** (M · Sonnet build) — depends on: P-A1
-- [ ] **P-A3 · Account identifiers screen + issuer alias (Figma P1)** (M · Sonnet build) — depends on: P-A1
-- [ ] **P-C3 · Counterparty detail + "Link this UPI ID" sheet, merge/split/forget (Figma P3, P4)** (M · Opus plan first) — depends on: P-C2
-- [ ] **P-N2 · Display Title Case with acronym keep-list (closes the P2 Title-Case item)** (S · Sonnet build) — depends on: P-N1
-- [ ] **P-E5 · Info alerts routing: refund initiated, payment failed, mandate, SIP, gift card** (M · Sonnet build) — depends on: P-C1
-- [ ] **P-C4 · Learn identifiers from statement import (UTR, else amount + IST day + account)** (M · Opus plan first) — depends on: P-C2
-- [ ] **P-C5 · Sync GET counterparties + web Counterparties view (Figma W1)** (M · Sonnet build) — depends on: P-C2
-- [ ] **P-R4 · Teach the parser: local user templates (Figma P6)** (L · Opus plan first) — depends on: P-R2
+**Owner decisions (2026-12-12)**, details in the spec's [Decisions (2026-12-12)](../features/parsing-identity-plan.md#decisions-2026-12-12):
+1. Other people's UPI IDs, phone numbers and account identifiers are stored **in full** in the on-device DB; still masked in CSV exports, logs, screenshots and repo fixtures.
+2. Noise alerts (promos, OTPs) are **kept**: stored and flagged noise, hidden from Inbox by default, kept for future analysis.
+3. Vague "card" alerts get **no default type and no fallback account**: assign only when the last 4 matches exactly one saved account, custom card or alias; otherwise unassigned + "which account?" prompt (P2), which includes #50's type picker.
+4. Account and merchant pickers are filled from the DB, ordered by usage frequency, ties by most recent use, with type-to-filter (new slice P-P1).
+
+### Implementation order
+
+1. [ ] **P-R1 · Regression corpus + `ParserCorpusTest` (synthetic)** (S · Sonnet build) — depends on: —
+2. [ ] **P-E1 · Sender registry: DLT prefix normalise, email sender map, trusted senders** (S · Sonnet build) — depends on: —
+3. [ ] **P-R3 · Noise classifier: package denylist, promo veto; keep noise stored and flagged, hidden from Inbox (decision 2)** (S · Sonnet build) — depends on: P-R1
+4. [ ] **P-E2 · iMobile IMPS email (`a.m./p.m.`) + bank SMS `credited:Rs` / `debited with … & Acct XX credited` (S5 leftover)** (S · Sonnet build) — depends on: P-R1
+5. [ ] **P-E3 · Wallet `payment of ₹ N to X was successful` / `was paid on <shop>` + per-line gate in Gmail bundles (S5 leftover); non-financial bundle lines kept as noise, not dropped** (S · Sonnet build) — depends on: P-E1
+6. [ ] **P-N1 · `CounterpartyNameExtractor` + cleanup (payee/payer groups, own-name and issuer rejection)** (M · Sonnet build) — depends on: P-R1
+7. [ ] **P-E4 · Email body vs subject, footer stripping, truncation flag** (M · Sonnet build) — depends on: P-E1
+8. [ ] **P-C1 · Capture metadata: `captured_alerts` columns, `transaction_facts`, backfill (S8 part 1, Room v22); noise flag; counterparty identifiers stored in full** (L · Opus plan first) — depends on: P-N1
+9. [ ] **P-A1 · `account_identifiers` + matcher order, 3-vs-4 digit + issuer alias (same v22 migration); vague card: assign only on exactly one identifier match (saved/custom cards, aliases), else unassigned with no `BANK` default or fallback; change `AccountMatcherTest.resolveOrCreateNeverTurnsBankIntoCreditCard` (decision 3)** (L · Opus plan first) — depends on: P-C1
+10. [ ] **P-C2 · Counterparties + identifiers, autofill at capture, learn on edit, apply to similar (S8 part 2); identifiers stored in full (decision 1)** (L · Opus plan first) — depends on: P-C1
+11. [ ] **P-A4 · Own-transfer proposals (second mask in alert, shared ref, OWN_ACCOUNT counterparty)** (M · Opus plan first) — depends on: P-A1, P-C2
+12. [ ] **P-R2 · Confidence v2 with stored reasons** (M · Sonnet build) — depends on: P-C1
+13. [ ] **P-U1 · Inbox card: payee, identifier, confidence + why (Figma P5)** (M · Sonnet build) — depends on: P-R2, P-C2
+14. [ ] **P-P1 · DB-backed account and merchant pickers: saved cards/accounts + custom cards; known merchants and counterparties; ordered by usage frequency, ties by most recent use; type-to-filter (decision 4, spec section F; Figma P2/P5 should show frequency-ordered DB options)** (M · Sonnet build) — depends on: P-A1, P-C2
+15. [ ] **P-A2 · "Which account is this?" prompt in Inbox (Figma P2), also for vague card alerts with no unique identifier match; includes #50's account type picker; options from the P-P1 frequency-ordered account picker** (M · Sonnet build) — depends on: P-A1, P-P1
+16. [ ] **P-A3 · Account identifiers screen + issuer alias (Figma P1)** (M · Sonnet build) — depends on: P-A1
+17. [ ] **P-C3 · Counterparty detail + "Link this UPI ID" sheet, merge/split/forget (Figma P3, P4); linking uses the P-P1 frequency-ordered merchant picker** (M · Opus plan first) — depends on: P-C2, P-P1
+18. [ ] **P-N2 · Display Title Case with acronym keep-list (closes the P2 Title-Case item)** (S · Sonnet build) — depends on: P-N1
+19. [ ] **P-E5 · Info alerts routing: refund initiated, payment failed, mandate, SIP, gift card** (M · Sonnet build) — depends on: P-C1
+20. [ ] **P-C4 · Learn identifiers from statement import (UTR, else amount + IST day + account)** (M · Opus plan first) — depends on: P-C2
+21. [ ] **P-C5 · Sync GET counterparties + web Counterparties view (Figma W1)** (M · Sonnet build) — depends on: P-C2
+22. [ ] **P-R4 · Teach the parser: local user templates (Figma P6)** (L · Opus plan first) — depends on: P-R2
+
+Order note: P-P1 is new (decision 4) and placed after P-A1 and P-C2, which store the accounts/aliases and counterparties it lists; P-A2 and P-C3 depend on P-P1. The rest of the order is unchanged.
 
 ## P1 · Insights and UX fixes (open review findings, re-checked on main)
 
