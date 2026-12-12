@@ -105,13 +105,13 @@ Spec: [`parsing-identity-plan.md`](../features/parsing-identity-plan.md) (requir
 8. [x] **P-C1 · Capture metadata: `captured_alerts` columns, `transaction_facts`, backfill (S8 part 1, Room v22); noise flag; counterparty identifiers stored in full** (L · Opus plan first) — PR #60 — depends on: P-N1
 9. [x] **P-A1 · `account_identifiers` + matcher order, 3-vs-4 digit + issuer alias (Room v23 migration); vague card: assign only on exactly one identifier match (saved/custom cards, aliases), else unassigned with no `BANK` default or fallback; change `AccountMatcherTest.resolveOrCreateNeverTurnsBankIntoCreditCard` (decision 3)** (L · Opus plan first) — PR #61 — depends on: P-C1
 10. [x] **P-C2 · Counterparties + identifiers, autofill at capture, learn on edit, apply to similar (S8 part 2); identifiers stored in full (decision 1)** (L · Opus plan first) — PR #62 — depends on: P-C1
-- [x] **P-C2b · Counterparty leftovers: write transaction_facts + backfill, seed OWN_ACCOUNT, merge/split/forget, merchant rules by counterpartyId, apply-to-similar UI (P-C3)** (M · Opus plan first) — depends on: P-C2
-11. [x] **P-A4 · Own-transfer proposals (second mask in alert, shared ref, OWN_ACCOUNT counterparty)** (M · Opus plan first) — depends on: P-A1, P-C2
+- [x] **P-C2b · Counterparty leftovers: write transaction_facts + backfill, seed OWN_ACCOUNT, merge/split/forget, merchant rules by counterpartyId, apply-to-similar UI (P-C3)** (M · Opus plan first) — PR #63 — depends on: P-C2
+11. [x] **P-A4 · Own-transfer proposals (second mask in alert, shared ref, OWN_ACCOUNT counterparty)** (M · Opus plan first) — PR #63 — depends on: P-A1, P-C2
 12. [x] **P-R2 · Confidence v2 with stored reasons** (M · Sonnet build) — PR pending
 13. [ ] **P-U1 · Inbox card: payee, identifier, confidence + why (Figma P5)** (M · Sonnet build) — depends on: P-R2, P-C2
-14. [x] **P-P1 · DB-backed account and merchant pickers: saved cards/accounts + custom cards; known merchants and counterparties; ordered by usage frequency, ties by most recent use; type-to-filter (decision 4, spec section F; Figma P2/P5 show the frequency-ordered DB options)** (M · Sonnet build) — depends on: P-A1, P-C2
-15. [x] **P-A2 · "Which account is this?" prompt in Inbox (Figma P2), also for vague card alerts with no unique identifier match; includes #50's account type picker; options from the P-P1 frequency-ordered account picker** (M · Sonnet build) — depends on: P-A1, P-P1
-16. [x] **P-A3 · Account identifiers screen + issuer alias (Figma P1)** (M · Sonnet build) — depends on: P-A1
+14. [x] **P-P1 · DB-backed account and merchant pickers: saved cards/accounts + custom cards; known merchants and counterparties; ordered by usage frequency, ties by most recent use; type-to-filter (decision 4, spec section F; Figma P2/P5 show the frequency-ordered DB options)** (M · Sonnet build) — PR #63 — depends on: P-A1, P-C2
+15. [x] **P-A2 · "Which account is this?" prompt in Inbox (Figma P2), also for vague card alerts with no unique identifier match; includes #50's account type picker; options from the P-P1 frequency-ordered account picker** (M · Sonnet build) — PR #63 — depends on: P-A1, P-P1
+16. [x] **P-A3 · Account identifiers screen + issuer alias (Figma P1)** (M · Sonnet build) — PR #63 — depends on: P-A1
 17. [ ] **P-C3 · Counterparty detail + "Link this UPI ID" sheet, merge/split/forget (Figma P3, P4); linking uses the P-P1 frequency-ordered merchant picker** (M · Opus plan first) — depends on: P-C2, P-P1
 18. [x] **P-N2 · Display Title Case with acronym keep-list (closes the P2 Title-Case item)** (S · Sonnet build) — PR pending
 19. [x] **P-E5 · Info alerts routing: refund initiated, payment failed, mandate, SIP, gift card** (M · Sonnet build) — PR pending
