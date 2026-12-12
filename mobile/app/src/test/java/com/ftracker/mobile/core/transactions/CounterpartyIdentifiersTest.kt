@@ -1,0 +1,69 @@
+package com.ftracker.mobile.core.transactions
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class CounterpartyIdentifiersTest {
+    @Test
+    fun extractsVpaBeforeNameAlias(): Unit {
+        val actual: List<IdentifierKey> = CounterpartyIdentifiers.fromText(
+            "Paid to asha.test@OKAXIS via UPI",
+            "Test Cafe"
+        )
+        assertEquals(
+            listOf(
+                IdentifierKey(CounterpartyIdentifiers.VPA, "asha.test@okaxis"),
+                IdentifierKey(CounterpartyIdentifiers.NAME_ALIAS, "test cafe")
+            ),
+            actual
+        )
+    }
+    @Test
+    fun doesNotExtractEmailAddress(): Unit {
+        val actual: List<IdentifierKey> = CounterpartyIdentifiers.fromText(
+            "Mail sent to a.b@example.com",
+            null
+        )
+        assertTrue(actual.isEmpty())
+    }
+    @Test
+    fun extractsDuplicateVpaOnce(): Unit {
+        val actual: List<IdentifierKey> = CounterpartyIdentifiers.fromText(
+            "Pay asha.test@okaxis or asha.test@OKAXIS",
+            null
+        )
+        assertEquals(
+            listOf(IdentifierKey(CounterpartyIdentifiers.VPA, "asha.test@okaxis")),
+            actual
+        )
+    }
+    @Test
+    fun normalizesNameAndDropsNonAscii(): Unit {
+        val actual: String = CounterpartyIdentifiers.normalizeName("  Test   Café! ")
+        assertEquals("test caf", actual)
+    }
+    @Test
+    fun omitsShortMerchantAlias(): Unit {
+        val actual: List<IdentifierKey> = CounterpartyIdentifiers.fromText("No identifiers", "X")
+        assertTrue(actual.isEmpty())
+    }
+    @Test
+    fun trailingPeriodMatchesVpa(): Unit {
+        val actual: List<IdentifierKey> = CounterpartyIdentifiers.fromText("Paid to asha.test@okaxis.", null)
+        assertEquals(listOf(IdentifierKey(CounterpartyIdentifiers.VPA, "asha.test@okaxis")), actual)
+    }
+    @Test
+    fun refTextPeriodMatchesVpa(): Unit {
+        val actual: List<IdentifierKey> = CounterpartyIdentifiers.fromText("Paid to x@okaxis. Ref 123", null)
+        assertEquals(listOf(IdentifierKey(CounterpartyIdentifiers.VPA, "x@okaxis")), actual)
+    }
+    @Test
+    fun twoDistinctVpasProduceNoVpaKey(): Unit {
+        val actual: List<IdentifierKey> = CounterpartyIdentifiers.fromText(
+            "Paid to asha.test@okaxis and x@ybl",
+            null
+        )
+        assertTrue(actual.isEmpty())
+    }
+}

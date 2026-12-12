@@ -104,6 +104,8 @@ Database: `FtrackerDatabase` → `mobile/schemas/com.ftracker.mobile.core.databa
 | `captured_alerts` | Raw finance-like notifications (matched and unmatched) |
 | `transaction_facts` | Identifier facts extracted from captured transactions (VPA, masks, IFSC, UTR/RRN/order, gateway); full on-device values |
 | `transactions` | Candidates + reviewed ledger; FK to alert + optional account |
+| `counterparties` | Merchant/person identity, default category, and timestamps; written when the user approves a row with a merchant |
+| `counterparty_identifiers` | VPA and NAME_ALIAS identifiers stored in full with USER/PARSER source and timestamps |
 | `accounts` | Unique `(bankCode, lastDigits, kind)`; `isApproved` gate; optional user-set `statementDay` (card cycle closing day, 1–31); optional `pointValueMilliRupees` (value of one reward point, ₹0.25 = 250). A merged tombstone keeps `mergedIntoAccountId` locally so issuer alerts reach the surviving card. |
 | `account_identifiers` | Extra account identity (`ISSUER_ALIAS` `"BANK:digits"` written on card merge; last digits stay on `accounts`) |
 | `reward_entries` | Manual points ledger per credit card: `EARNED` / `REDEEMED` / `EXPIRED` / `BALANCE` snapshot; soft-delete |

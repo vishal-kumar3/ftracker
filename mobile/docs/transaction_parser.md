@@ -35,6 +35,10 @@ Room Flow -> NotificationsViewModel -> Inbox (card review + compact list; see in
 
 `FtrackerNotificationListener` extracts the notification title and text, creates a `TransactionAlertInput`, and asks `RegexTransactionParser.parseResult` to classify it. Finance-like alerts and explicitly classified noise are persisted; unclassified non-finance alerts are ignored. Noise has `isNoise = true`, `noiseReason`, the legacy parser version marker, and a dismissal timestamp. It creates no transaction, is hidden from Inbox and is excluded from unmatched-alert CSV. OTP alert text is retained verbatim on-device. Matched finance alerts create a reviewable transaction candidate and `transaction_facts` containing the extracted identifiers. Capture metadata records the channel, sender, sub-text, bundle status, matched pattern and parse reasons when available. Exact callback duplicates are ignored by fingerprint; possible cross-source duplicates are bounded by amount/type/time when matching an explicit reference, or by amount, identified account, close time, and similar merchant, and are never auto-merged.
 
+## Counterparties
+
+Capture resolves a counterparty by VPA first and then normalized merchant name alias. A match fills a missing merchant name and category without overriding parser or user fields. Approving or editing a named reviewed row learns NAME_ALIAS and VPA identifiers under the counterparty, with the category from the user only. Auto-approved refunds and cashback do not teach the counterparty. Stored VPA values and name aliases stay in full on-device.
+
 ## Important Files
 
 - `app/src/main/java/com/ftracker/mobile/core/transactions/ParsedTransaction.kt` contains the typed parser output.
