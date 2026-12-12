@@ -295,8 +295,11 @@
     <string name="action_undo">Undo</string>
     <string name="notification_pending_review">Needs review</string>
     <string name="notification_possible_duplicate">Possible duplicate</string>
-    <string name="notification_possible_duplicate_hint">Already in your ledger. Approve if this is a new spend. Discard if it is the same one.</string>
-    <string name="notification_possible_duplicate_pending_hint">Matches another item waiting in your Inbox. Approve if this is a new spend. Discard if it is the same one.</string>
+    <string name="inbox_duplicate_same_as">Same as %1$s</string>
+    <string name="inbox_marked_not_duplicate">Kept as a separate spend. File it when ready.</string>
+    <string name="inbox_removed_duplicate">Removed as a duplicate</string>
+    <string name="notification_possible_duplicate_hint">Looks like a spend already in your ledger. Tap Not a duplicate if it is a new spend, or Same as to remove this one.</string>
+    <string name="notification_possible_duplicate_pending_hint">Looks like another item waiting in your Inbox. Tap Not a duplicate if it is a new spend, or Same as to remove this one.</string>
     <string name="inbox_account_digits_label">Account: %1$s</string>
     <string name="notification_low_confidence">Low confidence</string>
     <string name="notification_action_failed">Could not update this item. Raw alert context is still in Inbox.</string>

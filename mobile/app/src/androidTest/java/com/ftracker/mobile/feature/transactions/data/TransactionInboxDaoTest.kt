@@ -456,6 +456,33 @@ class TransactionInboxDaoTest {
     }
 
     @Test
+    fun notDuplicateClearsFlagKeepsRowInInboxAndUndoRestoresIt(): Unit = runTest {
+        val (firstId: String, secondId: String) = captureFuzzyTwins()
+        val flagged: TransactionInboxItem = repository.observeInbox().first().first { item -> item.transactionId == secondId }
+        assertEquals(firstId, repository.markNotDuplicate(secondId))
+        val cleared = database.transactionInboxDao().findTransactionById(secondId)!!
+        assertNull(cleared.possibleDuplicateOfId)
+        assertFalse(cleared.isReviewed)
+        assertNull(cleared.deletedAtEpochMs)
+        assertFalse(repository.observeInbox().first().first { item -> item.transactionId == secondId }.isPossibleDuplicate)
+        assertNull(repository.markNotDuplicate(secondId))
+        assertTrue(repository.restorePossibleDuplicate(secondId, firstId))
+        assertEquals(firstId, database.transactionInboxDao().findTransactionById(secondId)!!.possibleDuplicateOfId)
+        assertEquals(flagged.duplicateOfAmountMinor, repository.observeInbox().first().first { item -> item.transactionId == secondId }.duplicateOfAmountMinor)
+    }
+
+    @Test
+    fun sameAsDuplicateSoftDeletesOnlyThisRowAndUndoBringsItBack(): Unit = runTest {
+        val (firstId: String, secondId: String) = captureFuzzyTwins()
+        assertTrue(repository.reject(secondId))
+        assertNotNull(database.transactionInboxDao().findTransactionById(secondId)!!.deletedAtEpochMs)
+        assertNull(database.transactionInboxDao().findTransactionById(firstId)!!.deletedAtEpochMs)
+        assertTrue(repository.observeInbox().first().none { item -> item.transactionId == secondId })
+        assertTrue(repository.unreject(secondId))
+        assertNull(database.transactionInboxDao().findTransactionById(secondId)!!.deletedAtEpochMs)
+    }
+
+    @Test
     fun undoSkipsCandidateThatAlreadyPointsBackAtThisRow(): Unit = runTest {
         val (firstId: String, secondId: String) = captureFuzzyTwins()
         assertTrue(repository.approve(firstId))

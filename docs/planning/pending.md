@@ -103,7 +103,7 @@ Shipped already (do not redo): dedupe of Gmail re-posts and account-less twins (
   Do: card detail activity rows open the same edit dialog as Home (category, note, delete with undo); allow loading more than 50 (`CardDetailViewModel` `ACTIVITY_LIMIT`, `CardDetailActivityAdapter` not clickable).  
   Accept: tap → edit → saved via LWW path.
 
-- [ ] **U5 · Resolve possible duplicates (Sonnet · build)**  
+- [x] **U5 · Resolve possible duplicates (Sonnet · build)** — PR #48  
   Do: on a flagged row, "Not a duplicate" (clears flag) and "Same as …" (soft-deletes this row, with undo). Never auto-merge.  
   Accept: repository tests; spend totals update.
 

@@ -1,5 +1,6 @@
 package com.ftracker.mobile.feature.notifications.presentation
 
+import com.ftracker.mobile.core.ui.MoneyFormats
 import androidx.annotation.StringRes
 import com.ftracker.mobile.R
 import com.ftracker.mobile.core.transactions.TransactionChannel
@@ -96,10 +97,22 @@ object InboxUiModels {
             meta = listOfNotNull(typeLabel, channel, confidence).joinToString(" · "),
             kind = kind,
             duplicateBody = duplicateBody,
+            duplicateSameAsLabel = duplicateSameAsLabel(item, text),
             creditPillText = if (kind == TriageKind.CREDIT) text.get(R.string.inbox_money_in_pill) else null,
             rawAlert = InboxRawAlert.body(item, unknown, text.get(R.string.notification_unparsed_detail)),
             alertSource = item.sourcePackage.ifBlank { null }
         )
+    }
+
+    /** "Same as Test Cafe · ₹145.00" naming the flagged twin, or null (default "Discard this one") when unknown. */
+    fun duplicateSameAsLabel(item: TransactionInboxItem, text: InboxText): String? {
+        if (!item.isPossibleDuplicate) {
+            return null
+        }
+        val amount: String? = item.duplicateOfAmountMinor
+            ?.let { minor: Long -> MoneyFormats.formatAbsolute(minor, item.currencyCode ?: "INR") }
+        val parts: List<String> = listOfNotNull(item.duplicateOfMerchant?.takeIf { name -> name.isNotBlank() }, amount)
+        return if (parts.isEmpty()) null else text.get(R.string.inbox_duplicate_same_as, parts.joinToString(" · "))
     }
 
     /**
