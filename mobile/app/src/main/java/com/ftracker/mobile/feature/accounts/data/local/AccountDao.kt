@@ -14,6 +14,12 @@ interface AccountDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertStatement(statement: CardStatementEntity): Long
 
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertIdentifier(identifier: AccountIdentifierEntity): Long
+
+    @Query("SELECT * FROM account_identifiers WHERE deletedAtEpochMs IS NULL")
+    suspend fun listIdentifiers(): List<AccountIdentifierEntity>
+
     @Query(
         """
         SELECT * FROM accounts

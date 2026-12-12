@@ -2,10 +2,12 @@ package com.ftracker.mobile.feature.accounts.domain
 
 import com.ftracker.mobile.core.transactions.PaymentInstrumentType
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
+import com.ftracker.mobile.feature.accounts.data.local.AccountIdentifierEntity
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class AccountMatcherTest {
@@ -111,38 +113,39 @@ class AccountMatcherTest {
             lastDigits = "1234",
             nowEpochMs = 1L
         ).account
-        // ponytail: CARD/UNKNOWN → BANK mimics second SMS provider wording
-        val vague = AccountMatcher.resolveOrCreate(
-            existing = listOf(credit),
-            bankCode = "HDFC",
-            instrumentType = PaymentInstrumentType.CARD,
-            lastDigits = "1234",
-            nowEpochMs = 2L
-        )
-        assertFalse(vague.isNew)
-        assertEquals(credit.id, vague.account.id)
-        assertEquals("CREDIT_CARD", vague.account.kind)
+        val vague = AccountMatcher.findVagueCard(listOf(credit), emptyList(), "1234")
+        assertEquals(credit.id, vague?.id)
+        assertEquals("CREDIT_CARD", vague?.kind)
     }
 
     @Test
     fun resolveOrCreateNeverTurnsBankIntoCreditCard(): Unit {
-        val vague = AccountMatcher.resolveOrCreate(
+        assertNull(AccountMatcher.findVagueCard(emptyList(), emptyList(), "1234"))
+        assertFailsWith<IllegalArgumentException> {
+            AccountMatcher.resolveOrCreate(
+                existing = emptyList(),
+                bankCode = "HDFC",
+                instrumentType = PaymentInstrumentType.CARD,
+                lastDigits = "1234",
+                nowEpochMs = 1L
+            )
+        }
+        val bank = AccountMatcher.resolveOrCreate(
             existing = emptyList(),
             bankCode = "HDFC",
-            instrumentType = PaymentInstrumentType.CARD,
+            instrumentType = PaymentInstrumentType.ACCOUNT,
             lastDigits = "1234",
             nowEpochMs = 1L
         ).account
-        assertEquals("BANK", vague.kind)
         val credit = AccountMatcher.resolveOrCreate(
-            existing = listOf(vague),
+            existing = listOf(bank),
             bankCode = "HDFC",
             instrumentType = PaymentInstrumentType.CREDIT_CARD,
             lastDigits = "1234",
             nowEpochMs = 2L
         )
         assertTrue(credit.isNew)
-        assertEquals("BANK", vague.kind)
+        assertEquals("BANK", bank.kind)
         assertEquals("CREDIT_CARD", credit.account.kind)
     }
 
@@ -175,16 +178,9 @@ class AccountMatcherTest {
             lastDigits = "1234",
             nowEpochMs = 1L
         ).account
-        val vague = AccountMatcher.resolveOrCreate(
-            existing = listOf(debit),
-            bankCode = "HDFC",
-            instrumentType = PaymentInstrumentType.CARD,
-            lastDigits = "1234",
-            nowEpochMs = 2L
-        )
-        assertFalse(vague.isNew)
-        assertEquals(debit.id, vague.account.id)
-        assertEquals("DEBIT_CARD", vague.account.kind)
+        val vague = AccountMatcher.findVagueCard(listOf(debit), emptyList(), "1234")
+        assertEquals(debit.id, vague?.id)
+        assertEquals("DEBIT_CARD", vague?.kind)
     }
 
     @Test
@@ -192,7 +188,7 @@ class AccountMatcherTest {
         val vague = AccountMatcher.resolveOrCreate(
             existing = emptyList(),
             bankCode = "HDFC",
-            instrumentType = PaymentInstrumentType.CARD,
+            instrumentType = PaymentInstrumentType.ACCOUNT,
             lastDigits = "1234",
             nowEpochMs = 1L
         ).account
@@ -208,6 +204,51 @@ class AccountMatcherTest {
         assertTrue(debit.shouldPersist)
         assertEquals(vague.id, debit.account.id)
         assertEquals("DEBIT_CARD", debit.account.kind)
+    }
+
+    @Test
+    fun vagueCardMatchesThreeDigitSuffix(): Unit {
+        val credit = createCard("credit", "HDFC", "1357")
+        assertEquals(credit.id, AccountMatcher.findVagueCard(listOf(credit), emptyList(), "357")?.id)
+    }
+
+    @Test
+    fun vagueCardWithTwoMatchesIsAmbiguous(): Unit {
+        val debit = createCard("debit", "HDFC", "1357").copy(kind = "DEBIT_CARD")
+        val credit = createCard("credit", "HDFC", "1357").copy(kind = "CREDIT_CARD")
+        assertNull(AccountMatcher.findVagueCard(listOf(debit, credit), emptyList(), "1357"))
+    }
+
+    @Test
+    fun vagueCardMatchesAccountAcrossBanks(): Unit {
+        val card = createCard("card", "HDFC", "1357")
+        assertEquals(card.id, AccountMatcher.findVagueCard(listOf(card), emptyList(), "1357")?.id)
+        assertEquals(card.id, AccountMatcher.findVagueCard(listOf(card), emptyList(), "357")?.id)
+    }
+
+    @Test
+    fun findByAliasRequiresExactBankAndDigits(): Unit {
+        val card = createCard("card", "HDFC", "1357")
+        val alias = AccountIdentifierEntity.issuerAlias(card.id, "SLICE", "1357", AccountIdentifierEntity.SOURCE_MERGE, 1L)
+        assertEquals(card.id, AccountMatcher.findByAlias(listOf(card), listOf(alias), "SLICE", "1357")?.id)
+        assertNull(AccountMatcher.findByAlias(listOf(card), listOf(alias), "HDFC", "1357"))
+    }
+
+    @Test
+    fun mergedTombstoneRoutesVagueCardToTarget(): Unit {
+        val target = createCard("target", "HDFC", "1357").copy(isApproved = true)
+        val tombstone = createCard("source", "SLICE", "1357").copy(
+            mergedIntoAccountId = target.id,
+            deletedAtEpochMs = 5L
+        )
+        val alias = AccountIdentifierEntity.issuerAlias(target.id, "SLICE", "1357", AccountIdentifierEntity.SOURCE_MERGE, 5L)
+        assertEquals(target.id, AccountMatcher.findVagueCard(listOf(target, tombstone), listOf(alias), "1357")?.id)
+    }
+
+    @Test
+    fun archivedOnlyVagueCardMatchIsNull(): Unit {
+        val archived = createCard("archived", "HDFC", "1357").copy(isArchived = true)
+        assertNull(AccountMatcher.findVagueCard(listOf(archived), emptyList(), "1357"))
     }
 
     @Test

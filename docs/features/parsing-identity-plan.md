@@ -138,7 +138,8 @@ UI: Figma page **"Parsing & identity mapping — Dec 2026"** in the redesign fil
 - 23 of 71 transactions have no account (mostly digitless chat cashback and issuer repayments).
 
 ### Design and plan
-- **`account_identifiers`** table (Room v22, with P-C1): `(id, accountId FK, idType LAST4|MASK3|ISSUER_ALIAS|SENDER|VPA|IFSC, value, source PARSER|USER|MERGE, createdAt, updatedAt, deletedAt)`, unique `(idType, value, accountId)`. Backfill one `LAST4` per account; merges (S4) add `ISSUER_ALIAS` (`SLICE:1357` → the card).
+- P-A1 ships Room v23. `LAST4` and `MASK3` are derived from `accounts.lastDigits`; the table stores only extra identities such as `ISSUER_ALIAS`, and a merged tombstone backfills the alias `BANK:digits`.
+- **`account_identifiers`** table (Room v23): `(id, accountId FK, idType ISSUER_ALIAS|SENDER|VPA|IFSC, value, source PARSER|USER|MERGE, createdAt, updatedAt, deletedAt)`, unique `(idType, value, accountId)`. No `LAST4`/`MASK3` rows are stored because they equal `accounts.lastDigits`; merges (S4) add `ISSUER_ALIAS` (`SLICE:1357` → the card).
 - `AccountMatcher` order: exact identifier → issuer alias → 4-digit suffix → 3-digit suffix (unique) → single account for bank+kind → **ambiguous** (≥2) → ask. Never create a new account when an identifier match exists under another bank code.
 - **Vague `CARD` instrument (decision 3):** no default type, no fallback account. Look up the last 4 (suffix match for 3-digit masks) in `account_identifiers` across **all** saved accounts regardless of bank code or kind, including custom cards and `ISSUER_ALIAS`/user aliases. Exactly one account → use it (its stored kind stays). Zero or 2+ → leave the transaction unassigned (`accountId = null`, no account created) and mark it for the "which account?" prompt. The single-account-for-bank+kind step and any auto-create-as-`BANK` path are skipped for vague card alerts.
 - **Existing test to change (P-A1):** `AccountMatcherTest.resolveOrCreateNeverTurnsBankIntoCreditCard` (and any sibling) pins a vague `CARD` alert with no existing account to a new account of kind `BANK`. Under decision 3 it must instead assert: no account created, transaction unassigned, prompt flagged. The reuse tests (`…ReusesAcrossProvidersWhenKindDriftsToBank`, `…ReusesDebitAcrossProvidersWhenKindDriftsToBank`) still hold, since the digits match exactly one saved account. Accounts already auto-created as `BANK` from vague card alerts are not rewritten by this slice.
@@ -186,7 +187,7 @@ UI: Figma page **"Parsing & identity mapping — Dec 2026"** in the redesign fil
 - Credit-card statements carry only names (62 distinct, no VPA/UTR).
 - Payer names (NEFT/IMPS) appear on 23 alert rows; own-name appears as payer on own transfers.
 
-### Design and plan (Room v22, one migration with P-A1)
+### Design and plan (Room v22 P-C1, Room v23 P-A1)
 - **P-C1 capture metadata** (was S8 part 1): `captured_alerts` + `channelKind`, `senderId`, `subText`, `isGroupSummary`, `matchedPatternId`, `parseReasons`; `transaction_facts` 1:1 (`merchantRaw`, `payerName`, `payeeVpa`, `payeeAccountMask`, `payeeIfsc`, `payerVpa`, `payerAccountMask`, `referenceKind`, `utr`, `rrn`, `orderId`, `gatewayDescriptor`, `fieldSourceJson`). Backfill from `captured_alerts.normalizedText` (extractor only).
 - **P-C2 counterparties**: `counterparties(id, kind PERSON|MERCHANT|OWN_ACCOUNT|ISSUER|BILLER|WALLET, displayName, defaultCategoryId, ownAccountId, timestamps, deletedAt)`, `counterparty_identifiers(id, counterpartyId, idType VPA|PHONE|ACCOUNT_MASK_IFSC|GATEWAY|NAME_ALIAS|MID, normalizedValue, source PARSER|USER|STATEMENT, confidence, lastSeenAt)` unique `(idType, normalizedValue)`; `transactions.counterpartyId` (SET_NULL). Seed OWN_ACCOUNT rows from accounts.
 - **Lookup order at capture**: VPA > phone > account mask + IFSC > gateway + cleaned name > name alias. Hit → fill payee/category as AUTOFILL. Miss → create a *pending* counterparty only after the user approves the row.
@@ -280,7 +281,7 @@ UI for every slice with screens: [Figma page "Parsing & identity mapping — Dec
 | 6 | **P-N1** | `CounterpartyNameExtractor` + cleanup (payee/payer groups, own-name and issuer rejection) | M | P-R1 |
 | 7 | **P-E4** | Email body vs subject, footer stripping, truncation flag | M | P-E1 |
 | 8 | **P-C1** | Capture metadata (`captured_alerts` cols incl. noise flag, `transaction_facts` with full identifiers, backfill) — was S8 part 1 | L | P-N1 |
-| 9 | **P-A1** | `account_identifiers` + matcher order (same v22 migration as P-C1); vague card: exact-one identifier match or unassigned, change the test pinning vague card to `BANK` | L | P-C1 |
+| 9 | **P-A1** | `account_identifiers` + matcher order (Room v23, after P-C1); vague card: exact-one identifier match or unassigned, change the test pinning vague card to `BANK` | L | P-C1 |
 | 10 | **P-C2** | Counterparties + identifiers stored in full, autofill at capture, learn on edit, apply to similar — was S8 part 2 | L | P-C1 |
 | 11 | **P-A4** | Own-transfer proposals (second mask in alert, shared ref, OWN_ACCOUNT counterparty) | M | P-A1, P-C2 |
 | 12 | **P-R2** | Confidence v2 with reasons (stored) | M | P-C1 |
