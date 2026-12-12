@@ -326,6 +326,15 @@
     <string name="edit_note_error">Note must be at most 500 characters</string>
     <string name="export_csv_plaintext_warning">CSV export is plain text. Save it only to a private location you trust.</string>
     <string name="export_csv_include_unmatched">Include unsupported raw alerts</string>
+    <string name="export_csv_include_pending">Include transactions still waiting for review</string>
+    <string name="export_csv_show_full_text">Show full alert text (account digits and UPI IDs unmasked)</string>
+    <string name="export_csv_include_statements">Also save card statements (second file)</string>
+    <string name="export_csv_confirm_full_text">Alert text will be exported unmasked, including account digits, references and UPI IDs. Anyone with the file can read them. Save it only somewhere private.</string>
+    <plurals name="export_statements_csv_success">
+        <item quantity="one">Card statements CSV saved: %d statement.</item>
+        <item quantity="other">Card statements CSV saved: %d statements.</item>
+    </plurals>
+    <string name="export_csv_no_picker">No file picker on this device, so the CSV could not be saved.</string>
     <string name="export_csv_action">Export CSV</string>
     <string name="export_csv_confirm_title">Export CSV?</string>
     <string name="export_csv_confirm_reviewed_only">Ftracker will export approved, non-deleted transactions to a plain-text CSV file. Anyone with access to that file can read your transaction details.</string>

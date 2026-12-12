@@ -21,7 +21,14 @@ data class TransactionExportRow(
     val updatedAtEpochMs: Long,
     val possibleDuplicateOfId: String?,
     val accountId: String?,
-    val transferCounterpartyAccountId: String?
+    val transferCounterpartyAccountId: String?,
+    val isReviewed: Boolean = true,
+    val categoryId: String? = null,
+    val note: String? = null,
+    val tagsJson: String? = null,
+    val isTimeUnknown: Boolean = false,
+    val parserVersion: Int? = null,
+    val rawAlertText: String? = null
 )
 
 data class UnmatchedAlertExportRow(

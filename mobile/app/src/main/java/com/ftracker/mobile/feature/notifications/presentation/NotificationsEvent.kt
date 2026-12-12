@@ -1,5 +1,6 @@
 package com.ftracker.mobile.feature.notifications.presentation
 
+import com.ftracker.mobile.feature.transactions.domain.CsvExportOptions
 import android.net.Uri
 import com.ftracker.mobile.feature.notifications.domain.InboxDateFilter
 import com.ftracker.mobile.feature.notifications.domain.InboxParseStatus
@@ -25,8 +26,9 @@ sealed interface NotificationsEvent {
     data object ClearInbox : NotificationsEvent
     data class ExportCsv(
         val uri: Uri,
-        val includeUnmatchedAlerts: Boolean
+        val options: CsvExportOptions
     ) : NotificationsEvent
+    data class ExportCardStatementsCsv(val uri: Uri) : NotificationsEvent
     data object ToggleCompactView : NotificationsEvent
     data object ToggleFilterRow : NotificationsEvent
     data class SetParseStatus(val status: InboxParseStatus) : NotificationsEvent

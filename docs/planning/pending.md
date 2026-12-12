@@ -58,13 +58,13 @@ Shipped already (do not redo): dedupe of Gmail re-posts and account-less twins (
   Accept: each fixture → amount, type, bank, digits, reference/time as listed.
   Progress: `fix/grok-email-alerts-card-scroll` covers SBI NEFT credit email, HDFC `yyyy-MM-dd:HH:mm:ss` card SMS and Navi (plus Slice payee and AutoPay e-mails). Still open: ICICI SMS credit / IMPS, ICICI iMobile email, Amazon Pay.
 
-- [ ] **S6 · Date-only times and noise (Sonnet · build)**  
+- [x] **S6 · Date-only times and noise (Sonnet · build)** — PR #43  
   Goal: correct times; order/marketing text stays out of Inbox.  
   Files: `RegexTransactionParser.kt` (`parseOccurredAt`, gate verbs/`ignoreSignals`).  
   Do: when the alert date equals the IST date it was posted, use the post time and `isTimeUnknown=false` (today: IST midnight); word-bounded money verbs so "Mode of Payment Prepaid … Total Amount ₹N" order mails are not candidates.  
   Accept: same-day date-only fixture keeps post time; earlier-day fixture stays midnight + unknown; prepaid-order fixture → not a candidate.
 
-- [ ] **S7 · CSV export gaps (Sonnet · build)**  
+- [x] **S7 · CSV export gaps (Sonnet · build)** — PR #44  
   Files: CSV exporter, `mobile/docs/csv_export.md`.  
   Do: add `raw_alert_text` (masked by default), `parser_version`, `category_id`, `note`, `tags`, `is_time_unknown`, `possible_duplicate_of_id`, an "include pending" option, and a `card_statements.csv`.  
   Accept: export tests; masking on by default.
@@ -74,7 +74,7 @@ Shipped already (do not redo): dedupe of Gmail re-posts and account-less twins (
   Do: per parser plan "D. Metadata storage proposal": extra `captured_alerts` fields (channel, sender, sub-text, group-summary flag, matched pattern id), extracted identifiers (VPA, account mask, IFSC, UTR/RRN, gateway descriptor, raw payee), `counterparties` + identifiers, `transactions.counterpartyId`; auto-fill at capture, learn on user edit, never override user fields; own-account counterparties propose transfers; backfill from stored text.  
   Accept: migration test, capture + backfill tests, sync/web types updated if exposed.
 
-- [ ] **S9 · On-device check of parser work (no code unless a bug shows)**  
+- [x] **S9 · On-device check of parser work (no code unless a bug shows)** — PR #45  
   Do: on an emulator (`-accel off`) post synthetic alerts with `post_test_notifications.sh`: Gmail re-post twice, a Gmail bundle with 2 lines, a statement + repayment pair (after S1–S3). Record results in `docs/canvases/real-user-ux-audit.canvas.tsx`.  
   Accept: one alert per re-post, two candidates from the bundle, statement marked paid.
 

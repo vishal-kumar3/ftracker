@@ -1,7 +1,8 @@
 package com.ftracker.mobile.feature.transactions.data
 
-import com.ftracker.mobile.feature.transactions.domain.SyncMutationResult
+import com.ftracker.mobile.feature.transactions.domain.CsvExportOptions
 import com.ftracker.mobile.feature.transactions.domain.DeleteSyncUpdate
+import com.ftracker.mobile.feature.transactions.domain.SyncMutationResult
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
@@ -698,7 +699,7 @@ class TransactionInboxDaoTest {
         repository.approve(approvedTransactionId)
         repository.reject(rejectedTransactionId)
         val writer = StringWriter()
-        val rowCount: Int = repository.exportLedgerCsv(includeUnmatchedAlerts = false, writer = writer)
+        val rowCount: Int = repository.exportLedgerCsv(CsvExportOptions(includeUnmatchedAlerts = false), writer = writer)
         val csv: String = writer.toString()
         assertEquals(1, rowCount)
         assertTrue(csv.contains("BIGBASKET"))
@@ -727,6 +728,26 @@ class TransactionInboxDaoTest {
     }
 
     @Test
+    fun exportLedgerCsvCanIncludePendingRowsAndMasksRawTextByDefault(): Unit = runTest {
+        val pendingInput: TransactionAlertInput = createInput(
+            sourceId = "export-pending-included",
+            title = "AXISBK",
+            text = "INR 120 spent on UPI to OLA-CABS on 12-Jul. Ref 339400."
+        )
+        repository.capture(pendingInput, parser.parseResult(pendingInput))
+        val masked = StringWriter()
+        assertEquals(1, repository.exportLedgerCsv(CsvExportOptions(includePending = true), writer = masked))
+        assertTrue(masked.toString().contains("OLA-CABS"))
+        assertTrue(masked.toString().contains("Ref XXXXXX"))
+        // The structured `reference` column keeps the parsed ref; only `raw_alert_text` is masked.
+        assertFalse(masked.toString().contains("Ref 339400"))
+        val full = StringWriter()
+        repository.exportLedgerCsv(CsvExportOptions(includePending = true, showFullAlertText = true), writer = full)
+        assertTrue(full.toString().contains("Ref 339400"))
+        assertEquals(0, repository.exportLedgerCsv(CsvExportOptions(), writer = StringWriter()))
+    }
+
+    @Test
     fun exportLedgerCsvCanIncludeUnmatchedAlerts(): Unit = runTest {
         val input: TransactionAlertInput = createInput(
             sourceId = "export-unmatched",
@@ -735,7 +756,7 @@ class TransactionInboxDaoTest {
         )
         repository.capture(input, parser.parseResult(input))
         val writer = StringWriter()
-        val rowCount: Int = repository.exportLedgerCsv(includeUnmatchedAlerts = true, writer = writer)
+        val rowCount: Int = repository.exportLedgerCsv(CsvExportOptions(includeUnmatchedAlerts = true), writer = writer)
         assertEquals(1, rowCount)
         assertTrue(writer.toString().contains("unmatched_alert"))
         assertTrue(writer.toString().contains("mystery rail XYZ-999"))
