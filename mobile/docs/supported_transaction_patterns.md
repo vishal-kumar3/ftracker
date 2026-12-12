@@ -4,7 +4,7 @@ Regex registry source: `IndianBankTransactionPatterns.kt`.
 Parser gate + scoring: `RegexTransactionParser.kt`.  
 Device used for ADB checks: `moto g96 5G` (notification access on, Ftracker in foreground).
 
-> **Planned, not supported yet** (see [`parsing-identity-plan.md`](../../docs/features/parsing-identity-plan.md), slices P-E2/P-E3/P-E4/P-N1): bank iMobile IMPS e-mail with `a.m./p.m.` times, bank SMS `Account XX468 credited:Rs` and `Acct XX468 debited with Rs … & Acct XX135 credited`, wallet `Your payment of ₹ N to Test Merchant was successful` and `Rs N was paid on <shop>`, e-mail footer stripping, and labelled payer/payee names (`Sent by:`, `Info NEFT-…-NAME`). Do not add these to the pattern list below until they ship.
+> **Planned, not supported yet** (see [`parsing-identity-plan.md`](../../docs/features/parsing-identity-plan.md), slices P-E3/P-E4/P-N1): wallet `Your payment of ₹ N to Test Merchant was successful` and `Rs N was paid on <shop>`, e-mail footer stripping, and labelled payer/payee names (`Sent by:`, `Info NEFT-…-NAME`). P-E2 iMobile IMPS and account SMS shapes are supported below.
 
 ## ADB notification format (this device)
 
@@ -88,6 +88,10 @@ First match wins. Bank-specific rules sit above generics:
 21. `generic-cashback`
 22. `generic-received-in-account`
 23. `sbi-imps-credit`
+23a. `icici-imobile-imps-credit-email`
+23b. `icici-imobile-imps-debit-email`
+23c. `generic-account-credited-colon-rs`
+23d. `generic-acct-debited-with-credit`
 24. `generic-account-credited-by`
 25. `generic-account-credited-with`
 26. `generic-debit-towards`
@@ -107,7 +111,7 @@ First match wins. Bank-specific rules sit above generics:
 
 Merchant captures are bounded twice: lead-ins `to` / `at` / `for` / `from` / `by` are whole words (so `related queries` no longer reads as `at` + `ed queries`), and the parser cuts e-mail / SMS footer text from a merchant (`via`, `using`, `please`, `if you`, `not you`, `for any|related|more`, `report`, `powered by`, `to block`, `call <digits>`, `sms block`, `sender bank`, `ifsc`, `successful`). A merchant over 60 characters is dropped (shown as Unknown) rather than kept as boilerplate.
 
-Occurred-at also reads ISO `On yyyy-MM-dd:HH:mm:ss` (HDFC card SMS) and e-mail table labels `Date: dd/MM/yyyy` when there is no `on DATE`.
+Occurred-at reads ISO `On yyyy-MM-dd:HH:mm:ss` (HDFC card SMS), e-mail table labels `Date: dd/MM/yyyy`, and 24-hour or `a.m./p.m.` times attached to `on DATE`. iMobile's `at 10:15 a.m. on DATE` order is supported; 12 a.m. maps to 00:xx, 12 p.m. to 12:xx, and invalid 12-hour values are treated as unknown time.
 
 CC repayment / bill-payment CREDITS reduce card usage via `AccountMetrics` (`ΣDEBIT − ΣCREDIT`). Capture auto-approves those kinds (and refund/cashback; cashback and repayment only when an account is identified) and links repayment/bill-payment CREDITs to statements via `statement_payments` (see `transaction_parser.md`, Statement payments) — not merchant refunds.
 
@@ -739,6 +743,54 @@ adb shell "cmd notification post -t \"JK-SBIPSG-T\" sbi_imps \"Dear Customer, Yo
 
 ---
 
+## 23a. `icici-imobile-imps-credit-email`
+
+**Bank:** `ICICI` · **Type:** `CREDIT` · **Channel:** `IMPS` · **Instrument:** `ACCOUNT`
+
+**Matches:** iMobile email `IMPS transferred Rs.N to your a/c XXNNNN at HH:mm a.m. on DATE. Ref R`. The time-before-date form is parsed as an exact IST wall-clock time.
+
+**Synthetic example:** `IMPS transferred Rs.2,000.00 to your a/c XX1234 at 10:15 a.m. on 12-12-2026. Ref 612345678901.`
+
+**Expect:** `CREDIT ₹2,000.00 • IMPS • ICICI • **1234 • Ref 612345678901`
+
+---
+
+## 23b. `icici-imobile-imps-debit-email`
+
+**Bank:** `ICICI` · **Type:** `DEBIT` · **Channel:** `IMPS` · **Instrument:** `ACCOUNT`
+
+**Matches:** iMobile email `IMPS payment of Rs.N towards NAME on DATE at HH:mm p.m. from your account XXXXNNNN. The Transaction ID is R`.
+
+**Synthetic example:** `Online IMPS payment of Rs.1,234.56 towards SAMPLE USER on Dec 12, 2026 at 04:44 p.m. from your Test Bank Savings Account XXXX2468. The Transaction ID is 600000002468.`
+
+**Expect:** `DEBIT ₹1,234.56 • IMPS • ICICI • **2468 • SAMPLE USER • Ref 600000002468`
+
+---
+
+## 23c. `generic-account-credited-colon-rs`
+
+**Bank:** trusted sender (for example `SBIINB`) · **Type:** `CREDIT` · **Channel:** resolved from text · **Instrument:** `ACCOUNT`
+
+**Matches:** `A/c XXNNNN credited:Rs.N ... from NAME`, optionally followed by `Avl Bal: Rs.N`; channel is inferred from UPI/IMPS/NEFT wording when present.
+
+**Synthetic example:** `A/c XX1234 credited:Rs.500.00 on 12-12-26 by UPI from BLUEMART. Avl Bal: Rs.4,000.00.`
+
+**Expect:** `CREDIT ₹500.00 • UPI • **1234 • BLUEMART • balance ₹4,000.00`
+
+---
+
+## 23d. `generic-acct-debited-with-credit`
+
+**Bank:** trusted sender · **Type:** `DEBIT` · **Channel:** `IMPS` · **Instrument:** `ACCOUNT`
+
+**Matches:** `Acct XXNNNN debited with Rs.N & Acct XXNNN credited ... IMPS Ref: R`. The first mask is parsed as the debited account; the second stays in the raw alert for later own-account matching.
+
+**Synthetic example:** `Acct XX2468 debited with Rs.123.45 & Acct XX135 credited on 12-12-26. IMPS Ref: 600000000123.`
+
+**Expect:** `DEBIT ₹123.45 • IMPS • **2468 • Ref 600000000123`
+
+---
+
 ## 29b. `sbi-neft-credit-email`
 
 **Bank:** `SBI` · **Type:** `CREDIT` · **Channel:** `NEFT` · **Instrument:** `ACCOUNT`
@@ -851,7 +903,7 @@ Each line is one JSON object:
 - `id`, `pattern`, `kind` (`tx`, `statement`, `info`, `noise`, `known-gap`), `title`, `text`.
 - `package` (default `com.android.messaging`) and `postedAt` (default `0`).
 - `expect` (every key optional): for `tx`, `type`, `amountMinor`, `bank`, `digits` (length of `lastDigits`, `0` when none), `payee` (case-insensitive), `refKind` (`none`, `upi`, `imps`, `neft`, `utr`, `other`). For `statement`, `totalDueMinor`, `bank`, `digits`.
-- `known-gap` lines also carry `gap`, the future slice that will parse them (P-E2, P-E3, P-E4 or P-N1). They must parse to no transaction and no statement. When a slice lands, the test fails and the line moves to `tx`.
+- `known-gap` lines also carry `gap`, the future slice that will parse them (P-E3, P-E4 or P-N1). They must parse to no transaction and no statement. When a slice lands, the test fails and the line moves to `tx`.
 
 The test enforces:
 

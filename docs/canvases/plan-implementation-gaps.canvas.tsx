@@ -47,7 +47,7 @@ type Gap = {
   plan: string;
 };
 
-const AUDIT_DATE = "2026-08-14";
+const AUDIT_DATE = "2026-12-12";
 
 const COVERAGE: CoverageRow[] = [
   {
@@ -81,7 +81,7 @@ const COVERAGE: CoverageRow[] = [
     planned: "Axio-style auto-capture; failed/duplicate/low-confidence visible",
     status: "partial",
     evidence:
-      "32 patterns in IndianBankTransactionPatterns.kt (kotak-upi-debit, generic-debit-no-balance, slice-gmail-spent). The sender (SMS header / email sender) names the bank before a pattern; axis-upi-debit no longer forces AXIS; Gmail bundle lines parse one by one. Unmatched stay in Inbox; ₹ is a valid amount signal; remaining issuers need fixtures",
+      "46 patterns in IndianBankTransactionPatterns.kt. Sender registry resolves trusted SMS/email senders before patterns; Gmail bundle lines parse one by one. P-E2 adds iMobile IMPS email (AM/PM, time-before-date) and account credit/debit SMS shapes. Unmatched stay in Inbox; ₹ is a valid amount signal; remaining issuer and wallet formats need fixtures",
   },
   {
     id: "p2-inbox",

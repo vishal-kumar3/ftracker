@@ -474,6 +474,68 @@ object IndianBankTransactionPatterns {
             referenceGroup = "reference",
             confidenceBonus = 0.16
         ),
+        // iMobile: "IMPS transferred Rs.N to your a/c XXNNNN at HH:mm a.m. on DATE. Ref R".
+        BankTransactionPattern(
+            id = "icici-imobile-imps-credit-email",
+            bankCode = "ICICI",
+            bodyPattern = Regex(
+                """imps\s+transferred\s+$inr\s*$amount\s+to\s+your\s+(?:a/c|acct|account)\s*$instrument.*?\bref(?:erence)?\s*(?:no\.?|#|:)?\s*$reference""",
+                options
+            ),
+            type = TransactionType.CREDIT,
+            channel = TransactionChannel.IMPS,
+            instrumentType = PaymentInstrumentType.ACCOUNT,
+            instrumentGroup = "instrument",
+            referenceGroup = "reference",
+            confidenceBonus = 0.16
+        ),
+        // iMobile: "IMPS payment of Rs.N towards NAME on DATE at HH:mm p.m. from your account XXNNNN".
+        BankTransactionPattern(
+            id = "icici-imobile-imps-debit-email",
+            bankCode = "ICICI",
+            bodyPattern = Regex(
+                """imps\s+payment\s+of\s+$inr\s*$amount\s+towards\s*$merchant\s+on\s+.{1,80}?\s+from\s+your\s+.*?(?:a/c|acct|account)\s*$instrument.*?\btransaction\s+id\s+is\s*$reference""",
+                options
+            ),
+            type = TransactionType.DEBIT,
+            channel = TransactionChannel.IMPS,
+            instrumentType = PaymentInstrumentType.ACCOUNT,
+            merchantGroup = "merchant",
+            instrumentGroup = "instrument",
+            referenceGroup = "reference",
+            confidenceBonus = 0.16
+        ),
+        // Account-credit SMS: "A/c XXNNNN credited:Rs.N ... from NAME. Avl Bal: Rs.N".
+        BankTransactionPattern(
+            id = "generic-account-credited-colon-rs",
+            bankCode = null,
+            bodyPattern = Regex(
+                """(?:a/c|acct|account)\s*$instrument\s+credited\s*:\s*$inr\s*$amount.*?\bfrom\s*$merchant(?=\s+(?:avl|available|bal)\b|[.,;]|$)(?:.*?\b(?:avl|available|bal)\s*:?\s*$inr\s*$balance)?""",
+                options
+            ),
+            type = TransactionType.CREDIT,
+            channel = TransactionChannel.UNKNOWN,
+            instrumentType = PaymentInstrumentType.ACCOUNT,
+            merchantGroup = "merchant",
+            instrumentGroup = "instrument",
+            balanceGroup = "balance",
+            confidenceBonus = 0.12
+        ),
+        // IMPS debit confirmation also names the receiving account; keep the first (debited) mask.
+        BankTransactionPattern(
+            id = "generic-acct-debited-with-credit",
+            bankCode = null,
+            bodyPattern = Regex(
+                """(?:acct|a/c|account)\s*$instrument\s+debited\s+with\s+$inr\s*$amount\s*(?:&|and)\s*(?:acct|a/c|account)\s*[xX*•·\-\s]*[0-9]{3,6}\s+credited\b.*?\bimps\b.*?\bref(?:erence)?\s*(?:no\.?|#)?\s*:?\s*$reference""",
+                options
+            ),
+            type = TransactionType.DEBIT,
+            channel = TransactionChannel.IMPS,
+            instrumentType = PaymentInstrumentType.ACCOUNT,
+            instrumentGroup = "instrument",
+            referenceGroup = "reference",
+            confidenceBonus = 0.12
+        ),
         // SBI / CBoI: "A/c XXXXXX7310-credited by Rs.3000 … from NAME Ref No …"
         BankTransactionPattern(
             id = "generic-account-credited-by",

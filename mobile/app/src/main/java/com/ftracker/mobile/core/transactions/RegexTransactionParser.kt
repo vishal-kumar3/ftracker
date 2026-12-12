@@ -176,7 +176,14 @@ class RegexTransactionParser(
         )
     }
 
-    // ponytail: naive `on DATE [at HH:mm[:ss]]` scrape; named dateGroup per pattern if issuers collide.
+    private data class OccurredParts(
+        val dateToken: String,
+        val hour: String?,
+        val minute: String?,
+        val second: String?,
+        val meridiem: String?
+    )
+
     private fun parseOccurredAt(rawText: String, postedAtEpochMs: Long): Pair<Long, Boolean>? {
         OCCURRED_ON_ISO.find(rawText)?.let { iso ->
             val values: List<String> = iso.groupValues
@@ -189,29 +196,65 @@ class RegexTransactionParser(
                 return parsed.atZone(IST).toInstant().toEpochMilli() to false
             }
         }
-        val match: MatchResult = OCCURRED_ON_DATE.find(rawText)
-            ?: OCCURRED_DATE_LABEL.find(rawText)
-            ?: return null
-        val token: String = match.groupValues[1].trim()
-        val ist: java.time.ZoneId = java.time.ZoneId.of("Asia/Kolkata")
+        val occurredParts: OccurredParts = extractOccurredParts(rawText) ?: return null
         val postedDate: java.time.LocalDate =
-            java.time.Instant.ofEpochMilli(postedAtEpochMs).atZone(ist).toLocalDate()
-        val localDate: java.time.LocalDate = parseOccurredLocalDate(token, postedDate) ?: return null
-        val time: java.time.LocalTime? = runCatching {
-            java.time.LocalTime.of(
-                match.groupValues[2].toInt(),
-                match.groupValues[3].toInt(),
-                match.groupValues[4].toIntOrNull() ?: 0
-            )
-        }.getOrNull()
+            java.time.Instant.ofEpochMilli(postedAtEpochMs).atZone(IST).toLocalDate()
+        val localDate: java.time.LocalDate = parseOccurredLocalDate(occurredParts.dateToken, postedDate) ?: return null
+        val time: java.time.LocalTime? = parseOccurredTime(occurredParts)
         if (time == null && postedAtEpochMs > 0L && localDate == postedDate) {
             // Date-only alert from the same IST day it was posted: the post time is the best time we have.
             return postedAtEpochMs to false
         }
         val zoned: java.time.ZonedDateTime =
-            time?.let { value -> localDate.atTime(value).atZone(ist) }
-                ?: localDate.atStartOfDay(ist)
+            time?.let { value -> localDate.atTime(value).atZone(IST) }
+                ?: localDate.atStartOfDay(IST)
         return zoned.toInstant().toEpochMilli() to (time == null)
+    }
+
+    private fun extractOccurredParts(rawText: String): OccurredParts? {
+        val timeBeforeDate: MatchResult? = OCCURRED_TIME_BEFORE_DATE.find(rawText)
+        if (timeBeforeDate != null) {
+            return readNamedOccurredParts(timeBeforeDate)
+        }
+        val onDate: MatchResult? = OCCURRED_ON_DATE.find(rawText)
+        if (onDate != null) {
+            return readNamedOccurredParts(onDate)
+        }
+        val dateLabel: MatchResult = OCCURRED_DATE_LABEL.find(rawText) ?: return null
+        return OccurredParts(
+            dateToken = dateLabel.groupValues[1].trim(),
+            hour = dateLabel.groupValues[2].takeIf { value -> value.isNotBlank() },
+            minute = dateLabel.groupValues[3].takeIf { value -> value.isNotBlank() },
+            second = dateLabel.groupValues[4].takeIf { value -> value.isNotBlank() },
+            meridiem = null
+        )
+    }
+
+    private fun readNamedOccurredParts(match: MatchResult): OccurredParts? {
+        val dateToken: String = match.groups["date"]?.value?.trim() ?: return null
+        return OccurredParts(
+            dateToken = dateToken,
+            hour = match.groups["hour"]?.value,
+            minute = match.groups["minute"]?.value,
+            second = match.groups["second"]?.value,
+            meridiem = match.groups["meridiem"]?.value
+        )
+    }
+
+    private fun parseOccurredTime(parts: OccurredParts): java.time.LocalTime? {
+        val rawHour: Int = parts.hour?.toIntOrNull() ?: return null
+        val minute: Int = parts.minute?.toIntOrNull() ?: return null
+        val meridiem: String? = parts.meridiem?.lowercase(Locale.US)?.replace(".", "")
+        if (meridiem != null && rawHour !in 1..12) {
+            return null
+        }
+        val hour: Int = when (meridiem) {
+            "am" -> if (rawHour == 12) 0 else rawHour
+            "pm" -> if (rawHour == 12) 12 else rawHour + 12
+            else -> rawHour
+        }
+        val second: Int = parts.second?.toIntOrNull() ?: 0
+        return runCatching { java.time.LocalTime.of(hour, minute, second) }.getOrNull()
     }
 
     private fun parseOccurredLocalDate(
@@ -567,7 +610,7 @@ class RegexTransactionParser(
             """\bon\s+(\d{4}-\d{2}-\d{2})[:T\s](\d{2}):(\d{2})(?::(\d{2}))?""",
             RegexOption.IGNORE_CASE
         )
-        // E-mail tables: "Date: 01/12/2026" (no "on"). Same groups as OCCURRED_ON_DATE.
+        // E-mail tables: "Date: 01/12/2026" (no "on").
         private val OCCURRED_DATE_LABEL: Regex = Regex(
             """\bdate\s*:\s*(\d{1,2}[-/]\d{1,2}[-/]\d{2,4}|\d{1,2}[-/ ][A-Za-z]{3}[-/ ,]*\d{2,4})(?:\s+(?:at\s+)?(\d{1,2}):(\d{2})(?::(\d{2}))?)?""",
             RegexOption.IGNORE_CASE
@@ -578,8 +621,17 @@ class RegexTransactionParser(
             RegexOption.IGNORE_CASE
         )
         private const val MAX_MERCHANT_LENGTH: Int = 60
+        private const val OCCURRED_DATE_TOKEN: String =
+            """(?:\d{1,2}[-/ ][A-Za-z]{3}(?:,?\s*\d{2,4})?|\d{1,2}[-/]\d{1,2}[-/]\d{2,4}|[A-Za-z]{3}\s+\d{1,2},?\s+\d{4})"""
+        private const val OCCURRED_TIME: String =
+            """(?<hour>\d{1,2}):(?<minute>\d{2})(?::(?<second>\d{2}))?(?:\s*(?<meridiem>[ap]\.?m\.?))?"""
+        // iMobile: "at 10:15 a.m. on 12-12-2026" (time comes before date).
+        private val OCCURRED_TIME_BEFORE_DATE: Regex = Regex(
+            """\bat\s+$OCCURRED_TIME\s+on\s+(?<date>$OCCURRED_DATE_TOKEN)""",
+            RegexOption.IGNORE_CASE
+        )
         private val OCCURRED_ON_DATE: Regex = Regex(
-            """\bon\s+(\d{1,2}[-/ ][A-Za-z]{3}(?:,?\s*\d{2,4})?|\d{1,2}[-/]\d{1,2}[-/]\d{2,4}|[A-Za-z]{3}\s+\d{1,2},?\s+\d{4})(?:\s+at\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?""",
+            """\bon\s+(?<date>$OCCURRED_DATE_TOKEN)(?:\s+at\s+$OCCURRED_TIME)?""",
             RegexOption.IGNORE_CASE
         )
         private val occurredDateFormatters: List<java.time.format.DateTimeFormatter> = listOf(

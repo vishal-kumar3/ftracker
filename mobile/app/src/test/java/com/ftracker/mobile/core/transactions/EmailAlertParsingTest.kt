@@ -125,6 +125,114 @@ class EmailAlertParsingTest {
     }
 
     @Test
+    fun iciciImobileImpsDebitEmailParsesPmAndTransactionId(): Unit {
+        val tx: ParsedTransaction = assertNotNull(parser.parse(imobileDebitEmail("04:44 p.m.")))
+        assertEquals(TransactionType.DEBIT, tx.type)
+        assertEquals(123_456L, tx.amountMinor)
+        assertEquals(TransactionChannel.IMPS, tx.channel)
+        assertEquals("ICICI", tx.sourceBankCode)
+        assertEquals("2468", tx.instrument.lastDigits)
+        assertEquals("SAMPLE USER", tx.merchantName)
+        assertEquals("600000002468", tx.reference)
+        assertEquals(istWallClock(2026, 12, 12, 16, 44, 0), tx.occurredAtEpochMs)
+        assertEquals(false, tx.isTimeUnknown)
+    }
+
+    @Test
+    fun iciciImobileImpsCreditEmailParsesTimeBeforeDate(): Unit {
+        val tx: ParsedTransaction = assertNotNull(
+            parser.parse(
+                gmail(
+                    title = "ICICI Bank iMobile",
+                    text = "ICICI Bank iMobile: IMPS transferred Rs.2,000.00 to your a/c XX1234 " +
+                        "at 10:15 a.m. on 12-12-2026. Ref 612345678901.",
+                    postedAtEpochMs = istWallClock(2026, 12, 13, 9, 0, 0)
+                )
+            )
+        )
+        assertEquals(TransactionType.CREDIT, tx.type)
+        assertEquals(200_000L, tx.amountMinor)
+        assertEquals(TransactionChannel.IMPS, tx.channel)
+        assertEquals("ICICI", tx.sourceBankCode)
+        assertEquals("1234", tx.instrument.lastDigits)
+        assertEquals("612345678901", tx.reference)
+        assertEquals(istWallClock(2026, 12, 12, 10, 15, 0), tx.occurredAtEpochMs)
+        assertEquals(false, tx.isTimeUnknown)
+    }
+
+    @Test
+    fun imobileImpsEmailConvertsMidnightAndNoon(): Unit {
+        val midnight: ParsedTransaction = assertNotNull(parser.parse(imobileDebitEmail("12:05 a.m.")))
+        val noon: ParsedTransaction = assertNotNull(parser.parse(imobileDebitEmail("12:30 p.m.")))
+        assertEquals(istWallClock(2026, 12, 12, 0, 5, 0), midnight.occurredAtEpochMs)
+        assertEquals(istWallClock(2026, 12, 12, 12, 30, 0), noon.occurredAtEpochMs)
+        assertEquals(false, midnight.isTimeUnknown)
+        assertEquals(false, noon.isTimeUnknown)
+    }
+
+    @Test
+    fun imobileImpsEmailRejectsHourAboveTwelveWithMeridiem(): Unit {
+        val tx: ParsedTransaction = assertNotNull(parser.parse(imobileDebitEmail("13:15 p.m.")))
+        assertEquals(istStartOfDay(2026, 12, 12), tx.occurredAtEpochMs)
+        assertEquals(true, tx.isTimeUnknown)
+    }
+
+    @Test
+    fun sbiCreditedColonRsSmsParsesBalanceAndPayee(): Unit {
+        val tx: ParsedTransaction = assertNotNull(
+            parser.parse(
+                sms(
+                    title = "SBIINB",
+                    text = "A/c XX1234 credited:Rs.500.00 on 12-12-26 by UPI from BLUEMART. " +
+                        "Avl Bal: Rs.4,000.00."
+                )
+            )
+        )
+        assertEquals(TransactionType.CREDIT, tx.type)
+        assertEquals(50_000L, tx.amountMinor)
+        assertEquals(TransactionChannel.UPI, tx.channel)
+        assertEquals("SBI", tx.sourceBankCode)
+        assertEquals("1234", tx.instrument.lastDigits)
+        assertEquals("BLUEMART", tx.merchantName)
+        assertEquals(400_000L, tx.availableBalanceMinor)
+    }
+
+    @Test
+    fun creditedColonRsSmsDoesNotRequireBalance(): Unit {
+        val tx: ParsedTransaction = assertNotNull(
+            parser.parse(
+                sms(
+                    title = "SBIINB",
+                    text = "A/c XX1234 credited:Rs.500.00 on 12-12-26 from BLUEMART."
+                )
+            )
+        )
+        assertEquals(TransactionType.CREDIT, tx.type)
+        assertEquals(TransactionChannel.UNKNOWN, tx.channel)
+        assertEquals("BLUEMART", tx.merchantName)
+        assertNull(tx.availableBalanceMinor)
+    }
+
+    @Test
+    fun smsDebitWithSecondCreditedAccountKeepsImpsReference(): Unit {
+        val tx: ParsedTransaction = assertNotNull(
+            parser.parse(
+                sms(
+                    title = "SBIINB",
+                    text = "Acct XX2468 debited with Rs.123.45 & Acct XX135 credited on 12-12-26. " +
+                        "IMPS Ref: 600000000123."
+                )
+            )
+        )
+        assertEquals(TransactionType.DEBIT, tx.type)
+        assertEquals(12_345L, tx.amountMinor)
+        assertEquals(TransactionChannel.IMPS, tx.channel)
+        assertEquals("SBI", tx.sourceBankCode)
+        assertEquals("2468", tx.instrument.lastDigits)
+        assertEquals("600000000123", tx.reference)
+    }
+
+    @Test
     fun hdfcCardSmsWithIsoTimestamp(): Unit {
         val tx: ParsedTransaction = assertNotNull(
             parser.parse(
@@ -177,20 +285,41 @@ class EmailAlertParsingTest {
         }
     }
 
-    private fun gmail(title: String, text: String): TransactionAlertInput =
-        app(pkg = "com.google.android.gm", title = title, text = text)
+    private fun gmail(
+        title: String,
+        text: String,
+        postedAtEpochMs: Long = istWallClock(2026, 12, 9, 9, 0, 0)
+    ): TransactionAlertInput =
+        app(pkg = "com.google.android.gm", title = title, text = text, postedAtEpochMs = postedAtEpochMs)
 
-    private fun sms(title: String, text: String): TransactionAlertInput =
-        app(pkg = "com.google.android.apps.messaging", title = title, text = text)
+    private fun sms(
+        title: String,
+        text: String,
+        postedAtEpochMs: Long = istWallClock(2026, 12, 9, 9, 0, 0)
+    ): TransactionAlertInput =
+        app(pkg = "com.google.android.apps.messaging", title = title, text = text, postedAtEpochMs = postedAtEpochMs)
 
-    private fun app(pkg: String, title: String, text: String): TransactionAlertInput =
+    private fun app(
+        pkg: String,
+        title: String,
+        text: String,
+        postedAtEpochMs: Long = istWallClock(2026, 12, 9, 9, 0, 0)
+    ): TransactionAlertInput =
         TransactionAlertInput(
             sourceId = "test-key",
             sourcePackage = pkg,
             title = title,
             text = text,
-            postedAtEpochMs = istWallClock(2026, 12, 9, 9, 0, 0)
+            postedAtEpochMs = postedAtEpochMs
         )
+
+    private fun imobileDebitEmail(time: String): TransactionAlertInput {
+        return gmail(
+            title = "ICICI Bank iMobile",
+            text = "Online IMPS payment of Rs.1,234.56 towards SAMPLE USER on Dec 12, 2026 at $time " +
+                "from your Test Bank Savings Account XXXX2468. The Transaction ID is 600000002468."
+        )
+    }
 
     private fun istWallClock(year: Int, month: Int, day: Int, hour: Int, minute: Int, second: Int): Long =
         java.time.ZonedDateTime.of(year, month, day, hour, minute, second, 0, java.time.ZoneId.of("Asia/Kolkata"))
