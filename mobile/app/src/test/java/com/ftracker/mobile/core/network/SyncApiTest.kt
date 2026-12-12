@@ -995,7 +995,10 @@ class SyncApiTest {
             options: com.ftracker.mobile.feature.transactions.domain.CsvExportOptions,
             writer: Writer
         ): Int = 0
-        override suspend fun exportCardStatementsCsv(writer: Writer): Int = 0
+        override suspend fun exportCardStatementsCsv(
+            writer: Writer,
+            privacy: com.ftracker.mobile.feature.transactions.domain.ExportPrivacy
+        ): Int = 0
         override suspend fun listTransactionsForSync(
             cursor: TransactionSyncCursor,
             limit: Int

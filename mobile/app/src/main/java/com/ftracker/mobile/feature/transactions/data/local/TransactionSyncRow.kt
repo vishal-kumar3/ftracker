@@ -22,5 +22,6 @@ data class TransactionSyncRow(
     val possibleDuplicateOfId: String?,
     val descriptionRaw: String?,
     val note: String?,
-    val tagsJson: String?
+    val tagsJson: String?,
+    val counterpartyId: String? = null
 )

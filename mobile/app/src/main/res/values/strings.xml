@@ -340,7 +340,8 @@
     <string name="export_csv_plaintext_warning">CSV export is plain text. Save it only to a private location you trust.</string>
     <string name="export_csv_include_unmatched">Include unsupported raw alerts</string>
     <string name="export_csv_include_pending">Include transactions still waiting for review</string>
-    <string name="export_csv_show_full_text">Show full alert text (account digits and UPI IDs unmasked)</string>
+    <string name="export_privacy_masked">Masked — hide third-party VPAs, phone numbers, account digits and raw text</string>
+    <string name="export_privacy_full">Full — include identifiers and raw alert text exactly as stored</string>
     <string name="export_csv_include_statements">Also save card statements (second file)</string>
     <string name="export_csv_confirm_full_text">Alert text will be exported unmasked, including account digits, references and UPI IDs. Anyone with the file can read them. Save it only somewhere private.</string>
     <plurals name="export_statements_csv_success">

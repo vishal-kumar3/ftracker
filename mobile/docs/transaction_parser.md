@@ -51,6 +51,14 @@ Room Flow -> NotificationsViewModel -> Inbox (card review + compact list; see in
 
 ## Parsed Data Model
 
+Recent parser slices add:
+
+- `CounterpartyNameExtractor` for labelled payer/payee forms, with gateway/legal cleanup reused by pattern parsing.
+- `AlertKind.INFO` routing for refund initiated, payment failed, mandate request, SIP, gift-card and cancellation alerts; these are kept out of transaction/Inbox paths.
+- `confidenceReasons` and `confidenceBand` metadata on parsed transactions: `HIGH >= 0.85`, `MEDIUM >= 0.65`, `LOW < 0.65`.
+- Email footer trimming and an `isTruncated` flag for notification-limited text.
+- Presentation-only Title Case formatting through `MerchantNames.formatDisplayName`; stored and rule keys remain unchanged.
+
 `ParsedTransaction` currently captures:
 
 - `sourceId`: notification key, used to trace the parsed record back to the source alert.

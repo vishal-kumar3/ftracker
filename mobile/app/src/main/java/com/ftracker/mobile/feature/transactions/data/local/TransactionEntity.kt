@@ -64,5 +64,6 @@ data class TransactionEntity(
     val transferCounterpartyAccountId: String?,
     val note: String? = null,
     val tagsJson: String? = null,
-    @ColumnInfo(defaultValue = "0") val isTimeUnknown: Boolean = false
+    @ColumnInfo(defaultValue = "0") val isTimeUnknown: Boolean = false,
+    val counterpartyId: String? = null
 )
