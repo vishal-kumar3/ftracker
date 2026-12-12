@@ -42,7 +42,9 @@ sealed interface AccountsEvent {
         val displayName: String,
         val lastDigits: String,
         val creditLimitMinor: Long?,
-        val rewardBaseBps: Int?
+        val rewardBaseBps: Int?,
+        /** Null keeps the stored kind. Set when the user picked one while approving a vague "card" account. */
+        val kind: String? = null
     ) : AccountsEvent
 
     data class RejectAccount(val accountId: String) : AccountsEvent

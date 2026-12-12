@@ -59,6 +59,7 @@ Room Flow -> NotificationsViewModel -> Inbox (card review + compact list; see in
 - `currencyCode`: currently defaults to `INR`.
 - `channel`: payment rail such as `UPI`, `IMPS`, `NEFT`, `RTGS`, `ATM`, `POS`, `CARD`, `ONLINE`, `WALLET`, or `UNKNOWN`.
 - `instrument`: account/card/wallet type plus last visible digits when present.
+  A vague "card" (no "credit card" / "debit card" in the text, e.g. `Bank Card XX1234`) is instrument `CARD`. It reuses an existing credit or debit card with the same bank and digits; otherwise the capture creates a pending **bank account** on purpose, because the text could be a debit card. Approving it in Accounts asks for the type (Bank account / Debit card / Credit card; a credit card needs a limit), so nothing is guessed.
 - `merchantName`: merchant or receiver text when the pattern can capture it.
 - `reference`: UPI/reference token when present.
 - `availableBalanceMinor`: balance in minor units when the alert includes it.
