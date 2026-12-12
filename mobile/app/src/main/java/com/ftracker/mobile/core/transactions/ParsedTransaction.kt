@@ -20,7 +20,8 @@ data class ParsedTransaction(
     },
     val rawText: String,
     val occurredAtEpochMs: Long? = null,
-    val isTimeUnknown: Boolean = false
+    val isTimeUnknown: Boolean = false,
+    val merchantRaw: String? = null
 )
 
 data class PaymentInstrument(

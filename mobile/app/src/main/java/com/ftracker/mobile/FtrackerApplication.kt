@@ -99,6 +99,7 @@ class FtrackerApplication : Application() {
             accountRepository.backfillAccountsFromTransactions()
             accountRepository.refreshOverdueStatuses()
             transactionInboxRepository.reparseUnmatchedAlerts()
+            transactionInboxRepository.backfillCaptureMetadata()
             StatementDueScheduler.rescheduleOpenStatements(
                 context = this@FtrackerApplication,
                 statements = accountRepository.listOpenStatements()

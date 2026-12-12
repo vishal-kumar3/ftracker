@@ -35,6 +35,9 @@ class FtrackerNotificationListener : NotificationListenerService() {
         val extras: Bundle = notification.extras
         val bundleLines: List<String> = readTextLines(extras)
         val isGroupSummary: Boolean = notification.flags and Notification.FLAG_GROUP_SUMMARY != 0
+        val subText: String? = extras.getCharSequence(Notification.EXTRA_SUB_TEXT)?.toString()?.trim()?.takeIf {
+            value -> value.isNotEmpty()
+        }
         val hasChildren: Boolean = isGroupSummary && hasActiveChildren(statusBarNotification)
         if (hasChildren && bundleLines.isNotEmpty()) {
             return
@@ -47,7 +50,8 @@ class FtrackerNotificationListener : NotificationListenerService() {
                 epoch = bundleEpochs.epochFor(statusBarNotification.key, statusBarNotification.postTime),
                 sourcePackage = statusBarNotification.packageName,
                 lines = bundleLines,
-                postedAtEpochMs = statusBarNotification.postTime
+                postedAtEpochMs = statusBarNotification.postTime,
+                subText = subText
             )
         } else {
             listOf(
@@ -56,7 +60,9 @@ class FtrackerNotificationListener : NotificationListenerService() {
                     sourcePackage = statusBarNotification.packageName,
                     title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty(),
                     text = extractNotificationBody(extras),
-                    postedAtEpochMs = statusBarNotification.postTime
+                    postedAtEpochMs = statusBarNotification.postTime,
+                    subText = subText,
+                    isGroupSummary = isGroupSummary
                 )
             )
         }
