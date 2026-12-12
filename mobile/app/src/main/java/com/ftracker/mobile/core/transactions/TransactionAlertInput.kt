@@ -6,5 +6,7 @@ data class TransactionAlertInput(
     val title: String,
     val text: String,
     val postedAtEpochMs: Long,
-    val isBundleLine: Boolean = false
+    val isBundleLine: Boolean = false,
+    val subText: String? = null,
+    val isGroupSummary: Boolean = false
 )

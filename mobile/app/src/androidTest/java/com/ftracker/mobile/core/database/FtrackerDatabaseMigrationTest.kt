@@ -452,6 +452,48 @@ class FtrackerDatabaseMigrationTest {
 
     @Test
     @Throws(IOException::class)
+    fun migrate21To22AddsCaptureMetadataAndFacts(): Unit {
+        val name: String = "migration-test-v21-capture"
+        helper.createDatabase(name, 21).apply {
+            execSQL(
+                """
+                INSERT INTO captured_alerts (
+                    id, fingerprint, notificationKey, sourcePackage, title, text, normalizedText,
+                    postedAtEpochMs, firstSeenAtEpochMs, lastSeenAtEpochMs, parserVersion,
+                    hasParsedTransaction, dismissedAtEpochMs
+                ) VALUES
+                    ('noise-alert', 'noise-fp', 'noise-key', 'com.bank', 'BANK', 'otp', 'otp',
+                     1, 1, 1, 300, 0, 2),
+                    ('normal-alert', 'normal-fp', 'normal-key', 'com.bank', 'BANK', 'spent', 'spent',
+                     1, 1, 1, 1, 0, NULL)
+                """.trimIndent()
+            )
+            close()
+        }
+        helper.runMigrationsAndValidate(name, 22, true, FtrackerDatabase.MIGRATION_21_22).use { db ->
+            db.query("SELECT isNoise, isGroupSummary, channelKind, senderId FROM captured_alerts WHERE id='noise-alert'")
+                .use { cursor ->
+                    assert(cursor.moveToFirst())
+                    assert(cursor.getInt(0) == 1)
+                    assert(cursor.getInt(1) == 0)
+                    assert(cursor.isNull(2))
+                    assert(cursor.isNull(3))
+                }
+            db.query("SELECT isNoise FROM captured_alerts WHERE id='normal-alert'")
+                .use { cursor ->
+                    assert(cursor.moveToFirst())
+                    assert(cursor.getInt(0) == 0)
+                }
+            db.query("SELECT COUNT(*) FROM transaction_facts")
+                .use { cursor ->
+                    assert(cursor.moveToFirst())
+                    assert(cursor.getInt(0) == 0)
+                }
+        }
+    }
+
+    @Test
+    @Throws(IOException::class)
     fun migrate18To19CreatesStatementPayments(): Unit {
         helper.createDatabase(TEST_DB_V18, 18).apply {
             execSQL(

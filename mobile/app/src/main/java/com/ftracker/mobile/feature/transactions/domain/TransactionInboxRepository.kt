@@ -10,6 +10,7 @@ interface TransactionInboxRepository {
     fun observeInbox(): Flow<List<TransactionInboxItem>>
     suspend fun capture(input: TransactionAlertInput, result: TransactionParseResult): Unit
     suspend fun reparseUnmatchedAlerts(): Int
+    suspend fun backfillCaptureMetadata(): Int = 0
     suspend fun approve(transactionId: String, categoryId: String? = null): Boolean
     suspend fun creditCardNeedingLimit(transactionId: String): String?
     suspend fun setCreditLimit(accountId: String, creditLimitMinor: Long): Boolean
