@@ -27,7 +27,8 @@ object NotificationBundle {
         epoch: Long,
         sourcePackage: String,
         lines: List<String>,
-        postedAtEpochMs: Long
+        postedAtEpochMs: Long,
+        subText: String? = null
     ): List<TransactionAlertInput> {
         val seen: MutableMap<String, Int> = mutableMapOf()
         return lines.map { line -> line.trim() }
@@ -41,7 +42,9 @@ object NotificationBundle {
                     title = "",
                     text = line,
                     postedAtEpochMs = postedAtEpochMs,
-                    isBundleLine = true
+                    isBundleLine = true,
+                    subText = subText,
+                    isGroupSummary = true
                 )
             }
     }
