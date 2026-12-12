@@ -10,6 +10,16 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface TransactionInboxDao {
+    @Query("UPDATE transactions SET counterpartyId = :counterpartyId, updatedAtEpochMs = MAX(updatedAtEpochMs + 1, :now) WHERE id = :id")
+    suspend fun setCounterparty(id: String, counterpartyId: String, now: Long): Int
+    @Query("SELECT * FROM transactions WHERE counterpartyId IS NULL AND merchantName IS NOT NULL AND isReviewed = 1 AND deletedAtEpochMs IS NULL")
+    suspend fun listUnlinkedNamed(): List<TransactionEntity>
+    @Query("""
+        UPDATE transactions SET counterpartyId = :counterpartyId, categoryId = COALESCE(categoryId, :categoryId),
+            updatedAtEpochMs = MAX(updatedAtEpochMs + 1, :now)
+        WHERE id IN (:ids)
+    """)
+    suspend fun linkSimilar(ids: List<String>, counterpartyId: String, categoryId: String?, now: Long): Int
     @Query("""SELECT t.* FROM transactions t JOIN accounts a ON t.accountId = a.id
         WHERE t.reference = :reference AND t.amountMinor = :amount AND t.currencyCode = :currency
         AND t.channel = :channel AND t.occurredAtEpochMs BETWEEN :start AND :end
