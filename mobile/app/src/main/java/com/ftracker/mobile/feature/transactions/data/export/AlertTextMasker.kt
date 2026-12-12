@@ -30,4 +30,19 @@ object AlertTextMasker {
         }
         return handle.replace(digitsMasked, "***")
     }
+
+    fun maskIdentifier(value: String): String {
+        val vpa: Regex = Regex("^([^@]+)@(.+)$")
+        vpa.matchEntire(value)?.let { match ->
+            val handle: String = match.groupValues[1]
+            val domain: String = match.groupValues[2]
+            return "***@$domain"
+        }
+        val digits: String = value.filter(Char::isDigit)
+        return when {
+            digits.length >= 10 -> "*".repeat(digits.length - 4) + digits.takeLast(4)
+            digits.length >= 4 -> "XX" + digits.takeLast(4)
+            else -> value
+        }
+    }
 }

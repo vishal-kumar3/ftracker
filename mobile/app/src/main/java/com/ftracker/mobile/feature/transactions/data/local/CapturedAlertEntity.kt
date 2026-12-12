@@ -1,6 +1,5 @@
 package com.ftracker.mobile.feature.transactions.data.local
 
-import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -26,9 +25,11 @@ data class CapturedAlertEntity(
     val channelKind: String? = null,
     val senderId: String? = null,
     val subText: String? = null,
-    @ColumnInfo(defaultValue = "0") val isGroupSummary: Boolean = false,
+    val isGroupSummary: Boolean = false,
     val matchedPatternId: String? = null,
     val parseReasons: String? = null,
-    @ColumnInfo(defaultValue = "0") val isNoise: Boolean = false,
-    val noiseReason: String? = null
+    val isNoise: Boolean = false,
+    val noiseReason: String? = null,
+    val alertKind: String = "TRANSACTION",
+    val isTruncated: Boolean = false
 )

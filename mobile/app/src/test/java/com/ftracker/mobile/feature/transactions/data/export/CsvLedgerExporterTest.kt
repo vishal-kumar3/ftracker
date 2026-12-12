@@ -144,6 +144,13 @@ class CsvLedgerExporterTest {
         assertEquals("***@example.test", AlertTextMasker.mask("sample.user+tag@example.test"))
     }
 
+    @Test
+    fun structuredIdentifierMaskingCoversVpaPhoneAndAccountMask(): Unit {
+        assertEquals("***@okaxis", AlertTextMasker.maskIdentifier("asha.test@okaxis"))
+        assertEquals("******1357", AlertTextMasker.maskIdentifier("9000001357"))
+        assertEquals("XX2468", AlertTextMasker.maskIdentifier("2468"))
+    }
+
     private fun createTransaction(merchantName: String): TransactionExportRow {
         return TransactionExportRow(
             id = "transaction-1",

@@ -21,7 +21,10 @@ import com.ftracker.mobile.feature.transactions.data.local.LedgerCategoryDao
 import com.ftracker.mobile.feature.transactions.data.local.LedgerCategoryEntity
 import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
 import com.ftracker.mobile.feature.transactions.data.local.TransactionInboxDao
-import com.ftracker.mobile.feature.transactions.data.local.TransactionFactsEntity
+import com.ftracker.mobile.feature.transactions.data.local.CounterpartyDao
+import com.ftracker.mobile.feature.transactions.data.local.CounterpartyEntity
+import com.ftracker.mobile.feature.transactions.data.local.CounterpartyIdentifierEntity
+import com.ftracker.mobile.feature.transactions.data.local.TransactionFactEntity
 
 @Database(
     entities = [
@@ -35,7 +38,9 @@ import com.ftracker.mobile.feature.transactions.data.local.TransactionFactsEntit
         RewardEntryEntity::class,
         StatementSummaryEntity::class,
         StatementPaymentEntity::class,
-        TransactionFactsEntity::class
+        CounterpartyEntity::class,
+        CounterpartyIdentifierEntity::class,
+        TransactionFactEntity::class
     ],
     version = 22,
     exportSchema = true
@@ -46,6 +51,7 @@ abstract class FtrackerDatabase : RoomDatabase() {
     abstract fun categoryBudgetDao(): CategoryBudgetDao
     abstract fun merchantRuleDao(): MerchantRuleDao
     abstract fun ledgerCategoryDao(): LedgerCategoryDao
+    abstract fun counterpartyDao(): CounterpartyDao
 
     companion object {
         private const val DATABASE_NAME: String = "ftracker.db"
@@ -413,11 +419,14 @@ abstract class FtrackerDatabase : RoomDatabase() {
                 db.execSQL("ALTER TABLE captured_alerts ADD COLUMN parseReasons TEXT")
                 db.execSQL("ALTER TABLE captured_alerts ADD COLUMN isNoise INTEGER NOT NULL DEFAULT 0")
                 db.execSQL("ALTER TABLE captured_alerts ADD COLUMN noiseReason TEXT")
-                db.execSQL("UPDATE captured_alerts SET isNoise = 1 WHERE parserVersion = 300")
-                db.execSQL(
-                    """
+                db.execSQL("ALTER TABLE captured_alerts ADD COLUMN alertKind TEXT NOT NULL DEFAULT 'TRANSACTION'")
+                db.execSQL("ALTER TABLE captured_alerts ADD COLUMN isTruncated INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE transactions ADD COLUMN counterpartyId TEXT")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_transactions_counterpartyId ON transactions(counterpartyId)")
+                db.execSQL("""
                     CREATE TABLE IF NOT EXISTS transaction_facts (
-                        transactionId TEXT NOT NULL,
+                        id TEXT NOT NULL PRIMARY KEY,
+                        sourceAlertId TEXT NOT NULL,
                         merchantRaw TEXT,
                         payerName TEXT,
                         payeeVpa TEXT,
@@ -425,18 +434,50 @@ abstract class FtrackerDatabase : RoomDatabase() {
                         payeeIfsc TEXT,
                         payerVpa TEXT,
                         payerAccountMask TEXT,
-                        payerIfsc TEXT,
                         referenceKind TEXT,
                         utr TEXT,
                         rrn TEXT,
                         orderId TEXT,
                         gatewayDescriptor TEXT,
                         fieldSourceJson TEXT,
-                        PRIMARY KEY(transactionId),
-                        FOREIGN KEY(transactionId) REFERENCES transactions(id) ON UPDATE NO ACTION ON DELETE CASCADE
+                        FOREIGN KEY(sourceAlertId) REFERENCES captured_alerts(id)
+                            ON UPDATE NO ACTION ON DELETE CASCADE
                     )
-                    """.trimIndent()
-                )
+                """.trimIndent())
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_transaction_facts_sourceAlertId ON transaction_facts(sourceAlertId)")
+                db.execSQL("""
+                    CREATE TABLE IF NOT EXISTS counterparties (
+                        id TEXT NOT NULL PRIMARY KEY,
+                        kind TEXT NOT NULL,
+                        displayName TEXT NOT NULL,
+                        defaultCategoryId TEXT,
+                        ownAccountId TEXT,
+                        createdAtEpochMs INTEGER NOT NULL,
+                        updatedAtEpochMs INTEGER NOT NULL,
+                        deletedAtEpochMs INTEGER
+                    )
+                """.trimIndent())
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_counterparties_displayName ON counterparties(displayName)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_counterparties_updatedAtEpochMs ON counterparties(updatedAtEpochMs)")
+                db.execSQL("""
+                    CREATE TABLE IF NOT EXISTS counterparty_identifiers (
+                        id TEXT NOT NULL PRIMARY KEY,
+                        counterpartyId TEXT NOT NULL,
+                        idType TEXT NOT NULL,
+                        normalizedValue TEXT NOT NULL,
+                        source TEXT NOT NULL,
+                        confidence REAL NOT NULL,
+                        lastSeenAtEpochMs INTEGER NOT NULL,
+                        createdAtEpochMs INTEGER NOT NULL,
+                        updatedAtEpochMs INTEGER NOT NULL,
+                        deletedAtEpochMs INTEGER,
+                        FOREIGN KEY(counterpartyId) REFERENCES counterparties(id)
+                            ON UPDATE NO ACTION ON DELETE CASCADE
+                    )
+                """.trimIndent())
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_counterparty_identifiers_counterpartyId ON counterparty_identifiers(counterpartyId)")
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_counterparty_identifiers_idType_normalizedValue ON counterparty_identifiers(idType, normalizedValue)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_counterparty_identifiers_lastSeenAtEpochMs ON counterparty_identifiers(lastSeenAtEpochMs)")
             }
         }
         val SEED_CATEGORIES_CALLBACK: RoomDatabase.Callback = object : RoomDatabase.Callback() {

@@ -42,6 +42,7 @@ ConnectForm ──connect──► App shell
                                 Overview → cards + burn + charts + recent
                                 Review   → pending categories (grouped by account)
                                 Ledger   → search/filter + categorize/delete
+                                Counterparties → read-only name/identifier view
                                 Cards    → stack tiles + due timeline
                                 Card     → same tile summary + activity/settings
                                 Budgets  → phone Room caps (localStorage cache)

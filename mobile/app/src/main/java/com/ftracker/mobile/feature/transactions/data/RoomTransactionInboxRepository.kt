@@ -6,9 +6,6 @@ import com.ftracker.mobile.core.transactions.CaptureKind
 import com.ftracker.mobile.core.transactions.MoneyInSignals
 import com.ftracker.mobile.core.transactions.PaymentInstrumentType
 import com.ftracker.mobile.core.transactions.RegexTransactionParser
-import com.ftracker.mobile.core.transactions.CaptureFacts
-import com.ftracker.mobile.core.transactions.CaptureFactsExtractor
-import com.ftracker.mobile.core.transactions.SenderRegistry
 import com.ftracker.mobile.core.transactions.TransactionAlertInput
 import com.ftracker.mobile.core.transactions.TransactionChannel
 import com.ftracker.mobile.core.transactions.TransactionParseResult
@@ -34,7 +31,6 @@ import com.ftracker.mobile.feature.transactions.data.local.CapturedAlertWithTran
 import com.ftracker.mobile.feature.transactions.data.local.ReconcileCandidateRow
 import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
 import com.ftracker.mobile.feature.transactions.data.local.TransactionInboxDao
-import com.ftracker.mobile.feature.transactions.data.local.TransactionFactsEntity
 import com.ftracker.mobile.feature.transactions.data.local.TransactionSyncRow
 import com.ftracker.mobile.feature.transactions.data.local.UnmatchedAlertExportRow
 import com.ftracker.mobile.feature.transactions.data.local.InboxTwinState
@@ -58,6 +54,10 @@ import com.ftracker.mobile.feature.transactions.domain.TransactionSyncCursor
 import com.ftracker.mobile.feature.transactions.domain.TransactionSyncItem
 import com.ftracker.mobile.feature.transactions.domain.TransactionSyncPage
 import com.ftracker.mobile.feature.transactions.domain.TransactionTags
+import com.ftracker.mobile.feature.transactions.data.local.CounterpartyDao
+import com.ftracker.mobile.feature.transactions.domain.CounterpartyIdentifierSyncItem
+import com.ftracker.mobile.feature.transactions.domain.CounterpartySyncItem
+import com.ftracker.mobile.feature.transactions.domain.CounterpartySyncPage
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import java.io.Writer
@@ -70,6 +70,7 @@ class RoomTransactionInboxRepository(
     private val database: FtrackerDatabase,
     private val dao: TransactionInboxDao = database.transactionInboxDao(),
     private val accountDao: AccountDao = database.accountDao(),
+    private val counterpartyDao: CounterpartyDao = database.counterpartyDao(),
     private val clock: Clock = Clock.systemUTC(),
     private val csvLedgerExporter: CsvLedgerExporter = CsvLedgerExporter(),
     private val onStatementCaptured: ((CardStatementEntity) -> Unit)? = null,
@@ -102,19 +103,20 @@ class RoomTransactionInboxRepository(
         }
     }
 
-    override suspend fun exportCardStatementsCsv(writer: Writer): Int {
+    override suspend fun exportCardStatementsCsv(writer: Writer, privacy: com.ftracker.mobile.feature.transactions.domain.ExportPrivacy): Int {
         val accountsById: Map<String, AccountEntity> = accountDao.listActiveAccounts()
             .associateBy { account -> account.id }
         return csvLedgerExporter.writeCardStatements(
             writer = writer,
             statements = accountDao.listActiveStatementsForExport(),
-            accountsById = accountsById
+            accountsById = accountsById,
+            maskIdentifiers = privacy == com.ftracker.mobile.feature.transactions.domain.ExportPrivacy.MASKED
         )
     }
 
     override suspend fun exportLedgerCsv(options: CsvExportOptions, writer: Writer): Int {
         val unmatchedAlerts: List<UnmatchedAlertExportRow> = if (options.includeUnmatchedAlerts) {
-            dao.listUnmatchedAlertsForExport()
+            dao.listUnmatchedAlertsForExport(noiseParserVersion = NOISE_PARSER_VERSION)
         } else {
             emptyList()
         }
@@ -125,7 +127,8 @@ class RoomTransactionInboxRepository(
             transactions = dao.listTransactionsForExport(includePending = options.includePending),
             unmatchedAlerts = unmatchedAlerts,
             accountsById = accountsById,
-            maskRawText = !options.showFullAlertText
+            maskRawText = if (options.showFullAlertText) false
+                else options.privacy == com.ftracker.mobile.feature.transactions.domain.ExportPrivacy.MASKED
         )
     }
 
@@ -170,12 +173,17 @@ class RoomTransactionInboxRepository(
                     parserVersion = if (isNoise) NOISE_PARSER_VERSION else PARSER_VERSION,
                     hasParsedTransaction = hasParsed,
                     dismissedAtEpochMs = if (isNoise) nowEpochMs else null,
-                    channelKind = captureChannelKind(input.sourcePackage, input.title),
-                    senderId = captureSenderId(input.sourcePackage, input.title),
-                    subText = input.subText,
-                    isGroupSummary = input.isGroupSummary,
+                    channelKind = if (input.sourcePackage.contains("gmail", ignoreCase = true) ||
+                        input.sourcePackage.contains("email", ignoreCase = true)) "EMAIL" else "NOTIFICATION",
+                    senderId = input.title,
+                    subText = input.text.takeIf { text -> text.length <= 160 },
+                    isGroupSummary = input.isBundleLine,
+                    parseReasons = result.transaction?.confidenceReasons
+                        ?.joinToString(separator = ",") { reason -> reason.name },
                     isNoise = isNoise,
-                    noiseReason = if (isNoise) result.noiseReason?.name else null
+                    noiseReason = result.noiseReason?.name,
+                    alertKind = result.alertKind.name,
+                    isTruncated = result.isTruncated
                 )
             )
             val alert: CapturedAlertEntity = dao.findAlertByFingerprint(fingerprint)
@@ -208,7 +216,7 @@ class RoomTransactionInboxRepository(
         if (!existing.hasParsedTransaction && !result.isFinancialCandidate && result.noiseReason != null) {
             dao.markAlertNoise(
                 alertId = existing.id,
-                noiseReason = result.noiseReason.name,
+                parserVersion = NOISE_PARSER_VERSION,
                 dismissedAt = nowEpochMs
             )
             return
@@ -254,7 +262,7 @@ class RoomTransactionInboxRepository(
                 } else if (result.noiseReason != null) {
                     dao.markAlertNoise(
                         alertId = alert.id,
-                        noiseReason = result.noiseReason.name,
+                        parserVersion = NOISE_PARSER_VERSION,
                         dismissedAt = clock.millis()
                     ) > 0
                 } else if (!result.isFinancialCandidate) {
@@ -327,9 +335,6 @@ class RoomTransactionInboxRepository(
             return true
         }
         val parsedTransaction = result.transaction ?: return false
-        result.matchedPatternId?.let { matchedPatternId ->
-            dao.setAlertMatchedPattern(alert.id, matchedPatternId)
-        }
         val kind: CaptureKind = MoneyInSignals.classify(parsedTransaction.rawText)
         val isCardRepayment: Boolean = kind == CaptureKind.REPAYMENT &&
             parsedTransaction.type == TransactionType.CREDIT
@@ -403,16 +408,6 @@ class RoomTransactionInboxRepository(
                 tagsJson = captureTagsJson(kind),
                 isTimeUnknown = parsedTransaction.isTimeUnknown
             )
-        )
-        dao.insertTransactionFacts(
-            CaptureFactsExtractor.extract(
-                text = parsedTransaction.rawText,
-                type = parsedTransaction.type,
-                reference = parsedTransaction.reference,
-                ownDigits = parsedTransaction.instrument.lastDigits,
-                merchantRaw = parsedTransaction.merchantRaw,
-                merchantSource = CaptureFactsExtractor.SOURCE_PATTERN
-            ).toEntity(transactionId)
         )
         if (MoneyInSignals.shouldAutoApprove(kind, hasAccount = account != null) && duplicateId == null) {
             approve(transactionId, MoneyInSignals.categoryIdFor(kind))
@@ -687,6 +682,43 @@ class RoomTransactionInboxRepository(
             }
         }
         return TransactionSyncPage(items = items, nextCursor = nextCursor)
+    }
+
+    override suspend fun listCounterpartiesForSync(
+        cursor: TransactionSyncCursor,
+        limit: Int
+    ): CounterpartySyncPage {
+        val rows = counterpartyDao.listCounterparties(
+            afterUpdatedAtEpochMs = cursor.updatedAtEpochMs,
+            afterId = cursor.id,
+            limit = limit
+        )
+        val items: List<CounterpartySyncItem> = rows.map { row ->
+            CounterpartySyncItem(
+                id = row.id,
+                kind = row.kind,
+                displayName = row.displayName,
+                defaultCategoryId = row.defaultCategoryId,
+                identifiers = counterpartyDao.listIdentifiers(row.id).map { identifier ->
+                    CounterpartyIdentifierSyncItem(
+                        id = identifier.id,
+                        idType = identifier.idType,
+                        normalizedValue = identifier.normalizedValue,
+                        source = identifier.source,
+                        confidence = identifier.confidence,
+                        lastSeenAtEpochMs = identifier.lastSeenAtEpochMs
+                    )
+                },
+                updatedAtEpochMs = row.updatedAtEpochMs,
+                deletedAtEpochMs = row.deletedAtEpochMs
+            )
+        }
+        val nextCursor: TransactionSyncCursor? = if (items.size < limit) null else {
+            items.lastOrNull()?.let { item ->
+                TransactionSyncCursor(updatedAtEpochMs = item.updatedAtEpochMs, id = item.id)
+            }
+        }
+        return CounterpartySyncPage(items = items, nextCursor = nextCursor)
     }
 
     override suspend fun updateCategoryIfNewer(update: CategorySyncUpdate): SyncMutationResult {
@@ -981,7 +1013,8 @@ class RoomTransactionInboxRepository(
             descriptionRaw = row.descriptionRaw?.trim()?.ifBlank { null },
             note = row.note?.trim()?.ifBlank { null },
             tags = TransactionTags.decode(row.tagsJson),
-            isPossibleDuplicate = row.possibleDuplicateOfId != null
+            isPossibleDuplicate = row.possibleDuplicateOfId != null,
+            counterpartyId = row.counterpartyId
         )
     }
 
@@ -1211,92 +1244,13 @@ class RoomTransactionInboxRepository(
         )
     }
 
-    override suspend fun backfillCaptureMetadata(): Int {
-        var filledCount: Int = 0
-        var batch: List<CapturedAlertEntity> = dao.listAlertsWithoutCaptureMetadata(BACKFILL_BATCH_SIZE)
-        while (batch.isNotEmpty()) {
-            database.withTransaction {
-                for (alert: CapturedAlertEntity in batch) {
-                    val channelKind: String = captureChannelKind(alert.sourcePackage, alert.title)
-                    dao.setAlertSource(
-                        alertId = alert.id,
-                        channelKind = channelKind,
-                        senderId = captureSenderId(alert.sourcePackage, alert.title)
-                    )
-                    val transaction: TransactionEntity? =
-                        if (channelKind in setOf(CHANNEL_MANUAL, CHANNEL_IMPORT)) {
-                            null
-                        } else {
-                            dao.findTransactionBySourceAlertId(alert.id)
-                        }
-                    if (transaction != null) {
-                        dao.insertTransactionFacts(
-                            CaptureFactsExtractor.extract(
-                                text = alert.normalizedText,
-                                type = TransactionType.valueOf(transaction.type),
-                                reference = transaction.reference,
-                                ownDigits = transaction.instrumentLastDigits,
-                                merchantRaw = transaction.merchantName,
-                                merchantSource = CaptureFactsExtractor.SOURCE_STORED
-                            ).toEntity(transaction.id)
-                        )
-                    }
-                    if (alert.parserVersion == NOISE_PARSER_VERSION) {
-                        dao.markAlertNoise(
-                            alertId = alert.id,
-                            noiseReason = "LEGACY_NOISE",
-                            dismissedAt = alert.dismissedAtEpochMs ?: clock.millis()
-                        )
-                    }
-                }
-            }
-            filledCount += batch.size
-            batch = dao.listAlertsWithoutCaptureMetadata(BACKFILL_BATCH_SIZE)
-        }
-        return filledCount
-    }
-
-    private fun captureChannelKind(sourcePackage: String, title: String): String {
-        return when {
-            sourcePackage == MANUAL_SOURCE_PACKAGE -> CHANNEL_MANUAL
-            sourcePackage.startsWith(STATEMENT_IMPORT_PACKAGE_PREFIX) -> CHANNEL_IMPORT
-            else -> SenderRegistry.channelKindOf(title, sourcePackage).name
-        }
-    }
-
-    private fun captureSenderId(sourcePackage: String, title: String): String? {
-        return SenderRegistry.senderIdOf(title, SenderRegistry.channelKindOf(title, sourcePackage))
-    }
-
-    private fun CaptureFacts.toEntity(transactionId: String): TransactionFactsEntity {
-        return TransactionFactsEntity(
-            transactionId = transactionId,
-            merchantRaw = merchantRaw,
-            payerName = payerName,
-            payeeVpa = payeeVpa,
-            payeeAccountMask = payeeAccountMask,
-            payeeIfsc = payeeIfsc,
-            payerVpa = payerVpa,
-            payerAccountMask = payerAccountMask,
-            payerIfsc = payerIfsc,
-            referenceKind = referenceKind,
-            utr = utr,
-            rrn = rrn,
-            orderId = orderId,
-            gatewayDescriptor = gatewayDescriptor,
-            fieldSourceJson = fieldSourceJson
-        )
-    }
-
     companion object {
         const val PARSER_VERSION: Int = 1
+        // ponytail: temporary noise marker; P-C1 replaces it with a dedicated persisted kind.
         const val NOISE_PARSER_VERSION: Int = 300
         private const val STATEMENT_IMPORT_PARSER_VERSION: Int = 100
         private const val STATEMENT_IMPORT_PACKAGE_PREFIX: String = "statement.import."
         private const val MANUAL_SOURCE_PACKAGE: String = "manual.entry"
-        private const val CHANNEL_MANUAL: String = "MANUAL"
-        private const val CHANNEL_IMPORT: String = "IMPORT"
-        private const val BACKFILL_BATCH_SIZE: Int = 200
         private const val MANUAL_FINGERPRINT_PREFIX: String = "manual:"
         private const val MANUAL_PARSER_VERSION: Int = 200
         private const val CONFLICT_IGNORED: Long = -1L

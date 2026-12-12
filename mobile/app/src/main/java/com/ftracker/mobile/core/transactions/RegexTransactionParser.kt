@@ -13,14 +13,26 @@ class RegexTransactionParser(
     }
 
     fun parseResult(input: TransactionAlertInput): TransactionParseResult {
-        val rawText: String = normalizeText(input.title, input.text)
+        val prepared: PreparedText = prepareText(input)
+        val rawText: String = prepared.normalizedText
         val statement: ParsedStatement? = parseStatement(input, rawText)
         if (statement != null) {
             return TransactionParseResult(
                 normalizedText = rawText,
                 isFinancialCandidate = true,
                 transaction = null,
-                statement = statement
+                statement = statement,
+                alertKind = AlertKind.STATEMENT,
+                isTruncated = prepared.isTruncated
+            )
+        }
+        if (infoAlertPattern.containsMatchIn(rawText)) {
+            return TransactionParseResult(
+                normalizedText = rawText,
+                isFinancialCandidate = false,
+                transaction = null,
+                alertKind = AlertKind.INFO,
+                isTruncated = prepared.isTruncated
             )
         }
         val hasAccountMask: Boolean = instrumentSignal.containsMatchIn(rawText)
@@ -59,13 +71,12 @@ class RegexTransactionParser(
         val matchedPattern: Pair<BankTransactionPattern, MatchResult>? = patterns
             .firstNotNullOfOrNull { pattern -> pattern.bodyPattern.find(rawText)?.let { pattern to it } }
         val transaction: ParsedTransaction? = matchedPattern?.let { value ->
-            buildTransaction(input, rawText, value.first, value.second)
+            buildTransaction(input, rawText, value.first, value.second, prepared.isTruncated)
         }
         return TransactionParseResult(
             normalizedText = rawText,
             isFinancialCandidate = true,
-            transaction = transaction,
-            matchedPatternId = matchedPattern?.first?.id
+            transaction = transaction
         )
     }
 
@@ -140,7 +151,8 @@ class RegexTransactionParser(
         input: TransactionAlertInput,
         rawText: String,
         pattern: BankTransactionPattern,
-        matchResult: MatchResult
+        matchResult: MatchResult,
+        isTruncated: Boolean = false
     ): ParsedTransaction? {
         val amountText: String = matchResult.readGroup(pattern.amountGroup) ?: return null
         val amountMinor: Long = parseAmountMinor(amountText) ?: return null
@@ -154,6 +166,7 @@ class RegexTransactionParser(
                 transferReference.find(rawText)?.groupValues?.get(1)?.takeIf { value -> value.any(Char::isDigit) }
             } else null
         val merchantText: String? = pattern.merchantGroup?.let { group -> matchResult.readGroup(group) }
+            ?: CounterpartyNameExtractor.extract(rawText, pattern.type)
         val merchantName: String? = merchantText?.cleanMerchantName()
         val instrument: PaymentInstrument = PaymentInstrument(
             type = resolveInstrumentType(pattern.instrumentType, rawText),
@@ -161,6 +174,16 @@ class RegexTransactionParser(
         )
         val occurredAt: Pair<Long, Boolean>? = parseOccurredAt(rawText, input.postedAtEpochMs)
         val bank: Pair<String?, Boolean> = resolveBankCode(pattern.bankCode, input, rawText)
+        val confidence: Double = calculateConfidence(pattern, bank.second, merchantName, instrument.lastDigits, reference, balanceMinor)
+        val reasons: Set<ParseConfidenceReason> = calculateConfidenceReasons(
+            pattern = pattern,
+            isBankTrusted = bank.second,
+            merchantName = merchantName,
+            instrumentLastDigits = instrument.lastDigits,
+            reference = reference,
+            isChatSource = input.sourcePackage.contains("chat", ignoreCase = true),
+            isTruncated = isTruncated
+        )
         return ParsedTransaction(
             sourceId = input.sourceId,
             sourceBankCode = bank.first,
@@ -172,11 +195,16 @@ class RegexTransactionParser(
             merchantName = merchantName,
             reference = reference,
             availableBalanceMinor = balanceMinor,
-            confidence = calculateConfidence(pattern, bank.second, merchantName, instrument.lastDigits, reference, balanceMinor),
+            confidence = confidence,
+            confidenceReasons = reasons,
+            confidenceBand = when {
+                confidence >= 0.85 -> ParseConfidenceBand.HIGH
+                confidence >= 0.65 -> ParseConfidenceBand.MEDIUM
+                else -> ParseConfidenceBand.LOW
+            },
             rawText = rawText,
             occurredAtEpochMs = occurredAt?.first,
-            isTimeUnknown = occurredAt?.second == true,
-            merchantRaw = merchantText?.trim()?.ifEmpty { null }
+            isTimeUnknown = occurredAt?.second == true
         )
     }
 
@@ -305,6 +333,26 @@ class RegexTransactionParser(
         return Normalizer.normalize(collapsed, Normalizer.Form.NFKC)
     }
 
+    private data class PreparedText(
+        val normalizedText: String,
+        val isTruncated: Boolean
+    )
+
+    private fun prepareText(input: TransactionAlertInput): PreparedText {
+        val sourceText: String = input.text.ifBlank { input.title }
+        val beforeFooter: String = emailFooterMarkers.find(sourceText)
+            ?.let { match -> sourceText.substring(0, match.range.first) }
+            ?: sourceText
+        val isTruncated: Boolean =
+            sourceText.length >= 1000 ||
+            sourceText.trimEnd().endsWith("…") ||
+            sourceText.trimEnd().endsWith("...")
+        return PreparedText(
+            normalizedText = normalizeText(input.title, beforeFooter),
+            isTruncated = isTruncated
+        )
+    }
+
     private fun hasTransactionSignal(
         text: String,
         allowPromotionalSignals: Boolean,
@@ -416,6 +464,32 @@ class RegexTransactionParser(
         return confidence.coerceAtMost(MAX_CONFIDENCE)
     }
 
+    private fun calculateConfidenceReasons(
+        pattern: BankTransactionPattern,
+        isBankTrusted: Boolean,
+        merchantName: String?,
+        instrumentLastDigits: String?,
+        reference: String?,
+        isChatSource: Boolean,
+        isTruncated: Boolean
+    ): Set<ParseConfidenceReason> {
+        val reasons: MutableSet<ParseConfidenceReason> = mutableSetOf()
+        if (isBankTrusted) reasons += ParseConfidenceReason.TRUSTED_SENDER
+        if (instrumentLastDigits != null) {
+            reasons += ParseConfidenceReason.DIGITS_PRESENT
+            if (instrumentLastDigits.length == 3) reasons += ParseConfidenceReason.DIGITS_3
+        }
+        if (merchantName != null) {
+            reasons += ParseConfidenceReason.PAYEE_FROM_PATTERN
+            reasons += ParseConfidenceReason.PAYEE_CLEANED
+        }
+        if (reference != null) reasons += ParseConfidenceReason.REFERENCE
+        if (pattern.confidenceBonus == 0.0) reasons += ParseConfidenceReason.GENERIC_PATTERN
+        if (isChatSource) reasons += ParseConfidenceReason.CHAT_SOURCE
+        if (isTruncated) reasons += ParseConfidenceReason.TRUNCATED
+        return reasons
+    }
+
     private fun MatchResult.readGroup(name: String): String? {
         return try {
             groups[name]?.value?.takeIf { value -> value.isNotBlank() }
@@ -474,6 +548,12 @@ class RegexTransactionParser(
         private val instrumentSignal: Regex = Regex(
             """(?:ending\s+(?:with\s+)?|(?:a/c|acct|account|card)\(?[^a-zA-Z0-9]{0,4})([xX*•·\-\s]*[0-9]{3,6})""",
             RegexOption.IGNORE_CASE
+        )
+        private val emailFooterMarkers: Regex = Regex(
+            """(?i)(?:if you are unable to view|(?:\*terms|terms and conditions)|call.{0,40}for dispute|this is a system generated|_{3,})"""
+        )
+        private val infoAlertPattern: Regex = Regex(
+            """(?i)\b(?:refund initiated|payment failed|has failed|mandate request|mandate (?:failed|cancelled|canceled)|sip|gift card|order (?:cancelled|canceled)|refund is initiated)\b"""
         )
         private const val INSTRUMENT_SIGNAL_GROUP_INDEX: Int = 1
         private val IST: java.time.ZoneId = java.time.ZoneId.of("Asia/Kolkata")
