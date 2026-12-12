@@ -1,5 +1,11 @@
 package com.ftracker.mobile.feature.accounts.presentation
 
+import com.ftracker.mobile.feature.transactions.domain.SyncMutationResult
+import com.ftracker.mobile.feature.transactions.domain.DeleteSyncUpdate
+import com.ftracker.mobile.feature.transactions.domain.CategoryStore
+import com.ftracker.mobile.feature.transactions.domain.TransactionInboxRepository
+import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
+import kotlinx.coroutines.flow.update
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
@@ -30,6 +36,11 @@ class CardDetailViewModel(
     private val accountId: String = checkNotNull(savedStateHandle[ARG_ACCOUNT_ID])
     private val accountRepository: AccountRepository =
         (application as FtrackerApplication).accountRepository
+    private val transactionRepository: TransactionInboxRepository =
+        (application as FtrackerApplication).transactionInboxRepository
+    private val categoryStore: CategoryStore = (application as FtrackerApplication).categoryStore
+    private var allActivity: List<TransactionEntity> = emptyList()
+    private var activityLimit: Int = ACTIVITY_PAGE
     private val mutableUiState: MutableStateFlow<CardDetailUiState> =
         MutableStateFlow(CardDetailUiState())
     val uiState: StateFlow<CardDetailUiState> = mutableUiState.asStateFlow()
@@ -49,10 +60,10 @@ class CardDetailViewModel(
                 val metrics = account?.let { row ->
                     AccountMetrics.forAccount(row, statements, transactions)
                 }
-                val activity = transactions
+                allActivity = transactions
                     .filter { row -> row.accountId == accountId }
                     .sortedByDescending { row -> row.occurredAtEpochMs }
-                    .take(ACTIVITY_LIMIT)
+                val activity = allActivity.take(activityLimit)
                 val accountStatements = statements
                     .filter { row ->
                         row.accountId == accountId && row.deletedAtEpochMs == null
@@ -96,6 +107,9 @@ class CardDetailViewModel(
                     account = account,
                     metrics = metrics,
                     activity = activity,
+                    hasMoreActivity = allActivity.size > activity.size,
+                    categories = mutableUiState.value.categories,
+                    accounts = accounts,
                     statements = accountStatements,
                     estimatedRewardsMtdMinor = estimatedRewardsMtdMinor,
                     rewards = rewards,
@@ -109,6 +123,11 @@ class CardDetailViewModel(
                 )
             }.collect { state ->
                 mutableUiState.value = state
+            }
+        }
+        viewModelScope.launch {
+            categoryStore.observeCategories().collect { categories ->
+                mutableUiState.update { current -> current.copy(categories = categories) }
             }
         }
     }
@@ -149,6 +168,14 @@ class CardDetailViewModel(
                     mutableEffects.emit(AccountsEffect.ShowMessage(R.string.rewards_entry_save_failed))
                 }
             }
+            is AccountsEvent.SetUtilizationTarget -> viewModelScope.launch {
+                val ok: Boolean = runCatching {
+                    accountRepository.setUtilizationTarget(accountId, event.percent)
+                }.getOrDefault(false)
+                if (!ok) {
+                    mutableEffects.emit(AccountsEffect.ShowMessage(R.string.notification_action_failed))
+                }
+            }
             is AccountsEvent.AddRewardEntry -> viewModelScope.launch {
                 val saved: com.ftracker.mobile.feature.accounts.data.local.RewardEntryEntity? = runCatching {
                     accountRepository.addRewardEntry(
@@ -167,13 +194,42 @@ class CardDetailViewModel(
             is AccountsEvent.RestoreRewardEntry -> viewModelScope.launch {
                 accountRepository.restoreRewardEntry(event.entryId)
             }
+            is AccountsEvent.EditActivityTransaction -> viewModelScope.launch {
+                if (!transactionRepository.editAndApprove(event.update)) {
+                    mutableEffects.emit(AccountsEffect.ShowMessage(R.string.notification_action_failed))
+                }
+            }
+            is AccountsEvent.DeleteActivityTransaction -> viewModelScope.launch {
+                val result: SyncMutationResult = transactionRepository.softDeleteIfNewer(
+                    DeleteSyncUpdate(event.transactionId, System.currentTimeMillis())
+                )
+                mutableEffects.emit(
+                    if (result is SyncMutationResult.Applied) {
+                        AccountsEffect.ActivityTransactionDeleted(event.transactionId)
+                    } else {
+                        AccountsEffect.ShowMessage(R.string.notification_action_failed)
+                    }
+                )
+            }
+            is AccountsEvent.RestoreActivityTransaction -> viewModelScope.launch {
+                if (!transactionRepository.restoreDeleted(event.transactionId)) {
+                    mutableEffects.emit(AccountsEffect.ShowMessage(R.string.notification_action_failed))
+                }
+            }
+            AccountsEvent.LoadMoreActivity -> {
+                activityLimit += ACTIVITY_PAGE
+                val activity: List<TransactionEntity> = allActivity.take(activityLimit)
+                mutableUiState.update { current ->
+                    current.copy(activity = activity, hasMoreActivity = allActivity.size > activity.size)
+                }
+            }
             else -> Unit
         }
     }
 
     companion object {
         const val ARG_ACCOUNT_ID: String = "accountId"
-        private const val ACTIVITY_LIMIT: Int = 50
+        private const val ACTIVITY_PAGE: Int = 50
         private const val REWARD_ENTRY_LIMIT: Int = 20
     }
 }

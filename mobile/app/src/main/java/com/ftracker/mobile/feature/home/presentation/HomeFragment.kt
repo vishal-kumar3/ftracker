@@ -85,6 +85,7 @@ class HomeFragment : Fragment() {
             item = item,
             accounts = viewModel.uiState.value.accounts,
             categories = viewModel.uiState.value.categories,
+            onDelete = { item.transactionId?.let { id -> viewModel.onEvent(HomeEvent.DeleteTransaction(id)) } },
             onSave = { update -> viewModel.onEvent(HomeEvent.EditAndApprove(update)) }
         )
     }
@@ -201,7 +202,7 @@ class HomeFragment : Fragment() {
         renderNeeds(viewBinding, state, isFirstRun)
         renderLedger(viewBinding, state, isFirstRun)
         (activity as? MainActivity)?.updateInboxBadge(state.pendingCount)
-        maybeShowGrantedListenerTrust(state)
+        markTrustSeenWhenAlreadyGranted(state)
     }
 
     private fun renderHero(viewBinding: FragmentHomeBinding, state: HomeUiState, isFirstRun: Boolean): Unit {
@@ -289,7 +290,10 @@ class HomeFragment : Fragment() {
         val against: String = HomeUiModels.comparisonHeadlineLabel(
             resolved.basis, result.comparisonDays, fullLabel
         ) { label: String -> getString(R.string.home_compare_same_days_of, label) }
-        val dateFormat: java.text.DateFormat = java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM)
+        // Insight dates are IST calendar days (expected charge, due date), so show them in IST on any device zone.
+        val dateFormat: java.text.DateFormat = java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).apply {
+            timeZone = java.util.TimeZone.getTimeZone("Asia/Kolkata")
+        }
         for (insight: Insight in state.insights) {
             val row: ItemInsightBinding = ItemInsightBinding.inflate(layoutInflater, viewBinding.insightList, false)
             row.insightTitle.text = insightTitle(insight, against, state, dateFormat)
@@ -948,23 +952,18 @@ class HomeFragment : Fragment() {
         }
     }
 
-    private fun maybeShowGrantedListenerTrust(state: HomeUiState): Unit {
+    /**
+     * Access is already on (granted in system settings, by an earlier version, or by adb), so asking "Allow
+     * notification access?" is the wrong question. Remember the trust step as done and stay quiet.
+     */
+    private fun markTrustSeenWhenAlreadyGranted(state: HomeUiState): Unit {
         if (hasOfferedListenerTrust || !state.isListenerEnabled || !isAdded) {
             return
         }
-        if (CaptureHeartbeat.hasSeenListenerTrust(requireContext())) {
-            return
-        }
         hasOfferedListenerTrust = true
-        PermissionPrompts.showRationale(
-            fragment = this,
-            titleResId = R.string.listener_trust_title,
-            bodyResId = R.string.listener_trust_body,
-            continueResId = R.string.listener_trust_continue,
-            cancelResId = R.string.listener_trust_cancel,
-            onContinue = { CaptureHeartbeat.markListenerTrustSeen(requireContext()) },
-            onCancel = { CaptureHeartbeat.markListenerTrustSeen(requireContext()) }
-        )
+        if (!CaptureHeartbeat.hasSeenListenerTrust(requireContext())) {
+            CaptureHeartbeat.markListenerTrustSeen(requireContext())
+        }
     }
 
     private fun showListenerTrustDialog(): Unit {

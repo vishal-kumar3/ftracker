@@ -40,8 +40,9 @@ class AccountsViewModel(
                 accountRepository.observeAccounts(),
                 accountRepository.observeStatements(),
                 accountRepository.observeActiveTransactions(),
-                accountRepository.observeRewardEntries()
-            ) { accounts, statements, transactions, rewardEntries ->
+                accountRepository.observeRewardEntries(),
+                accountRepository.observeLinkedStatementSums()
+            ) { accounts, statements, transactions, rewardEntries, linkedSums ->
                 val rows: List<AccountListItem> = accounts.map { account ->
                     AccountListItem(
                         account = account,
@@ -67,7 +68,8 @@ class AccountsViewModel(
                 AccountsUiState(
                     accounts = rows,
                     dueGroups = dueGroups,
-                    combinedRewards = combined.takeIf { c: CombinedRewards -> c.returnRateBps != null }
+                    combinedRewards = combined.takeIf { c: CombinedRewards -> c.returnRateBps != null },
+                    linkedRepaymentMinorByStatement = linkedSums
                 )
             }.collect { state ->
                 _uiState.value = state
@@ -121,6 +123,7 @@ class AccountsViewModel(
                 accountRepository.updateAccount(
                     accountId = event.accountId,
                     displayName = event.displayName,
+                    kind = event.kind,
                     lastDigits = event.lastDigits,
                     creditLimitMinor = event.creditLimitMinor,
                     rewardBaseBps = event.rewardBaseBps,

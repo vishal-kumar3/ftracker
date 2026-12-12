@@ -76,6 +76,11 @@ class AccountsAdapter(
                     binding.root.context.getString(R.string.accounts_utilization_format, pct)
                 )
             }
+            if (metrics.isAboveUtilizationTarget) {
+                metrics.utilizationTargetPercent?.let { target ->
+                    metricsParts.add(binding.root.context.getString(R.string.accounts_above_utilization_target, target))
+                }
+            }
             binding.accountMetricsText.isVisible = metricsParts.isNotEmpty()
             binding.accountMetricsText.text = metricsParts.joinToString(" · ")
             binding.pendingChip.isVisible = !account.isApproved

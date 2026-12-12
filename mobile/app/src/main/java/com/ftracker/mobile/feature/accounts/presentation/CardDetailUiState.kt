@@ -1,5 +1,6 @@
 package com.ftracker.mobile.feature.accounts.presentation
 
+import com.ftracker.mobile.feature.transactions.domain.LedgerCategory
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 import com.ftracker.mobile.feature.accounts.data.local.CardStatementEntity
 import com.ftracker.mobile.feature.accounts.data.local.RewardEntryEntity
@@ -15,6 +16,11 @@ data class CardDetailUiState(
     val account: AccountEntity? = null,
     val metrics: AccountGlanceMetrics? = null,
     val activity: List<TransactionEntity> = emptyList(),
+    /** More activity rows exist beyond [activity]; "Show more" loads the next page. */
+    val hasMoreActivity: Boolean = false,
+    val categories: List<LedgerCategory> = emptyList(),
+    /** Every account, for the activity edit dialog's account picker. */
+    val accounts: List<AccountEntity> = emptyList(),
     val statements: List<CardStatementEntity> = emptyList(),
     val estimatedRewardsMtdMinor: Long = 0L,
     /** Credit cards only. Period is [rewardsCycle] when the statement day is known, else the IST calendar month. */

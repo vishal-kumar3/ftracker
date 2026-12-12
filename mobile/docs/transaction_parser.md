@@ -59,12 +59,13 @@ Room Flow -> NotificationsViewModel -> Inbox (card review + compact list; see in
 - `currencyCode`: currently defaults to `INR`.
 - `channel`: payment rail such as `UPI`, `IMPS`, `NEFT`, `RTGS`, `ATM`, `POS`, `CARD`, `ONLINE`, `WALLET`, or `UNKNOWN`.
 - `instrument`: account/card/wallet type plus last visible digits when present.
+  A vague "card" (no "credit card" / "debit card" in the text, e.g. `Bank Card XX1234`) is instrument `CARD`. It reuses an existing credit or debit card with the same bank and digits; otherwise the capture creates a pending **bank account** on purpose, because the text could be a debit card. Approving it in Accounts asks for the type (Bank account / Debit card / Credit card; a credit card needs a limit), so nothing is guessed.
 - `merchantName`: merchant or receiver text when the pattern can capture it.
 - `reference`: UPI/reference token when present.
 - `availableBalanceMinor`: balance in minor units when the alert includes it.
 - `confidence`: a transparent score capped at `0.95`.
 - `rawText`: NFKC-normalized source text used for parsing.
-- `occurredAtEpochMs`: optional. Prefers a body `on <date>` in `Asia/Kolkata` and uses `at HH:mm[:ss]` when supplied; date-only rows carry `isTimeUnknown` and are shown without an invented midnight time. Otherwise capture uses notification `postTime`.
+- `occurredAtEpochMs`: optional. Prefers a body `on <date>` in `Asia/Kolkata` and uses `at HH:mm[:ss]` when supplied; a date-only alert dated the same IST day it was posted uses the post time (`isTimeUnknown=false`); an earlier date stays at IST midnight with `isTimeUnknown` and is shown without an invented time. Otherwise capture uses notification `postTime`.
 
 Amounts are stored as `Long` minor units to avoid floating point rounding errors.
 

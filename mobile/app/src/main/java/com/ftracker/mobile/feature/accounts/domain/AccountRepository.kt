@@ -25,7 +25,8 @@ data class AccountSyncItem(
     val updatedAtEpochMs: Long,
     val deletedAtEpochMs: Long?,
     val statementDay: Int? = null,
-    val pointValueMilliRupees: Int? = null
+    val pointValueMilliRupees: Int? = null,
+    val utilizationTargetPercent: Int = 30
 )
 
 data class AccountSyncPage(
@@ -97,6 +98,9 @@ sealed interface CardMergeResult {
 interface AccountRepository {
     fun observeAccounts(): Flow<List<AccountEntity>>
     fun observeStatements(): Flow<List<CardStatementEntity>>
+
+    /** Statement id → what linked repayments cover. Default empty keeps simple fakes working. */
+    fun observeLinkedStatementSums(): Flow<Map<String, Long>> = kotlinx.coroutines.flow.flowOf(emptyMap())
     fun observeActiveTransactions(): Flow<List<TransactionEntity>>
     suspend fun listActiveAccounts(): List<AccountEntity>
     suspend fun createAccount(request: AccountCreateRequest): SyncMutationResult
@@ -130,6 +134,9 @@ interface AccountRepository {
     suspend fun listRewardEntriesForSync(afterUpdatedAtEpochMs: Long): List<RewardEntryEntity>
     /** Null [pointValueMilliRupees] clears the value; must be null or 1..100000 (up to ₹100 a point). */
     suspend fun setPointValue(accountId: String, pointValueMilliRupees: Int?): Boolean
+
+    /** 0 turns the cue off; otherwise 1..100. Credit cards only. */
+    suspend fun setUtilizationTarget(accountId: String, percent: Int): Boolean = false
     suspend fun addRewardEntry(accountId: String, kind: String, points: Long, occurredAtEpochMs: Long, note: String?): RewardEntryEntity?
     suspend fun deleteRewardEntry(id: String): Boolean
     /** Undo for [deleteRewardEntry]: clears the tombstone with a newer updatedAt. */

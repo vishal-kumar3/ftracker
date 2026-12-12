@@ -1,5 +1,6 @@
 package com.ftracker.mobile.feature.accounts.presentation
 
+import com.ftracker.mobile.feature.accounts.domain.StatementPaidSource
 import android.Manifest
 import android.os.Build
 import android.os.Bundle
@@ -7,6 +8,7 @@ import android.view.LayoutInflater
 import android.view.View
 import com.ftracker.mobile.feature.accounts.domain.CombinedRewards
 import android.view.ViewGroup
+import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.TextView
 import androidx.activity.result.ActivityResultLauncher
@@ -138,6 +140,7 @@ class AccountsFragment : Fragment() {
                                 )
                             }
                             is AccountsEffect.RewardEntryDeleted -> Unit
+                            is AccountsEffect.ActivityTransactionDeleted -> Unit
                         }
                     }
                 }
@@ -277,14 +280,23 @@ class AccountsFragment : Fragment() {
             }
             return
         }
+        // "Undo paid" only fits a bill you marked paid yourself. A statement a repayment paid is not something to
+        // undo; reopening it is a deliberate override.
+        val linkedMinor: Long = viewModel.uiState.value.linkedRepaymentMinorByStatement[item.statement.id] ?: 0L
+        val paidByRepayment: Boolean =
+            StatementPaidSource.isPaidByRepayment(isPaid, item.statement.paidMinor, linkedMinor)
         itemBinding.dueActionButton.setText(
-            if (isPaid) R.string.action_undo_paid else R.string.action_mark_paid
+            when {
+                paidByRepayment -> R.string.action_mark_unpaid
+                isPaid -> R.string.action_undo_paid
+                else -> R.string.action_mark_paid
+            }
         )
         itemBinding.dueActionButton.contentDescription = getString(
-            if (isPaid) {
-                R.string.action_undo_paid_content_description
-            } else {
-                R.string.action_mark_paid_content_description
+            when {
+                paidByRepayment -> R.string.action_mark_unpaid_content_description
+                isPaid -> R.string.action_undo_paid_content_description
+                else -> R.string.action_mark_paid_content_description
             }
         )
         itemBinding.dueActionButton.setOnClickListener { button ->
@@ -387,8 +399,23 @@ class AccountsFragment : Fragment() {
         dialogBinding.rewardBpsLayout.isVisible = false
         dialogBinding.archivedSwitch.isVisible = false
         dialogBinding.bankCodeLayout.isVisible = false
-        dialogBinding.kindLabel.isVisible = false
-        dialogBinding.kindSpinner.isVisible = false
+        // A vague "Card XX1234" alert is filed as a plain bank account (it could be a debit card). Let the user say
+        // what it is here; a credit card then needs a limit like any other.
+        val kinds: List<KindOption> = listOf(
+            KindOption("BANK", getString(R.string.account_kind_bank)),
+            KindOption("DEBIT_CARD", getString(R.string.account_kind_debit_card)),
+            KindOption("CREDIT_CARD", getString(R.string.account_kind_credit_card))
+        )
+        val canPickKind: Boolean = account.kind == "BANK"
+        dialogBinding.kindLabel.isVisible = canPickKind
+        dialogBinding.kindSpinner.isVisible = canPickKind
+        if (canPickKind) {
+            dialogBinding.kindSpinner.adapter = ArrayAdapter(
+                requireContext(),
+                android.R.layout.simple_spinner_dropdown_item,
+                kinds.map { option -> option.label }
+            )
+        }
         dialogBinding.lastDigitsInput.setText(account.lastDigits.orEmpty())
         val targets: List<AccountEntity> = viewModel.uiState.value.accounts.map { it.account }
             .filter { AccountMatcher.canMergeCard(account, it) }
@@ -410,6 +437,21 @@ class AccountsFragment : Fragment() {
             .setNegativeButton(R.string.edit_cancel, null)
             .setPositiveButton(R.string.approve_account_save, null)
             .create()
+        if (canPickKind) {
+            dialogBinding.kindSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+                override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long): Unit {
+                    val selectedKind: String = kinds.getOrNull(position)?.code ?: account.kind
+                    dialog.setMessage(
+                        AccountCopy.kindAndDigits(
+                            requireContext(),
+                            selectedKind,
+                            account.lastDigits
+                        )
+                    )
+                }
+                override fun onNothingSelected(parent: AdapterView<*>?): Unit = Unit
+            }
+        }
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 val displayName: String = dialogBinding.displayNameInput.text?.toString()?.trim().orEmpty()
@@ -426,7 +468,12 @@ class AccountsFragment : Fragment() {
                 val creditLimitMinor: Long? = parseOptionalAmountMinor(
                     dialogBinding.creditLimitInput.text?.toString().orEmpty()
                 )
-                if (!AccountApproval.canApprove(account.kind, creditLimitMinor)) {
+                val pickedKind: String = if (canPickKind) {
+                    kinds[dialogBinding.kindSpinner.selectedItemPosition].code
+                } else {
+                    account.kind
+                }
+                if (!AccountApproval.canApprove(pickedKind, creditLimitMinor)) {
                     dialogBinding.creditLimitInput.error = getString(R.string.edit_credit_limit_required)
                     return@setOnClickListener
                 }
@@ -446,7 +493,8 @@ class AccountsFragment : Fragment() {
                         displayName = displayName,
                         lastDigits = lastDigits,
                         creditLimitMinor = creditLimitMinor,
-                        rewardBaseBps = rewardBaseBps
+                        rewardBaseBps = rewardBaseBps,
+                        kind = pickedKind.takeIf { canPickKind && it != account.kind }
                     )
                 )
                 HapticFeedbacks.performConfirm(dialog.getButton(AlertDialog.BUTTON_POSITIVE))

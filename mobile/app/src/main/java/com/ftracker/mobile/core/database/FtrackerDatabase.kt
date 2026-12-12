@@ -35,7 +35,7 @@ import com.ftracker.mobile.feature.transactions.data.local.TransactionInboxDao
         StatementSummaryEntity::class,
         StatementPaymentEntity::class
     ],
-    version = 20,
+    version = 21,
     exportSchema = true
 )
 abstract class FtrackerDatabase : RoomDatabase() {
@@ -395,6 +395,12 @@ abstract class FtrackerDatabase : RoomDatabase() {
                 db.execSQL("ALTER TABLE accounts ADD COLUMN mergedIntoAccountId TEXT")
             }
         }
+        /** Utilization target per card (0 = off); existing rows get the default 30 from the column default. */
+        val MIGRATION_20_21: Migration = object : Migration(20, 21) {
+            override fun migrate(db: SupportSQLiteDatabase): Unit {
+                db.execSQL("ALTER TABLE accounts ADD COLUMN utilizationTargetPercent INTEGER NOT NULL DEFAULT 30")
+            }
+        }
         val SEED_CATEGORIES_CALLBACK: RoomDatabase.Callback = object : RoomDatabase.Callback() {
             override fun onCreate(db: SupportSQLiteDatabase): Unit {
                 seedBuiltInLedgerCategories(db)
@@ -431,7 +437,8 @@ abstract class FtrackerDatabase : RoomDatabase() {
                     MIGRATION_16_17,
                     MIGRATION_17_18,
                     MIGRATION_18_19,
-                    MIGRATION_19_20
+                    MIGRATION_19_20,
+                    MIGRATION_20_21
                 )
                 .addCallback(SEED_CATEGORIES_CALLBACK)
                 .build()

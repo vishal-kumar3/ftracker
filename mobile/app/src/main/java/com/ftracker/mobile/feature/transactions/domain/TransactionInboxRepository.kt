@@ -17,13 +17,22 @@ interface TransactionInboxRepository {
     suspend fun unapprove(transactionId: String): Boolean
     suspend fun reject(transactionId: String): Boolean
     suspend fun unreject(transactionId: String): Boolean
+
+    /** Clears the possible-duplicate flag on an Inbox row; returns the twin id it pointed at (for Undo), or null. */
+    suspend fun markNotDuplicate(transactionId: String): String? = null
+
+    /** Undo of [markNotDuplicate]. */
+    suspend fun restorePossibleDuplicate(transactionId: String, duplicateOfId: String): Boolean = false
     suspend fun dismiss(alertId: String): Boolean
     suspend fun undismiss(alertId: String): Boolean
     suspend fun clearInbox(): Int
-    suspend fun exportLedgerCsv(includeUnmatchedAlerts: Boolean, writer: Writer): Int
+    suspend fun exportLedgerCsv(options: CsvExportOptions, writer: Writer): Int
+    suspend fun exportCardStatementsCsv(writer: Writer): Int
     suspend fun listTransactionsForSync(cursor: TransactionSyncCursor, limit: Int): TransactionSyncPage
     suspend fun updateCategoryIfNewer(update: CategorySyncUpdate): SyncMutationResult
     suspend fun updateAnnotationsIfNewer(update: AnnotationsSyncUpdate): SyncMutationResult
     suspend fun softDeleteIfNewer(update: DeleteSyncUpdate): SyncMutationResult
+    /** Undo for a ledger delete: clears the tombstone with a newer updatedAt, keeps it reviewed. */
+    suspend fun restoreDeleted(transactionId: String): Boolean
     suspend fun importStatementTransactions(request: StatementImportRequest): StatementImportResult
 }

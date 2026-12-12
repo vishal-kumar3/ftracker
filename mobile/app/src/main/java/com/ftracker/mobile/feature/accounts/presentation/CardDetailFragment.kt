@@ -1,5 +1,8 @@
 package com.ftracker.mobile.feature.accounts.presentation
 
+import com.ftracker.mobile.feature.transactions.presentation.LedgerItems
+import com.ftracker.mobile.feature.transactions.presentation.EditTransactionDialog
+import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
 import com.ftracker.mobile.feature.accounts.domain.AccountStatementDay
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -22,6 +25,8 @@ import com.ftracker.mobile.core.ui.MoneyFormats
 import com.ftracker.mobile.core.ui.showAnchoredSnackbar
 import com.ftracker.mobile.databinding.DialogEditAccountBinding
 import com.ftracker.mobile.databinding.DialogPointValueBinding
+import com.ftracker.mobile.databinding.DialogUtilizationTargetBinding
+import com.ftracker.mobile.feature.accounts.data.local.UtilizationTarget
 import com.ftracker.mobile.databinding.DialogRewardEntryBinding
 import com.ftracker.mobile.databinding.FragmentCardDetailBinding
 import com.ftracker.mobile.databinding.ItemRewardEntryBinding
@@ -53,7 +58,9 @@ import java.util.Date
 class CardDetailFragment : Fragment() {
     private var binding: FragmentCardDetailBinding? = null
     private val viewModel: CardDetailViewModel by viewModels()
-    private val activityAdapter: CardDetailActivityAdapter = CardDetailActivityAdapter()
+    private val activityAdapter: CardDetailActivityAdapter = CardDetailActivityAdapter { row ->
+        showActivityEditDialog(row)
+    }
     private val statementsAdapter: CardDetailStatementsAdapter = CardDetailStatementsAdapter()
 
     override fun onCreateView(
@@ -72,11 +79,20 @@ class CardDetailFragment : Fragment() {
             findNavController().popBackStack()
         }
         viewBinding.activityList.adapter = activityAdapter
+        viewBinding.activityMoreButton.setOnClickListener { button ->
+            HapticFeedbacks.performClick(button)
+            viewModel.onEvent(AccountsEvent.LoadMoreActivity)
+        }
         viewBinding.statementsList.adapter = statementsAdapter
         viewBinding.editAccountButton.setOnClickListener { button ->
             HapticFeedbacks.performClick(button)
             val account: AccountEntity = viewModel.uiState.value.account ?: return@setOnClickListener
             showEditDialog(account)
+        }
+        viewBinding.utilizationTargetButton.setOnClickListener { button ->
+            HapticFeedbacks.performClick(button)
+            val account: AccountEntity = viewModel.uiState.value.account ?: return@setOnClickListener
+            showUtilizationTargetDialog(account)
         }
         viewBinding.rewardsSetValueButton.setOnClickListener { button ->
             HapticFeedbacks.performClick(button)
@@ -114,6 +130,13 @@ class CardDetailFragment : Fragment() {
                                     }
                                 )
                             }
+                            is AccountsEffect.ActivityTransactionDeleted -> showAnchoredSnackbar(
+                                messageResId = R.string.transaction_deleted,
+                                actionLabelRes = R.string.action_undo,
+                                onAction = {
+                                    viewModel.onEvent(AccountsEvent.RestoreActivityTransaction(effect.transactionId))
+                                }
+                            )
                             is AccountsEffect.RewardEntryDeleted -> showAnchoredSnackbar(
                                 messageResId = R.string.rewards_entry_deleted,
                                 actionLabelRes = R.string.action_undo,
@@ -191,6 +214,18 @@ class CardDetailFragment : Fragment() {
                 )
             )
         }
+        if (metrics?.isAboveUtilizationTarget == true) {
+            metrics.utilizationTargetPercent?.let { target ->
+                parts.add(getString(R.string.accounts_above_utilization_target, target))
+            }
+        }
+        val hasLimit: Boolean = account.kind == "CREDIT_CARD" && (account.creditLimitMinor ?: 0L) > 0L
+        viewBinding.utilizationTargetButton.isVisible = hasLimit && account.isApproved
+        viewBinding.utilizationTargetButton.text = if (account.utilizationTargetPercent > 0) {
+            getString(R.string.utilization_target_row, account.utilizationTargetPercent)
+        } else {
+            getString(R.string.utilization_target_off)
+        }
         viewBinding.summaryMetricsText.isVisible = parts.isNotEmpty()
         viewBinding.summaryMetricsText.text = parts.joinToString(" · ")
         viewBinding.markPaidButton.isVisible =
@@ -200,6 +235,7 @@ class CardDetailFragment : Fragment() {
         viewBinding.activityEmptyText.isVisible = state.activity.isEmpty()
         viewBinding.activityList.isVisible = state.activity.isNotEmpty()
         activityAdapter.submitList(state.activity)
+        viewBinding.activityMoreButton.isVisible = state.hasMoreActivity
         viewBinding.statementsEmptyText.isVisible = state.statements.isEmpty()
         viewBinding.statementsList.isVisible = state.statements.isNotEmpty()
         statementsAdapter.submitList(state.statements)
@@ -344,6 +380,33 @@ class CardDetailFragment : Fragment() {
             else -> R.string.rewards_kind_earned
         }
     )
+
+    private fun showUtilizationTargetDialog(account: AccountEntity): Unit {
+        val dialogBinding: DialogUtilizationTargetBinding = DialogUtilizationTargetBinding.inflate(layoutInflater)
+        dialogBinding.utilizationTargetInput.setText(
+            account.utilizationTargetPercent.takeIf { percent -> percent > 0 }?.toString().orEmpty()
+        )
+        val dialog: AlertDialog = MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.utilization_target_title)
+            .setView(dialogBinding.root)
+            .setNegativeButton(R.string.edit_cancel, null)
+            .setPositiveButton(R.string.edit_save_account, null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val text: String = dialogBinding.utilizationTargetInput.text?.toString()?.trim().orEmpty()
+                val percent: Int? = if (text.isBlank()) 0 else text.toIntOrNull()
+                if (percent == null || !UtilizationTarget.isValid(percent)) {
+                    dialogBinding.utilizationTargetLayout.error = getString(R.string.utilization_target_error)
+                    return@setOnClickListener
+                }
+                viewModel.onEvent(AccountsEvent.SetUtilizationTarget(percent))
+                HapticFeedbacks.performConfirm(dialog.getButton(AlertDialog.BUTTON_POSITIVE))
+                dialog.dismiss()
+            }
+        }
+        dialog.show()
+    }
 
     private fun showPointValueDialog(account: AccountEntity): Unit {
         val dialogBinding: DialogPointValueBinding = DialogPointValueBinding.inflate(layoutInflater)
@@ -600,5 +663,18 @@ class CardDetailFragment : Fragment() {
         fun args(accountId: String): Bundle {
             return bundleOf(CardDetailViewModel.ARG_ACCOUNT_ID to accountId)
         }
+    }
+
+    private fun showActivityEditDialog(row: TransactionEntity): Unit {
+        val state: CardDetailUiState = viewModel.uiState.value
+        val accounts: List<AccountEntity> = state.accounts.filter { account -> account.deletedAtEpochMs == null }
+        EditTransactionDialog.show(
+            fragment = this,
+            item = LedgerItems.fromEntity(row, accounts),
+            accounts = accounts,
+            categories = state.categories,
+            onDelete = { viewModel.onEvent(AccountsEvent.DeleteActivityTransaction(row.id)) },
+            onSave = { update -> viewModel.onEvent(AccountsEvent.EditActivityTransaction(update)) }
+        )
     }
 }
