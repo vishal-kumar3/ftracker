@@ -120,7 +120,7 @@ Manual composition root: `FtrackerApplication`. ViewModels read repositories fro
 
 | Task | Start here |
 | --- | --- |
-| New bank **notification** format | `IndianBankTransactionPatterns.kt` + fixture in `RegexTransactionParserTest.kt` |
+| New bank **notification** format | `IndianBankTransactionPatterns.kt` + synthetic fixtures in `RegexTransactionParserTest.kt` / `EmailAlertParsingTest.kt` and `parser-corpus/*.jsonl` |
 | Notification capture / inbox review | `FtrackerNotificationListener.kt`, `CaptureHeartbeat`, `RoomTransactionInboxRepository.kt`, `feature/notifications/` (UX: `mobile/docs/inbox.md`) |
 | Category catalog | `CategoryStore` / `ledger_categories`; Sync `GET`/`PUT /api/v1/categories` |
 | Phone budgets / merchant rules | Settings → Budgets / Merchant rules; `feature/budgets/presentation`, `feature/rules/presentation` |

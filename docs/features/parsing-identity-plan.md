@@ -1,6 +1,6 @@
 # Parsing and identity mapping plan (Dec 2026)
 
-Status: plan only, nothing here is shipped · checked against `main` @ `f3f6f9e` (after PR #53, Room v21) · 2026-12-12  
+Status: implementation in progress · P-R1 (#54), P-E1 (#55), and P-R3 (#56) merged; P-E2 delivery is PR #57 · checked against `origin/main` after #56 · 2026-12-12
 Audience: implementing agents and Harsh  
 Decisions: owner decisions of 2026-12-12 recorded in [Decisions (2026-12-12)](#decisions-2026-12-12) · supersedes: pending.md **S8** (folded in as P-C1 and P-C2) and the **S5** leftovers (folded in as P-E2 and P-E3). Builds on [`parser-accuracy-plan.md`](parser-accuracy-plan.md) section D (metadata proposal).  
 UI: Figma page **"Parsing & identity mapping — Dec 2026"** in the redesign file: https://www.figma.com/design/OCEPKwkGXRPi5mPAiamgTD/?node-id=2137-2196 (frame links in each area below).
@@ -86,7 +86,7 @@ UI: Figma page **"Parsing & identity mapping — Dec 2026"** in the redesign fil
 - No Room change for E1–E3; E5 reuses `captured_alerts` columns from P-C1.
 
 ### Tests
-- Unit: `RegexTransactionParserTest` synthetic fixtures per family, e.g. `online IMPS payment of Rs. 1,234.00 towards SAMPLE USER on Dec 12, 2026 at 04:44 p.m. from your Test Bank Savings Account XXXX2468. The Transaction ID is 600000002468`; `Your payment of ₹ 123.4 to Test Merchant Private Limited was successful`; footer-poisoned body → payee stays "Test Merchant".
+- Unit: synthetic fixtures in `EmailAlertParsingTest` and `ParserCorpusTest` cover the iMobile IMPS credit/debit emails and the bank SMS shapes; timestamp cases pin PM, midnight, noon, invalid meridiem hours, and time-before-date. The wallet and footer cases remain for P-E3/P-E4.
 - `SenderRegistryTest`: 6 DLT prefix variants → one bank; unknown sender → null.
 - `NotificationBundleTest`: bundle with a financial line + a work-mail line → 1 input.
 - Emulator e2e: add the synthetic shapes to `mobile/docs/post_test_notifications.sh` (Gmail package spoof as today), check uiautomator dump + DB.
