@@ -11,7 +11,9 @@ object AlertTextMasker {
         """(?:₹|\b(?:rs\.?|inr))\s*[0-9][0-9,]*(?:\.[0-9]{1,2})?""",
         RegexOption.IGNORE_CASE
     )
-    private val handle: Regex = Regex("""[A-Za-z0-9._\-]+(?=@[A-Za-z][A-Za-z0-9.\-]*)""")
+    private val handle: Regex = Regex(
+        """(?<![A-Za-z0-9.!#$%&'*+/=?^_`{|}~-])[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+(?=@[A-Za-z][A-Za-z0-9.\-]*)"""
+    )
     private val longDigits: Regex = Regex("""\d{4,}""")
 
     fun mask(text: String): String {

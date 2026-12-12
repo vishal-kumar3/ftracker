@@ -141,6 +141,7 @@ class CsvLedgerExporterTest {
             AlertTextMasker.mask("INR 12345.00 spent on card XX1357 on 09-12-26 at 10:05, call 1800123456")
         )
         assertEquals("₹1,23,456 to ***@upi", AlertTextMasker.mask("₹1,23,456 to sample.shop@upi"))
+        assertEquals("***@example.test", AlertTextMasker.mask("sample.user+tag@example.test"))
     }
 
     private fun createTransaction(merchantName: String): TransactionExportRow {
