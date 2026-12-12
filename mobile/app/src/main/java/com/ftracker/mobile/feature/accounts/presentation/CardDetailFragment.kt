@@ -1,5 +1,8 @@
 package com.ftracker.mobile.feature.accounts.presentation
 
+import com.ftracker.mobile.feature.transactions.presentation.LedgerItems
+import com.ftracker.mobile.feature.transactions.presentation.EditTransactionDialog
+import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
 import com.ftracker.mobile.feature.accounts.domain.AccountStatementDay
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -53,7 +56,9 @@ import java.util.Date
 class CardDetailFragment : Fragment() {
     private var binding: FragmentCardDetailBinding? = null
     private val viewModel: CardDetailViewModel by viewModels()
-    private val activityAdapter: CardDetailActivityAdapter = CardDetailActivityAdapter()
+    private val activityAdapter: CardDetailActivityAdapter = CardDetailActivityAdapter { row ->
+        showActivityEditDialog(row)
+    }
     private val statementsAdapter: CardDetailStatementsAdapter = CardDetailStatementsAdapter()
 
     override fun onCreateView(
@@ -72,6 +77,10 @@ class CardDetailFragment : Fragment() {
             findNavController().popBackStack()
         }
         viewBinding.activityList.adapter = activityAdapter
+        viewBinding.activityMoreButton.setOnClickListener { button ->
+            HapticFeedbacks.performClick(button)
+            viewModel.onEvent(AccountsEvent.LoadMoreActivity)
+        }
         viewBinding.statementsList.adapter = statementsAdapter
         viewBinding.editAccountButton.setOnClickListener { button ->
             HapticFeedbacks.performClick(button)
@@ -114,6 +123,13 @@ class CardDetailFragment : Fragment() {
                                     }
                                 )
                             }
+                            is AccountsEffect.ActivityTransactionDeleted -> showAnchoredSnackbar(
+                                messageResId = R.string.transaction_deleted,
+                                actionLabelRes = R.string.action_undo,
+                                onAction = {
+                                    viewModel.onEvent(AccountsEvent.RestoreActivityTransaction(effect.transactionId))
+                                }
+                            )
                             is AccountsEffect.RewardEntryDeleted -> showAnchoredSnackbar(
                                 messageResId = R.string.rewards_entry_deleted,
                                 actionLabelRes = R.string.action_undo,
@@ -200,6 +216,7 @@ class CardDetailFragment : Fragment() {
         viewBinding.activityEmptyText.isVisible = state.activity.isEmpty()
         viewBinding.activityList.isVisible = state.activity.isNotEmpty()
         activityAdapter.submitList(state.activity)
+        viewBinding.activityMoreButton.isVisible = state.hasMoreActivity
         viewBinding.statementsEmptyText.isVisible = state.statements.isEmpty()
         viewBinding.statementsList.isVisible = state.statements.isNotEmpty()
         statementsAdapter.submitList(state.statements)
@@ -600,5 +617,18 @@ class CardDetailFragment : Fragment() {
         fun args(accountId: String): Bundle {
             return bundleOf(CardDetailViewModel.ARG_ACCOUNT_ID to accountId)
         }
+    }
+
+    private fun showActivityEditDialog(row: TransactionEntity): Unit {
+        val state: CardDetailUiState = viewModel.uiState.value
+        val accounts: List<AccountEntity> = state.accounts.filter { account -> account.deletedAtEpochMs == null }
+        EditTransactionDialog.show(
+            fragment = this,
+            item = LedgerItems.fromEntity(row, accounts),
+            accounts = accounts,
+            categories = state.categories,
+            onDelete = { viewModel.onEvent(AccountsEvent.DeleteActivityTransaction(row.id)) },
+            onSave = { update -> viewModel.onEvent(AccountsEvent.EditActivityTransaction(update)) }
+        )
     }
 }

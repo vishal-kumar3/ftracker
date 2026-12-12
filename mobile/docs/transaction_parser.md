@@ -64,7 +64,7 @@ Room Flow -> NotificationsViewModel -> Inbox (card review + compact list; see in
 - `availableBalanceMinor`: balance in minor units when the alert includes it.
 - `confidence`: a transparent score capped at `0.95`.
 - `rawText`: NFKC-normalized source text used for parsing.
-- `occurredAtEpochMs`: optional. Prefers a body `on <date>` in `Asia/Kolkata` and uses `at HH:mm[:ss]` when supplied; date-only rows carry `isTimeUnknown` and are shown without an invented midnight time. Otherwise capture uses notification `postTime`.
+- `occurredAtEpochMs`: optional. Prefers a body `on <date>` in `Asia/Kolkata` and uses `at HH:mm[:ss]` when supplied; a date-only alert dated the same IST day it was posted uses the post time (`isTimeUnknown=false`); an earlier date stays at IST midnight with `isTimeUnknown` and is shown without an invented time. Otherwise capture uses notification `postTime`.
 
 Amounts are stored as `Long` minor units to avoid floating point rounding errors.
 

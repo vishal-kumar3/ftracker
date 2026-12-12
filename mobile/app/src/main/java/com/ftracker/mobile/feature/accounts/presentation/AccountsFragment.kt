@@ -138,6 +138,7 @@ class AccountsFragment : Fragment() {
                                 )
                             }
                             is AccountsEffect.RewardEntryDeleted -> Unit
+                            is AccountsEffect.ActivityTransactionDeleted -> Unit
                         }
                     }
                 }
