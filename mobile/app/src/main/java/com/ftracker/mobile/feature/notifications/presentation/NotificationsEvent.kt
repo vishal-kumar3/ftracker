@@ -21,6 +21,8 @@ sealed interface NotificationsEvent {
     data object CancelCreditLimit : NotificationsEvent
     data class ApproveMany(val transactionIds: List<String>) : NotificationsEvent
     data class EditAndApprove(val update: TransactionCandidateUpdate) : NotificationsEvent
+    data class AssignAccount(val transactionId: String, val accountId: String, val rememberAlias: Boolean) : NotificationsEvent
+    data class ApplyToSimilar(val counterpartyId: String) : NotificationsEvent
     data class Reject(val transactionId: String) : NotificationsEvent
     data class Dismiss(val alertId: String) : NotificationsEvent
     /** Possible duplicate: it is a separate spend; clear the flag and keep it in the Inbox to file. */

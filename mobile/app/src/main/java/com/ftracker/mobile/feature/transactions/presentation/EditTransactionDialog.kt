@@ -19,6 +19,10 @@ import com.ftracker.mobile.feature.transactions.domain.TransactionTags
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import java.math.BigDecimal
 import java.math.RoundingMode
+import com.ftracker.mobile.FtrackerApplication
+import com.ftracker.mobile.feature.pickers.presentation.OptionPickerDialog
+import kotlinx.coroutines.launch
+import androidx.lifecycle.lifecycleScope
 
 object EditTransactionDialog {
     fun show(
@@ -174,6 +178,45 @@ object EditTransactionDialog {
             account.id == item?.accountId
         }.let { index -> if (index >= 0) index + 1 else 0 }
         dialogBinding.accountSpinner.setSelection(selectedAccountIndex)
+        dialogBinding.accountSpinner.isFocusable = false
+        dialogBinding.accountSpinner.setOnClickListener {
+            fragment.viewLifecycleOwner.lifecycleScope.launch {
+            val app: FtrackerApplication =
+                fragment.activity?.application as? FtrackerApplication ?: return@launch
+            val pickerOptions = app
+                .pickerOptionsRepository.accounts()
+            val noneOption = com.ftracker.mobile.feature.pickers.domain.PickerOption(
+                null, "(none)", "Cash or no account", 0, null
+            )
+            val combined = listOf(noneOption) + pickerOptions
+            OptionPickerDialog.show(
+                fragment, context.getString(R.string.picker_account_title),
+                combined, false
+            ) { option, _ ->
+                val index = if (option?.id == null) 0
+                else accounts.indexOfFirst { it.id == option.id }.let { if (it >= 0) it + 1 else 0 }
+                dialogBinding.accountSpinner.setSelection(index)
+            }
+            }
+        }
+        dialogBinding.merchantInput.isFocusable = false
+        dialogBinding.merchantInput.setOnClickListener {
+            fragment.viewLifecycleOwner.lifecycleScope.launch {
+                val app: FtrackerApplication =
+                    fragment.activity?.application as? FtrackerApplication ?: return@launch
+                val options = app
+                    .pickerOptionsRepository.merchants()
+                OptionPickerDialog.show(
+                    fragment,
+                    context.getString(R.string.picker_merchant_title),
+                    options,
+                    allowCustom = true,
+                    initialQuery = dialogBinding.merchantInput.text?.toString().orEmpty()
+                ) { option, typed ->
+                    dialogBinding.merchantInput.setText(option?.label ?: typed.orEmpty())
+                }
+            }
+        }
         dialogBinding.transferCounterpartySpinner.adapter = accountAdapter
         val selectedCounterpartyIndex: Int = accounts.indexOfFirst { account ->
             account.id == item?.transferCounterpartyAccountId

@@ -26,6 +26,8 @@ import com.ftracker.mobile.feature.transactions.data.local.CounterpartyDao
 import com.ftracker.mobile.feature.transactions.data.local.CounterpartyEntity
 import com.ftracker.mobile.feature.transactions.data.local.CounterpartyIdentifierEntity
 import com.ftracker.mobile.feature.transactions.data.local.TransactionFactEntity
+import com.ftracker.mobile.feature.transactions.data.local.TransactionFactDao
+import com.ftracker.mobile.feature.pickers.data.PickerDao
 
 @Database(
     entities = [
@@ -44,7 +46,7 @@ import com.ftracker.mobile.feature.transactions.data.local.TransactionFactEntity
         TransactionFactEntity::class,
         AccountIdentifierEntity::class
     ],
-    version = 23,
+    version = 24,
     exportSchema = true
 )
 abstract class FtrackerDatabase : RoomDatabase() {
@@ -54,6 +56,8 @@ abstract class FtrackerDatabase : RoomDatabase() {
     abstract fun merchantRuleDao(): MerchantRuleDao
     abstract fun ledgerCategoryDao(): LedgerCategoryDao
     abstract fun counterpartyDao(): CounterpartyDao
+    abstract fun transactionFactDao(): TransactionFactDao
+    abstract fun pickerDao(): PickerDao
 
     companion object {
         private const val DATABASE_NAME: String = "ftracker.db"
@@ -507,6 +511,11 @@ abstract class FtrackerDatabase : RoomDatabase() {
                 """.trimIndent())
             }
         }
+        val MIGRATION_23_24: Migration = object : Migration(23, 24) {
+            override fun migrate(db: SupportSQLiteDatabase): Unit {
+                db.execSQL("ALTER TABLE merchant_rules ADD COLUMN counterpartyId TEXT")
+            }
+        }
         val SEED_CATEGORIES_CALLBACK: RoomDatabase.Callback = object : RoomDatabase.Callback() {
             override fun onCreate(db: SupportSQLiteDatabase): Unit {
                 seedBuiltInLedgerCategories(db)
@@ -546,7 +555,8 @@ abstract class FtrackerDatabase : RoomDatabase() {
                     MIGRATION_19_20,
                     MIGRATION_20_21,
                     MIGRATION_21_22,
-                    MIGRATION_22_23
+                    MIGRATION_22_23,
+                    MIGRATION_23_24
                 )
                 .addCallback(SEED_CATEGORIES_CALLBACK)
                 .build()

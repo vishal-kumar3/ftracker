@@ -32,6 +32,28 @@ interface CounterpartyDao {
     suspend fun findByIdentifier(idType: String, value: String): CounterpartyEntity?
     @Query("UPDATE counterparties SET defaultCategoryId = :categoryId, updatedAtEpochMs = MAX(updatedAtEpochMs + 1, :now) WHERE id = :id")
     suspend fun setDefaultCategory(id: String, categoryId: String, now: Long): Int
+    @Query("SELECT * FROM counterparties WHERE ownAccountId = :accountId AND kind = 'OWN_ACCOUNT' AND deletedAtEpochMs IS NULL LIMIT 1")
+    suspend fun findByOwnAccount(accountId: String): CounterpartyEntity?
+    @Query("SELECT * FROM counterparties WHERE ownAccountId = :accountId AND kind = 'OWN_ACCOUNT' LIMIT 1")
+    suspend fun findByOwnAccountAnyState(accountId: String): CounterpartyEntity?
+    @Query("UPDATE counterparties SET displayName=:label, ownAccountId=:accountId, deletedAtEpochMs=NULL, updatedAtEpochMs=:now WHERE id=:id")
+    suspend fun restoreAndRefreshOwnAccount(id: String, accountId: String, label: String, now: Long): Int
+    @Query("UPDATE counterparty_identifiers SET counterpartyId=:to, updatedAtEpochMs=:now WHERE counterpartyId=:from AND deletedAtEpochMs IS NULL")
+    suspend fun moveIdentifiers(from: String, to: String, now: Long): Int
+    @Query("UPDATE counterparty_identifiers SET counterpartyId=:to, updatedAtEpochMs=:now WHERE id IN (:ids)")
+    suspend fun moveSome(ids: List<String>, to: String, now: Long): Int
+    @Query("UPDATE counterparty_identifiers SET deletedAtEpochMs=:now, updatedAtEpochMs=:now WHERE id=:id")
+    suspend fun forgetIdentifier(id: String, now: Long): Int
+    @Query("UPDATE counterparties SET deletedAtEpochMs=:now, updatedAtEpochMs=:now WHERE id=:id")
+    suspend fun softDelete(id: String, now: Long): Int
+    @Query("UPDATE counterparties SET deletedAtEpochMs=NULL, updatedAtEpochMs=:now WHERE id=:id")
+    suspend fun restore(id: String, now: Long): Int
+    @Query("SELECT * FROM counterparty_identifiers WHERE idType=:idType AND normalizedValue=:value LIMIT 1")
+    suspend fun findIdentifierAnyState(idType: String, value: String): CounterpartyIdentifierEntity?
+    @Query("UPDATE counterparty_identifiers SET counterpartyId=:counterpartyId, source=:source, deletedAtEpochMs=NULL, confidence=1.0, lastSeenAtEpochMs=:now, updatedAtEpochMs=:now WHERE id=:id")
+    suspend fun restoreAndRepointIdentifier(id: String, counterpartyId: String, source: String, now: Long): Int
+    @Query("UPDATE merchant_rules SET counterpartyId=:intoId, updatedAtEpochMs=:now WHERE counterpartyId=:fromId")
+    suspend fun repointMerchantRules(fromId: String, intoId: String, now: Long): Int
     @Query("""
         SELECT id, kind, displayName, defaultCategoryId, updatedAtEpochMs, deletedAtEpochMs
         FROM counterparties

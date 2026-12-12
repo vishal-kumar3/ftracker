@@ -35,6 +35,8 @@ data class AccountIdentifierEntity(
     companion object {
         const val ISSUER_ALIAS: String = "ISSUER_ALIAS"
         const val SOURCE_MERGE: String = "MERGE"
+        const val SOURCE_PARSER: String = "PARSER"
+        const val SOURCE_USER: String = "USER"
 
         fun issuerAlias(accountId: String, bankCode: String, digits: String, source: String, nowEpochMs: Long): AccountIdentifierEntity =
             AccountIdentifierEntity(

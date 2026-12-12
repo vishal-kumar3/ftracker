@@ -185,10 +185,34 @@ class NotificationsViewModel internal constructor(
                             undo = InboxUndo.Approve(listOf(event.update.transactionId))
                         )
                     )
+                    val counterpartyId: String? =
+                        repository.counterpartyIdForTransaction(event.update.transactionId)
+                    if (counterpartyId != null) {
+                        val count: Int = repository.countSimilarToCounterparty(counterpartyId)
+                        if (count > 0) {
+                            mutableEffects.emit(
+                                NotificationsEffect.OfferApplyToSimilar(counterpartyId, count)
+                            )
+                        }
+                    }
                 } else {
                     mutableEffects.emit(NotificationsEffect.ShowMessage(R.string.notification_action_failed))
                 }
             }
+            is NotificationsEvent.AssignAccount -> viewModelScope.launch {
+                    if (repository.assignAccount(
+                            event.transactionId,
+                            event.accountId,
+                            event.rememberAlias
+                        )) {
+                        mutableEffects.emit(NotificationsEffect.ShowMessage(R.string.account_assigned))
+                    } else {
+                        mutableEffects.emit(NotificationsEffect.ShowMessage(R.string.notification_action_failed))
+                    }
+                }
+                is NotificationsEvent.ApplyToSimilar -> viewModelScope.launch {
+                    repository.applyCounterpartyToSimilar(event.counterpartyId)
+                }
             is NotificationsEvent.Reject -> viewModelScope.launch {
                 if (repository.reject(event.transactionId)) {
                     mutableEffects.emit(

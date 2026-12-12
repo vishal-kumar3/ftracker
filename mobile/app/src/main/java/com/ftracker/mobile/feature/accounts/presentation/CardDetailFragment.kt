@@ -89,6 +89,14 @@ class CardDetailFragment : Fragment() {
             val account: AccountEntity = viewModel.uiState.value.account ?: return@setOnClickListener
             showEditDialog(account)
         }
+        viewBinding.accountIdentifiersButton.setOnClickListener { button ->
+            HapticFeedbacks.performClick(button)
+            val account: AccountEntity = viewModel.uiState.value.account ?: return@setOnClickListener
+            findNavController().navigate(
+                R.id.action_cardDetail_to_accountIdentifiers,
+                bundleOf(AccountIdentifiersFragment.ARG_ACCOUNT_ID to account.id)
+            )
+        }
         viewBinding.utilizationTargetButton.setOnClickListener { button ->
             HapticFeedbacks.performClick(button)
             val account: AccountEntity = viewModel.uiState.value.account ?: return@setOnClickListener

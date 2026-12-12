@@ -19,4 +19,8 @@ interface MerchantRuleDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(rows: List<MerchantRuleEntity>): Unit
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(row: MerchantRuleEntity): Long
+    @Query("SELECT * FROM merchant_rules WHERE counterpartyId = :counterpartyId LIMIT 1")
+    suspend fun findForCounterparty(counterpartyId: String): MerchantRuleEntity?
 }

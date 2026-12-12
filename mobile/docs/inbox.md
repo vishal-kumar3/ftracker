@@ -69,3 +69,10 @@ Unchanged Room semantics:
 | Dismiss | hide the alert (`dismissedAtEpochMs`) | `undismiss` |
 
 Unsupported alerts cannot be approved (no transaction row).
+
+## Account prompt, own-transfer proposals and pickers (P-A2, P-A4, P-P1)
+
+- A candidate with a vague card instrument and no assigned account shows **Which account is this?**. Pick a saved account (ordered by usage, filtered by the digits) or create one and choose its type. "Remember" saves a user issuer alias so the next alert with those digits resolves.
+- A debit alert naming a second own account (`& Acct XX468 credited`) is proposed as a transfer (`transferCounterpartyAccountId` set). It stays in Inbox, never auto-approves, and becomes a TRANSFER only when you approve.
+- Account and merchant pickers list saved data ordered by usage count, then most recent use, then name, with type-to-filter (merchants also accept a new typed name).
+- Card detail has an **Identifiers** screen: last digits are derived, issuer aliases can be added, deleted and restored.

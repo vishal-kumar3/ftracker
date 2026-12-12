@@ -6,6 +6,7 @@ import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
 import com.ftracker.mobile.feature.transactions.domain.SyncMutationResult
 import com.ftracker.mobile.feature.transactions.domain.TransactionSyncCursor
 import com.ftracker.mobile.feature.accounts.data.local.RewardEntryEntity
+import com.ftracker.mobile.feature.accounts.data.local.AccountIdentifierEntity
 import com.ftracker.mobile.feature.accounts.data.local.StatementSummaryEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -96,6 +97,10 @@ sealed interface CardMergeResult {
 }
 
 interface AccountRepository {
+    suspend fun listIdentifiers(accountId: String): List<AccountIdentifierEntity> = emptyList()
+    suspend fun addIssuerAlias(accountId: String, bankCode: String, digits: String): Boolean = false
+    suspend fun softDeleteIdentifier(id: String): Boolean = false
+    suspend fun restoreIdentifier(id: String): Boolean = false
     fun observeAccounts(): Flow<List<AccountEntity>>
     fun observeStatements(): Flow<List<CardStatementEntity>>
 

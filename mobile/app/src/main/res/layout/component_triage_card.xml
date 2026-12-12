@@ -138,6 +138,17 @@
                     tools:text="19 Oct, 10:04" />
             </LinearLayout>
 
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/triageAccountPrompt"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_8"
+                android:minHeight="@dimen/min_touch_target"
+                android:text="@string/picker_which_account"
+                android:visibility="gone"
+                tools:visibility="visible" />
+
             <com.ftracker.mobile.core.ui.components.AmountView
                 android:id="@+id/triageAmount"
                 android:layout_width="wrap_content"
