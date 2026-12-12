@@ -1,6 +1,8 @@
 package com.ftracker.mobile.feature.transactions.data.local
 
 import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
 
 data class CounterpartyWithIdentifiers(
@@ -14,6 +16,22 @@ data class CounterpartyWithIdentifiers(
 
 @Dao
 interface CounterpartyDao {
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertCounterparty(counterparty: CounterpartyEntity): Long
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertIdentifier(identifier: CounterpartyIdentifierEntity): Long
+    @Query("SELECT * FROM counterparties WHERE id = :id AND deletedAtEpochMs IS NULL LIMIT 1")
+    suspend fun findCounterparty(id: String): CounterpartyEntity?
+    @Query("""
+        SELECT c.* FROM counterparties c
+        JOIN counterparty_identifiers i ON i.counterpartyId = c.id
+        WHERE i.idType = :idType AND i.normalizedValue = :value
+          AND i.deletedAtEpochMs IS NULL AND c.deletedAtEpochMs IS NULL
+        LIMIT 1
+    """)
+    suspend fun findByIdentifier(idType: String, value: String): CounterpartyEntity?
+    @Query("UPDATE counterparties SET defaultCategoryId = :categoryId, updatedAtEpochMs = MAX(updatedAtEpochMs + 1, :now) WHERE id = :id")
+    suspend fun setDefaultCategory(id: String, categoryId: String, now: Long): Int
     @Query("""
         SELECT id, kind, displayName, defaultCategoryId, updatedAtEpochMs, deletedAtEpochMs
         FROM counterparties
