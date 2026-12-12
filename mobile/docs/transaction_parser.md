@@ -66,7 +66,7 @@ Room Flow -> NotificationsViewModel -> Inbox (card review + compact list; see in
 - `availableBalanceMinor`: balance in minor units when the alert includes it.
 - `confidence`: a transparent score capped at `0.95`.
 - `rawText`: NFKC-normalized source text used for parsing.
-- `occurredAtEpochMs`: optional. Prefers a body `on <date>` in `Asia/Kolkata` and uses `at HH:mm[:ss]` when supplied; a date-only alert dated the same IST day it was posted uses the post time (`isTimeUnknown=false`); an earlier date stays at IST midnight with `isTimeUnknown` and is shown without an invented time. Otherwise capture uses notification `postTime`.
+- `occurredAtEpochMs`: optional. Prefers a body date in `Asia/Kolkata`, supports 24-hour or `a.m./p.m.` times whether the time comes before or after the date, and converts noon/midnight correctly. A date-only alert dated the same IST day it was posted uses the post time (`isTimeUnknown=false`); an earlier date or invalid meridiem hour stays at IST midnight with `isTimeUnknown`. Otherwise capture uses notification `postTime`.
 
 Amounts are stored as `Long` minor units to avoid floating point rounding errors.
 
@@ -140,7 +140,7 @@ The shared instrument fallback matches:
 
 ### 5. Resolve Derived Fields
 
-The parser resolves channel and instrument type from either the matched pattern or text keywords. For example, if the pattern does not specify a channel but the raw text contains `upi`, the channel becomes `UPI`.
+The parser resolves channel and instrument type from either the matched pattern or text keywords. For example, if the pattern does not specify a channel but the raw text contains `upi`, the channel becomes `UPI`. Occurrence time extraction supports ISO `on yyyy-MM-dd:HH:mm:ss`, `Date:` labels, `on DATE at HH:mm[:ss]`, and iMobile's `at HH:mm a.m. on DATE` order.
 
 ### 6. Score Confidence
 
@@ -158,13 +158,11 @@ This score is not a security guarantee. It is a debugging and review signal for 
 
 Follow this loop for every new bank, card, or wallet format:
 
-1. Copy a redacted real notification into `RegexTransactionParserTest.kt`.
-2. Add a failing test with the expected parsed fields.
-3. Add one `BankTransactionPattern` entry in `IndianBankTransactionPatterns.kt`.
-4. Keep the new bank-specific pattern above generic fallbacks.
-5. Run `./gradlew :app:testDebugUnitTest`.
-6. Run `./gradlew :app:assembleDebug`.
-7. Add one synthetic line for the pattern to `app/src/test/resources/parser-corpus/*.jsonl`. `ParserCorpusTest` fails if a pattern id has no line. The line schema and rules are in [Regression corpus](./supported_transaction_patterns.md#regression-corpus). Use fake values only; never a real notification.
+1. Write a synthetic fixture in the real notification shape and add a failing test in `RegexTransactionParserTest.kt` or `EmailAlertParsingTest.kt`.
+2. Add one `BankTransactionPattern` entry in `IndianBankTransactionPatterns.kt`.
+3. Keep the new bank-specific pattern above generic fallbacks.
+4. Add one synthetic line for the pattern to `app/src/test/resources/parser-corpus/*.jsonl`. `ParserCorpusTest` fails if a pattern id has no line. The line schema and rules are in [Regression corpus](./supported_transaction_patterns.md#regression-corpus). Never copy a real notification.
+5. Run `./gradlew :app:testDebugUnitTest` and `./gradlew :app:lintDebug`.
 
 Example test shape:
 
