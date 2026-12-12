@@ -10,6 +10,21 @@ import kotlinx.coroutines.flow.map
 class RoomMerchantRuleStore(
     private val dao: MerchantRuleDao
 ) : MerchantRuleStore {
+    override suspend fun addForCounterparty(counterpartyId: String, name: String, categoryId: String): Unit {
+        val existing: MerchantRuleEntity? = dao.findForCounterparty(counterpartyId)
+        if (existing != null) return
+        val position: Int = dao.listAll().size
+        dao.insert(
+            MerchantRuleEntity(
+                id = "counterparty-$counterpartyId",
+                merchantContains = name,
+                categoryId = categoryId,
+                position = position,
+                updatedAtEpochMs = System.currentTimeMillis(),
+                counterpartyId = counterpartyId
+            )
+        )
+    }
     override suspend fun listRules(): List<MerchantRuleRow> {
         return dao.listAll().map { entity -> mapRow(entity) }
     }
@@ -31,7 +46,8 @@ class RoomMerchantRuleStore(
                     merchantContains = row.merchantContains,
                     categoryId = row.categoryId,
                     position = index,
-                    updatedAtEpochMs = row.updatedAtEpochMs
+                    updatedAtEpochMs = row.updatedAtEpochMs,
+                    counterpartyId = row.counterpartyId
                 )
             }
         )
@@ -42,7 +58,8 @@ class RoomMerchantRuleStore(
             id = entity.id,
             merchantContains = entity.merchantContains,
             categoryId = entity.categoryId,
-            updatedAtEpochMs = entity.updatedAtEpochMs
+            updatedAtEpochMs = entity.updatedAtEpochMs,
+            counterpartyId = entity.counterpartyId
         )
     }
 }

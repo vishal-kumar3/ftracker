@@ -59,6 +59,7 @@ data class TransactionInboxItem(
     val isDuplicateOfReviewed: Boolean = false,
     val tags: List<String> = emptyList(),
     val note: String? = null,
+    val counterpartyId: String? = null,
     /** The flagged twin, for "Same as …" (only set on a possible duplicate). */
     val duplicateOfMerchant: String? = null,
     val duplicateOfAmountMinor: Long? = null,

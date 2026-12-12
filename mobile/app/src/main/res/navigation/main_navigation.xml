@@ -34,6 +34,17 @@
         <argument
             android:name="accountId"
             app:argType="string" />
+        <action
+            android:id="@+id/action_cardDetail_to_accountIdentifiers"
+            app:destination="@id/accountIdentifiersFragment" />
+    </fragment>
+    <fragment
+        android:id="@+id/accountIdentifiersFragment"
+        android:name="com.ftracker.mobile.feature.accounts.presentation.AccountIdentifiersFragment"
+        android:label="@string/account_identifiers_title">
+        <argument
+            android:name="accountId"
+            app:argType="string" />
     </fragment>
 
     <fragment

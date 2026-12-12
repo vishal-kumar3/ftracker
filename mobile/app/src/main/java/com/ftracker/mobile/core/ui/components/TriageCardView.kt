@@ -46,11 +46,13 @@ class TriageCardView @JvmOverloads constructor(
     private var onKeepBothClick: (() -> Unit)? = null
     private var onDiscardDuplicateClick: (() -> Unit)? = null
     private var onAddMerchantClick: (() -> Unit)? = null
+    private var onWhichAccountClick: (() -> Unit)? = null
 
     init {
         binding.triageKeepBoth.setOnClickListener { onKeepBothClick?.invoke() }
         binding.triageDiscardDuplicate.setOnClickListener { onDiscardDuplicateClick?.invoke() }
         binding.triageUnknown.setOnClickListener { onAddMerchantClick?.invoke() }
+        binding.triageAccountPrompt.setOnClickListener { onWhichAccountClick?.invoke() }
         binding.triageAlertToggle.setOnClickListener {
             isAlertExpanded = !isAlertExpanded
             applyAlert()
@@ -77,6 +79,12 @@ class TriageCardView @JvmOverloads constructor(
 
     fun setOnAddMerchantClick(listener: (() -> Unit)?): Unit {
         onAddMerchantClick = listener
+    }
+    fun setOnWhichAccountClick(listener: (() -> Unit)?): Unit {
+        onWhichAccountClick = listener
+    }
+    fun setAccountPromptVisible(isVisible: Boolean): Unit {
+        binding.triageAccountPrompt.isVisible = isVisible
     }
 
     fun bind(model: TriageCardModel): Unit {

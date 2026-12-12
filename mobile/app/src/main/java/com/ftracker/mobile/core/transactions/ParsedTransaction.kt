@@ -21,7 +21,8 @@ data class ParsedTransaction(
     val rawText: String,
     val occurredAtEpochMs: Long? = null,
     val isTimeUnknown: Boolean = false,
-    val merchantRaw: String? = null
+    val merchantRaw: String? = null,
+    val counterpartyAccountMask: String? = null
 )
 
 data class PaymentInstrument(

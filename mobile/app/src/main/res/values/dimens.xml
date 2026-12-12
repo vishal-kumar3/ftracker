@@ -28,5 +28,6 @@
     <dimen name="min_touch_target">@dimen/size_touch_min</dimen>
     <dimen name="divider_inset">@dimen/space_16</dimen>
     <dimen name="inbox_category_match_list_height">200dp</dimen>
+    <dimen name="picker_max_height">400dp</dimen>
     <item name="alpha_disabled" format="float" type="dimen">0.38</item>
 </resources>

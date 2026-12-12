@@ -65,6 +65,18 @@
             app:layout_constraintStart_toStartOf="@id/merchantText"
             app:layout_constraintTop_toBottomOf="@id/metaText" />
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/whichAccountButton"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/content_spacing"
+            android:minHeight="@dimen/min_touch_target"
+            android:text="@string/picker_which_account"
+            android:visibility="gone"
+            app:layout_constraintStart_toStartOf="@id/merchantText"
+            app:layout_constraintTop_toBottomOf="@id/accountGuessText" />
+
         <TextView
             android:id="@+id/confidenceText"
             android:layout_width="0dp"
@@ -74,7 +86,7 @@
             android:textColor="?attr/colorOnSurfaceVariant"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="@id/merchantText"
-            app:layout_constraintTop_toBottomOf="@id/accountGuessText" />
+            app:layout_constraintTop_toBottomOf="@id/whichAccountButton" />
 
         <com.google.android.material.chip.Chip
             android:id="@+id/statusChip"

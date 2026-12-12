@@ -4,6 +4,7 @@ import androidx.room.withTransaction
 import com.ftracker.mobile.core.database.FtrackerDatabase
 import com.ftracker.mobile.core.transactions.CaptureKind
 import com.ftracker.mobile.core.transactions.CounterpartyIdentifiers
+import com.ftracker.mobile.core.transactions.OwnTransferProposal
 import com.ftracker.mobile.feature.budgets.domain.BudgetableCategories
 import com.ftracker.mobile.core.transactions.MoneyInSignals
 import com.ftracker.mobile.core.transactions.PaymentInstrumentType
@@ -34,6 +35,8 @@ import com.ftracker.mobile.feature.transactions.data.local.CapturedAlertWithTran
 import com.ftracker.mobile.feature.transactions.data.local.ReconcileCandidateRow
 import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
 import com.ftracker.mobile.feature.transactions.data.local.TransactionInboxDao
+import com.ftracker.mobile.feature.transactions.data.local.TransactionFactDao
+import com.ftracker.mobile.feature.transactions.data.local.TransactionFactEntity
 import com.ftracker.mobile.feature.transactions.data.local.TransactionSyncRow
 import com.ftracker.mobile.feature.transactions.data.local.UnmatchedAlertExportRow
 import com.ftracker.mobile.feature.transactions.data.local.InboxTwinState
@@ -75,18 +78,61 @@ class RoomTransactionInboxRepository(
     private val dao: TransactionInboxDao = database.transactionInboxDao(),
     private val accountDao: AccountDao = database.accountDao(),
     private val counterpartyDao: CounterpartyDao = database.counterpartyDao(),
+    private val factDao: TransactionFactDao = database.transactionFactDao(),
     private val clock: Clock = Clock.systemUTC(),
     private val csvLedgerExporter: CsvLedgerExporter = CsvLedgerExporter(),
     private val onStatementCaptured: ((CardStatementEntity) -> Unit)? = null,
     private val ruleStore: MerchantRuleStore? = null
 ) : TransactionInboxRepository {
+    override suspend fun assignAccount(transactionId: String, accountId: String, rememberAlias: Boolean): Boolean {
+        return database.withTransaction {
+            val row: TransactionEntity = dao.findTransactionById(transactionId) ?: return@withTransaction false
+            if (row.deletedAtEpochMs != null || row.isReviewed || row.type == "TRANSFER") {
+                return@withTransaction false
+            }
+            val account: AccountEntity = accountDao.findAccountById(accountId)
+                ?.takeIf { it.deletedAtEpochMs == null } ?: return@withTransaction false
+            val now: Long = clock.millis()
+            val instrumentType: String = if (account.kind == "CREDIT_CARD") "CREDIT_CARD"
+                else if (account.kind == "DEBIT_CARD") "DEBIT_CARD"
+                else "ACCOUNT"
+            val updated: Int = dao.assignAccount(transactionId, accountId, instrumentType, now)
+            if (updated > 0 && rememberAlias && !row.instrumentLastDigits.isNullOrBlank()) {
+                val bankCode: String? = row.sourceBankCode ?: account.bankCode
+                if (bankCode != null) {
+                    val value: String = "$bankCode:${row.instrumentLastDigits}"
+                    val existing: AccountIdentifierEntity? = accountDao.findIdentifierAnyState(
+                        accountId, AccountIdentifierEntity.ISSUER_ALIAS, value
+                    )
+                    if (existing != null) {
+                        accountDao.restoreAndRepointIdentifier(
+                            existing.id, accountId, AccountIdentifierEntity.SOURCE_USER, now
+                        )
+                    } else {
+                        accountDao.insertIdentifier(
+                            AccountIdentifierEntity.issuerAlias(
+                                accountId = accountId,
+                                bankCode = bankCode,
+                                digits = row.instrumentLastDigits,
+                                source = AccountIdentifierEntity.SOURCE_USER,
+                                nowEpochMs = now
+                            )
+                        )
+                    }
+                }
+            }
+            updated > 0
+        }
+    }
     private val statementPaymentLinker: StatementPaymentLinker by lazy {
         StatementPaymentLinker(database = database, accountDao = accountDao, transactionDao = dao, clock = clock)
     }
-    private val counterpartyLearner: CounterpartyLearner by lazy { CounterpartyLearner(counterpartyDao, dao) }
-    suspend fun countSimilarToCounterparty(counterpartyId: String): Int = counterpartyLearner.similar(counterpartyId).size
-    suspend fun applyCounterpartyToSimilar(counterpartyId: String): Int =
+    private val counterpartyLearner: CounterpartyLearner by lazy { CounterpartyLearner(counterpartyDao, dao, database) }
+    override suspend fun countSimilarToCounterparty(counterpartyId: String): Int = counterpartyLearner.similar(counterpartyId).size
+    override suspend fun applyCounterpartyToSimilar(counterpartyId: String): Int =
         counterpartyLearner.applyToSimilar(counterpartyId, clock.millis())
+    override suspend fun counterpartyIdForTransaction(transactionId: String): String? =
+        dao.findTransactionById(transactionId)?.counterpartyId
 
     override fun observeInbox(): Flow<List<TransactionInboxItem>> {
         return combine(
@@ -286,6 +332,55 @@ class RoomTransactionInboxRepository(
         return changedCount
     }
 
+    override suspend fun backfillCaptureMetadata(): Int {
+        val parser: RegexTransactionParser = RegexTransactionParser()
+        var total: Int = 0
+        var afterId: String = ""
+        while (true) {
+            val ids: List<String> = factDao.idsMissingFacts(afterId, 200)
+            if (ids.isEmpty()) break
+            afterId = ids.last()
+            for (transactionId in ids) {
+                val transaction: TransactionEntity = dao.findTransactionById(transactionId) ?: continue
+                val alert: CapturedAlertEntity = dao.findAlertById(transaction.sourceAlertId) ?: continue
+                val input: TransactionAlertInput = TransactionAlertInput(
+                    sourceId = alert.notificationKey,
+                    sourcePackage = alert.sourcePackage,
+                    title = alert.title,
+                    text = alert.text,
+                    postedAtEpochMs = alert.postedAtEpochMs
+                )
+                val parsed: ParsedTransaction = parser.parseResult(input).transaction ?: continue
+                val inserted: Long = factDao.insert(buildTransactionFact(alert, parsed))
+                if (inserted != -1L) total += 1
+            }
+        }
+        return total
+    }
+
+    private fun buildTransactionFact(alert: CapturedAlertEntity, parsed: ParsedTransaction): TransactionFactEntity {
+        val keys: List<com.ftracker.mobile.core.transactions.IdentifierKey> =
+            CounterpartyIdentifiers.fromText(parsed.rawText, parsed.merchantName)
+        val vpa: String? = keys.firstOrNull { it.idType == CounterpartyIdentifiers.VPA }?.value
+        return TransactionFactEntity(
+                id = UUID.randomUUID().toString(),
+                sourceAlertId = alert.id,
+                merchantRaw = parsed.merchantRaw ?: parsed.merchantName,
+                payerName = null,
+                payeeVpa = vpa,
+                payeeAccountMask = parsed.counterpartyAccountMask,
+                payeeIfsc = null,
+                payerVpa = null,
+                payerAccountMask = null,
+                referenceKind = parsed.reference?.let { "REFERENCE" },
+                utr = parsed.reference,
+                rrn = null,
+                orderId = null,
+                gatewayDescriptor = null,
+                fieldSourceJson = null
+        )
+    }
+
     private suspend fun persistParsedResult(
         alert: CapturedAlertEntity,
         result: TransactionParseResult,
@@ -391,6 +486,17 @@ class RoomTransactionInboxRepository(
         val counterparty: CounterpartyEntity? = counterpartyLearner.resolve(
             CounterpartyIdentifiers.fromText(parsedTransaction.rawText, parsedTransaction.merchantName)
         )
+        val fact: TransactionFactEntity = buildTransactionFact(alert, parsedTransaction)
+        val transferTargetId: String? = if (
+            kind == CaptureKind.OTHER && parsedTransaction.type == TransactionType.DEBIT
+        ) {
+            OwnTransferProposal.propose(
+                account = account,
+                facts = fact,
+                counterparty = counterparty,
+                accounts = accountDao.listActiveAccounts()
+            )
+        } else null
         val transactionId: String = UUID.randomUUID().toString()
         dao.insertTransaction(
             TransactionEntity(
@@ -415,13 +521,17 @@ class RoomTransactionInboxRepository(
                 possibleDuplicateOfId = duplicateId,
                 categoryId = MoneyInSignals.categoryIdFor(kind) ?: counterparty?.defaultCategoryId,
                 accountId = account?.id,
-                transferCounterpartyAccountId = null,
+                transferCounterpartyAccountId = transferTargetId,
                 tagsJson = captureTagsJson(kind),
                 isTimeUnknown = parsedTransaction.isTimeUnknown,
                 counterpartyId = counterparty?.id
             )
         )
-        if (MoneyInSignals.shouldAutoApprove(kind, hasAccount = account != null) && duplicateId == null) {
+        factDao.insert(fact)
+        if (transferTargetId == null &&
+            MoneyInSignals.shouldAutoApprove(kind, hasAccount = account != null) &&
+            duplicateId == null
+        ) {
             approveRow(transactionId, MoneyInSignals.categoryIdFor(kind))
         }
         return true
@@ -440,7 +550,8 @@ class RoomTransactionInboxRepository(
             updatedAt = clock.millis(),
             categoryId = categoryForApprove(
                 existingCategoryId = categoryId ?: row.categoryId,
-                merchantName = row.merchantName
+                merchantName = row.merchantName,
+                counterpartyId = row.counterpartyId
             )
         ) > 0
         if (wasUpdated) {
@@ -608,13 +719,14 @@ class RoomTransactionInboxRepository(
 
     private suspend fun categoryForApprove(
         existingCategoryId: String?,
-        merchantName: String?
+        merchantName: String?,
+        counterpartyId: String? = null
     ): String? {
         if (existingCategoryId != null) {
             return existingCategoryId
         }
         val rules: List<MerchantRuleRow> = ruleStore?.listRules().orEmpty()
-        return MerchantRuleMatcher.matchCategory(merchantName, rules)
+        return MerchantRuleMatcher.matchCategory(merchantName, rules, counterpartyId)
     }
 
     override suspend fun unapprove(transactionId: String): Boolean {
@@ -1173,7 +1285,8 @@ class RoomTransactionInboxRepository(
             isTimeUnknown = transaction?.isTimeUnknown == true,
             isDuplicateOfReviewed = transaction?.id?.let { id -> twinReviewedById[id] == true } == true,
             tags = TransactionTags.decode(transaction?.tagsJson),
-            note = transaction?.note
+            note = transaction?.note,
+            counterpartyId = transaction?.counterpartyId
         )
     }
 

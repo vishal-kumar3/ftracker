@@ -24,6 +24,8 @@ import com.ftracker.mobile.feature.transactions.data.RoomTransactionInboxReposit
 import com.ftracker.mobile.feature.transactions.domain.CategoryStore
 import com.ftracker.mobile.feature.transactions.domain.CategoryUsageSource
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxRepository
+import com.ftracker.mobile.feature.transactions.data.CounterpartyLearner
+import com.ftracker.mobile.feature.pickers.data.PickerOptionsRepository
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -63,6 +65,9 @@ class FtrackerApplication : Application() {
     val categoryUsageSource: CategoryUsageSource by lazy {
         CategoryUsageSource { sinceEpochMs: Long -> database.ledgerCategoryDao().categoryUsageSince(sinceEpochMs) }
     }
+    val pickerOptionsRepository: PickerOptionsRepository by lazy {
+        PickerOptionsRepository(database.pickerDao())
+    }
     val syncSessionStore: SyncSessionStore by lazy {
         InMemorySyncSessionStore()
     }
@@ -97,6 +102,17 @@ class FtrackerApplication : Application() {
         ThemePreferences(this).get().applyTo(this)
         applicationScope.launch {
             accountRepository.backfillAccountsFromTransactions()
+            val now: Long = System.currentTimeMillis()
+            val learner: CounterpartyLearner = CounterpartyLearner(
+                database.counterpartyDao(),
+                database.transactionInboxDao(),
+                database
+            )
+            for (account in database.accountDao().listActiveAccounts()) {
+                if (account.isApproved && account.deletedAtEpochMs == null) {
+                    learner.ensureOwnAccount(account, now)
+                }
+            }
             accountRepository.refreshOverdueStatuses()
             transactionInboxRepository.reparseUnmatchedAlerts()
             transactionInboxRepository.backfillCaptureMetadata()

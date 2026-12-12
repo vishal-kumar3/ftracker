@@ -1,0 +1,53 @@
+package com.ftracker.mobile.feature.pickers.data
+
+import androidx.room.Dao
+import androidx.room.Query
+
+data class AccountPickerRow(
+    val id: String,
+    val displayName: String,
+    val lastDigits: String?,
+    val usageCount: Int,
+    val lastUsedAt: Long?,
+    val identifierValues: String?
+)
+
+data class MerchantPickerRow(
+    val id: String?,
+    val label: String,
+    val usageCount: Int,
+    val lastUsedAt: Long?,
+    val source: String
+)
+
+@Dao
+interface PickerDao {
+    @Query("""
+        SELECT a.id AS id, a.displayName AS displayName, a.lastDigits AS lastDigits,
+               COUNT(t.id) AS usageCount, MAX(t.occurredAtEpochMs) AS lastUsedAt,
+               (SELECT group_concat(value, '|') FROM account_identifiers i
+                WHERE i.accountId=a.id AND i.deletedAtEpochMs IS NULL) AS identifierValues
+        FROM accounts a
+        LEFT JOIN transactions t ON t.accountId=a.id AND t.isReviewed=1 AND t.deletedAtEpochMs IS NULL
+        WHERE a.isArchived=0 AND a.deletedAtEpochMs IS NULL
+        GROUP BY a.id
+    """)
+    suspend fun listAccounts(): List<AccountPickerRow>
+
+    @Query("""
+        SELECT NULL AS id, MAX(TRIM(t.merchantName)) AS label,
+               COUNT(t.id) AS usageCount, MAX(t.occurredAtEpochMs) AS lastUsedAt,
+               'TRANSACTION' AS source
+        FROM transactions t
+        WHERE t.isReviewed=1 AND t.deletedAtEpochMs IS NULL
+          AND t.merchantName IS NOT NULL AND TRIM(t.merchantName) != ''
+        GROUP BY LOWER(TRIM(t.merchantName))
+        UNION ALL
+        SELECT c.id AS id, TRIM(c.displayName) AS label,
+               0 AS usageCount, NULL AS lastUsedAt, 'COUNTERPARTY' AS source
+        FROM counterparties c
+        WHERE c.deletedAtEpochMs IS NULL AND c.kind != 'OWN_ACCOUNT'
+          AND c.displayName IS NOT NULL AND TRIM(c.displayName) != ''
+    """)
+    suspend fun listMerchants(): List<MerchantPickerRow>
+}

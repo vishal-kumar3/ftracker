@@ -12,6 +12,25 @@ import kotlin.test.assertTrue
 
 class AccountMatcherTest {
     @Test
+    fun issuerAliasHitsWhenLiveAndMissesWhenDeleted(): Unit {
+        val account: AccountEntity = createCard("card", "HDFC", "2468")
+        val live: AccountIdentifierEntity = AccountIdentifierEntity.issuerAlias(
+            "card", "HDFC", "2468", AccountIdentifierEntity.SOURCE_USER, 1L
+        )
+        assertEquals(
+            "card",
+            AccountMatcher.findByAlias(listOf(account), listOf(live), "HDFC", "2468")?.id
+        )
+        assertNull(
+            AccountMatcher.findByAlias(
+                listOf(account),
+                listOf(live.copy(deletedAtEpochMs = 2L)),
+                "HDFC",
+                "2468"
+            )
+        )
+    }
+    @Test
     fun suffixRequiresOneCompatibleCardAndExactIdentityWins(): Unit {
         val one = createCard("one", "SBI", "1234")
         val two = createCard("two", "SBI", "5234")
