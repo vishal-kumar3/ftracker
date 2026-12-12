@@ -2,7 +2,8 @@
 
 Status: 2026-12-01 · checked against `main` @ `4e54b14` (PR #33) · items already shipped are left out    
 Updated 2026-12-12: added P0b (parsing and identity mapping) against `main` @ `f3f6f9e`.  
-Updated 2026-12-12: recorded the owner decisions for P0b (see spec "Decisions (2026-12-12)"), added P-P1, and numbered the implementation order.
+Updated 2026-12-12: recorded the owner decisions for P0b (see spec "Decisions (2026-12-12)"), added P-P1, and numbered the implementation order.  
+Updated 2026-12-12: recorded decision 5 (identifiers shown in full in the app; every export asks Masked or Full) and added P-X1.
 Audience: implementing agents and Harsh  
 Sources: [`parser-accuracy-plan.md`](../features/parser-accuracy-plan.md), [`spending-insights.md`](../features/spending-insights.md) ("Missing or wrong"), [`feature-credit-utilization-awareness.md`](../features/feature-credit-utilization-awareness.md), open review findings on PRs #23 and #24, [`docs/canvases/`](../canvases/) audits. Each item below was re-checked in code on `main`.
 
@@ -85,10 +86,11 @@ Shipped already (do not redo): dedupe of Gmail re-posts and account-less twins (
 Spec: [`parsing-identity-plan.md`](../features/parsing-identity-plan.md) (requirements, findings with aggregate counts, design, tests per area). **UI changes must follow the Figma page "Parsing & identity mapping — Dec 2026": https://www.figma.com/design/OCEPKwkGXRPi5mPAiamgTD/?node-id=2137-2196** (frame links in the spec). Work these in the numbered order below, after S5/S8 (both folded in here). Fixtures stay synthetic.
 
 **Owner decisions (2026-12-12)**, details in the spec's [Decisions (2026-12-12)](../features/parsing-identity-plan.md#decisions-2026-12-12):
-1. Other people's UPI IDs, phone numbers and account identifiers are stored **in full** in the on-device DB; still masked in CSV exports, logs, screenshots and repo fixtures.
+1. Other people's UPI IDs, phone numbers and account identifiers are stored **in full** in the on-device DB; display and export follow decision 5.
 2. Noise alerts (promos, OTPs) are **kept**: stored and flagged noise, hidden from Inbox by default, kept for future analysis.
 3. Vague "card" alerts get **no default type and no fallback account**: assign only when the last 4 matches exactly one saved account, custom card or alias; otherwise unassigned + "which account?" prompt (P2), which includes #50's type picker.
 4. Account and merchant pickers are filled from the DB, ordered by usage frequency, ties by most recent use, with type-to-filter (new slice P-P1).
+5. In the app those identifiers are **shown in full** (no masking, no tap-to-reveal). Every export (CSV, card statements CSV, future/web exports) **asks Masked or Full** before writing; default selection Masked, always asked. Logs, screenshots and repo fixtures stay masked (new slice P-X1).
 
 ### Implementation order
 
@@ -114,8 +116,11 @@ Spec: [`parsing-identity-plan.md`](../features/parsing-identity-plan.md) (requir
 20. [ ] **P-C4 · Learn identifiers from statement import (UTR, else amount + IST day + account)** (M · Opus plan first) — depends on: P-C2
 21. [ ] **P-C5 · Sync GET counterparties + web Counterparties view (Figma W1)** (M · Sonnet build) — depends on: P-C2
 22. [ ] **P-R4 · Teach the parser: local user templates (Figma P6)** (L · Opus plan first) — depends on: P-R2
+23. [ ] **P-X1 · Export asks Masked or Full (default Masked, always asked) for CSV, card statements CSV and future/web exports; Masked masks third-party VPAs/phones/account numbers and raw text, Full writes as stored; replaces S7's "Show full alert text" checkbox (#44, merged); app shows identifiers in full (decision 5, spec section G; export-choice dialog needs a Figma frame later)** (S · Sonnet build) — depends on: P-C2, S7 (#44, merged)
 
 Order note: P-P1 is new (decision 4) and placed after P-A1 and P-C2, which store the accounts/aliases and counterparties it lists; P-A2 and P-C3 depend on P-P1. The rest of the order is unchanged.
+
+Order note (decision 5): P-X1 is new and appended at 23 so earlier numbers stay the same; it depends on P-C2 and the merged S7 export, so it may be built any time after P-C2.
 
 ## P1 · Insights and UX fixes (open review findings, re-checked on main)
 

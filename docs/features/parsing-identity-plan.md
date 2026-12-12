@@ -193,8 +193,8 @@ UI: Figma page **"Parsing & identity mapping — Dec 2026"** in the redesign fil
 - **Learning**: user edits payee → add NAME_ALIAS + any identifiers on that row; "Apply to N similar" over past rows. Statement import (P-C4): for a matched line (UTR, else amount + day + account), add STATEMENT-sourced VPA/phone identifiers to the row's counterparty at lower confidence; never auto-merge two counterparties.
 - **Merge/split/forget**: merge moves identifiers and `transactions.counterpartyId` with undo; split moves chosen identifiers to a new counterparty; forget soft-deletes identifiers (privacy).
 - **Rules**: merchant rules can target a counterparty id, not only a name substring.
-- **Sync/web (P-C5)**: `GET /api/v1/counterparties` (+identifiers, masked VPAs by default) and `counterpartyId` on transactions; read-only in v1. Web Counterparties view.
-- Privacy (decision 1): other people's VPAs, phone numbers and account identifiers are **stored in full** in the on-device DB (`counterparty_identifiers.normalizedValue`, `transaction_facts` VPA/phone/mask fields). They stay **masked** in CSV exports (unless the user ticks "include sensitive identifiers"), logs, screenshots and repo fixtures, and the privacy-fixtures rule still applies: never commit real data; use synthetic values such as `1357`, `2468`, `asha.test@okaxis`.
+- **Sync/web (P-C5)**: `GET /api/v1/counterparties` (+identifiers; the local dashboard shows them in full like the phone, decision 5; any web export asks Masked or Full, section G) and `counterpartyId` on transactions; read-only in v1. Web Counterparties view.
+- Privacy (decisions 1 and 5): other people's VPAs, phone numbers and account identifiers are **stored in full** in the on-device DB (`counterparty_identifiers.normalizedValue`, `transaction_facts` VPA/phone/mask fields) and **shown in full in the app**, with no masking or tap-to-reveal. Every export asks **Masked** or **Full** before writing (section G, slice P-X1). Logs, screenshots and repo fixtures stay masked, and the privacy-fixtures rule still applies: never commit real data; use synthetic values such as `1357`, `2468`, `asha.test@okaxis`.
 
 ### Tests
 - Migration v21→v22 (`MigrationTestHelper`), backfill test; `CounterpartyResolverTest` priority order and "never override USER"; repository tests for learn-on-edit and apply-to-similar; statement-learning test with a synthetic SBI-style narration `UPI/DR/600000001357/TESTMERC/SAMP/asha.test@ok/UPI`; merge/split/forget with undo; Sync GET contract test (`SyncApi`); web `syncClient` types + `CounterpartiesView` component test; emulator: post two synthetic alerts with the same VPA → second fills the name.
@@ -235,6 +235,35 @@ UI: Figma page **"Parsing & identity mapping — Dec 2026"** in the redesign fil
 
 ---
 
+## G. Export Masked / Full choice (decision 5, new slice P-X1)
+
+### Requirements
+- **In the app** (phone screens, counterparty detail, Inbox card, and the web dashboard reading the phone): other people's UPI IDs, phone numbers and account identifiers are shown **in full**. No masking and no tap-to-reveal.
+- **Every export asks first.** Before writing a file, the CSV ledger export, the card statements CSV, and any future phone or web dashboard export show a **Masked / Full** choice. The file is written only after the user confirms the choice; Cancel writes nothing.
+- **Masked**: third-party identifiers (VPAs, phone numbers, account numbers/masks beyond the last 4) in structured columns, and the `raw_alert_text` (masked raw text), are written in masked form (`asha.***@okaxis`, `******1357`, `XX2468`).
+- **Full**: those values are written as stored.
+- **Default selection: Masked** (preselected, the safer choice if the file is shared or attached somewhere). The dialog still always appears; the choice is never skipped or remembered as "don't ask again".
+- Logs, screenshots and repo fixtures stay masked; the privacy-fixtures rule is unchanged.
+
+### Design and plan
+- Replace S7's opt-in checkbox **Show full alert text** (`CsvExportOptions.showFullAlertText`, default off) with a required radio choice **Masked** (default) / **Full** in the existing export dialog (`dialog_export_csv.xml`, XML Views). One `ExportPrivacy.MASKED|FULL` value drives the ledger CSV, the unmatched-alert rows and `card_statements.csv` in the same export.
+- Extend masking from `raw_alert_text` to any structured identifier columns added by P-C1/P-C2 (VPA, phone, counterparty account). Reuse `AlertTextMasker` for raw text.
+- Web: if a dashboard export is added, it shows the same choice with the same default.
+- **S7 / PR #44:** #44 is **merged** on 2026-12-12 (16:00 IST, `9fef532`). It masks `raw_alert_text` by default and offers the optional "Show full alert text" checkbox; it does not ask Masked or Full, and it does not mask structured columns. P-X1 changes this merged behaviour to the required choice. Nothing on the PR needs doing.
+
+### Tests
+- `CsvLedgerExporterTest`: Masked output contains no full VPA (e.g. `asha.test@okaxis`) and no full phone number (e.g. `9000001357`), in `raw_alert_text` or structured identifier columns; Full output keeps them exactly as stored.
+- Masked card statements CSV masks any identifier it carries; Full keeps it.
+- ViewModel/dialog test: export does not start until a choice is confirmed; Masked is preselected; Cancel writes no file; the choice is asked again on the next export.
+- Emulator: export twice with synthetic data, once Masked and once Full, and check both files.
+- Web (if a dashboard export exists): component test for the same prompt and default.
+- Privacy: test fixtures use synthetic identifiers only.
+
+### UI
+- Figma page: https://www.figma.com/design/OCEPKwkGXRPi5mPAiamgTD/?node-id=2137-2196. **An export-choice dialog (Masked / Full) needs a Figma frame later**; none exists yet (Figma not edited).
+
+---
+
 ## Implementation order
 
 Sizes: **S** ≤1 day Sonnet build · **M** 1–3 days · **L** Opus plan-then-build. Each slice is one branch/PR per [`pending.md`](../planning/pending.md) workflow. The same numbered order is in the P0b section of [`pending.md`](../planning/pending.md).
@@ -263,16 +292,20 @@ UI for every slice with screens: [Figma page "Parsing & identity mapping — Dec
 | 18 | **P-N2** | Display Title Case with keep-list (closes P2 item) | S | P-N1 |
 | 19 | **P-E5** | Info alerts routing (refund initiated, failed, mandate, SIP, gift card) | M | P-C1 |
 | 20 | **P-C4** | Learn identifiers from statement import (UTR / amount+day join) | M | P-C2 |
-| 21 | **P-C5** | Sync GET counterparties + web Counterparties view (Figma W1); identifiers masked in sync/web by default | M | P-C2 |
+| 21 | **P-C5** | Sync GET counterparties + web Counterparties view (Figma W1); identifiers shown in full in the dashboard like the phone (decision 5) | M | P-C2 |
 | 22 | **P-R4** | Teach the parser (local templates, Figma P6) | L | P-R2 |
+| 23 | **P-X1** | **New.** Export asks Masked or Full (default Masked) for the CSV, card statements CSV and any future/web export; replaces S7's "Show full alert text" checkbox; app shows identifiers in full (section G) | S | P-C2 (and S7/#44, merged) |
 
 Order change from the first draft: **P-P1** (DB-backed frequency pickers) is new and sits at 14, after P-A1 and P-C2, because it lists saved accounts/aliases and stored counterparties; P-A2 and P-C3 now depend on it because their prompts and linking sheet use those pickers. Nothing else moved. P-R3 stays at 3 although noise storage gets its own column only in P-C1: until then it can mark noise with the existing unmatched state.
+
+Later change (decision 5): **P-X1** (export Masked/Full choice) is new and appended at 23. It depends only on P-C2, which adds the stored counterparty identifiers the export masks, and on the merged S7 export, so it could also be built any time after P-C2; it is last so the earlier numbering stays the same.
 
 ## Decisions (2026-12-12)
 
 Owner decisions. They replace the earlier open questions.
 
-1. **Other people's identifiers are stored in full on the device.** UPI IDs, phone numbers and account identifiers of counterparties are stored in full in the on-device DB. They stay **masked** in CSV exports, logs, screenshots and any repo fixtures. The privacy-fixtures rule still applies: never commit real data; use synthetic digits such as `1357` or `2468`. Affects: E (privacy line), P-C1, P-C2, P-C5.
+1. **Other people's identifiers are stored in full on the device.** UPI IDs, phone numbers and account identifiers of counterparties are stored in full in the on-device DB. How they are shown and exported is set by decision 5: shown in full in the app; exports ask Masked or Full; logs, screenshots and any repo fixtures stay masked. The privacy-fixtures rule still applies: never commit real data; use synthetic digits such as `1357` or `2468`. Affects: E (privacy line), P-C1, P-C2, P-C5, P-X1.
 2. **Noise alerts are kept, not dropped.** Promos, OTPs and similar alerts are stored and flagged as noise, hidden from Inbox by default, and kept for future analysis. Affects: A (bundle lines), B (noise classifier), P-R3, P-E3, P-C1.
 3. **Vague "card" alerts: no default account type and no fallback account.** First match the last 4 against saved account identifiers: real cards and accounts, plus user-created custom cards and aliases. Exactly one match → assign that account. Otherwise leave the transaction unassigned and show the "which account?" prompt in Inbox (Figma P2). The existing test pinning a vague card to `BANK` (`AccountMatcherTest.resolveOrCreateNeverTurnsBankIntoCreditCard`) must change in P-A1. #50's account type picker is part of the prompt. Affects: C, P-A1, P-A2.
 4. **Account and merchant pickers are filled from the DB.** Used by the Approve dialog, edit screens, "which account?" and counterparty linking. Accounts: saved cards and accounts plus custom cards. Merchants and payees: known merchants and counterparties. Both ordered by usage frequency, ties broken by most recent use, with type-to-filter search. New slice P-P1 (section F). Figma frames P2 and P5 should show frequency-ordered DB options (frames not edited).
+5. **Display in full; exports ask Masked or Full.** In the app, other people's UPI IDs, phone numbers and account identifiers are shown in full, with no masking or tap-to-reveal. Every export (CSV export, card statements CSV, any future or web dashboard export) asks the user to choose **Masked** or **Full** before writing the file. Masked replaces third-party identifiers (VPAs, phones, account numbers) and the masked raw text with masked forms; Full includes them as stored. Default selection: **Masked** (safer if the file is shared), but the dialog always asks. Logs, screenshots and repo fixtures stay masked; the privacy-fixtures rule is unchanged. Owned by new slice P-X1 (section G). S7 (#44, merged 2026-12-12) masks raw text by default behind an optional "Show full alert text" checkbox and must be changed to this required choice. An export-choice dialog needs a Figma frame later.
