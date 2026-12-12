@@ -38,6 +38,7 @@ import com.ftracker.mobile.feature.transactions.domain.AlertFingerprint
 import com.ftracker.mobile.feature.transactions.domain.AnnotationsSyncUpdate
 import com.ftracker.mobile.feature.transactions.domain.CategorySyncUpdate
 import com.ftracker.mobile.feature.transactions.domain.DeleteSyncUpdate
+import com.ftracker.mobile.feature.transactions.domain.CsvExportOptions
 import com.ftracker.mobile.feature.transactions.domain.ManualTransactionCreate
 import com.ftracker.mobile.feature.transactions.domain.StatementImportMiss
 import com.ftracker.mobile.feature.transactions.domain.StatementImportRequest
@@ -88,8 +89,18 @@ class RoomTransactionInboxRepository(
         }
     }
 
-    override suspend fun exportLedgerCsv(includeUnmatchedAlerts: Boolean, writer: Writer): Int {
-        val unmatchedAlerts: List<UnmatchedAlertExportRow> = if (includeUnmatchedAlerts) {
+    override suspend fun exportCardStatementsCsv(writer: Writer): Int {
+        val accountsById: Map<String, AccountEntity> = accountDao.listActiveAccounts()
+            .associateBy { account -> account.id }
+        return csvLedgerExporter.writeCardStatements(
+            writer = writer,
+            statements = accountDao.listActiveStatementsForExport(),
+            accountsById = accountsById
+        )
+    }
+
+    override suspend fun exportLedgerCsv(options: CsvExportOptions, writer: Writer): Int {
+        val unmatchedAlerts: List<UnmatchedAlertExportRow> = if (options.includeUnmatchedAlerts) {
             dao.listUnmatchedAlertsForExport()
         } else {
             emptyList()
@@ -98,9 +109,10 @@ class RoomTransactionInboxRepository(
             .associateBy { account -> account.id }
         return csvLedgerExporter.writeLedger(
             writer = writer,
-            transactions = dao.listReviewedTransactionsForExport(),
+            transactions = dao.listTransactionsForExport(includePending = options.includePending),
             unmatchedAlerts = unmatchedAlerts,
-            accountsById = accountsById
+            accountsById = accountsById,
+            maskRawText = !options.showFullAlertText
         )
     }
 

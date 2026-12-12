@@ -373,15 +373,22 @@ interface TransactionInboxDao {
                transactions.updatedAtEpochMs AS updatedAtEpochMs,
                transactions.possibleDuplicateOfId AS possibleDuplicateOfId,
                transactions.accountId AS accountId,
-               transactions.transferCounterpartyAccountId AS transferCounterpartyAccountId
+               transactions.transferCounterpartyAccountId AS transferCounterpartyAccountId,
+               transactions.isReviewed AS isReviewed,
+               transactions.categoryId AS categoryId,
+               transactions.note AS note,
+               transactions.tagsJson AS tagsJson,
+               transactions.isTimeUnknown AS isTimeUnknown,
+               captured_alerts.parserVersion AS parserVersion,
+               COALESCE(captured_alerts.normalizedText, captured_alerts.text) AS rawAlertText
         FROM transactions
         INNER JOIN captured_alerts ON captured_alerts.id = transactions.sourceAlertId
         WHERE transactions.deletedAtEpochMs IS NULL
-          AND transactions.isReviewed = 1
+          AND (transactions.isReviewed = 1 OR :includePending)
         ORDER BY transactions.occurredAtEpochMs ASC, transactions.createdAtEpochMs ASC
         """
     )
-    suspend fun listReviewedTransactionsForExport(): List<TransactionExportRow>
+    suspend fun listTransactionsForExport(includePending: Boolean = false): List<TransactionExportRow>
 
     @Query(
         """

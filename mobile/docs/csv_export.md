@@ -59,6 +59,14 @@ Default export excludes:
 
 Optional checkbox **Include unsupported raw alerts** also exports `captured_alerts` where `hasParsedTransaction = 0`. Those rows contain NFKC-normalized bank text and are more sensitive.
 
+Other dialog options (all off by default):
+
+- **Include transactions still waiting for review** adds pending (not yet approved) rows; `is_reviewed` is `false` on them. Rejected / soft-deleted rows are never exported.
+- **Show full alert text** turns off masking of `raw_alert_text`. By default (`AlertTextMasker`) every digit in a run of 4+ digits that is not a ₹/Rs/INR amount becomes `X` (account and card digits, references, phone numbers, 4-digit years) and the part of a UPI ID or email before `@` becomes `***`. Names in free text are not detected. Structured columns (`instrument_last_digits`, `reference`) are not masked.
+- **Also save card statements (second file)** opens a second save picker after the ledger for `ftracker-card-statements-YYYY-MM-DD.csv`.
+
+If the device has no system file picker, the app shows a message instead of crashing.
+
 ## Column Contract
 
 Every row uses the same header. `record_kind` is either `transaction` or `unmatched_alert`.
@@ -84,10 +92,20 @@ Every row uses the same header. `record_kind` is either `transaction` or `unmatc
 | `is_reviewed` | `true` | `false` |
 | `possible_duplicate_of_id` | advisory duplicate id | empty |
 | `created_at_*` / `updated_at_*` | transaction timestamps | first/last seen timestamps |
-| `parser_version` | empty | retained parser version |
-| `raw_alert_text` | empty | normalized unmatched alert text |
+| `parser_version` | parser version of the source alert | retained parser version |
+| `raw_alert_text` | source alert text (masked by default) | normalized unmatched alert text (masked by default) |
 | `account_id` / `account_name` | linked account when present | empty |
 | `transfer_counterparty_account_id` | transfer destination when type is TRANSFER | empty |
+| `category_id` | ledger category id when set | empty |
+| `note` | user note | empty |
+| `tags` | tags joined with `;` (e.g. `refund;one_off`) | empty |
+| `is_time_unknown` | `true` when the alert had a date but no time | empty |
+
+`is_reviewed` is `true` except for pending rows exported with the option above.
+
+### `card_statements.csv`
+
+One row per non-deleted card statement, ordered by due date: `id`, `account_id`, `account_name`, `statement_date_ist`, `due_date_ist` (IST calendar days, `yyyy-MM-dd`), `total_due` / `total_due_minor`, `minimum_due` / `minimum_due_minor`, `paid` / `paid_minor`, `status`, `source_alert_id`, `created_at_*`, `updated_at_*`.
 
 Amounts are written as both major units (`amount`, two decimals) and minor units (`amount_minor`, paise) so spreadsheet users and importers do not need to guess scale.
 
@@ -132,7 +150,7 @@ Manual checks:
 ## Current Limitations
 
 - CSV is plaintext portability, not encrypted backup or restore.
-- Pending review candidates are never exported.
+- Pending review candidates are exported only when you tick the option.
 - Soft-deleted rejected transactions are never exported.
 - Import / restore from CSV is not implemented.
 - Opening the file in cloud-synced folders (Drive, Dropbox, etc.) is the user's choice and risk; the app cannot make that safe.
