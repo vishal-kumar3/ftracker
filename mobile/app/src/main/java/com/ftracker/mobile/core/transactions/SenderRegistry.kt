@@ -61,12 +61,7 @@ object SenderRegistry {
 
     fun resolve(title: String, sourcePackage: String): SenderMatch? {
         val normalizedHeader: String? = normalizeHeader(title)
-        val channelKind: SenderChannelKind = when {
-            sourcePackage in smsApps -> SenderChannelKind.SMS
-            sourcePackage in emailApps -> SenderChannelKind.EMAIL
-            normalizedHeader != null -> SenderChannelKind.SMS
-            else -> SenderChannelKind.APP
-        }
+        val channelKind: SenderChannelKind = channelKindOf(title, sourcePackage)
         val isTrusted: Boolean = sourcePackage in senderApps || normalizedHeader != null
         val emailBank: String? = if (sourcePackage in emailApps) {
             emailSenderBanks[title.trim().lowercase(Locale.US)]
@@ -78,6 +73,24 @@ object SenderRegistry {
             return null
         }
         return SenderMatch(bankCode, channelKind, isTrusted)
+    }
+
+    fun channelKindOf(title: String, sourcePackage: String): SenderChannelKind {
+        val normalizedHeader: String? = normalizeHeader(title)
+        return when {
+            sourcePackage in smsApps -> SenderChannelKind.SMS
+            sourcePackage in emailApps -> SenderChannelKind.EMAIL
+            normalizedHeader != null -> SenderChannelKind.SMS
+            else -> SenderChannelKind.APP
+        }
+    }
+
+    fun senderIdOf(title: String, channelKind: SenderChannelKind): String? {
+        return when (channelKind) {
+            SenderChannelKind.SMS -> normalizeHeader(title)
+            SenderChannelKind.EMAIL -> title.trim().lowercase(Locale.US).ifEmpty { null }
+            SenderChannelKind.APP -> null
+        }
     }
 
     fun bankInText(text: String, skipPayeeSide: Boolean): String? {

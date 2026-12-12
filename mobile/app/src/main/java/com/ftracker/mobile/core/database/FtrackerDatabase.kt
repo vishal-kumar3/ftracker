@@ -21,6 +21,7 @@ import com.ftracker.mobile.feature.transactions.data.local.LedgerCategoryDao
 import com.ftracker.mobile.feature.transactions.data.local.LedgerCategoryEntity
 import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
 import com.ftracker.mobile.feature.transactions.data.local.TransactionInboxDao
+import com.ftracker.mobile.feature.transactions.data.local.TransactionFactsEntity
 
 @Database(
     entities = [
@@ -33,9 +34,10 @@ import com.ftracker.mobile.feature.transactions.data.local.TransactionInboxDao
         LedgerCategoryEntity::class,
         RewardEntryEntity::class,
         StatementSummaryEntity::class,
-        StatementPaymentEntity::class
+        StatementPaymentEntity::class,
+        TransactionFactsEntity::class
     ],
-    version = 21,
+    version = 22,
     exportSchema = true
 )
 abstract class FtrackerDatabase : RoomDatabase() {
@@ -401,6 +403,42 @@ abstract class FtrackerDatabase : RoomDatabase() {
                 db.execSQL("ALTER TABLE accounts ADD COLUMN utilizationTargetPercent INTEGER NOT NULL DEFAULT 30")
             }
         }
+        val MIGRATION_21_22: Migration = object : Migration(21, 22) {
+            override fun migrate(db: SupportSQLiteDatabase): Unit {
+                db.execSQL("ALTER TABLE captured_alerts ADD COLUMN channelKind TEXT")
+                db.execSQL("ALTER TABLE captured_alerts ADD COLUMN senderId TEXT")
+                db.execSQL("ALTER TABLE captured_alerts ADD COLUMN subText TEXT")
+                db.execSQL("ALTER TABLE captured_alerts ADD COLUMN isGroupSummary INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE captured_alerts ADD COLUMN matchedPatternId TEXT")
+                db.execSQL("ALTER TABLE captured_alerts ADD COLUMN parseReasons TEXT")
+                db.execSQL("ALTER TABLE captured_alerts ADD COLUMN isNoise INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE captured_alerts ADD COLUMN noiseReason TEXT")
+                db.execSQL("UPDATE captured_alerts SET isNoise = 1 WHERE parserVersion = 300")
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS transaction_facts (
+                        transactionId TEXT NOT NULL,
+                        merchantRaw TEXT,
+                        payerName TEXT,
+                        payeeVpa TEXT,
+                        payeeAccountMask TEXT,
+                        payeeIfsc TEXT,
+                        payerVpa TEXT,
+                        payerAccountMask TEXT,
+                        payerIfsc TEXT,
+                        referenceKind TEXT,
+                        utr TEXT,
+                        rrn TEXT,
+                        orderId TEXT,
+                        gatewayDescriptor TEXT,
+                        fieldSourceJson TEXT,
+                        PRIMARY KEY(transactionId),
+                        FOREIGN KEY(transactionId) REFERENCES transactions(id) ON UPDATE NO ACTION ON DELETE CASCADE
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
         val SEED_CATEGORIES_CALLBACK: RoomDatabase.Callback = object : RoomDatabase.Callback() {
             override fun onCreate(db: SupportSQLiteDatabase): Unit {
                 seedBuiltInLedgerCategories(db)
@@ -438,7 +476,8 @@ abstract class FtrackerDatabase : RoomDatabase() {
                     MIGRATION_17_18,
                     MIGRATION_18_19,
                     MIGRATION_19_20,
-                    MIGRATION_20_21
+                    MIGRATION_20_21,
+                    MIGRATION_21_22
                 )
                 .addCallback(SEED_CATEGORIES_CALLBACK)
                 .build()

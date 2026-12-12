@@ -64,7 +64,8 @@ class RegexTransactionParser(
         return TransactionParseResult(
             normalizedText = rawText,
             isFinancialCandidate = true,
-            transaction = transaction
+            transaction = transaction,
+            matchedPatternId = matchedPattern?.first?.id
         )
     }
 
@@ -174,7 +175,8 @@ class RegexTransactionParser(
             confidence = calculateConfidence(pattern, bank.second, merchantName, instrument.lastDigits, reference, balanceMinor),
             rawText = rawText,
             occurredAtEpochMs = occurredAt?.first,
-            isTimeUnknown = occurredAt?.second == true
+            isTimeUnknown = occurredAt?.second == true,
+            merchantRaw = merchantText?.trim()?.ifEmpty { null }
         )
     }
 

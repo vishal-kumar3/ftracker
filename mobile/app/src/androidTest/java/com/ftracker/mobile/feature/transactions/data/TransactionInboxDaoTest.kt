@@ -153,6 +153,8 @@ class TransactionInboxDaoTest {
         )
         val stored: CapturedAlertEntity = dao.findAlertByFingerprint(fingerprint)!!
         assertEquals(RoomTransactionInboxRepository.NOISE_PARSER_VERSION, stored.parserVersion)
+        assertTrue(stored.isNoise)
+        assertEquals("OTP", stored.noiseReason)
         assertEquals(otpText, stored.text)
         assertNotNull(stored.dismissedAtEpochMs)
         assertTrue(repository.observeInbox().first().isEmpty())
@@ -211,6 +213,8 @@ class TransactionInboxDaoTest {
         assertEquals(1, repository.reparseUnmatchedAlerts())
         val stored: CapturedAlertEntity = dao.findAlertById("legacy-noise")!!
         assertEquals(RoomTransactionInboxRepository.NOISE_PARSER_VERSION, stored.parserVersion)
+        assertTrue(stored.isNoise)
+        assertNotNull(stored.noiseReason)
         assertNotNull(stored.dismissedAtEpochMs)
         assertTrue(repository.observeInbox().first().isEmpty())
         assertEquals(0, repository.reparseUnmatchedAlerts())
