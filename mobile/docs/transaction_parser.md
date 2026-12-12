@@ -163,6 +163,7 @@ Follow this loop for every new bank, card, or wallet format:
 4. Keep the new bank-specific pattern above generic fallbacks.
 5. Run `./gradlew :app:testDebugUnitTest`.
 6. Run `./gradlew :app:assembleDebug`.
+7. Add one synthetic line for the pattern to `app/src/test/resources/parser-corpus/*.jsonl`. `ParserCorpusTest` fails if a pattern id has no line. The line schema and rules are in [Regression corpus](./supported_transaction_patterns.md#regression-corpus). Use fake values only; never a real notification.
 
 Example test shape:
 
