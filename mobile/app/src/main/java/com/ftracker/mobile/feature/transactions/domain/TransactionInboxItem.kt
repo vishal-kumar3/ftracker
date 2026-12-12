@@ -58,5 +58,9 @@ data class TransactionInboxItem(
     val isTimeUnknown: Boolean = false,
     val isDuplicateOfReviewed: Boolean = false,
     val tags: List<String> = emptyList(),
-    val note: String? = null
+    val note: String? = null,
+    /** The flagged twin, for "Same as …" (only set on a possible duplicate). */
+    val duplicateOfMerchant: String? = null,
+    val duplicateOfAmountMinor: Long? = null,
+    val duplicateOfOccurredAtEpochMs: Long? = null
 )

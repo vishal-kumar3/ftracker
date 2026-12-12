@@ -22,6 +22,10 @@ sealed interface NotificationsEvent {
     data class EditAndApprove(val update: TransactionCandidateUpdate) : NotificationsEvent
     data class Reject(val transactionId: String) : NotificationsEvent
     data class Dismiss(val alertId: String) : NotificationsEvent
+    /** Possible duplicate: it is a separate spend; clear the flag and keep it in the Inbox to file. */
+    data class NotDuplicate(val transactionId: String) : NotificationsEvent
+    /** Possible duplicate: it is the same as the flagged twin; soft-delete this one (Undo restores it). */
+    data class SameAsDuplicate(val transactionId: String) : NotificationsEvent
     data class Undo(val undo: InboxUndo) : NotificationsEvent
     data object ClearInbox : NotificationsEvent
     data class ExportCsv(
