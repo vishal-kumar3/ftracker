@@ -54,6 +54,10 @@ import com.ftracker.mobile.feature.transactions.domain.TransactionSyncCursor
 import com.ftracker.mobile.feature.transactions.domain.TransactionSyncItem
 import com.ftracker.mobile.feature.transactions.domain.TransactionSyncPage
 import com.ftracker.mobile.feature.transactions.domain.TransactionTags
+import com.ftracker.mobile.feature.transactions.data.local.CounterpartyDao
+import com.ftracker.mobile.feature.transactions.domain.CounterpartyIdentifierSyncItem
+import com.ftracker.mobile.feature.transactions.domain.CounterpartySyncItem
+import com.ftracker.mobile.feature.transactions.domain.CounterpartySyncPage
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import java.io.Writer
@@ -66,6 +70,7 @@ class RoomTransactionInboxRepository(
     private val database: FtrackerDatabase,
     private val dao: TransactionInboxDao = database.transactionInboxDao(),
     private val accountDao: AccountDao = database.accountDao(),
+    private val counterpartyDao: CounterpartyDao = database.counterpartyDao(),
     private val clock: Clock = Clock.systemUTC(),
     private val csvLedgerExporter: CsvLedgerExporter = CsvLedgerExporter(),
     private val onStatementCaptured: ((CardStatementEntity) -> Unit)? = null,
@@ -98,13 +103,14 @@ class RoomTransactionInboxRepository(
         }
     }
 
-    override suspend fun exportCardStatementsCsv(writer: Writer): Int {
+    override suspend fun exportCardStatementsCsv(writer: Writer, privacy: com.ftracker.mobile.feature.transactions.domain.ExportPrivacy): Int {
         val accountsById: Map<String, AccountEntity> = accountDao.listActiveAccounts()
             .associateBy { account -> account.id }
         return csvLedgerExporter.writeCardStatements(
             writer = writer,
             statements = accountDao.listActiveStatementsForExport(),
-            accountsById = accountsById
+            accountsById = accountsById,
+            maskIdentifiers = privacy == com.ftracker.mobile.feature.transactions.domain.ExportPrivacy.MASKED
         )
     }
 
@@ -121,7 +127,8 @@ class RoomTransactionInboxRepository(
             transactions = dao.listTransactionsForExport(includePending = options.includePending),
             unmatchedAlerts = unmatchedAlerts,
             accountsById = accountsById,
-            maskRawText = !options.showFullAlertText
+            maskRawText = if (options.showFullAlertText) false
+                else options.privacy == com.ftracker.mobile.feature.transactions.domain.ExportPrivacy.MASKED
         )
     }
 
@@ -165,7 +172,18 @@ class RoomTransactionInboxRepository(
                     lastSeenAtEpochMs = nowEpochMs,
                     parserVersion = if (isNoise) NOISE_PARSER_VERSION else PARSER_VERSION,
                     hasParsedTransaction = hasParsed,
-                    dismissedAtEpochMs = if (isNoise) nowEpochMs else null
+                    dismissedAtEpochMs = if (isNoise) nowEpochMs else null,
+                    channelKind = if (input.sourcePackage.contains("gmail", ignoreCase = true) ||
+                        input.sourcePackage.contains("email", ignoreCase = true)) "EMAIL" else "NOTIFICATION",
+                    senderId = input.title,
+                    subText = input.text.takeIf { text -> text.length <= 160 },
+                    isGroupSummary = input.isBundleLine,
+                    parseReasons = result.transaction?.confidenceReasons
+                        ?.joinToString(separator = ",") { reason -> reason.name },
+                    isNoise = isNoise,
+                    noiseReason = result.noiseReason?.name,
+                    alertKind = result.alertKind.name,
+                    isTruncated = result.isTruncated
                 )
             )
             val alert: CapturedAlertEntity = dao.findAlertByFingerprint(fingerprint)
@@ -666,6 +684,43 @@ class RoomTransactionInboxRepository(
         return TransactionSyncPage(items = items, nextCursor = nextCursor)
     }
 
+    override suspend fun listCounterpartiesForSync(
+        cursor: TransactionSyncCursor,
+        limit: Int
+    ): CounterpartySyncPage {
+        val rows = counterpartyDao.listCounterparties(
+            afterUpdatedAtEpochMs = cursor.updatedAtEpochMs,
+            afterId = cursor.id,
+            limit = limit
+        )
+        val items: List<CounterpartySyncItem> = rows.map { row ->
+            CounterpartySyncItem(
+                id = row.id,
+                kind = row.kind,
+                displayName = row.displayName,
+                defaultCategoryId = row.defaultCategoryId,
+                identifiers = counterpartyDao.listIdentifiers(row.id).map { identifier ->
+                    CounterpartyIdentifierSyncItem(
+                        id = identifier.id,
+                        idType = identifier.idType,
+                        normalizedValue = identifier.normalizedValue,
+                        source = identifier.source,
+                        confidence = identifier.confidence,
+                        lastSeenAtEpochMs = identifier.lastSeenAtEpochMs
+                    )
+                },
+                updatedAtEpochMs = row.updatedAtEpochMs,
+                deletedAtEpochMs = row.deletedAtEpochMs
+            )
+        }
+        val nextCursor: TransactionSyncCursor? = if (items.size < limit) null else {
+            items.lastOrNull()?.let { item ->
+                TransactionSyncCursor(updatedAtEpochMs = item.updatedAtEpochMs, id = item.id)
+            }
+        }
+        return CounterpartySyncPage(items = items, nextCursor = nextCursor)
+    }
+
     override suspend fun updateCategoryIfNewer(update: CategorySyncUpdate): SyncMutationResult {
         val affectedRows: Int = dao.updateCategoryIfNewer(
             id = update.transactionId,
@@ -958,7 +1013,8 @@ class RoomTransactionInboxRepository(
             descriptionRaw = row.descriptionRaw?.trim()?.ifBlank { null },
             note = row.note?.trim()?.ifBlank { null },
             tags = TransactionTags.decode(row.tagsJson),
-            isPossibleDuplicate = row.possibleDuplicateOfId != null
+            isPossibleDuplicate = row.possibleDuplicateOfId != null,
+            counterpartyId = row.counterpartyId
         )
     }
 

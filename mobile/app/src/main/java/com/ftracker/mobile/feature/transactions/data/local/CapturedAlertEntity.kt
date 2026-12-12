@@ -21,5 +21,15 @@ data class CapturedAlertEntity(
     val lastSeenAtEpochMs: Long,
     val parserVersion: Int,
     val hasParsedTransaction: Boolean,
-    val dismissedAtEpochMs: Long? = null
+    val dismissedAtEpochMs: Long? = null,
+    val channelKind: String? = null,
+    val senderId: String? = null,
+    val subText: String? = null,
+    val isGroupSummary: Boolean = false,
+    val matchedPatternId: String? = null,
+    val parseReasons: String? = null,
+    val isNoise: Boolean = false,
+    val noiseReason: String? = null,
+    val alertKind: String = "TRANSACTION",
+    val isTruncated: Boolean = false
 )

@@ -4,6 +4,7 @@ import com.ftracker.mobile.core.transactions.TransactionAlertInput
 import com.ftracker.mobile.core.transactions.TransactionParseResult
 import kotlinx.coroutines.flow.Flow
 import java.io.Writer
+import com.ftracker.mobile.feature.transactions.domain.ExportPrivacy
 
 interface TransactionInboxRepository {
     fun observeInbox(): Flow<List<TransactionInboxItem>>
@@ -27,8 +28,10 @@ interface TransactionInboxRepository {
     suspend fun undismiss(alertId: String): Boolean
     suspend fun clearInbox(): Int
     suspend fun exportLedgerCsv(options: CsvExportOptions, writer: Writer): Int
-    suspend fun exportCardStatementsCsv(writer: Writer): Int
+    suspend fun exportCardStatementsCsv(writer: Writer, privacy: ExportPrivacy = ExportPrivacy.MASKED): Int
     suspend fun listTransactionsForSync(cursor: TransactionSyncCursor, limit: Int): TransactionSyncPage
+    suspend fun listCounterpartiesForSync(cursor: TransactionSyncCursor, limit: Int): CounterpartySyncPage =
+        CounterpartySyncPage(emptyList(), null)
     suspend fun updateCategoryIfNewer(update: CategorySyncUpdate): SyncMutationResult
     suspend fun updateAnnotationsIfNewer(update: AnnotationsSyncUpdate): SyncMutationResult
     suspend fun softDeleteIfNewer(update: DeleteSyncUpdate): SyncMutationResult

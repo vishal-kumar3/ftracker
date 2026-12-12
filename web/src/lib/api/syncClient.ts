@@ -23,6 +23,8 @@ import type {
   SyncStatementSummariesResponse,
   SyncStatementSummary,
   SyncRewardEntry,
+  SyncCounterparty,
+  SyncCounterpartiesPage,
 } from "./types";
 
 export type Session = {
@@ -110,6 +112,31 @@ export function createTransaction(
     method: "POST",
     body: JSON.stringify(body),
   });
+}
+
+export function fetchCounterpartiesPage(
+  session: Session,
+  cursor: SyncCursor | null,
+  limit = 100
+): Promise<SyncCounterpartiesPage> {
+  const query = new URLSearchParams({
+    afterUpdatedAtEpochMs: String(cursor?.updatedAtEpochMs ?? 0),
+    afterId: cursor?.id ?? "",
+    limit: String(limit),
+  });
+  return request(session, `/api/v1/counterparties?${query}`);
+}
+
+export async function pullAllCounterparties(session: Session): Promise<SyncCounterparty[]> {
+  const byId = new Map<string, SyncCounterparty>();
+  let cursor: SyncCursor | null = null;
+  for (;;) {
+    const page: SyncCounterpartiesPage = await fetchCounterpartiesPage(session, cursor, 500);
+    for (const item of page.items) byId.set(item.id, item);
+    if (page.nextCursor === null) break;
+    cursor = page.nextCursor;
+  }
+  return [...byId.values()];
 }
 
 export function fetchAccountsPage(

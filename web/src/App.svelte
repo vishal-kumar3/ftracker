@@ -8,6 +8,7 @@
   import OverviewView from "./lib/components/OverviewView.svelte";
   import ReviewView from "./lib/components/ReviewView.svelte";
   import RulesView from "./lib/components/RulesView.svelte";
+  import CounterpartiesView from "./lib/components/CounterpartiesView.svelte";
   import Toast from "./lib/components/Toast.svelte";
   import { hrefFor, readRoute, type Route } from "./lib/router";
   import { ledger } from "./lib/store/ledger.svelte";
@@ -43,6 +44,7 @@
         { name: "cards", label: "Cards", href: hrefFor({ name: "cards" }) },
         { name: "budgets", label: "Budgets", href: hrefFor({ name: "budgets" }) },
         { name: "rules", label: "Rules", href: hrefFor({ name: "rules" }) },
+        { name: "counterparties", label: "Counterparties", href: hrefFor({ name: "counterparties" }) },
       ],
     },
   ];
@@ -87,6 +89,8 @@
         return "Budgets";
       case "rules":
         return "Rules";
+      case "counterparties":
+        return "Counterparties";
     }
   }
 
@@ -226,8 +230,10 @@
           <CardDetailView accountId={route.accountId} />
         {:else if route.name === "budgets"}
           <BudgetsView />
-        {:else}
+        {:else if route.name === "rules"}
           <RulesView />
+        {:else}
+          <CounterpartiesView />
         {/if}
       </div>
     </main>

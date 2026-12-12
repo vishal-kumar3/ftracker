@@ -267,7 +267,7 @@ class NotificationsViewModel internal constructor(
             is NotificationsEvent.ExportCardStatementsCsv -> exportCsv(
                 uri = event.uri,
                 successResId = R.plurals.export_statements_csv_success
-            ) { writer -> repository.exportCardStatementsCsv(writer) }
+            ) { writer -> repository.exportCardStatementsCsv(writer, event.privacy) }
             NotificationsEvent.ToggleCompactView -> {
                 val isCompact: Boolean = !mutableUiState.value.isCompactView
                 persistCompactView(isCompact)

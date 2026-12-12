@@ -457,7 +457,8 @@ interface TransactionInboxDao {
                transactions.possibleDuplicateOfId AS possibleDuplicateOfId,
                COALESCE(captured_alerts.normalizedText, captured_alerts.text) AS descriptionRaw,
                transactions.note AS note,
-               transactions.tagsJson AS tagsJson
+               transactions.tagsJson AS tagsJson,
+               transactions.counterpartyId AS counterpartyId
         FROM transactions
         LEFT JOIN captured_alerts ON captured_alerts.id = transactions.sourceAlertId
         WHERE transactions.isReviewed = 1
