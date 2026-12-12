@@ -78,6 +78,17 @@ interface TransactionInboxDao {
     @Query(
         """
         UPDATE captured_alerts
+        SET parserVersion = :parserVersion,
+            dismissedAtEpochMs = :dismissedAt
+        WHERE id = :alertId
+          AND hasParsedTransaction = 0
+        """
+    )
+    suspend fun markAlertNoise(alertId: String, parserVersion: Int, dismissedAt: Long): Int
+
+    @Query(
+        """
+        UPDATE captured_alerts
         SET dismissedAtEpochMs = :dismissedAt
         WHERE dismissedAtEpochMs IS NULL
         """
@@ -524,10 +535,11 @@ interface TransactionInboxDao {
                parserVersion
         FROM captured_alerts
         WHERE hasParsedTransaction = 0
+          AND parserVersion != :noiseParserVersion
         ORDER BY postedAtEpochMs ASC, firstSeenAtEpochMs ASC
         """
     )
-    suspend fun listUnmatchedAlertsForExport(): List<UnmatchedAlertExportRow>
+    suspend fun listUnmatchedAlertsForExport(noiseParserVersion: Int): List<UnmatchedAlertExportRow>
 
     @Query("SELECT COUNT(*) FROM captured_alerts")
     suspend fun countAlerts(): Int

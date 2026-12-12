@@ -63,7 +63,7 @@ class FtrackerNotificationListener : NotificationListenerService() {
         val application: FtrackerApplication = applicationContext as FtrackerApplication
         for (input in inputs) {
             val result: TransactionParseResult = transactionParser.parseResult(input)
-            if (result.isFinancialCandidate) {
+            if (result.isCapturable) {
                 application.applicationScope.launch {
                     application.transactionInboxRepository.capture(input, result)
                 }

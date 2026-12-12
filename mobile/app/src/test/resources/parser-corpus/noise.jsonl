@@ -1,9 +1,9 @@
-{"id":"noise-otp","pattern":"noise-otp","kind":"noise","title":"HDFCBK","text":"482913 is your OTP for login. Do not share it with anyone.","expect":{}}
-{"id":"noise-chat-message","pattern":"noise-chat-message","kind":"noise","package":"com.whatsapp","title":"Riya","text":"Are we still meeting at 6 for dinner?","expect":{}}
-{"id":"noise-promo-percent-off","pattern":"noise-promo-percent-off","kind":"noise","title":"STYLEHUB","text":"Flat 50% off on fashion this weekend. Shop now and save big!","expect":{}}
-{"id":"noise-delivery","pattern":"noise-delivery","kind":"noise","package":"com.application.zomato","title":"Zomato","text":"Your order is out for delivery and will reach you in 15 minutes.","expect":{}}
+{"id":"noise-otp","pattern":"noise-otp","kind":"noise","title":"HDFCBK","text":"482913 is your OTP for login. Do not share it with anyone.","expect":{"reason":"OTP"}}
+{"id":"noise-chat-message","pattern":"noise-chat-message","kind":"noise","package":"com.whatsapp","title":"Riya","text":"Are we still meeting at 6 for dinner?","expect":{"reason":"DENYLISTED_APP"}}
+{"id":"noise-promo-percent-off","pattern":"noise-promo-percent-off","kind":"noise","title":"STYLEHUB","text":"Flat 50% off on fashion this weekend. Shop now and save big!","expect":{"reason":"PROMO"}}
+{"id":"noise-delivery","pattern":"noise-delivery","kind":"noise","package":"com.application.zomato","title":"Zomato","text":"Your order is out for delivery and will reach you in 15 minutes.","expect":{"reason":"DENYLISTED_APP"}}
 {"id":"noise-telecom-recharge","pattern":"noise-telecom-recharge","kind":"noise","title":"AIRTEL","text":"Recharge successful. Your plan is active till 20-Dec-2026.","expect":{}}
-{"id":"noise-calendar-reminder","pattern":"noise-calendar-reminder","kind":"noise","package":"com.google.android.calendar","title":"Reminder","text":"Team sync at 4 pm in Room 3 starts in 10 minutes.","expect":{}}
+{"id":"noise-calendar-reminder","pattern":"noise-calendar-reminder","kind":"noise","package":"com.google.android.calendar","title":"Reminder","text":"Team sync at 4 pm in Room 3 starts in 10 minutes.","expect":{"reason":"DENYLISTED_APP"}}
 {"id":"noise-login-alert","pattern":"noise-login-alert","kind":"noise","title":"Google","text":"New sign-in on a new device. If this was not you, secure your account.","expect":{}}
 {"id":"noise-kyc-reminder","pattern":"noise-kyc-reminder","kind":"noise","title":"HDFCBK","text":"Your KYC is due. Update your KYC at the nearest branch to continue services.","expect":{}}
 {"id":"noise-newsletter","pattern":"noise-newsletter","kind":"noise","package":"com.google.android.gm","title":"Weekly Digest","text":"Five reads on budgeting habits, plus tips for saving on groceries this week.","expect":{}}
