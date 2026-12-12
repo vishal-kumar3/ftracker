@@ -85,6 +85,7 @@ class HomeFragment : Fragment() {
             item = item,
             accounts = viewModel.uiState.value.accounts,
             categories = viewModel.uiState.value.categories,
+            onDelete = { item.transactionId?.let { id -> viewModel.onEvent(HomeEvent.DeleteTransaction(id)) } },
             onSave = { update -> viewModel.onEvent(HomeEvent.EditAndApprove(update)) }
         )
     }
@@ -289,7 +290,10 @@ class HomeFragment : Fragment() {
         val against: String = HomeUiModels.comparisonHeadlineLabel(
             resolved.basis, result.comparisonDays, fullLabel
         ) { label: String -> getString(R.string.home_compare_same_days_of, label) }
-        val dateFormat: java.text.DateFormat = java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM)
+        // Insight dates are IST calendar days (expected charge, due date), so show them in IST on any device zone.
+        val dateFormat: java.text.DateFormat = java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).apply {
+            timeZone = java.util.TimeZone.getTimeZone("Asia/Kolkata")
+        }
         for (insight: Insight in state.insights) {
             val row: ItemInsightBinding = ItemInsightBinding.inflate(layoutInflater, viewBinding.insightList, false)
             row.insightTitle.text = insightTitle(insight, against, state, dateFormat)

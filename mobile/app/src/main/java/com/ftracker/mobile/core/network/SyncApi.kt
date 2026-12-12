@@ -281,7 +281,8 @@ fun Application.configureSyncApi(
                                     updatedAtEpochMs = item.updatedAtEpochMs,
                                     deletedAtEpochMs = item.deletedAtEpochMs,
                                     statementDay = item.statementDay,
-                                    pointValueMilliRupees = item.pointValueMilliRupees
+                                    pointValueMilliRupees = item.pointValueMilliRupees,
+                                    utilizationTargetPercent = item.utilizationTargetPercent
                                 )
                             },
                             nextCursor = page.nextCursor?.let { cursor ->

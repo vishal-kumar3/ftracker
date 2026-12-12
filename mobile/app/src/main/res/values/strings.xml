@@ -186,6 +186,14 @@
     <string name="accounts_next_due_format">Next due %1$s · %2$s</string>
     <string name="card_detail_statement_meta">%1$s · total %2$s · min %3$s · paid %4$s</string>
     <string name="accounts_utilization_format">Utilization %1$d%%</string>
+    <string name="accounts_above_utilization_target">Above your %1$d%% target</string>
+    <string name="utilization_target_row">Utilization target · %1$d%%</string>
+    <string name="utilization_target_off">No utilization target · we won\'t flag this card</string>
+    <string name="utilization_target_title">Utilization target</string>
+    <string name="utilization_target_body">A common tip is to keep used credit under about 30% of the limit. Yours can be different. This can affect a credit score; ftracker does not check scores.</string>
+    <string name="utilization_target_field">Target</string>
+    <string name="utilization_target_helper">1–100. Leave empty or 0 to turn it off.</string>
+    <string name="utilization_target_error">Enter a number from 0 to 100</string>
     <string name="due_timeline_title">Due timeline</string>
     <string name="due_timeline_hint">Mark paid when you clear a bill outside the app. Ftracker does not pay banks.</string>
     <string name="due_group_overdue">Overdue</string>
@@ -295,8 +303,11 @@
     <string name="action_undo">Undo</string>
     <string name="notification_pending_review">Needs review</string>
     <string name="notification_possible_duplicate">Possible duplicate</string>
-    <string name="notification_possible_duplicate_hint">Already in your ledger. Approve if this is a new spend. Discard if it is the same one.</string>
-    <string name="notification_possible_duplicate_pending_hint">Matches another item waiting in your Inbox. Approve if this is a new spend. Discard if it is the same one.</string>
+    <string name="inbox_duplicate_same_as">Same as %1$s</string>
+    <string name="inbox_marked_not_duplicate">Kept as a separate spend. File it when ready.</string>
+    <string name="inbox_removed_duplicate">Removed as a duplicate</string>
+    <string name="notification_possible_duplicate_hint">Looks like a spend already in your ledger. Tap Not a duplicate if it is a new spend, or Same as to remove this one.</string>
+    <string name="notification_possible_duplicate_pending_hint">Looks like another item waiting in your Inbox. Tap Not a duplicate if it is a new spend, or Same as to remove this one.</string>
     <string name="inbox_account_digits_label">Account: %1$s</string>
     <string name="notification_low_confidence">Low confidence</string>
     <string name="notification_action_failed">Could not update this item. Raw alert context is still in Inbox.</string>
@@ -316,6 +327,9 @@
     <string name="edit_tags_hint">Tags, comma-separated (optional)</string>
     <string name="edit_save">Save and approve</string>
     <string name="edit_cancel">Cancel</string>
+    <string name="edit_delete">Delete</string>
+    <string name="transaction_deleted">Transaction deleted</string>
+    <string name="card_detail_activity_more">Show more</string>
     <string name="edit_amount_error">Enter a positive amount with up to 2 decimals</string>
     <string name="edit_type_error">Type must be Expense, Income, or Transfer</string>
     <string name="edit_channel_error">Enter a valid channel</string>
@@ -323,6 +337,15 @@
     <string name="edit_note_error">Note must be at most 500 characters</string>
     <string name="export_csv_plaintext_warning">CSV export is plain text. Save it only to a private location you trust.</string>
     <string name="export_csv_include_unmatched">Include unsupported raw alerts</string>
+    <string name="export_csv_include_pending">Include transactions still waiting for review</string>
+    <string name="export_csv_show_full_text">Show full alert text (account digits and UPI IDs unmasked)</string>
+    <string name="export_csv_include_statements">Also save card statements (second file)</string>
+    <string name="export_csv_confirm_full_text">Alert text will be exported unmasked, including account digits, references and UPI IDs. Anyone with the file can read them. Save it only somewhere private.</string>
+    <plurals name="export_statements_csv_success">
+        <item quantity="one">Card statements CSV saved: %d statement.</item>
+        <item quantity="other">Card statements CSV saved: %d statements.</item>
+    </plurals>
+    <string name="export_csv_no_picker">No file picker on this device, so the CSV could not be saved.</string>
     <string name="export_csv_action">Export CSV</string>
     <string name="export_csv_confirm_title">Export CSV?</string>
     <string name="export_csv_confirm_reviewed_only">Ftracker will export approved, non-deleted transactions to a plain-text CSV file. Anyone with access to that file can read your transaction details.</string>

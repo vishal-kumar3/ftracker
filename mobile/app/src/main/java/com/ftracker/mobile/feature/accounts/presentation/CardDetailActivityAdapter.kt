@@ -16,22 +16,22 @@ import com.ftracker.mobile.feature.transactions.domain.TransactionTags
 import java.text.DateFormat
 import java.util.Date
 
-class CardDetailActivityAdapter :
-    ListAdapter<TransactionEntity, CardDetailActivityAdapter.Holder>(Diff) {
+class CardDetailActivityAdapter(
+    private val onClick: (TransactionEntity) -> Unit
+) : ListAdapter<TransactionEntity, CardDetailActivityAdapter.Holder>(Diff) {
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
         val binding: ItemHomeRecentBinding = ItemHomeRecentBinding.inflate(
             LayoutInflater.from(parent.context),
             parent,
             false
         )
-        binding.root.isClickable = false
-        binding.root.isFocusable = false
-        binding.root.foreground = null
         return Holder(binding)
     }
 
     override fun onBindViewHolder(holder: Holder, position: Int): Unit {
-        holder.bind(getItem(position))
+        val row: TransactionEntity = getItem(position)
+        holder.bind(row)
+        holder.itemView.setOnClickListener { onClick(row) }
     }
 
     class Holder(
