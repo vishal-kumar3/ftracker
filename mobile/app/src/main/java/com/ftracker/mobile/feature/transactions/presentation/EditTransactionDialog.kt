@@ -26,6 +26,7 @@ object EditTransactionDialog {
         item: TransactionInboxItem,
         accounts: List<AccountEntity>,
         categories: List<LedgerCategory> = emptyList(),
+        onDelete: (() -> Unit)? = null,
         onSave: (TransactionCandidateUpdate) -> Unit
     ): Unit {
         val transactionId: String = item.transactionId ?: return
@@ -37,6 +38,7 @@ object EditTransactionDialog {
             item = item,
             accounts = accounts,
             categories = categories,
+            onDelete = onDelete,
             onValidated = { update ->
                 onSave(update.copy(transactionId = transactionId))
             }
@@ -83,6 +85,7 @@ object EditTransactionDialog {
         item: TransactionInboxItem?,
         accounts: List<AccountEntity>,
         categories: List<LedgerCategory>,
+        onDelete: (() -> Unit)? = null,
         onValidated: (TransactionCandidateUpdate) -> Unit
     ): Unit {
         val context: Context = fragment.requireContext()
@@ -133,6 +136,9 @@ object EditTransactionDialog {
             dialogBinding.typeInput.setText(formatTypeLabel(context, existing.type))
             dialogBinding.channelInput.setText(existing.channel?.name.orEmpty())
             dialogBinding.instrumentInput.setText(existing.instrumentLastDigits.orEmpty())
+            // Prefill so Save keeps them: editAndApprove writes note and tags as given.
+            dialogBinding.noteInput.setText(existing.note.orEmpty())
+            dialogBinding.tagsInput.setText(existing.tags.joinToString(", "))
         }
         val catalogIds: List<String> = if (categories.isEmpty()) {
             LedgerCategories.IDS
@@ -173,12 +179,20 @@ object EditTransactionDialog {
             account.id == item?.transferCounterpartyAccountId
         }.let { index -> if (index >= 0) index + 1 else 0 }
         dialogBinding.transferCounterpartySpinner.setSelection(selectedCounterpartyIndex)
-        val dialog: AlertDialog = MaterialAlertDialogBuilder(context)
+        val builder: MaterialAlertDialogBuilder = MaterialAlertDialogBuilder(context)
             .setTitle(titleResId)
             .setView(dialogBinding.root)
             .setNegativeButton(R.string.edit_cancel, null)
             .setPositiveButton(positiveResId, null)
-            .create()
+        val dialog: AlertDialog = builder.create()
+        // In the form, not a third dialog button: three buttons stack and push Delete off small screens.
+        if (onDelete != null) {
+            dialogBinding.deleteTransactionButton.visibility = android.view.View.VISIBLE
+            dialogBinding.deleteTransactionButton.setOnClickListener {
+                dialog.dismiss()
+                onDelete()
+            }
+        }
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 val categoryPosition: Int = dialogBinding.categorySpinner.selectedItemPosition
