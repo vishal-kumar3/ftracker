@@ -14,6 +14,7 @@ import com.ftracker.mobile.feature.accounts.data.StatementPaymentLinker
 import com.ftracker.mobile.core.transactions.ParsedTransaction
 import com.ftracker.mobile.feature.accounts.data.local.AccountDao
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
+import com.ftracker.mobile.feature.accounts.data.local.AccountIdentifierEntity
 import com.ftracker.mobile.feature.accounts.data.local.CardStatementEntity
 import com.ftracker.mobile.feature.accounts.data.local.RewardEntryEntity
 import com.ftracker.mobile.feature.accounts.domain.StatementRewards
@@ -937,6 +938,13 @@ class RoomTransactionInboxRepository(
         nowEpochMs: Long
     ): AccountEntity? {
         val existing: List<AccountEntity> = accountDao.listCaptureIdentities()
+        val identifiers: List<AccountIdentifierEntity> = accountDao.listIdentifiers()
+        if (instrumentType == PaymentInstrumentType.CARD) {
+            return lastDigits?.let { AccountMatcher.findVagueCard(existing, identifiers, it) }
+        }
+        if (lastDigits != null) {
+            AccountMatcher.findByAlias(existing, identifiers, bankCode, lastDigits)?.let { return it }
+        }
         if (lastDigits != null && AccountMatcher.ambiguousSuffix(existing, bankCode, instrumentType, lastDigits)) return null
         val resolved: AccountResolveResult = AccountMatcher.resolveOrCreate(
             existing = existing,

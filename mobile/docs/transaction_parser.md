@@ -68,7 +68,7 @@ Recent parser slices add:
 - `currencyCode`: currently defaults to `INR`.
 - `channel`: payment rail such as `UPI`, `IMPS`, `NEFT`, `RTGS`, `ATM`, `POS`, `CARD`, `ONLINE`, `WALLET`, or `UNKNOWN`.
 - `instrument`: account/card/wallet type plus last visible digits when present.
-  A vague "card" (no "credit card" / "debit card" in the text, e.g. `Bank Card XX1234`) is instrument `CARD`. It reuses an existing credit or debit card with the same bank and digits; otherwise the capture creates a pending **bank account** on purpose, because the text could be a debit card. Approving it in Accounts asks for the type (Bank account / Debit card / Credit card; a credit card needs a limit), so nothing is guessed.
+  A vague "card" (no "credit card" / "debit card" in the text, e.g. `Bank Card XX1234`) is instrument `CARD`. It resolves only to the single saved account with matching digits or issuer alias across all banks and kinds, including a 3-vs-4 digit suffix match. Zero or multiple matches leave the transaction unassigned and create no account.
 - `merchantName`: merchant or receiver text when the pattern can capture it.
 - `reference`: UPI/reference token when present.
 - `availableBalanceMinor`: balance in minor units when the alert includes it.
