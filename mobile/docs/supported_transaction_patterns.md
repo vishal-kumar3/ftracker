@@ -28,7 +28,7 @@ adb shell "cmd notification post -t \"Amazon Wow\" sale \"Get Rs.500 off on shoe
 Before any bank regex runs, the NFKC-normalized `title + body` must:
 
 1. Contain an INR amount (`₹` / `Rs.` / `Rs` / `INR` + number) that is not zero (`₹0` / `Rs 0` / `INR 0.0`).
-2. Contain a strong verb: `debited`, `credited`, `deducted`, `spent`, `paid`, `withdrawn`, `transferred`, `received`, `deposited`, `has been used`, `refunded`, `reversed`, `refund`, `reversal`, `repayment`, `payment of`, `payment received`, `credited by`, `credited with`.
+2. Contain a strong verb: `debited`, `credited`, `deducted`, `spent`, `paid`, `withdrawn`, `transferred`, `received`, `deposited`, `has been used`, `refunded`, `reversed`, `refund`, `reversal`, `repayment`, `payment of`, `payment received`, `credited by`, `credited with`. Verbs are letter-bounded, so `Prepaid` / `unpaid` do not count as `paid` (order mails with "Mode of Payment Prepaid … Total Amount ₹N" are not candidates); a digit may touch a verb (`Rs.500debited`).
 3. Not contain a hard promo signal: `cashback offer`, `apply now`, `pre-approved`, `pre approved`. Soft promo words (`offer`, `sale`, `discount`) drop the alert only when there is no completed-payment verb (`debited`, `paid`, `spent`, …).
 4. Not contain failed-payment wording: `has failed`.
 
