@@ -25,6 +25,7 @@ export type SyncTransaction = {
   note?: string | null;
   /** Optional tags; empty/absent on older APKs. */
   tags?: string[];
+  counterpartyId?: string | null;
 };
 
 export type CreateTransactionRequest = {
@@ -132,6 +133,30 @@ export type SyncStatement = {
 export type SyncCursor = {
   updatedAtEpochMs: number;
   id: string;
+};
+
+export type SyncCounterpartyIdentifier = {
+  id: string;
+  idType: string;
+  normalizedValue: string;
+  source: string;
+  confidence: number;
+  lastSeenAtEpochMs: number;
+};
+
+export type SyncCounterparty = {
+  id: string;
+  kind: string;
+  displayName: string;
+  defaultCategoryId: string | null;
+  identifiers: SyncCounterpartyIdentifier[];
+  updatedAtEpochMs: number;
+  deletedAtEpochMs: number | null;
+};
+
+export type SyncCounterpartiesPage = {
+  items: SyncCounterparty[];
+  nextCursor: SyncCursor | null;
 };
 
 export type SyncPage = {

@@ -17,6 +17,7 @@ Implemented:
 - Same-origin SPA from packaged `web/dist` at `/` when the dashboard build is present
 - SBI savings statement import (`POST /api/v1/imports/statements`) from the dashboard Import page
 - Category budgets, merchant rules, and the category catalog (`GET`/`PUT /api/v1/budgets`, `GET`/`PUT /api/v1/rules`, `GET`/`PUT /api/v1/categories`). Phone Room wins when Sync is connected; browser `localStorage` is a cache for budgets/rules.
+- Counterparty read API and dashboard view (`GET /api/v1/counterparties`). Identifiers are shown in full in the dashboard; web exports, if added later, use the same Masked/Full choice.
 
 Not in this phase:
 

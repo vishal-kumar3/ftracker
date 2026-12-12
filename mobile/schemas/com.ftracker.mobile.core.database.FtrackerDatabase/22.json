@@ -2,11 +2,11 @@
   "formatVersion": 1,
   "database": {
     "version": 22,
-    "identityHash": "95385bca112da1a849428564158777ee",
+    "identityHash": "45b4a4b03e1f63f9b8b04efc42ada09d",
     "entities": [
       {
         "tableName": "captured_alerts",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `fingerprint` TEXT NOT NULL, `notificationKey` TEXT NOT NULL, `sourcePackage` TEXT NOT NULL, `title` TEXT NOT NULL, `text` TEXT NOT NULL, `normalizedText` TEXT NOT NULL, `postedAtEpochMs` INTEGER NOT NULL, `firstSeenAtEpochMs` INTEGER NOT NULL, `lastSeenAtEpochMs` INTEGER NOT NULL, `parserVersion` INTEGER NOT NULL, `hasParsedTransaction` INTEGER NOT NULL, `dismissedAtEpochMs` INTEGER, `channelKind` TEXT, `senderId` TEXT, `subText` TEXT, `isGroupSummary` INTEGER NOT NULL DEFAULT 0, `matchedPatternId` TEXT, `parseReasons` TEXT, `isNoise` INTEGER NOT NULL DEFAULT 0, `noiseReason` TEXT, PRIMARY KEY(`id`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `fingerprint` TEXT NOT NULL, `notificationKey` TEXT NOT NULL, `sourcePackage` TEXT NOT NULL, `title` TEXT NOT NULL, `text` TEXT NOT NULL, `normalizedText` TEXT NOT NULL, `postedAtEpochMs` INTEGER NOT NULL, `firstSeenAtEpochMs` INTEGER NOT NULL, `lastSeenAtEpochMs` INTEGER NOT NULL, `parserVersion` INTEGER NOT NULL, `hasParsedTransaction` INTEGER NOT NULL, `dismissedAtEpochMs` INTEGER, `channelKind` TEXT, `senderId` TEXT, `subText` TEXT, `isGroupSummary` INTEGER NOT NULL, `matchedPatternId` TEXT, `parseReasons` TEXT, `isNoise` INTEGER NOT NULL, `noiseReason` TEXT, `alertKind` TEXT NOT NULL, `isTruncated` INTEGER NOT NULL, PRIMARY KEY(`id`))",
         "fields": [
           {
             "fieldPath": "id",
@@ -104,8 +104,7 @@
             "fieldPath": "isGroupSummary",
             "columnName": "isGroupSummary",
             "affinity": "INTEGER",
-            "notNull": true,
-            "defaultValue": "0"
+            "notNull": true
           },
           {
             "fieldPath": "matchedPatternId",
@@ -121,13 +120,24 @@
             "fieldPath": "isNoise",
             "columnName": "isNoise",
             "affinity": "INTEGER",
-            "notNull": true,
-            "defaultValue": "0"
+            "notNull": true
           },
           {
             "fieldPath": "noiseReason",
             "columnName": "noiseReason",
             "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "alertKind",
+            "columnName": "alertKind",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isTruncated",
+            "columnName": "isTruncated",
+            "affinity": "INTEGER",
+            "notNull": true
           }
         ],
         "primaryKey": {
@@ -150,7 +160,7 @@
       },
       {
         "tableName": "transactions",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `sourceAlertId` TEXT NOT NULL, `sourceBankCode` TEXT, `type` TEXT NOT NULL, `amountMinor` INTEGER NOT NULL, `currencyCode` TEXT NOT NULL, `channel` TEXT NOT NULL, `instrumentType` TEXT NOT NULL, `instrumentLastDigits` TEXT, `merchantName` TEXT, `reference` TEXT, `availableBalanceMinor` INTEGER, `confidence` REAL NOT NULL, `occurredAtEpochMs` INTEGER NOT NULL, `createdAtEpochMs` INTEGER NOT NULL, `updatedAtEpochMs` INTEGER NOT NULL, `deletedAtEpochMs` INTEGER, `isReviewed` INTEGER NOT NULL, `possibleDuplicateOfId` TEXT, `categoryId` TEXT, `accountId` TEXT, `transferCounterpartyAccountId` TEXT, `note` TEXT, `tagsJson` TEXT, `isTimeUnknown` INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(`id`), FOREIGN KEY(`sourceAlertId`) REFERENCES `captured_alerts`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT , FOREIGN KEY(`accountId`) REFERENCES `accounts`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL , FOREIGN KEY(`transferCounterpartyAccountId`) REFERENCES `accounts`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `sourceAlertId` TEXT NOT NULL, `sourceBankCode` TEXT, `type` TEXT NOT NULL, `amountMinor` INTEGER NOT NULL, `currencyCode` TEXT NOT NULL, `channel` TEXT NOT NULL, `instrumentType` TEXT NOT NULL, `instrumentLastDigits` TEXT, `merchantName` TEXT, `reference` TEXT, `availableBalanceMinor` INTEGER, `confidence` REAL NOT NULL, `occurredAtEpochMs` INTEGER NOT NULL, `createdAtEpochMs` INTEGER NOT NULL, `updatedAtEpochMs` INTEGER NOT NULL, `deletedAtEpochMs` INTEGER, `isReviewed` INTEGER NOT NULL, `possibleDuplicateOfId` TEXT, `categoryId` TEXT, `accountId` TEXT, `transferCounterpartyAccountId` TEXT, `note` TEXT, `tagsJson` TEXT, `isTimeUnknown` INTEGER NOT NULL DEFAULT 0, `counterpartyId` TEXT, PRIMARY KEY(`id`), FOREIGN KEY(`sourceAlertId`) REFERENCES `captured_alerts`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT , FOREIGN KEY(`accountId`) REFERENCES `accounts`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL , FOREIGN KEY(`transferCounterpartyAccountId`) REFERENCES `accounts`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
         "fields": [
           {
             "fieldPath": "id",
@@ -290,6 +300,11 @@
             "affinity": "INTEGER",
             "notNull": true,
             "defaultValue": "0"
+          },
+          {
+            "fieldPath": "counterpartyId",
+            "columnName": "counterpartyId",
+            "affinity": "TEXT"
           }
         ],
         "primaryKey": {
@@ -1068,12 +1083,209 @@
         ]
       },
       {
-        "tableName": "transaction_facts",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`transactionId` TEXT NOT NULL, `merchantRaw` TEXT, `payerName` TEXT, `payeeVpa` TEXT, `payeeAccountMask` TEXT, `payeeIfsc` TEXT, `payerVpa` TEXT, `payerAccountMask` TEXT, `payerIfsc` TEXT, `referenceKind` TEXT, `utr` TEXT, `rrn` TEXT, `orderId` TEXT, `gatewayDescriptor` TEXT, `fieldSourceJson` TEXT, PRIMARY KEY(`transactionId`), FOREIGN KEY(`transactionId`) REFERENCES `transactions`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "tableName": "counterparties",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `kind` TEXT NOT NULL, `displayName` TEXT NOT NULL, `defaultCategoryId` TEXT, `ownAccountId` TEXT, `createdAtEpochMs` INTEGER NOT NULL, `updatedAtEpochMs` INTEGER NOT NULL, `deletedAtEpochMs` INTEGER, PRIMARY KEY(`id`))",
         "fields": [
           {
-            "fieldPath": "transactionId",
-            "columnName": "transactionId",
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "kind",
+            "columnName": "kind",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "displayName",
+            "columnName": "displayName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "defaultCategoryId",
+            "columnName": "defaultCategoryId",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "ownAccountId",
+            "columnName": "ownAccountId",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "createdAtEpochMs",
+            "columnName": "createdAtEpochMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAtEpochMs",
+            "columnName": "updatedAtEpochMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "deletedAtEpochMs",
+            "columnName": "deletedAtEpochMs",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_counterparties_displayName",
+            "unique": false,
+            "columnNames": [
+              "displayName"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_counterparties_displayName` ON `${TABLE_NAME}` (`displayName`)"
+          },
+          {
+            "name": "index_counterparties_updatedAtEpochMs",
+            "unique": false,
+            "columnNames": [
+              "updatedAtEpochMs"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_counterparties_updatedAtEpochMs` ON `${TABLE_NAME}` (`updatedAtEpochMs`)"
+          }
+        ]
+      },
+      {
+        "tableName": "counterparty_identifiers",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `counterpartyId` TEXT NOT NULL, `idType` TEXT NOT NULL, `normalizedValue` TEXT NOT NULL, `source` TEXT NOT NULL, `confidence` REAL NOT NULL, `lastSeenAtEpochMs` INTEGER NOT NULL, `createdAtEpochMs` INTEGER NOT NULL, `updatedAtEpochMs` INTEGER NOT NULL, `deletedAtEpochMs` INTEGER, PRIMARY KEY(`id`), FOREIGN KEY(`counterpartyId`) REFERENCES `counterparties`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "counterpartyId",
+            "columnName": "counterpartyId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "idType",
+            "columnName": "idType",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "normalizedValue",
+            "columnName": "normalizedValue",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "source",
+            "columnName": "source",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "confidence",
+            "columnName": "confidence",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastSeenAtEpochMs",
+            "columnName": "lastSeenAtEpochMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdAtEpochMs",
+            "columnName": "createdAtEpochMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAtEpochMs",
+            "columnName": "updatedAtEpochMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "deletedAtEpochMs",
+            "columnName": "deletedAtEpochMs",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_counterparty_identifiers_counterpartyId",
+            "unique": false,
+            "columnNames": [
+              "counterpartyId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_counterparty_identifiers_counterpartyId` ON `${TABLE_NAME}` (`counterpartyId`)"
+          },
+          {
+            "name": "index_counterparty_identifiers_idType_normalizedValue",
+            "unique": true,
+            "columnNames": [
+              "idType",
+              "normalizedValue"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_counterparty_identifiers_idType_normalizedValue` ON `${TABLE_NAME}` (`idType`, `normalizedValue`)"
+          },
+          {
+            "name": "index_counterparty_identifiers_lastSeenAtEpochMs",
+            "unique": false,
+            "columnNames": [
+              "lastSeenAtEpochMs"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_counterparty_identifiers_lastSeenAtEpochMs` ON `${TABLE_NAME}` (`lastSeenAtEpochMs`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "counterparties",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "counterpartyId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "transaction_facts",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `sourceAlertId` TEXT NOT NULL, `merchantRaw` TEXT, `payerName` TEXT, `payeeVpa` TEXT, `payeeAccountMask` TEXT, `payeeIfsc` TEXT, `payerVpa` TEXT, `payerAccountMask` TEXT, `referenceKind` TEXT, `utr` TEXT, `rrn` TEXT, `orderId` TEXT, `gatewayDescriptor` TEXT, `fieldSourceJson` TEXT, PRIMARY KEY(`id`), FOREIGN KEY(`sourceAlertId`) REFERENCES `captured_alerts`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sourceAlertId",
+            "columnName": "sourceAlertId",
             "affinity": "TEXT",
             "notNull": true
           },
@@ -1113,11 +1325,6 @@
             "affinity": "TEXT"
           },
           {
-            "fieldPath": "payerIfsc",
-            "columnName": "payerIfsc",
-            "affinity": "TEXT"
-          },
-          {
             "fieldPath": "referenceKind",
             "columnName": "referenceKind",
             "affinity": "TEXT"
@@ -1151,16 +1358,27 @@
         "primaryKey": {
           "autoGenerate": false,
           "columnNames": [
-            "transactionId"
+            "id"
           ]
         },
+        "indices": [
+          {
+            "name": "index_transaction_facts_sourceAlertId",
+            "unique": true,
+            "columnNames": [
+              "sourceAlertId"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_transaction_facts_sourceAlertId` ON `${TABLE_NAME}` (`sourceAlertId`)"
+          }
+        ],
         "foreignKeys": [
           {
-            "table": "transactions",
+            "table": "captured_alerts",
             "onDelete": "CASCADE",
             "onUpdate": "NO ACTION",
             "columns": [
-              "transactionId"
+              "sourceAlertId"
             ],
             "referencedColumns": [
               "id"
@@ -1171,7 +1389,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '95385bca112da1a849428564158777ee')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '45b4a4b03e1f63f9b8b04efc42ada09d')"
     ]
   }
 }

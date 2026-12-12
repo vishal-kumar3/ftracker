@@ -32,21 +32,6 @@ interface TransactionInboxDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertTransaction(transaction: TransactionEntity): Long
 
-    @Insert(onConflict = OnConflictStrategy.IGNORE)
-    suspend fun insertTransactionFacts(facts: TransactionFactsEntity): Long
-
-    @Query("SELECT * FROM transaction_facts WHERE transactionId = :transactionId LIMIT 1")
-    suspend fun findTransactionFacts(transactionId: String): TransactionFactsEntity?
-
-    @Query("UPDATE captured_alerts SET matchedPatternId = :matchedPatternId WHERE id = :alertId")
-    suspend fun setAlertMatchedPattern(alertId: String, matchedPatternId: String): Int
-
-    @Query("SELECT * FROM captured_alerts WHERE channelKind IS NULL ORDER BY postedAtEpochMs ASC LIMIT :limit")
-    suspend fun listAlertsWithoutCaptureMetadata(limit: Int): List<CapturedAlertEntity>
-
-    @Query("UPDATE captured_alerts SET channelKind = :channelKind, senderId = :senderId WHERE id = :alertId")
-    suspend fun setAlertSource(alertId: String, channelKind: String, senderId: String?): Int
-
     @Transaction
     @Query(
         """
@@ -93,15 +78,13 @@ interface TransactionInboxDao {
     @Query(
         """
         UPDATE captured_alerts
-        SET parserVersion = 300,
-            isNoise = 1,
-            noiseReason = :noiseReason,
+        SET parserVersion = :parserVersion,
             dismissedAtEpochMs = :dismissedAt
         WHERE id = :alertId
           AND hasParsedTransaction = 0
         """
     )
-    suspend fun markAlertNoise(alertId: String, noiseReason: String, dismissedAt: Long): Int
+    suspend fun markAlertNoise(alertId: String, parserVersion: Int, dismissedAt: Long): Int
 
     @Query(
         """
@@ -474,7 +457,8 @@ interface TransactionInboxDao {
                transactions.possibleDuplicateOfId AS possibleDuplicateOfId,
                COALESCE(captured_alerts.normalizedText, captured_alerts.text) AS descriptionRaw,
                transactions.note AS note,
-               transactions.tagsJson AS tagsJson
+               transactions.tagsJson AS tagsJson,
+               transactions.counterpartyId AS counterpartyId
         FROM transactions
         LEFT JOIN captured_alerts ON captured_alerts.id = transactions.sourceAlertId
         WHERE transactions.isReviewed = 1
@@ -552,11 +536,11 @@ interface TransactionInboxDao {
                parserVersion
         FROM captured_alerts
         WHERE hasParsedTransaction = 0
-          AND isNoise = 0
+          AND parserVersion != :noiseParserVersion
         ORDER BY postedAtEpochMs ASC, firstSeenAtEpochMs ASC
         """
     )
-    suspend fun listUnmatchedAlertsForExport(): List<UnmatchedAlertExportRow>
+    suspend fun listUnmatchedAlertsForExport(noiseParserVersion: Int): List<UnmatchedAlertExportRow>
 
     @Query("SELECT COUNT(*) FROM captured_alerts")
     suspend fun countAlerts(): Int

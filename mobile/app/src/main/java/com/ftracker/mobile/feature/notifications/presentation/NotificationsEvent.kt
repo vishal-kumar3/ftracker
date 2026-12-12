@@ -1,6 +1,7 @@
 package com.ftracker.mobile.feature.notifications.presentation
 
 import com.ftracker.mobile.feature.transactions.domain.CsvExportOptions
+import com.ftracker.mobile.feature.transactions.domain.ExportPrivacy
 import android.net.Uri
 import com.ftracker.mobile.feature.notifications.domain.InboxDateFilter
 import com.ftracker.mobile.feature.notifications.domain.InboxParseStatus
@@ -32,7 +33,7 @@ sealed interface NotificationsEvent {
         val uri: Uri,
         val options: CsvExportOptions
     ) : NotificationsEvent
-    data class ExportCardStatementsCsv(val uri: Uri) : NotificationsEvent
+    data class ExportCardStatementsCsv(val uri: Uri, val privacy: ExportPrivacy) : NotificationsEvent
     data object ToggleCompactView : NotificationsEvent
     data object ToggleFilterRow : NotificationsEvent
     data class SetParseStatus(val status: InboxParseStatus) : NotificationsEvent

@@ -31,7 +31,8 @@ data class SyncTransactionResponse(
     val isPossibleDuplicate: Boolean = false,
     val descriptionRaw: String? = null,
     val note: String? = null,
-    val tags: List<String> = emptyList()
+    val tags: List<String> = emptyList(),
+    val counterpartyId: String? = null
 )
 
 @Serializable
@@ -159,6 +160,33 @@ data class StatementPaymentRequest(
 @Serializable
 data class SyncTransactionsPageResponse(
     val items: List<SyncTransactionResponse>,
+    val nextCursor: SyncCursorResponse?
+)
+
+@Serializable
+data class SyncCounterpartyIdentifierResponse(
+    val id: String,
+    val idType: String,
+    val normalizedValue: String,
+    val source: String,
+    val confidence: Double,
+    val lastSeenAtEpochMs: Long
+)
+
+@Serializable
+data class SyncCounterpartyResponse(
+    val id: String,
+    val kind: String,
+    val displayName: String,
+    val defaultCategoryId: String?,
+    val identifiers: List<SyncCounterpartyIdentifierResponse>,
+    val updatedAtEpochMs: Long,
+    val deletedAtEpochMs: Long?
+)
+
+@Serializable
+data class SyncCounterpartiesPageResponse(
+    val items: List<SyncCounterpartyResponse>,
     val nextCursor: SyncCursorResponse?
 )
 
