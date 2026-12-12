@@ -7,8 +7,8 @@
     scopeRows,
     type SpendChoice,
   } from "../analytics/spendChoice";
-  import { applyMoneyKinds, computeBridge } from "../analytics/spendBridge";
-  import { NOT_RECURRING, OWN_TRANSFER, USER_KINDS, istDayStartMs } from "../analytics/aggregates";
+  import { computeBridge } from "../analytics/spendBridge";
+  import { INVESTMENT, NOT_RECURRING, ONE_OFF, OWN_TRANSFER, SPLIT_PAYBACK, istDayStartMs } from "../analytics/aggregates";
   import { notRecurringTarget, pickInsights, type Insight } from "../analytics/insightStrip";
   import { compareSpend, comparisonHeadlineLabel, daysBetween, merchantKey } from "../analytics/spendComparison";
   import { formatDateOnly, formatInrMajor } from "../format/money";
@@ -143,17 +143,24 @@
     if (target) onSetTags(target.id, target.note ?? null, [...(target.tags ?? []), NOT_RECURRING]);
   }
 
-  // One-off rows can be un-flagged ("Not a one-off"); any other row can be marked as a move between own accounts.
-  function correct(i: Insight, row: SyncTransaction): void {
-    const tags: string[] = row.tags ?? [];
-    if (i.kind === "one_off") {
-      const keep = new Set(USER_KINDS.filter((k) => tags.includes(k) && k !== "one_off"));
-      onSetTags(row.id, row.note ?? null, applyMoneyKinds(tags, keep, true));
-    } else {
-      const keep = new Set(USER_KINDS.filter((k) => tags.includes(k)));
-      keep.add(OWN_TRANSFER);
-      onSetTags(row.id, row.note ?? null, applyMoneyKinds(tags, keep, false));
-    }
+  function correctionKinds(row: SyncTransaction): readonly string[] {
+    return row.type === "CREDIT"
+      ? [SPLIT_PAYBACK]
+      : [OWN_TRANSFER, INVESTMENT, ONE_OFF];
+  }
+
+  function correctionLabel(kind: string): string {
+    if (kind === OWN_TRANSFER) return "Own transfer";
+    if (kind === INVESTMENT) return "Investment";
+    if (kind === SPLIT_PAYBACK) return "Split payback";
+    return "One-off";
+  }
+
+  function toggleCorrection(row: SyncTransaction, kind: string, checked: boolean): void {
+    const next: Set<string> = new Set(row.tags ?? []);
+    if (checked) next.add(kind);
+    else next.delete(kind);
+    onSetTags(row.id, row.note ?? null, [...next]);
   }
 </script>
 
@@ -186,9 +193,19 @@
                     options={catalogOptions(catalog)}
                     onChange={(categoryId) => onSetCategory(row.id, categoryId)}
                   />
-                  <button type="button" class="link" onclick={() => correct(insight, row)}>
-                    {insight.kind === "one_off" ? "Not a one-off" : "This is a transfer"}
-                  </button>
+                  <fieldset class="corrections">
+                    <legend>Correction</legend>
+                    {#each correctionKinds(row) as kind (kind)}
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={(row.tags ?? []).includes(kind)}
+                          onchange={(event) => toggleCorrection(row, kind, event.currentTarget.checked)}
+                        />
+                        {correctionLabel(kind)}
+                      </label>
+                    {/each}
+                  </fieldset>
                 </li>
               {/each}
             </ul>
@@ -216,5 +233,7 @@
   .title { font-weight: 600; }
   .detail { color: var(--c-text-secondary); font-size: 0.9rem; }
   .rows li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space); padding: calc(var(--space) * 0.5) 0; }
+  .corrections { flex-basis: 100%; border: 0; margin: 0; padding: 0; display: grid; gap: calc(var(--space) * 0.5); }
+  .corrections label { min-height: 44px; display: flex; align-items: center; gap: var(--space); }
   .link { background: none; border: 0; color: var(--c-accent-default); text-decoration: underline; cursor: pointer; font: inherit; min-height: 44px; }
 </style>

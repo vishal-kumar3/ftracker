@@ -59,10 +59,10 @@ Default export excludes:
 
 Optional checkbox **Include unsupported raw alerts** also exports `captured_alerts` where `hasParsedTransaction = 0`, excluding noise rows marked with parser version `300`. Those rows contain NFKC-normalized bank text and are more sensitive.
 
-Other dialog options (all off by default):
+Other dialog options:
 
 - **Include transactions still waiting for review** adds pending (not yet approved) rows; `is_reviewed` is `false` on them. Rejected / soft-deleted rows are never exported.
-- **Show full alert text** turns off masking of `raw_alert_text`. By default (`AlertTextMasker`) every digit in a run of 4+ digits that is not a ₹/Rs/INR amount becomes `X` (account and card digits, references, phone numbers, 4-digit years) and the part of a UPI ID or email before `@` becomes `***`. Names in free text are not detected. Structured columns (`instrument_last_digits`, `reference`) are not masked.
+- **Masked / Full** is always asked and **Masked** is preselected. Masked masks third-party VPAs/phones/account masks and `raw_alert_text`; Full writes identifiers exactly as stored. The choice is not remembered and Cancel writes no file.
 - **Also save card statements (second file)** opens a second save picker after the ledger for `ftracker-card-statements-YYYY-MM-DD.csv`.
 
 If the device has no system file picker, the app shows a message instead of crashing.

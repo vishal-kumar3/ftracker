@@ -1,6 +1,6 @@
 # Parsing and identity mapping plan (Dec 2026)
 
-Status: implementation in progress · P-R1 (#54), P-E1 (#55), and P-R3 (#56) merged; P-E2 delivery is PR #57 · checked against `origin/main` after #56 · 2026-12-12
+Status: implementation in progress · P-R1 (#54), P-E1 (#55), P-R3 (#56), P-E2 (#57), P-E3 (#58), P-N1, P-E4, P-R2, P-N2, P-E5, P-C5 foundation, U2b, and P-X1 on the current implementation branch · checked 2026-12-13
 Audience: implementing agents and Harsh  
 Decisions: owner decisions of 2026-12-12 recorded in [Decisions (2026-12-12)](#decisions-2026-12-12) · supersedes: pending.md **S8** (folded in as P-C1 and P-C2) and the **S5** leftovers (folded in as P-E2 and P-E3). Builds on [`parser-accuracy-plan.md`](parser-accuracy-plan.md) section D (metadata proposal).  
 UI: Figma page **"Parsing & identity mapping — Dec 2026"** in the redesign file: https://www.figma.com/design/OCEPKwkGXRPi5mPAiamgTD/?node-id=2137-2196 (frame links in each area below).

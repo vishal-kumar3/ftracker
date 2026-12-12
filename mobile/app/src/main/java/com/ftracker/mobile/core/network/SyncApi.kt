@@ -34,6 +34,7 @@ import com.ftracker.mobile.feature.transactions.domain.TransactionInboxRepositor
 import com.ftracker.mobile.feature.transactions.domain.TransactionSyncCursor
 import com.ftracker.mobile.feature.transactions.domain.TransactionSyncItem
 import com.ftracker.mobile.feature.transactions.domain.TransactionSyncPage
+import com.ftracker.mobile.feature.transactions.domain.CounterpartySyncPage
 import com.ftracker.mobile.feature.transactions.domain.TransactionTags
 import com.ftracker.mobile.feature.home.domain.PeriodSpend
 import io.ktor.http.HttpHeaders
@@ -242,6 +243,48 @@ fun Application.configureSyncApi(
                                 transactionId = transactionId,
                                 updatedAtEpochMs = request.updatedAtEpochMs
                             )
+                        )
+                    )
+                }
+            }
+            route("/counterparties") {
+                install(createSyncPinPlugin(syncPin))
+                get {
+                    val afterUpdatedAtEpochMs: Long =
+                        call.request.queryParameters["afterUpdatedAtEpochMs"]?.toLongOrNull() ?: 0L
+                    val afterId: String = call.request.queryParameters["afterId"].orEmpty()
+                    val limit: Int = call.request.queryParameters["limit"]?.toIntOrNull() ?: DEFAULT_LIMIT
+                    require(limit in 1..MAX_LIMIT) { "limit must be between 1 and $MAX_LIMIT" }
+                    val page: CounterpartySyncPage = repository.listCounterpartiesForSync(
+                        cursor = TransactionSyncCursor(afterUpdatedAtEpochMs, afterId),
+                        limit = limit
+                    )
+                    call.respond(
+                        HttpStatusCode.OK,
+                        SyncCounterpartiesPageResponse(
+                            items = page.items.map { item ->
+                                SyncCounterpartyResponse(
+                                    id = item.id,
+                                    kind = item.kind,
+                                    displayName = item.displayName,
+                                    defaultCategoryId = item.defaultCategoryId,
+                                    identifiers = item.identifiers.map { identifier ->
+                                        SyncCounterpartyIdentifierResponse(
+                                            id = identifier.id,
+                                            idType = identifier.idType,
+                                            normalizedValue = identifier.normalizedValue,
+                                            source = identifier.source,
+                                            confidence = identifier.confidence,
+                                            lastSeenAtEpochMs = identifier.lastSeenAtEpochMs
+                                        )
+                                    },
+                                    updatedAtEpochMs = item.updatedAtEpochMs,
+                                    deletedAtEpochMs = item.deletedAtEpochMs
+                                )
+                            },
+                            nextCursor = page.nextCursor?.let { cursor ->
+                                SyncCursorResponse(cursor.updatedAtEpochMs, cursor.id)
+                            }
                         )
                     )
                 }
@@ -877,7 +920,8 @@ private fun mapTransaction(item: TransactionSyncItem): SyncTransactionResponse {
         isPossibleDuplicate = item.isPossibleDuplicate,
         descriptionRaw = item.descriptionRaw,
         note = item.note,
-        tags = item.tags
+        tags = item.tags,
+        counterpartyId = item.counterpartyId
     )
 }
 

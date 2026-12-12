@@ -28,12 +28,27 @@
         android:minHeight="@dimen/min_touch_target"
         android:text="@string/export_csv_include_pending" />
 
-    <com.google.android.material.checkbox.MaterialCheckBox
-        android:id="@+id/showFullAlertTextCheck"
+    <RadioGroup
+        android:id="@+id/exportPrivacyGroup"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:minHeight="@dimen/min_touch_target"
-        android:text="@string/export_csv_show_full_text" />
+        android:layout_marginTop="@dimen/content_spacing">
+
+        <com.google.android.material.radiobutton.MaterialRadioButton
+            android:id="@+id/exportMaskedRadio"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:checked="true"
+            android:minHeight="@dimen/min_touch_target"
+            android:text="@string/export_privacy_masked" />
+
+        <com.google.android.material.radiobutton.MaterialRadioButton
+            android:id="@+id/exportFullRadio"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="@dimen/min_touch_target"
+            android:text="@string/export_privacy_full" />
+    </RadioGroup>
 
     <com.google.android.material.checkbox.MaterialCheckBox
         android:id="@+id/includeStatementsCheck"
