@@ -72,7 +72,9 @@ class ParserCorpusTest {
             KIND_TX -> checkTransaction(line, result, where)
             KIND_STATEMENT -> checkStatement(line, result, where)
             KIND_INFO -> checkNotParsed(where, result) + checkFlag(where, "isFinancialCandidate", result.isFinancialCandidate, true)
-            KIND_NOISE -> checkNotParsed(where, result) + checkFlag(where, "isFinancialCandidate", result.isFinancialCandidate, false)
+            KIND_NOISE -> checkNotParsed(where, result) +
+                checkFlag(where, "isFinancialCandidate", result.isFinancialCandidate, false) +
+                compareField(where, line.expect, "reason", result.noiseReason?.name)
             KIND_KNOWN_GAP -> checkKnownGap(line, result, where)
             else -> listOf("$where: unknown kind ${line.kind}")
         }

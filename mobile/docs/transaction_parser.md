@@ -4,7 +4,7 @@
 
 The transaction parser turns raw Android notifications into structured financial transaction data. This slice only parses notifications already captured by `NotificationListenerService`; it does not read the SMS inbox directly and does not require `READ_SMS` or `RECEIVE_SMS`.
 
-The parser is designed for bank and card alert formats that change over time. Bank-specific patterns live in one registry, generic fallback patterns run last, and finance-like unmatched alerts are retained in Room so missed formats can be converted into new fixtures.
+The parser is designed for bank and card alert formats that change over time. Bank-specific patterns live in one registry, generic fallback patterns run last, finance-like unmatched alerts are retained in Room so missed formats can be converted into new fixtures, and explicitly classified noise is retained without becoming an Inbox item.
 
 ## Runtime Flow
 
@@ -20,7 +20,8 @@ TransactionAlertInput
         v
 RegexTransactionParser.parseResult
         |
-        +--> ignore non-finance alerts
+        +--> ignore unclassified non-finance alerts
+        +--> retain classified noise outside Inbox
         |
         v
 TransactionInboxRepository.capture
@@ -32,12 +33,12 @@ TransactionInboxRepository.capture
 Room Flow -> NotificationsViewModel -> Inbox (card review + compact list; see inbox.md)
 ```
 
-`FtrackerNotificationListener` extracts the notification title and text, creates a `TransactionAlertInput`, and asks `RegexTransactionParser.parseResult` to classify it. Only finance-like alerts (amount + transaction verb, no promo) are persisted. Matched alerts also create a reviewable transaction candidate. Exact callback duplicates are ignored by fingerprint; possible cross-source duplicates are bounded by amount/type/time when matching an explicit reference, or by amount, identified account, close time, and similar merchant, and are never auto-merged.
+`FtrackerNotificationListener` extracts the notification title and text, creates a `TransactionAlertInput`, and asks `RegexTransactionParser.parseResult` to classify it. Finance-like alerts and explicitly classified noise are persisted; unclassified non-finance alerts are ignored. Noise uses parser version `300` and a dismissal timestamp until P-C1 adds a dedicated field, creates no transaction, is hidden from Inbox and is excluded from unmatched-alert CSV. OTP alert text is retained verbatim on-device. Matched finance alerts also create a reviewable transaction candidate. Exact callback duplicates are ignored by fingerprint; possible cross-source duplicates are bounded by amount/type/time when matching an explicit reference, or by amount, identified account, close time, and similar merchant, and are never auto-merged.
 
 ## Important Files
 
 - `app/src/main/java/com/ftracker/mobile/core/transactions/ParsedTransaction.kt` contains the typed parser output.
-- `app/src/main/java/com/ftracker/mobile/core/transactions/TransactionParseResult.kt` distinguishes ignored, unmatched finance-like, and matched alerts.
+- `app/src/main/java/com/ftracker/mobile/core/transactions/TransactionParseResult.kt` distinguishes ignored, classified noise, unmatched finance-like, and matched alerts.
 - `app/src/main/java/com/ftracker/mobile/core/transactions/TransactionAlertInput.kt` is the framework-free input model.
 - `app/src/main/java/com/ftracker/mobile/core/transactions/BankTransactionPattern.kt` defines one regex parsing rule.
 - `app/src/main/java/com/ftracker/mobile/core/transactions/IndianBankTransactionPatterns.kt` contains bank-specific patterns and generic fallbacks.
