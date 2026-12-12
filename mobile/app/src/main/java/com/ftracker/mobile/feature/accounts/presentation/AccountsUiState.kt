@@ -1,5 +1,6 @@
 package com.ftracker.mobile.feature.accounts.presentation
 
+import com.ftracker.mobile.feature.transactions.domain.TransactionCandidateUpdate
 import com.ftracker.mobile.feature.accounts.domain.AccountStatementDay
 import com.ftracker.mobile.feature.accounts.domain.AccountListItem
 import com.ftracker.mobile.feature.accounts.domain.CombinedRewards
@@ -63,6 +64,14 @@ sealed interface AccountsEvent {
     data class DeleteRewardEntry(val entryId: String) : AccountsEvent
 
     data class RestoreRewardEntry(val entryId: String) : AccountsEvent
+
+    data class EditActivityTransaction(val update: TransactionCandidateUpdate) : AccountsEvent
+
+    data class DeleteActivityTransaction(val transactionId: String) : AccountsEvent
+
+    data class RestoreActivityTransaction(val transactionId: String) : AccountsEvent
+
+    data object LoadMoreActivity : AccountsEvent
 }
 
 sealed interface AccountsEffect {
@@ -70,4 +79,5 @@ sealed interface AccountsEffect {
     data class ShowMessage(val messageResId: Int) : AccountsEffect
     data class StatementMarkedPaid(val statementId: String) : AccountsEffect
     data class RewardEntryDeleted(val entryId: String) : AccountsEffect
+    data class ActivityTransactionDeleted(val transactionId: String) : AccountsEffect
 }

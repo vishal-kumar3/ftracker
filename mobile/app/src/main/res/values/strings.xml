@@ -316,6 +316,9 @@
     <string name="edit_tags_hint">Tags, comma-separated (optional)</string>
     <string name="edit_save">Save and approve</string>
     <string name="edit_cancel">Cancel</string>
+    <string name="edit_delete">Delete</string>
+    <string name="transaction_deleted">Transaction deleted</string>
+    <string name="card_detail_activity_more">Show more</string>
     <string name="edit_amount_error">Enter a positive amount with up to 2 decimals</string>
     <string name="edit_type_error">Type must be Expense, Income, or Transfer</string>
     <string name="edit_channel_error">Enter a valid channel</string>

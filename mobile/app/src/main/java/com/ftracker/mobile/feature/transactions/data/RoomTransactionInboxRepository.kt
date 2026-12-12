@@ -811,6 +811,17 @@ class RoomTransactionInboxRepository(
         return classifyFailedMutation(transactionId = update.transactionId, requireActiveReviewed = false)
     }
 
+    override suspend fun restoreDeleted(transactionId: String): Boolean {
+        val existing: TransactionEntity = dao.findTransactionById(transactionId) ?: return false
+        // Strictly newer than the delete even when undo lands in the same millisecond (LWW).
+        val updatedAt: Long = maxOf(clock.millis(), existing.updatedAtEpochMs + 1L)
+        val restored: Boolean = dao.restoreDeletedReviewed(id = transactionId, updatedAt = updatedAt) > 0
+        if (restored) {
+            relinkCardPayments(dao.findTransactionById(transactionId))
+        }
+        return restored
+    }
+
     private suspend fun relinkCardPayments(vararg rows: TransactionEntity?): Unit {
         statementPaymentLinker.reallocateCards(
             rows.filterNotNull().flatMap { row -> listOf(row.accountId, row.transferCounterpartyAccountId) }
@@ -1032,7 +1043,8 @@ class RoomTransactionInboxRepository(
             transferCounterpartyAccountId = transaction?.transferCounterpartyAccountId,
             isTimeUnknown = transaction?.isTimeUnknown == true,
             isDuplicateOfReviewed = transaction?.id?.let { id -> twinReviewedById[id] == true } == true,
-            tags = TransactionTags.decode(transaction?.tagsJson)
+            tags = TransactionTags.decode(transaction?.tagsJson),
+            note = transaction?.note
         )
     }
 
