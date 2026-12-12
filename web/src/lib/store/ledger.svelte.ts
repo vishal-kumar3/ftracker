@@ -17,6 +17,7 @@ import {
   putCategory,
   putStatementPayment,
   SyncApiError,
+  pullAllCounterparties,
   type Session,
 } from "../api/syncClient";
 import type {
@@ -28,6 +29,7 @@ import type {
   SyncStatementSummary,
   SyncStatement,
   SyncTransaction,
+  SyncCounterparty,
 } from "../api/types";
 import { accountNeedsApproval } from "../accounts/accountSetup";
 import { loadRules, matchRule } from "../rules/merchantRules";
@@ -52,6 +54,7 @@ class LedgerStore {
   /** Rewards and charges saved from imported card statements. */
   statementSummaries = $state<SyncStatementSummary[]>([]);
   categories = $state<SyncLedgerCategory[]>([]);
+  counterparties = $state<SyncCounterparty[]>([]);
   isLoading = $state(false);
   lastSyncedAtEpochMs = $state<number | null>(null);
   error = $state<string | null>(null);
@@ -126,6 +129,7 @@ class LedgerStore {
     this.rewardEntries = [];
     this.statementSummaries = [];
     this.categories = [];
+    this.counterparties = [];
     this.error = null;
     this.toast = null;
     this.lastSyncedAtEpochMs = null;
@@ -169,13 +173,18 @@ class LedgerStore {
   }
 
   private async loadAll(session: Session): Promise<void> {
-    const [items, accounts, statements, categories, rewardEntries, statementSummaries] = await Promise.all([
+    const [items, accounts, statements, categories, rewardEntries, statementSummaries, counterparties] = await Promise.all([
       pullAllTransactions(session),
       pullAllAccounts(session),
       pullAllStatements(session),
       fetchCategories(session),
       fetchRewardEntries(session),
       fetchStatementSummaries(session),
+      pullAllCounterparties(session).catch((error: unknown) => {
+        return error instanceof SyncApiError && error.status === 404
+          ? []
+          : Promise.reject(error);
+      }),
     ]);
     this.rewardEntries = rewardEntries;
     this.statementSummaries = statementSummaries;
@@ -183,6 +192,7 @@ class LedgerStore {
     this.accounts = new Map(accounts.map((item) => [item.id, item]));
     this.statements = new Map(statements.map((item) => [item.id, item]));
     this.categories = categories;
+    this.counterparties = counterparties;
     this.lastSyncedAtEpochMs = Date.now();
   }
 

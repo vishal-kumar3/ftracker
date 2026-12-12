@@ -81,7 +81,7 @@ const COVERAGE: CoverageRow[] = [
     planned: "Axio-style auto-capture; failed/duplicate/low-confidence visible",
     status: "partial",
     evidence:
-      "48 patterns in IndianBankTransactionPatterns.kt. Sender registry resolves trusted SMS/email senders before patterns; Gmail bundle lines parse one by one. P-E2 adds iMobile IMPS email (AM/PM, time-before-date) and account credit/debit SMS shapes. P-E3 adds Amazon Pay wallet success and was-paid-on alerts plus BUNDLE_LINE noise routing. Remaining issuer formats need fixtures",
+      "48 patterns in IndianBankTransactionPatterns.kt. Sender registry resolves trusted SMS/email senders before patterns; Gmail bundle lines parse one by one. P-E2/P-E3 ship iMobile, account SMS, and Amazon Pay shapes; P-N1/P-E4/P-R2/P-E5 add labelled counterparty cleanup, email footer/truncation metadata, stored confidence reasons, and informational routing. P-C1/P-C2 identity/autofill remain in progress.",
   },
   {
     id: "p2-inbox",
@@ -179,7 +179,7 @@ const COVERAGE: CoverageRow[] = [
     area: "CSV export",
     planned: "User-directed ledger dump while auto-backup stays off",
     status: "implemented",
-    evidence: "CsvLedgerExporter.kt from Inbox overflow; no CSV import (csv_export.md)",
+    evidence: "CsvLedgerExporter.kt from Inbox overflow; P-X1 requires Masked/Full, default Masked, with card-statements and raw-alert support; no CSV import (csv_export.md)",
   },
   {
     id: "cats",
@@ -471,7 +471,7 @@ const JOURNEY: Array<{
     step: "8. CSV export",
     status: "partial",
     detail:
-      "Inbox overflow → Export/Cancel confirm with unmatched checkbox → SAF. Reviewed non-deleted rows; optional unmatched alerts. Suggested filename uses Asia/Kolkata. Formula-injection hardened. No restore. Encrypted backup is M4.",
+      "Inbox overflow → Masked/Full confirmation (Masked preselected) → SAF. Reviewed non-deleted rows; optional unmatched alerts and card statements use the same choice. Suggested filename uses Asia/Kolkata. Formula-injection hardened. No restore. Encrypted backup is M4.",
   },
 ];
 

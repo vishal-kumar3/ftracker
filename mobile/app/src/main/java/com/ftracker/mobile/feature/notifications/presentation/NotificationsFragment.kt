@@ -1,6 +1,7 @@
 package com.ftracker.mobile.feature.notifications.presentation
 
 import com.ftracker.mobile.feature.transactions.domain.CsvExportOptions
+import com.ftracker.mobile.feature.transactions.domain.ExportPrivacy
 import android.content.res.ColorStateList
 import android.graphics.Rect
 import android.os.Bundle
@@ -127,7 +128,9 @@ class NotificationsFragment : Fragment() {
         ActivityResultContracts.CreateDocument("text/csv")
     ) { uri ->
         if (uri != null) {
-            viewModel.onEvent(NotificationsEvent.ExportCardStatementsCsv(uri))
+            viewModel.onEvent(
+                NotificationsEvent.ExportCardStatementsCsv(uri, pendingExportOptions.privacy)
+            )
         }
     }
     private val adapter: NotificationsAdapter = NotificationsAdapter(
@@ -1220,14 +1223,15 @@ class NotificationsFragment : Fragment() {
         val updateMessage: () -> Unit = {
             dialogBinding.exportMessage.setText(
                 when {
-                    dialogBinding.showFullAlertTextCheck.isChecked -> R.string.export_csv_confirm_full_text
+                    dialogBinding.exportFullRadio.isChecked -> R.string.export_csv_confirm_full_text
                     dialogBinding.includeUnmatchedCheck.isChecked -> R.string.export_csv_confirm_with_unmatched
                     else -> R.string.export_csv_confirm_reviewed_only
                 }
             )
         }
         dialogBinding.includeUnmatchedCheck.setOnCheckedChangeListener { _, _ -> updateMessage() }
-        dialogBinding.showFullAlertTextCheck.setOnCheckedChangeListener { _, _ -> updateMessage() }
+        dialogBinding.exportMaskedRadio.setOnCheckedChangeListener { _, _ -> updateMessage() }
+        dialogBinding.exportFullRadio.setOnCheckedChangeListener { _, _ -> updateMessage() }
         MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.export_csv_confirm_title)
             .setView(dialogBinding.root)
@@ -1236,7 +1240,11 @@ class NotificationsFragment : Fragment() {
                 pendingExportOptions = CsvExportOptions(
                     includeUnmatchedAlerts = dialogBinding.includeUnmatchedCheck.isChecked,
                     includePending = dialogBinding.includePendingCheck.isChecked,
-                    showFullAlertText = dialogBinding.showFullAlertTextCheck.isChecked
+                    privacy = if (dialogBinding.exportFullRadio.isChecked) {
+                        ExportPrivacy.FULL
+                    } else {
+                        ExportPrivacy.MASKED
+                    }
                 )
                 pendingExportIncludesStatements = dialogBinding.includeStatementsCheck.isChecked
                 launchCsvPicker(createCsvDocument, createExportFileName())

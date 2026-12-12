@@ -100,24 +100,24 @@ Spec: [`parsing-identity-plan.md`](../features/parsing-identity-plan.md) (requir
 3. [x] **P-R3 · Noise classifier: package denylist, promo veto; keep noise stored and flagged, hidden from Inbox (decision 2)** (S · Sonnet build) — PR #56 — depends on: P-R1, P-E1
 4. [x] **P-E2 · iMobile IMPS email (`a.m./p.m.`) + bank SMS `credited:Rs` / `debited with … & Acct XX credited` (S5 leftover)** (S · Sonnet build) — PR #57 — depends on: P-R1
 5. [x] **P-E3 · Wallet `payment of ₹ N to X was successful` / `was paid on <shop>` + per-line gate in Gmail bundles (S5 leftover); non-financial bundle lines kept as noise, not dropped** (S · Sonnet build) — PR #58 — depends on: P-E1
-6. [ ] **P-N1 · `CounterpartyNameExtractor` + cleanup (payee/payer groups, own-name and issuer rejection)** (M · Sonnet build) — depends on: P-R1
-7. [ ] **P-E4 · Email body vs subject, footer stripping, truncation flag** (M · Sonnet build) — depends on: P-E1
+6. [x] **P-N1 · `CounterpartyNameExtractor` + cleanup (payee/payer groups, own-name and issuer rejection)** (M · Sonnet build) — PR pending
+7. [x] **P-E4 · Email body vs subject, footer stripping, truncation flag** (M · Sonnet build) — PR pending
 8. [ ] **P-C1 · Capture metadata: `captured_alerts` columns, `transaction_facts`, backfill (S8 part 1, Room v22); noise flag; counterparty identifiers stored in full** (L · Opus plan first) — depends on: P-N1
 9. [ ] **P-A1 · `account_identifiers` + matcher order, 3-vs-4 digit + issuer alias (same v22 migration); vague card: assign only on exactly one identifier match (saved/custom cards, aliases), else unassigned with no `BANK` default or fallback; change `AccountMatcherTest.resolveOrCreateNeverTurnsBankIntoCreditCard` (decision 3)** (L · Opus plan first) — depends on: P-C1
 10. [ ] **P-C2 · Counterparties + identifiers, autofill at capture, learn on edit, apply to similar (S8 part 2); identifiers stored in full (decision 1)** (L · Opus plan first) — depends on: P-C1
 11. [ ] **P-A4 · Own-transfer proposals (second mask in alert, shared ref, OWN_ACCOUNT counterparty)** (M · Opus plan first) — depends on: P-A1, P-C2
-12. [ ] **P-R2 · Confidence v2 with stored reasons** (M · Sonnet build) — depends on: P-C1
+12. [x] **P-R2 · Confidence v2 with stored reasons** (M · Sonnet build) — PR pending
 13. [ ] **P-U1 · Inbox card: payee, identifier, confidence + why (Figma P5)** (M · Sonnet build) — depends on: P-R2, P-C2
 14. [ ] **P-P1 · DB-backed account and merchant pickers: saved cards/accounts + custom cards; known merchants and counterparties; ordered by usage frequency, ties by most recent use; type-to-filter (decision 4, spec section F; Figma P2/P5 show the frequency-ordered DB options)** (M · Sonnet build) — depends on: P-A1, P-C2
 15. [ ] **P-A2 · "Which account is this?" prompt in Inbox (Figma P2), also for vague card alerts with no unique identifier match; includes #50's account type picker; options from the P-P1 frequency-ordered account picker** (M · Sonnet build) — depends on: P-A1, P-P1
 16. [ ] **P-A3 · Account identifiers screen + issuer alias (Figma P1)** (M · Sonnet build) — depends on: P-A1
 17. [ ] **P-C3 · Counterparty detail + "Link this UPI ID" sheet, merge/split/forget (Figma P3, P4); linking uses the P-P1 frequency-ordered merchant picker** (M · Opus plan first) — depends on: P-C2, P-P1
-18. [ ] **P-N2 · Display Title Case with acronym keep-list (closes the P2 Title-Case item)** (S · Sonnet build) — depends on: P-N1
-19. [ ] **P-E5 · Info alerts routing: refund initiated, payment failed, mandate, SIP, gift card** (M · Sonnet build) — depends on: P-C1
+18. [x] **P-N2 · Display Title Case with acronym keep-list (closes the P2 Title-Case item)** (S · Sonnet build) — PR pending
+19. [x] **P-E5 · Info alerts routing: refund initiated, payment failed, mandate, SIP, gift card** (M · Sonnet build) — PR pending
 20. [ ] **P-C4 · Learn identifiers from statement import (UTR, else amount + IST day + account)** (M · Opus plan first) — depends on: P-C2
 21. [ ] **P-C5 · Sync GET counterparties + web Counterparties view (Figma W1)** (M · Sonnet build) — depends on: P-C2
 22. [ ] **P-R4 · Teach the parser: local user templates (Figma P6)** (L · Opus plan first) — depends on: P-R2
-23. [ ] **P-X1 · Export asks Masked or Full (default Masked, always asked) for CSV, card statements CSV and future/web exports; Masked masks third-party VPAs/phones/account numbers and raw text, Full writes as stored; replaces S7's "Show full alert text" checkbox (#44, merged); app shows identifiers in full (decision 5, spec section G; Figma P7 [2140:2226](https://www.figma.com/design/OCEPKwkGXRPi5mPAiamgTD/?node-id=2140-2226))** (S · Sonnet build) — depends on: P-C2, S7 (#44, merged)
+23. [x] **P-X1 · Export asks Masked or Full (default Masked, always asked) for CSV, card statements CSV and future/web exports; Masked masks third-party VPAs/phones/account numbers and raw text, Full writes as stored; replaces S7's "Show full alert text" checkbox (#44, merged); app shows identifiers in full (decision 5, spec section G; Figma P7 [2140:2226](https://www.figma.com/design/OCEPKwkGXRPi5mPAiamgTD/?node-id=2140-2226))** (S · Sonnet build) — PR pending
 
 Order note: P-P1 is new (decision 4) and placed after P-A1 and P-C2, which store the accounts/aliases and counterparties it lists; P-A2 and P-C3 depend on P-P1. The rest of the order is unchanged.
 
@@ -135,7 +135,7 @@ Order note (decision 5): P-X1 is new and appended at 23 so earlier numbers stay 
   Do: recurring uses only the trailing run of gaps (one missed month or extra purchase must not disable it); "next" for monthly/quarterly/yearly uses calendar months/years, and a charge a day late does not vanish; "new habit" means no gross spend in the full comparison period(s) and ≥3 distinct IST days; web correction on a habit/recurring row offers the same choices as the phone (not one-tap "This is a transfer"); phone insight dates format in IST; fix "Picks 3-5" KDoc to 0-5; parity tests compare the next-expected date.  
   Accept: scenarios for each case pass on phone and web.
 
-- [ ] **U2b · Web insight corrections match the phone (Sonnet · build)**  
+- [x] **U2b · Web insight corrections match the phone (Sonnet · build)** — PR pending
   Files: web `InsightStrip.svelte`, `BridgeCard.svelte` (reuse its money-kind choices).  
   Do: a habit/recurring/change row offers the phone's choices (own transfer, investment, one-off, split payback, change category) instead of the one-tap "This is a transfer"; keep Undo via the store toast.  
   Accept: component test or `npm run check` plus a manual check against the phone Sync server.

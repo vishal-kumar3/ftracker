@@ -310,6 +310,22 @@ class EmailAlertParsingTest {
     }
 
     @Test
+    fun informationalAlertsRouteWithoutCreatingTransactions(): Unit {
+        val samples: List<String> = listOf(
+            "Refund initiated for ₹499",
+            "Your payment has failed",
+            "UPI mandate request for ₹1,000",
+            "SIP instalment due tomorrow",
+            "Gift card of ₹500 received"
+        )
+        for (text in samples) {
+            val result: TransactionParseResult = parser.parseResult(gmail(title = "Bank Alerts", text = text))
+            assertEquals(AlertKind.INFO, result.alertKind)
+            assertNull(result.transaction)
+        }
+    }
+
+    @Test
     fun promoAndOrderEmailsStayUnparsed(): Unit {
         val samples: List<Pair<String, String>> = listOf(
             "SAMPLESTORE" to "Flat 50% off on your next order above Rs.999. Shop the sale now!",

@@ -29,11 +29,36 @@ data class TransactionSyncItem(
     val descriptionRaw: String?,
     val note: String? = null,
     val tags: List<String> = emptyList(),
-    val isPossibleDuplicate: Boolean = false
+    val isPossibleDuplicate: Boolean = false,
+    val counterpartyId: String? = null
 )
 
 data class TransactionSyncPage(
     val items: List<TransactionSyncItem>,
+    val nextCursor: TransactionSyncCursor?
+)
+
+data class CounterpartyIdentifierSyncItem(
+    val id: String,
+    val idType: String,
+    val normalizedValue: String,
+    val source: String,
+    val confidence: Double,
+    val lastSeenAtEpochMs: Long
+)
+
+data class CounterpartySyncItem(
+    val id: String,
+    val kind: String,
+    val displayName: String,
+    val defaultCategoryId: String?,
+    val identifiers: List<CounterpartyIdentifierSyncItem>,
+    val updatedAtEpochMs: Long,
+    val deletedAtEpochMs: Long?
+)
+
+data class CounterpartySyncPage(
+    val items: List<CounterpartySyncItem>,
     val nextCursor: TransactionSyncCursor?
 )
 

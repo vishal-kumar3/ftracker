@@ -5,6 +5,7 @@ import com.ftracker.mobile.feature.accounts.data.local.CardStatementEntity
 import com.ftracker.mobile.feature.transactions.data.local.TransactionExportRow
 import com.ftracker.mobile.feature.transactions.data.local.UnmatchedAlertExportRow
 import com.ftracker.mobile.feature.transactions.domain.TransactionTags
+import com.ftracker.mobile.feature.transactions.data.export.AlertTextMasker
 import java.io.Writer
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -34,16 +35,22 @@ class CsvLedgerExporter {
     fun writeCardStatements(
         writer: Writer,
         statements: List<CardStatementEntity>,
-        accountsById: Map<String, AccountEntity> = emptyMap()
+        accountsById: Map<String, AccountEntity> = emptyMap(),
+        maskIdentifiers: Boolean = true
     ): Int {
         writeRow(writer, STATEMENT_HEADER)
         statements.forEach { statement ->
+            val accountName: String = accountsById[statement.accountId]?.displayName.orEmpty()
+            val exportedAccountName: String =
+                if (maskIdentifiers) accountName.replace(Regex("""([•*Xx]{2,}|[0-9]{3,4})$""")) { match ->
+                    match.value.takeLast(4).let { "••••$it" }
+                } else accountName
             writeRow(
                 writer,
                 listOf(
                     statement.id,
                     statement.accountId,
-                    accountsById[statement.accountId]?.displayName.orEmpty(),
+                    exportedAccountName,
                     statement.statementDateEpochMs?.let { value -> istDate(value) }.orEmpty(),
                     istDate(statement.dueDateEpochMs),
                     formatAmount(statement.totalDueMinor),
@@ -86,7 +93,9 @@ class CsvLedgerExporter {
             currencyCode,
             channel,
             instrumentType,
-            instrumentLastDigits.orEmpty(),
+            instrumentLastDigits?.let { digits ->
+                if (maskRawText) AlertTextMasker.maskIdentifier(digits) else digits
+            }.orEmpty(),
             merchantName.orEmpty(),
             reference.orEmpty(),
             availableBalanceMinor?.let { value -> formatAmount(value) }.orEmpty(),

@@ -6,7 +6,8 @@ export type Route =
   | { name: "cards" }
   | { name: "card"; accountId: string }
   | { name: "budgets" }
-  | { name: "rules" };
+  | { name: "rules" }
+  | { name: "counterparties" };
 
 export function parseHash(hash: string): Route {
   const raw: string = hash.replace(/^#\/?/, "").replace(/\/$/, "");
@@ -28,6 +29,9 @@ export function parseHash(hash: string): Route {
   }
   if (parts[0] === "rules") {
     return { name: "rules" };
+  }
+  if (parts[0] === "counterparties") {
+    return { name: "counterparties" };
   }
   if (parts[0] === "cards" && parts.length === 1) {
     return { name: "cards" };
@@ -56,6 +60,8 @@ export function hrefFor(route: Route): string {
       return "#/budgets";
     case "rules":
       return "#/rules";
+    case "counterparties":
+      return "#/counterparties";
   }
 }
 
