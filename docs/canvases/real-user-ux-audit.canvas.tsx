@@ -160,7 +160,7 @@ export default function RealUserUxAudit() {
             "A spend just happened — did it land?",
             "6/10",
             "Posted HDFC UPI / CC / Axis / SBI fixtures with Inbox open",
-            "Badge went to 6. Home Recent stayed empty until I approved (account gate). ADB 14 Aug recheck: healthy capture card gone; one-shot privacy rationale if access was already granted.",
+            "Badge went to 6. Home Recent stayed empty until I approved (account gate). ADB 14 Aug recheck: healthy capture card gone. PR #51: if access is already enabled externally, Home silently records the trust step instead of showing a misleading permission ask; the explicit Enable capture flow still shows the rationale before opening Settings.",
           ],
           [
             "Approve / categorize",
