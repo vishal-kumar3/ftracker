@@ -77,6 +77,12 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Date
 import java.util.concurrent.TimeUnit
+import com.ftracker.mobile.FtrackerApplication
+import com.ftracker.mobile.feature.accounts.domain.AccountCreateRequest
+import com.ftracker.mobile.feature.accounts.domain.CardMergeResult
+import com.ftracker.mobile.feature.pickers.presentation.OptionPickerDialog
+import com.ftracker.mobile.feature.pickers.domain.PickerOption
+import com.ftracker.mobile.feature.transactions.domain.SyncMutationResult
 
 class NotificationsFragment : Fragment() {
     private var binding: FragmentNotificationsBinding? = null
@@ -147,6 +153,7 @@ class NotificationsFragment : Fragment() {
         onToggleSelection = { alertId ->
             viewModel.onEvent(NotificationsEvent.ToggleSelection(alertId))
         },
+        onWhichAccount = { item -> showWhichAccount(item) },
         onActionHaptic = { view ->
             HapticFeedbacks.performConfirm(view)
         }
@@ -211,6 +218,9 @@ class NotificationsFragment : Fragment() {
         triage.setOnDiscardDuplicateClick { rejectCurrent() }
         triage.setOnAddMerchantClick {
             viewModel.uiState.value.currentReviewItem?.let { item -> showEditDialog(item) }
+        }
+        triage.setOnWhichAccountClick {
+            viewModel.uiState.value.currentReviewItem?.let { item -> showWhichAccount(item) }
         }
         ViewCompat.setScreenReaderFocusable(triage, true)
         ViewCompat.addAccessibilityAction(triage, getString(R.string.action_approve)) { _, _ ->
@@ -462,6 +472,11 @@ class NotificationsFragment : Fragment() {
         val session: InboxProgress = progress ?: InboxProgress(total = state.remainingCount, filed = 0)
         val model: TriageCardModel = InboxUiModels.triage(item, formatTime(item), inboxText)
         val triage: TriageCardView = card.reviewTriageCard
+        triage.setAccountPromptVisible(
+            item.accountId == null &&
+                item.instrumentType == "CARD" &&
+                !item.instrumentLastDigits.isNullOrBlank()
+        )
         if (model != boundTriageModel) {
             triage.bind(model)
             boundTriageModel = model
@@ -1094,6 +1109,15 @@ class NotificationsFragment : Fragment() {
                 resources.getQuantityString(effect.messageResId, effect.quantity, effect.quantity)
             )
             is NotificationsEffect.OfferUndo -> showUndoToast(effect)
+            is NotificationsEffect.OfferApplyToSimilar -> showAnchoredSnackbar(
+                getString(R.string.counterparty_apply_similar, effect.count),
+                actionLabelRes = R.string.action_apply,
+                onAction = {
+                    viewModel.onEvent(
+                        NotificationsEvent.ApplyToSimilar(effect.counterpartyId)
+                    )
+                }
+            )
         }
     }
 
@@ -1290,6 +1314,116 @@ class NotificationsFragment : Fragment() {
         val today: LocalDate = LocalDate.now(ZoneId.of("Asia/Kolkata"))
         return "$prefix-$today.csv"
     }
+
+    private fun showWhichAccount(item: TransactionInboxItem): Unit {
+        val transactionId: String = item.transactionId ?: return
+        viewLifecycleOwner.lifecycleScope.launch {
+            val app: FtrackerApplication = requireActivity().application as FtrackerApplication
+            val options: List<PickerOption> = app.pickerOptionsRepository.accounts()
+            val newAccount: PickerOption = PickerOption(
+                id = "__new_account__", label = getString(R.string.picker_new_account),
+                subtitle = null, usageCount = 0, lastUsedAt = null
+            )
+            OptionPickerDialog.show(
+                fragment = this@NotificationsFragment,
+                title = getString(R.string.picker_which_account),
+                options = options + newAccount,
+                allowCustom = false,
+                initialQuery = item.instrumentLastDigits.orEmpty()
+            ) { option, _ ->
+                if (option?.id == "__new_account__") {
+                    showCreateAccountAndAssign(transactionId, item.instrumentLastDigits)
+                } else if (option?.id != null) {
+                    MaterialAlertDialogBuilder(requireContext())
+                        .setTitle(R.string.picker_remember_alias)
+                        .setNegativeButton(R.string.edit_cancel, null)
+                        .setNeutralButton(R.string.picker_which_account) { _, _ ->
+                            viewModel.onEvent(
+                                NotificationsEvent.AssignAccount(transactionId, option.id, false)
+                            )
+                        }
+                        .setPositiveButton(R.string.picker_remember_alias) { _, _ ->
+                            viewModel.onEvent(
+                                NotificationsEvent.AssignAccount(transactionId, option.id, true)
+                            )
+                        }
+                        .show()
+                }
+            }
+        }
+    }
+
+    private fun showCreateAccountAndAssign(transactionId: String, digits: String?): Unit {
+        val types: List<PickerOption> = listOf(
+            PickerOption("BANK", "Bank account", null, 0, null),
+            PickerOption("DEBIT_CARD", "Debit card", null, 0, null),
+            PickerOption("CREDIT_CARD", "Credit card", null, 0, null)
+        )
+        OptionPickerDialog.show(
+            fragment = this,
+            title = "Account type",
+            options = types,
+            allowCustom = false
+        ) { typeOption, _ ->
+            val kind: String = typeOption?.id ?: return@show
+            val bankInput = com.google.android.material.textfield.TextInputEditText(requireContext())
+            bankInput.hint = getString(R.string.picker_bank_hint)
+            bankInput.setText(itemSourceBankOrEmpty(transactionId))
+            val digitsInput = com.google.android.material.textfield.TextInputEditText(requireContext())
+            digitsInput.hint = getString(R.string.picker_digits_hint)
+            digitsInput.setText(digits.orEmpty())
+            val layout = android.widget.LinearLayout(requireContext()).apply {
+                orientation = android.widget.LinearLayout.VERTICAL
+                setPadding(
+                    resources.getDimensionPixelSize(R.dimen.screen_padding),
+                    resources.getDimensionPixelSize(R.dimen.content_spacing),
+                    resources.getDimensionPixelSize(R.dimen.screen_padding),
+                    0
+                )
+                addView(bankInput)
+                addView(digitsInput)
+            }
+            MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.picker_new_account)
+                .setView(layout)
+                .setNegativeButton(R.string.edit_cancel, null)
+                .setPositiveButton(R.string.edit_save) { _, _ ->
+                    val bankCode: String = bankInput.text?.toString().orEmpty().trim().uppercase()
+                    val lastDigits: String = digitsInput.text?.toString().orEmpty().trim()
+                    if (bankCode.length < 2 || !lastDigits.matches(Regex("""\d{3,4}"""))) {
+                        showAnchoredSnackbar(R.string.notification_action_failed)
+                        return@setPositiveButton
+                    }
+                    viewLifecycleOwner.lifecycleScope.launch {
+                        val app: FtrackerApplication =
+                            requireActivity().application as FtrackerApplication
+                        val accountId: String = java.util.UUID.randomUUID().toString()
+                        val displayName: String =
+                            "$bankCode ••$lastDigits"
+                        val result: SyncMutationResult = app.accountRepository.createAccount(
+                            AccountCreateRequest(
+                                id = accountId,
+                                displayName = displayName,
+                                kind = kind,
+                                bankCode = bankCode,
+                                lastDigits = lastDigits,
+                                isApproved = false
+                            )
+                        )
+                        if (result is SyncMutationResult.Applied) {
+                            viewModel.onEvent(
+                                NotificationsEvent.AssignAccount(transactionId, accountId, true)
+                            )
+                        }
+                    }
+                }
+                .show()
+        }
+    }
+
+    private fun itemSourceBankOrEmpty(transactionId: String): String =
+        viewModel.uiState.value.items.firstOrNull { it.transactionId == transactionId }
+            ?.sourceBankCode.orEmpty()
 
     private fun showEditDialog(item: TransactionInboxItem): Unit {
         EditTransactionDialog.show(

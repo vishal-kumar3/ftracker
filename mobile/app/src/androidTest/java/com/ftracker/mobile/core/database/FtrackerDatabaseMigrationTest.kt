@@ -494,6 +494,29 @@ class FtrackerDatabaseMigrationTest {
 
     @Test
     @Throws(IOException::class)
+    fun migrate23To24AddsCounterpartyIdToMerchantRules(): Unit {
+        val name: String = "migration-test-v23-counterparty-rule"
+        helper.createDatabase(name, 23).apply {
+            execSQL(
+                """
+                INSERT INTO merchant_rules (id, merchantContains, categoryId, position, updatedAtEpochMs)
+                VALUES ('rule-1', 'Test', 'dining', 0, 1)
+                """.trimIndent()
+            )
+            close()
+        }
+        helper.runMigrationsAndValidate(name, 24, true, FtrackerDatabase.MIGRATION_23_24).use { db ->
+            db.query("SELECT merchantContains, counterpartyId FROM merchant_rules WHERE id='rule-1'")
+                .use { cursor ->
+                    assert(cursor.moveToFirst())
+                    assert(cursor.getString(0) == "Test")
+                    assert(cursor.isNull(1))
+                }
+        }
+    }
+
+    @Test
+    @Throws(IOException::class)
     fun migrate22To23BackfillsIssuerAliasForMergedCards(): Unit {
         val name: String = "migration-test-v22-identifiers"
         helper.createDatabase(name, 22).apply {

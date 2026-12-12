@@ -35,4 +35,8 @@ sealed interface NotificationsEffect {
         val undo: InboxUndo,
         val message: String? = null
     ) : NotificationsEffect
+    data class OfferApplyToSimilar(
+        val counterpartyId: String,
+        val count: Int
+    ) : NotificationsEffect
 }

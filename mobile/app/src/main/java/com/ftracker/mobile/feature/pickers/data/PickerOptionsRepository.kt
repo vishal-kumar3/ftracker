@@ -1,0 +1,50 @@
+package com.ftracker.mobile.feature.pickers.data
+
+import com.ftracker.mobile.feature.pickers.domain.PickerOption
+import com.ftracker.mobile.feature.pickers.domain.PickerOrdering
+
+class PickerOptionsRepository(private val dao: PickerDao) {
+    suspend fun accounts(): List<PickerOption> {
+        val options: List<PickerOption> = dao.listAccounts().map { row ->
+            PickerOption(
+                id = row.id,
+                label = row.displayName,
+                subtitle = row.lastDigits?.let { digits -> "••$digits" },
+                usageCount = row.usageCount,
+                lastUsedAt = row.lastUsedAt,
+                searchKeys = listOfNotNull(row.lastDigits) +
+                    row.identifierValues?.split('|').orEmpty()
+            )
+        }
+        return options.sortedWith(PickerOrdering.byFrequencyThenRecent)
+    }
+
+    suspend fun merchants(): List<PickerOption> {
+        val merged: MutableMap<String, PickerOption> = mutableMapOf()
+        for (row in dao.listMerchants()) {
+            val key: String = row.label.trim().lowercase()
+            if (key.isEmpty()) continue
+            val existing: PickerOption? = merged[key]
+            merged[key] = PickerOption(
+                id = existing?.id ?: row.id,
+                label = existing?.label ?: row.label.trim(),
+                subtitle = null,
+                usageCount = (existing?.usageCount ?: 0) + row.usageCount,
+                lastUsedAt = if (row.source == "COUNTERPARTY") {
+                    existing?.lastUsedAt
+                } else {
+                    maxOfNullable(existing?.lastUsedAt, row.lastUsedAt)
+                },
+                searchKeys = existing?.searchKeys.orEmpty()
+            )
+        }
+        return merged.values.toList().sortedWith(PickerOrdering.byFrequencyThenRecent)
+    }
+
+    private fun maxOfNullable(first: Long?, second: Long?): Long? =
+        when {
+            first == null -> second
+            second == null -> first
+            else -> maxOf(first, second)
+        }
+}

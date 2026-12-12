@@ -19,6 +19,16 @@ interface AccountDao {
 
     @Query("SELECT * FROM account_identifiers WHERE deletedAtEpochMs IS NULL")
     suspend fun listIdentifiers(): List<AccountIdentifierEntity>
+    @Query("SELECT * FROM account_identifiers WHERE accountId = :accountId AND deletedAtEpochMs IS NULL")
+    suspend fun listIdentifiers(accountId: String): List<AccountIdentifierEntity>
+    @Query("UPDATE account_identifiers SET deletedAtEpochMs=:now, updatedAtEpochMs=:now WHERE id=:id")
+    suspend fun softDeleteIdentifier(id: String, now: Long): Int
+    @Query("UPDATE account_identifiers SET deletedAtEpochMs=NULL, updatedAtEpochMs=:now WHERE id=:id")
+    suspend fun restoreIdentifier(id: String, now: Long): Int
+    @Query("SELECT * FROM account_identifiers WHERE accountId=:accountId AND idType=:idType AND value=:value LIMIT 1")
+    suspend fun findIdentifierAnyState(accountId: String, idType: String, value: String): AccountIdentifierEntity?
+    @Query("UPDATE account_identifiers SET accountId=:accountId, source=:source, deletedAtEpochMs=NULL, updatedAtEpochMs=:now WHERE id=:id")
+    suspend fun restoreAndRepointIdentifier(id: String, accountId: String, source: String, now: Long): Int
 
     @Query(
         """

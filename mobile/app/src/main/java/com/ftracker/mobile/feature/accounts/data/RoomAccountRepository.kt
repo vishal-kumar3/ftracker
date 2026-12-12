@@ -29,6 +29,7 @@ import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
 import com.ftracker.mobile.feature.transactions.data.local.TransactionInboxDao
 import com.ftracker.mobile.feature.transactions.domain.SyncMutationResult
 import com.ftracker.mobile.feature.transactions.domain.TransactionSyncCursor
+import com.ftracker.mobile.feature.transactions.data.CounterpartyLearner
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.time.Clock
@@ -40,6 +41,33 @@ class RoomAccountRepository(
     private val transactionInboxDao: TransactionInboxDao = database.transactionInboxDao(),
     private val clock: Clock = Clock.systemUTC()
 ) : AccountRepository {
+    override suspend fun listIdentifiers(accountId: String): List<AccountIdentifierEntity> =
+        dao.listIdentifiers(accountId)
+    override suspend fun addIssuerAlias(accountId: String, bankCode: String, digits: String): Boolean {
+        val account: AccountEntity = dao.findAccountById(accountId) ?: return false
+        if (account.deletedAtEpochMs != null) return false
+        val now: Long = clock.millis()
+        val value: String = "${bankCode.trim().uppercase()}:${digits.trim()}"
+        val existing: AccountIdentifierEntity? = dao.findIdentifierAnyState(
+            accountId, AccountIdentifierEntity.ISSUER_ALIAS, value
+        )
+        if (existing != null) {
+            return dao.restoreAndRepointIdentifier(
+                existing.id, accountId, AccountIdentifierEntity.SOURCE_USER, now
+            ) > 0
+        }
+        val identifier: AccountIdentifierEntity = AccountIdentifierEntity.issuerAlias(
+            accountId, bankCode.trim().uppercase(), digits.trim(), AccountIdentifierEntity.SOURCE_USER, now
+        )
+        return dao.insertIdentifier(identifier) != -1L
+    }
+    override suspend fun softDeleteIdentifier(id: String): Boolean =
+        dao.softDeleteIdentifier(id, clock.millis()) > 0
+    override suspend fun restoreIdentifier(id: String): Boolean =
+        dao.restoreIdentifier(id, clock.millis()) > 0
+    private val counterpartyLearner: CounterpartyLearner by lazy {
+        CounterpartyLearner(database.counterpartyDao(), transactionInboxDao, database)
+    }
     private val statementPaymentLinker: StatementPaymentLinker by lazy {
         StatementPaymentLinker(database = database, accountDao = dao, transactionDao = transactionInboxDao, clock = clock)
     }
@@ -225,6 +253,14 @@ class RoomAccountRepository(
             isApproved = isApproved,
             updatedAt = clock.millis()
         )
+        if (isApproved) {
+            counterpartyLearner.ensureOwnAccount(existing.copy(
+                displayName = displayName.trim(),
+                kind = nextKind,
+                bankCode = nextBank,
+                lastDigits = nextDigits
+            ), clock.millis())
+        }
         return true
     }
 

@@ -174,6 +174,9 @@ class RegexTransactionParser(
         )
         val occurredAt: Pair<Long, Boolean>? = parseOccurredAt(rawText, input.postedAtEpochMs)
         val bank: Pair<String?, Boolean> = resolveBankCode(pattern.bankCode, input, rawText)
+        val counterpartyAccountMask: String? = Regex(
+            """(?i)(?:&|\bto)\s+(?:a/?c|acct(?:ount)?)[^0-9]{0,12}(?:x+)?([0-9]{3,4})\b"""
+        ).find(rawText)?.groupValues?.get(1)?.let { digits -> "XX$digits" }
         val confidence: Double = calculateConfidence(pattern, bank.second, merchantName, instrument.lastDigits, reference, balanceMinor)
         val reasons: Set<ParseConfidenceReason> = calculateConfidenceReasons(
             pattern = pattern,
@@ -204,7 +207,8 @@ class RegexTransactionParser(
             },
             rawText = rawText,
             occurredAtEpochMs = occurredAt?.first,
-            isTimeUnknown = occurredAt?.second == true
+            isTimeUnknown = occurredAt?.second == true,
+            counterpartyAccountMask = counterpartyAccountMask
         )
     }
 

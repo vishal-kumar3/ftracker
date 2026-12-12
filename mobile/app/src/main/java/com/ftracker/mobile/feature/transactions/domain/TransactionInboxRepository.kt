@@ -15,6 +15,10 @@ interface TransactionInboxRepository {
     suspend fun creditCardNeedingLimit(transactionId: String): String?
     suspend fun setCreditLimit(accountId: String, creditLimitMinor: Long): Boolean
     suspend fun editAndApprove(update: TransactionCandidateUpdate): Boolean
+    suspend fun assignAccount(transactionId: String, accountId: String, rememberAlias: Boolean): Boolean = false
+    suspend fun countSimilarToCounterparty(counterpartyId: String): Int = 0
+    suspend fun applyCounterpartyToSimilar(counterpartyId: String): Int = 0
+    suspend fun counterpartyIdForTransaction(transactionId: String): String? = null
     suspend fun createManual(create: ManualTransactionCreate): TransactionSyncItem
     suspend fun unapprove(transactionId: String): Boolean
     suspend fun reject(transactionId: String): Boolean

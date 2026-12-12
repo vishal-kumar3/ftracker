@@ -8,13 +8,16 @@ data class MerchantRuleRow(
     val id: String,
     val merchantContains: String,
     val categoryId: String,
-    val updatedAtEpochMs: Long
+    val updatedAtEpochMs: Long,
+    val counterpartyId: String? = null
 )
 
 interface MerchantRuleStore {
     suspend fun listRules(): List<MerchantRuleRow>
     fun observeRules(): Flow<List<MerchantRuleRow>>
     suspend fun replaceRules(rules: List<MerchantRuleRow>): Unit
+    suspend fun addForCounterparty(counterpartyId: String, name: String, categoryId: String): Unit =
+        Unit
 }
 
 class InMemoryMerchantRuleStore : MerchantRuleStore {

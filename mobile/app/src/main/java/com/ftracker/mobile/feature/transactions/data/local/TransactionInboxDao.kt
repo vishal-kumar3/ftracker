@@ -10,6 +10,20 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface TransactionInboxDao {
+    @Query("""
+        UPDATE transactions
+        SET accountId = :accountId,
+            instrumentType = :instrumentType,
+            updatedAtEpochMs = MAX(updatedAtEpochMs + 1, :now)
+        WHERE id = :id
+    """)
+    suspend fun assignAccount(id: String, accountId: String, instrumentType: String, now: Long): Int
+    @Query("UPDATE transactions SET counterpartyId = :to, updatedAtEpochMs = MAX(updatedAtEpochMs + 1, :now) WHERE counterpartyId = :from")
+    suspend fun moveTransactions(from: String, to: String, now: Long): Int
+    @Query("SELECT id FROM transactions WHERE counterpartyId = :id")
+    suspend fun idsByCounterparty(id: String): List<String>
+    @Query("UPDATE transactions SET counterpartyId = :id, updatedAtEpochMs = MAX(updatedAtEpochMs + 1, :now) WHERE id IN (:ids)")
+    suspend fun restoreCounterparty(ids: List<String>, id: String, now: Long): Int
     @Query("UPDATE transactions SET counterpartyId = :counterpartyId, updatedAtEpochMs = MAX(updatedAtEpochMs + 1, :now) WHERE id = :id")
     suspend fun setCounterparty(id: String, counterpartyId: String, now: Long): Int
     @Query("SELECT * FROM transactions WHERE counterpartyId IS NULL AND merchantName IS NOT NULL AND isReviewed = 1 AND deletedAtEpochMs IS NULL")
@@ -206,7 +220,8 @@ interface TransactionInboxDao {
     @Query(
         """
         UPDATE transactions
-        SET isReviewed = 1,
+        SET type = CASE WHEN transferCounterpartyAccountId IS NOT NULL THEN 'TRANSFER' ELSE type END,
+            isReviewed = 1,
             categoryId = COALESCE(:categoryId, categoryId),
             possibleDuplicateOfId = NULL,
             updatedAtEpochMs = :updatedAt
@@ -220,7 +235,8 @@ interface TransactionInboxDao {
         UPDATE transactions
         SET amountMinor = :amountMinor,
             merchantName = :merchantName,
-            type = :type,
+            type = CASE WHEN transferCounterpartyAccountId IS NOT NULL OR :transferCounterpartyAccountId IS NOT NULL
+                         THEN 'TRANSFER' ELSE :type END,
             channel = :channel,
             instrumentLastDigits = :instrumentLastDigits,
             accountId = :accountId,

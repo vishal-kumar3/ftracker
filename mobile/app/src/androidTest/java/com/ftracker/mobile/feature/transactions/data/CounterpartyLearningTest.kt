@@ -24,6 +24,13 @@ import org.junit.runner.RunWith
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
+import com.ftracker.mobile.feature.transactions.data.CounterpartyLearner
+import com.ftracker.mobile.feature.transactions.data.local.CounterpartyEntity
+import com.ftracker.mobile.feature.transactions.data.MergeUndo
+import com.ftracker.mobile.feature.accounts.data.RoomAccountRepository
+import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
+import com.ftracker.mobile.feature.accounts.data.local.AccountIdentifierEntity
+import com.ftracker.mobile.feature.transactions.data.local.CounterpartyIdentifierEntity
 
 @RunWith(AndroidJUnit4::class)
 class CounterpartyLearningTest {
@@ -161,6 +168,121 @@ class CounterpartyLearningTest {
         assertEquals("dining", linkedNull.categoryId)
         assertEquals(counterpartyId, linkedExisting.counterpartyId)
         assertEquals("shopping", linkedExisting.categoryId)
+    }
+    @Test
+    fun factBackfillIsIdempotent(): Unit = runTest {
+        capture("fact-backfill", "Rs.1357.00 debited from A/c XX2468 on 15-APR for UPI/412842-asha.test@okaxis.")
+        database.transactionFactDao().deleteAll()
+        val firstCount: Int = repository.backfillCaptureMetadata()
+        val secondCount: Int = repository.backfillCaptureMetadata()
+        assertEquals(1, firstCount)
+        assertEquals(0, secondCount)
+    }
+    @Test
+    fun mergeAndUndoMovesTransactionsAndIdentifiers(): Unit = runTest {
+        val firstId: String = capture("merge-1", "Rs.1357.00 debited from A/c XX2468 on 15-APR for UPI/412843-asha.test@okaxis.")
+        assertTrue(repository.editAndApprove(
+            TransactionCandidateUpdate(
+                transactionId = firstId,
+                amountMinor = 135700L,
+                merchantName = "Asha",
+                type = TransactionType.DEBIT,
+                channel = TransactionChannel.UPI,
+                instrumentLastDigits = "2468",
+                accountId = null,
+                categoryId = "dining"
+            )
+        ))
+        val fromId: String = database.transactionInboxDao().findTransactionById(firstId)!!.counterpartyId!!
+        val intoId: String = "into-cp"
+        database.counterpartyDao().insertCounterparty(
+            CounterpartyEntity(intoId, "MERCHANT", "Asha Shop", null, null, 1L, 1L, null)
+        )
+        val learner: CounterpartyLearner = CounterpartyLearner(
+            database.counterpartyDao(), database.transactionInboxDao(), database
+        )
+        val undo: MergeUndo? = learner.merge(fromId, intoId, fixedClock.millis())
+        assertNotNull(undo)
+        assertEquals(intoId, database.transactionInboxDao().findTransactionById(firstId)!!.counterpartyId)
+        learner.undoMerge(undo!!, fixedClock.millis() + 1)
+        assertEquals(fromId, database.transactionInboxDao().findTransactionById(firstId)!!.counterpartyId)
+    }
+    @Test
+    fun ownAccountCannotBeMergedAway(): Unit = runTest {
+        val accountId: String = "own-account"
+        val learner: CounterpartyLearner = CounterpartyLearner(
+            database.counterpartyDao(), database.transactionInboxDao(), database
+        )
+        val ownId: String = learner.ensureOwnAccount(
+            com.ftracker.mobile.feature.accounts.data.local.AccountEntity(
+                accountId, "HDFC ••2468", "BANK", "HDFC", "2468", "INR",
+                null, null, null, null, false, true, 1L, 1L, null
+            ),
+            fixedClock.millis()
+        )
+        assertNull(learner.merge(ownId, "into-cp", fixedClock.millis()))
+    }
+    @Test
+    fun forgetThenLearnRestoresIdentifierAndResolvesOriginal(): Unit = runTest {
+        val transactionId: String = capture("forget-learn", "Rs.450.00 debited from A/c XX2468 on 15-APR for UPI/412844-asha.test@okaxis.")
+        assertTrue(repository.editAndApprove(
+            TransactionCandidateUpdate(
+                transactionId = transactionId,
+                amountMinor = 45000L,
+                merchantName = "Asha Test",
+                type = TransactionType.DEBIT,
+                channel = TransactionChannel.UPI,
+                instrumentLastDigits = "2468",
+                accountId = null,
+                categoryId = "dining"
+            )
+        ))
+        val row = database.transactionInboxDao().findTransactionById(transactionId)!!
+        val counterpartyId: String = row.counterpartyId!!
+        val identifier: CounterpartyIdentifierEntity =
+            database.counterpartyDao().listIdentifiers(counterpartyId).first()
+        val learner: CounterpartyLearner = CounterpartyLearner(
+            database.counterpartyDao(), database.transactionInboxDao(), database
+        )
+        assertEquals(1, learner.forget(identifier.id, fixedClock.millis()))
+        assertNull(database.counterpartyDao().findByIdentifier(identifier.idType, identifier.normalizedValue))
+        learner.learn(
+            transactionId,
+            "Asha Test",
+            "dining",
+            listOf(com.ftracker.mobile.core.transactions.IdentifierKey(identifier.idType, identifier.normalizedValue)),
+            fixedClock.millis()
+        )
+        assertNotNull(database.counterpartyDao().findByIdentifier(identifier.idType, identifier.normalizedValue))
+    }
+    @Test
+    fun aliasAddAndAssignRestoreDeletedIdentifier(): Unit = runTest {
+        val accountRepository: RoomAccountRepository =
+            RoomAccountRepository(database = database, clock = fixedClock)
+        val account: AccountEntity = AccountEntity(
+            "alias-account", "HDFC ••2468", "CREDIT_CARD", "HDFC", "2468", "INR",
+            10000000L, null, null, null, false, true, 1L, 1L, null
+        )
+        database.accountDao().insertAccount(account)
+        assertTrue(accountRepository.addIssuerAlias("alias-account", "HDFC", "2468"))
+        val first: AccountIdentifierEntity =
+            database.accountDao().findIdentifierAnyState("alias-account", "ISSUER_ALIAS", "HDFC:2468")!!
+        assertTrue(database.accountDao().softDeleteIdentifier(first.id, fixedClock.millis()) > 0)
+        assertTrue(accountRepository.addIssuerAlias("alias-account", "HDFC", "2468"))
+        val restored: AccountIdentifierEntity =
+            database.accountDao().findIdentifierAnyState("alias-account", "ISSUER_ALIAS", "HDFC:2468")!!
+        assertNull(restored.deletedAtEpochMs)
+    }
+    @Test
+    fun refundBillPaymentAndCreditDoNotProposeOwnTransfer(): Unit = runTest {
+        val refundId: String = capture("proposal-refund", "Rs.450.00 refunded to A/c XX2468 from Test Shop on 15-Apr.")
+        val billId: String = capture("proposal-bill", "Rs.450.00 bill payment from A/c XX2468 to Test Shop on 15-Apr.")
+        val creditId: String = capture("proposal-credit", "Rs.450.00 credited to A/c XX2468 by Test Shop on 15-Apr.")
+        for (id in listOf(refundId, billId, creditId)) {
+            val row = database.transactionInboxDao().findTransactionById(id)!!
+            assertNull(row.transferCounterpartyAccountId)
+            assertFalse(row.type == "TRANSFER")
+        }
     }
     private suspend fun capture(sourceId: String, text: String): String {
         val input: TransactionAlertInput = TransactionAlertInput(

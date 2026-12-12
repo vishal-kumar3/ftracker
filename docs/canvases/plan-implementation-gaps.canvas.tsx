@@ -81,7 +81,7 @@ const COVERAGE: CoverageRow[] = [
     planned: "Axio-style auto-capture; failed/duplicate/low-confidence visible",
     status: "partial",
     evidence:
-      "48 patterns in IndianBankTransactionPatterns.kt. Sender registry resolves trusted SMS/email senders before patterns; Gmail bundle lines parse one by one. P-E2/P-E3 ship iMobile, account SMS, and Amazon Pay shapes; P-N1/P-E4/P-R2/P-E5 add labelled counterparty cleanup, email footer/truncation metadata, stored confidence reasons, and informational routing. P-C1/P-C2 identity/autofill remain in progress.",
+      "48 patterns in IndianBankTransactionPatterns.kt. Sender registry resolves trusted SMS/email senders before patterns; Gmail bundle lines parse one by one. P-E2/P-E3 ship iMobile, account SMS, and Amazon Pay shapes; P-N1/P-E4/P-R2/P-E5 add labelled counterparty cleanup, email footer/truncation metadata, stored confidence reasons, and informational routing. P-C1/P-C2/P-C2b identity, autofill, merge/split/forget, own-transfer proposals, pickers, account prompt and identifiers screen shipped (Room v24); P-U1/P-C3 remain.",
   },
   {
     id: "p2-inbox",

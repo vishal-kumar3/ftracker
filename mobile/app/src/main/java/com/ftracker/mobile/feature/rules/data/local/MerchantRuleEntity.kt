@@ -10,5 +10,6 @@ data class MerchantRuleEntity(
     val merchantContains: String,
     val categoryId: String,
     val position: Int,
-    val updatedAtEpochMs: Long
+    val updatedAtEpochMs: Long,
+    val counterpartyId: String? = null
 )

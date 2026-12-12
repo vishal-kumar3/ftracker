@@ -23,6 +23,7 @@ class NotificationsAdapter(
     private val onReject: (String) -> Unit,
     private val onDismiss: (String) -> Unit,
     private val onToggleSelection: (String) -> Unit,
+    private val onWhichAccount: (TransactionInboxItem) -> Unit,
     private val onActionHaptic: (View) -> Unit = { }
 ) : ListAdapter<TransactionInboxItem, NotificationsAdapter.NotificationViewHolder>(DiffCallback) {
     var isSelecting: Boolean = false
@@ -52,6 +53,7 @@ class NotificationsAdapter(
             onReject,
             onDismiss,
             onToggleSelection,
+            onWhichAccount,
             onActionHaptic
         )
     }
@@ -67,6 +69,7 @@ class NotificationsAdapter(
         private val onReject: (String) -> Unit,
         private val onDismiss: (String) -> Unit,
         private val onToggleSelection: (String) -> Unit,
+        private val onWhichAccount: (TransactionInboxItem) -> Unit,
         private val onActionHaptic: (View) -> Unit
     ) : RecyclerView.ViewHolder(binding.root) {
         fun bind(
@@ -138,6 +141,14 @@ class NotificationsAdapter(
             binding.editButton.isVisible = canReview
             binding.rejectButton.isVisible = canReview
             binding.dismissButton.isVisible = !canReview
+            val needsAccount: Boolean =
+                canReview && item.accountId == null &&
+                    item.instrumentType == "CARD" && !item.instrumentLastDigits.isNullOrBlank()
+            binding.whichAccountButton.isVisible = needsAccount
+            binding.whichAccountButton.setOnClickListener { button ->
+                onActionHaptic(button)
+                onWhichAccount(item)
+            }
             binding.statusChip.contentDescription = if (item.isPossibleDuplicate) {
                 binding.root.context.getString(
                     if (item.isDuplicateOfReviewed) {

@@ -44,4 +44,14 @@ class MerchantRuleMatcherTest {
         )
         assertEquals("transport", MerchantRuleMatcher.matchCategory("OLA-CABS", rules))
     }
+
+    @Test
+    fun matchCategory_counterpartyRuleWinsBeforeSubstringRules(): Unit {
+        val rules: List<MerchantRuleRow> = listOf(
+            MerchantRuleRow("sub", "shop", "shopping", 1L),
+            MerchantRuleRow("cp", "ignored-name", "dining", 2L, "cp-1")
+        )
+        assertEquals("dining", MerchantRuleMatcher.matchCategory("Shop", rules, "cp-1"))
+        assertEquals("shopping", MerchantRuleMatcher.matchCategory("Shop", rules, "cp-2"))
+    }
 }

@@ -284,6 +284,14 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/section_spacing"
                 android:text="@string/card_detail_edit_settings" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/accountIdentifiersButton"
+                style="@style/Widget.Ftracker.Button.Secondary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/content_spacing"
+                android:minHeight="@dimen/min_touch_target"
+                android:text="@string/account_identifiers_title" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 </LinearLayout>
