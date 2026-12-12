@@ -58,7 +58,7 @@ Shipped already (do not redo): dedupe of Gmail re-posts and account-less twins (
   Accept: each fixture → amount, type, bank, digits, reference/time as listed.
   Progress: `fix/grok-email-alerts-card-scroll` covers SBI NEFT credit email, HDFC `yyyy-MM-dd:HH:mm:ss` card SMS and Navi (plus Slice payee and AutoPay e-mails). Still open: ICICI SMS credit / IMPS, ICICI iMobile email, Amazon Pay.
 
-- [ ] **S6 · Date-only times and noise (Sonnet · build)**  
+- [x] **S6 · Date-only times and noise (Sonnet · build)** — PR #43  
   Goal: correct times; order/marketing text stays out of Inbox.  
   Files: `RegexTransactionParser.kt` (`parseOccurredAt`, gate verbs/`ignoreSignals`).  
   Do: when the alert date equals the IST date it was posted, use the post time and `isTimeUnknown=false` (today: IST midnight); word-bounded money verbs so "Mode of Payment Prepaid … Total Amount ₹N" order mails are not candidates.  
