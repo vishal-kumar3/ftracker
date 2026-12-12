@@ -4,6 +4,8 @@ Regex registry source: `IndianBankTransactionPatterns.kt`.
 Parser gate + scoring: `RegexTransactionParser.kt`.  
 Device used for ADB checks: `moto g96 5G` (notification access on, Ftracker in foreground).
 
+> **Planned, not supported yet** (see [`parsing-identity-plan.md`](../../docs/features/parsing-identity-plan.md), slices P-E2/P-E3/P-E4/P-N1): bank iMobile IMPS e-mail with `a.m./p.m.` times, bank SMS `Account XX468 credited:Rs` and `Acct XX468 debited with Rs … & Acct XX135 credited`, wallet `Your payment of ₹ N to Test Merchant was successful` and `Rs N was paid on <shop>`, e-mail footer stripping, and labelled payer/payee names (`Sent by:`, `Info NEFT-…-NAME`). Do not add these to the pattern list below until they ship.
+
 ## ADB notification format (this device)
 
 ```shell
