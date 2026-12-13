@@ -155,6 +155,7 @@ class InboxTriageSwipeTest {
     fun dragUnderThreshold_settlesWithNoAction(): Unit {
         val approvals: AtomicInteger = AtomicInteger(0)
         val discards: AtomicInteger = AtomicInteger(0)
+        lateinit var card: View
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
             val binding: ItemInboxReviewCardBinding = inflate()
             attach(binding, approvals, discards) {}
@@ -162,7 +163,11 @@ class InboxTriageSwipeTest {
             layout(binding.root)
             val width: Float = binding.reviewSwipeArea.width.toFloat()
             drag(binding.reviewSwipeArea, 20f, 40f, width * 0.1f, 40f)
-            val card: View = binding.reviewTriageCard.findViewById(R.id.triageCard)
+            card = binding.reviewTriageCard.findViewById(R.id.triageCard)
+        }
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+        android.os.SystemClock.sleep(300L)
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
             assertEquals(0f, card.translationX, 1f)
         }
         assertEquals(0, approvals.get())

@@ -10,6 +10,19 @@ object IndianBankTransactionPatterns {
     private const val merchant: String = "(?<merchant>[a-zA-Z0-9 ._&/@*\\-]+?)"
     // Order: bank-specific before generics; CC "spent at" rules before axis-upi-debit.
     val all: List<BankTransactionPattern> = listOf(
+        // Bill-payment debit before generic debits so a named payment does not become a card spend.
+        BankTransactionPattern(
+            id = "generic-bill-payment",
+            bankCode = null,
+            bodyPattern = Regex(
+                """$inr\s*$amount\s+bill\s+payment.*?(?:a/c|acct|account)\s*$instrument.*?\bto\s+$merchant(?:\s+on\b|\.|,|;|$)""",
+                options
+            ),
+            type = TransactionType.DEBIT,
+            instrumentType = PaymentInstrumentType.UNKNOWN,
+            merchantGroup = "merchant",
+            confidenceBonus = 0.14
+        ),
         // Amazon Pay wallet: the title identifies the wallet, and the completed-payment verb keeps
         // this above generic fallbacks.
         BankTransactionPattern(
