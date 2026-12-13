@@ -271,6 +271,7 @@ class RoomTransactionInboxRepository(
             dao.markAlertNoise(
                 alertId = existing.id,
                 parserVersion = NOISE_PARSER_VERSION,
+                noiseReason = result.noiseReason.name,
                 dismissedAt = nowEpochMs
             )
             return
@@ -317,6 +318,7 @@ class RoomTransactionInboxRepository(
                     dao.markAlertNoise(
                         alertId = alert.id,
                         parserVersion = NOISE_PARSER_VERSION,
+                        noiseReason = result.noiseReason.name,
                         dismissedAt = clock.millis()
                     ) > 0
                 } else if (!result.isFinancialCandidate) {

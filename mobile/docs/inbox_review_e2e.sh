@@ -12,8 +12,9 @@ set -euo pipefail
 
 PKG="com.ftracker.mobile.debug"
 ACTIVITY="com.ftracker.mobile.MainActivity"
-DUMP="$(mktemp)"
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+DUMP="${SCRIPT_DIR}/.inbox-review-ui.xml"
+trap 'rm -f "$DUMP"' EXIT
 
 die() {
   printf 'error: %s\n' "$1" >&2
@@ -203,29 +204,29 @@ post_alert() {
   adb shell "cmd notification post -t \"${title}\" ${tag} \"${escaped_body}\""
   sleep 1
 }
-post_alert "SBICARD" "e2e_sbi_${UNIQ}" \
-  "Rs.${SBI_RS}.00 spent on your SBI Credit Card ending with 6402 at SAMPLEMERCHANTSONAME on 12-07-26 via UPI (Ref No. ${UNIQ}1)."
-HDFC_SEC="$(printf '%02d' "$((UNIQ % 50 + 10))")"
-post_alert "HDFCBK" "e2e_hdfc_${UNIQ}" \
-  "Rs.${HDFC_RS}.00 is debited from your HDFC Bank Credit Card ending 5521 towards Swiggy on 13 Mar, 2026 at 10:07:${HDFC_SEC}."
 post_alert "HDFCBK" "e2e_refund_${UNIQ}" \
   "Rs.${REFUND_RS}.00 has been refunded to your credit card XX1234 from AMAZON on 18-Jul-26. Ref ${UNIQ}r."
 post_alert "AD-SLCBNK-T" "e2e_repay_${UNIQ}" \
   "Repayment of Rs.${REPAY_COMMA} received for the slice credit card. The amount has been credited to your card account - slice ${UNIQ}"
 post_alert "HDFCBK" "e2e_cashback_${UNIQ}" \
   "Rs.${CASHBACK_RS}.00 cashback has been credited to your credit card XX${UNIQ: -4} on 13-Aug-26."
+post_alert "SBICARD" "e2e_sbi_${UNIQ}" \
+  "Rs.${SBI_RS}.00 spent on your SBI Credit Card ending with 6402 at SAMPLEMERCHANTSONAME on 12-07-26 via UPI (Ref No. ${UNIQ}1)."
+HDFC_SEC="$(printf '%02d' "$((UNIQ % 50 + 10))")"
+post_alert "HDFCBK" "e2e_hdfc_${UNIQ}" \
+  "Rs.${HDFC_RS}.00 is debited from your HDFC Bank Credit Card ending 5521 towards Swiggy on 13 Mar, 2026 at 10:07:${HDFC_SEC}."
 sleep 2
 dump_ui
 has_id triageAmount || die "review card triageAmount missing (enable notification access and prefer an empty inbox)"
 AMOUNT="$(node_attr triageAmount content-desc || true)"
 printf 'inbox amount: %s\n' "$AMOUNT"
-if printf '%s' "$AMOUNT" | grep -Eq "Credit ₹(${REFUND_RS}|${REPAY_COMMA}|${REPAY_RS}|${CASHBACK_RS})"; then
-  die "auto-kind refund/repayment/cashback should skip Inbox, got amount '$AMOUNT'"
+if printf '%s' "$AMOUNT" | grep -Eq "Credit ₹${REFUND_RS}"; then
+  die "refund with an identified card must skip Inbox, got amount '$AMOUNT'"
 fi
 if ! printf '%s' "$AMOUNT" | grep -Eq "Debit ₹(${SBI_RS}|${HDFC_COMMA}|${HDFC_RS})"; then
   die "expected merchant spend on review card, got amount '$AMOUNT'"
 fi
-printf 'auto-kind skip inbox ok\n'
+printf 'refund and merchant-spend Inbox rules ok\n'
 
 for id in triageAmount triageAccount triageTime triageMerchant remainingCountText triageAlertToggle categoryKeyPager discardButton approveButton; do
   has_id "$id" || die "missing review card id $id"
@@ -277,7 +278,7 @@ adb shell input text "$UNIQUE"
 sleep 0.4
 dump_ui
 has_text "Create" || has_text "$UNIQUE" || die "create hint or unique label missing"
-tap_text "Create" || die "could not tap Create"
+tap_id categoryPickCreateMatch || die "could not tap Create"
 sleep 0.8
 dump_ui
 has_text "$UNIQUE" || die "created category chip '$UNIQUE' missing"

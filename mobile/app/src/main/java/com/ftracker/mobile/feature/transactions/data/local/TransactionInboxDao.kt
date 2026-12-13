@@ -103,12 +103,19 @@ interface TransactionInboxDao {
         """
         UPDATE captured_alerts
         SET parserVersion = :parserVersion,
+            isNoise = 1,
+            noiseReason = :noiseReason,
             dismissedAtEpochMs = :dismissedAt
         WHERE id = :alertId
           AND hasParsedTransaction = 0
         """
     )
-    suspend fun markAlertNoise(alertId: String, parserVersion: Int, dismissedAt: Long): Int
+    suspend fun markAlertNoise(
+        alertId: String,
+        parserVersion: Int,
+        noiseReason: String?,
+        dismissedAt: Long
+    ): Int
 
     @Query(
         """
