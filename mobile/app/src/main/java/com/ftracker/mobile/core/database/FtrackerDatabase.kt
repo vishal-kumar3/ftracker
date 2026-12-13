@@ -427,8 +427,8 @@ abstract class FtrackerDatabase : RoomDatabase() {
                 db.execSQL("ALTER TABLE captured_alerts ADD COLUMN noiseReason TEXT")
                 db.execSQL("ALTER TABLE captured_alerts ADD COLUMN alertKind TEXT NOT NULL DEFAULT 'TRANSACTION'")
                 db.execSQL("ALTER TABLE captured_alerts ADD COLUMN isTruncated INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("UPDATE captured_alerts SET isNoise = 1 WHERE parserVersion >= 300 AND parserVersion < 400")
                 db.execSQL("ALTER TABLE transactions ADD COLUMN counterpartyId TEXT")
-                db.execSQL("CREATE INDEX IF NOT EXISTS index_transactions_counterpartyId ON transactions(counterpartyId)")
                 db.execSQL("""
                     CREATE TABLE IF NOT EXISTS transaction_facts (
                         id TEXT NOT NULL PRIMARY KEY,

@@ -630,8 +630,9 @@ class FtrackerDatabaseMigrationTest {
                 """
                 INSERT INTO captured_alerts (
                     id, fingerprint, notificationKey, sourcePackage, title, text, normalizedText,
-                    postedAtEpochMs, firstSeenAtEpochMs, lastSeenAtEpochMs, parserVersion, hasParsedTransaction
-                ) VALUES ('alert-$id', 'fp-$id', 'key-$id', 'com.bank', 'BANK', 'text', 'text', 1, 1, 1, 1, 1)
+                    postedAtEpochMs, firstSeenAtEpochMs, lastSeenAtEpochMs, parserVersion, hasParsedTransaction,
+                    isGroupSummary, isNoise, alertKind, isTruncated
+                ) VALUES ('alert-$id', 'fp-$id', 'key-$id', 'com.bank', 'BANK', 'text', 'text', 1, 1, 1, 1, 1, 0, 0, 'TRANSACTION', 0)
                 """.trimIndent()
             )
             db.execSQL(

@@ -27,6 +27,7 @@ import com.ftracker.mobile.feature.transactions.data.local.CapturedAlertEntity
 import com.ftracker.mobile.feature.transactions.data.local.TransactionInboxDao
 import com.ftracker.mobile.feature.transactions.domain.TransactionCandidateUpdate
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
+import com.ftracker.mobile.feature.notifications.domain.InboxVisibleItems
 import com.ftracker.mobile.feature.transactions.domain.TransactionTags
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -1231,7 +1232,7 @@ class TransactionInboxDaoTest {
         assertEquals(1, rows.size)
         assertEquals("AB12CD34EF56", rows[0].reference)
         assertEquals("acc-hdfc-1234", rows[0].accountId)
-        assertTrue(repository.observeInbox().first().isEmpty())
+        assertTrue(InboxVisibleItems.from(repository.observeInbox().first()).isEmpty())
     }
 
     @Test

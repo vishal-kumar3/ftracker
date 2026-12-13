@@ -9,6 +9,21 @@ import kotlin.test.assertTrue
 
 class RegexTransactionParserTest {
     @Test
+    fun counterpartyFixtureRefundBillPaymentAndCreditParse(): Unit {
+        val parser: RegexTransactionParser = RegexTransactionParser()
+        val texts: List<String> = listOf(
+            "Rs.450.00 refunded to A/c XX2468 from Test Shop on 15-Apr.",
+            "Rs.450.00 bill payment from A/c XX2468 to Test Shop on 15-Apr.",
+            "Rs.450.00 credited to A/c XX2468 by Test Shop on 15-Apr."
+        )
+        for (text: String in texts) {
+            val result: TransactionParseResult = parser.parseResult(
+                createInput(title = "HDFCBK", text = text)
+            )
+            assertNotNull(result.transaction, text)
+        }
+    }
+    @Test
     fun explicitImpsReferenceSurvivesBothAlertFormats(): Unit {
         val debit = createInput(title = "HDFCBK", text = "Rs.123.45 debited from A/c XX1234 via IMPS Ref# 600000000123.")
         val credit = createInput(title = "SBIBNK", text = "Your a/c no. XX5678 is credited by Rs.123.45 - SAMPLE PAYEE (IMPS Ref# 600000000123)-SBI")
