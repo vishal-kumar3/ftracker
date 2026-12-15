@@ -1,7 +1,12 @@
 package com.ftracker.mobile.feature.transactions.presentation
 
+import android.annotation.SuppressLint
 import android.content.Context
+import android.view.MotionEvent
+import android.view.SoundEffectConstants
+import android.view.View
 import android.widget.ArrayAdapter
+import android.widget.Spinner
 import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
 import com.ftracker.mobile.R
@@ -179,24 +184,24 @@ object EditTransactionDialog {
         }.let { index -> if (index >= 0) index + 1 else 0 }
         dialogBinding.accountSpinner.setSelection(selectedAccountIndex)
         dialogBinding.accountSpinner.isFocusable = false
-        dialogBinding.accountSpinner.setOnClickListener {
+        bindAccountPicker(dialogBinding.accountSpinner) {
             fragment.viewLifecycleOwner.lifecycleScope.launch {
-            val app: FtrackerApplication =
-                fragment.activity?.application as? FtrackerApplication ?: return@launch
-            val pickerOptions = app
-                .pickerOptionsRepository.accounts()
-            val noneOption = com.ftracker.mobile.feature.pickers.domain.PickerOption(
-                null, "(none)", "Cash or no account", 0, null
-            )
-            val combined = listOf(noneOption) + pickerOptions
-            OptionPickerDialog.show(
-                fragment, context.getString(R.string.picker_account_title),
-                combined, false
-            ) { option, _ ->
-                val index = if (option?.id == null) 0
-                else accounts.indexOfFirst { it.id == option.id }.let { if (it >= 0) it + 1 else 0 }
-                dialogBinding.accountSpinner.setSelection(index)
-            }
+                val app: FtrackerApplication =
+                    fragment.activity?.application as? FtrackerApplication ?: return@launch
+                val pickerOptions = app
+                    .pickerOptionsRepository.accounts()
+                val noneOption = com.ftracker.mobile.feature.pickers.domain.PickerOption(
+                    null, "(none)", "Cash or no account", 0, null
+                )
+                val combined = listOf(noneOption) + pickerOptions
+                OptionPickerDialog.show(
+                    fragment, context.getString(R.string.picker_account_title),
+                    combined, false
+                ) { option, _ ->
+                    val index = if (option?.id == null) 0
+                    else accounts.indexOfFirst { it.id == option.id }.let { if (it >= 0) it + 1 else 0 }
+                    dialogBinding.accountSpinner.setSelection(index)
+                }
             }
         }
         dialogBinding.merchantInput.isFocusable = false
@@ -380,6 +385,19 @@ object EditTransactionDialog {
         return parsed.multiply(MINOR_UNIT_MULTIPLIER)
             .setScale(0, RoundingMode.UNNECESSARY)
             .longValueExact()
+    }
+
+    // A Spinner is an AdapterView and throws on setOnClickListener; open the searchable picker on tap instead.
+    // Accessibility clicks (TalkBack, D-pad) still reach performClick and open the native dropdown of the same accounts.
+    @SuppressLint("ClickableViewAccessibility")
+    internal fun bindAccountPicker(spinner: Spinner, openPicker: () -> Unit): Unit {
+        spinner.setOnTouchListener { view: View, event: MotionEvent ->
+            if (event.action == MotionEvent.ACTION_UP) {
+                view.playSoundEffect(SoundEffectConstants.CLICK)
+                openPicker()
+            }
+            true
+        }
     }
 
     private val MINOR_UNIT_MULTIPLIER: BigDecimal = BigDecimal("100")
