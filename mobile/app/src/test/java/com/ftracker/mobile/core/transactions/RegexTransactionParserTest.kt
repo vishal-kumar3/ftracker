@@ -484,6 +484,17 @@ class RegexTransactionParserTest {
         assertEquals(PaymentInstrumentType.CREDIT_CARD, actualTransaction.instrument.type)
         assertEquals("4719", actualTransaction.instrument.lastDigits)
         assertEquals(TransactionChannel.UPI, actualTransaction.channel)
+        assertEquals("00000000000001", actualTransaction.reference)
+    }
+
+    @Test
+    fun parseUpiReferenceNumberIsWording(): Unit {
+        val input: TransactionAlertInput = createInput(
+            title = "YESBNK",
+            text = "Rs.505.00 debited from YES BANK Account XX5678 towards dupshop@ybl. UPI transaction reference number is 998877665511."
+        )
+        val actualTransaction: ParsedTransaction = assertNotNull(parser.parse(input))
+        assertEquals("998877665511", actualTransaction.reference)
     }
 
     @Test
