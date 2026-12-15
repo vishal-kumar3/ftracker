@@ -390,7 +390,7 @@ class RegexTransactionParser(
     }
 
     private val transferReference: Regex = Regex(
-        """\b(?:UTR|Ref(?:erence)?)\b(?:\s+No\.?)?(?:\s*[:#-]\s*|\s+)([A-Z0-9]{6,})\b""",
+        """\b(?:UTR|Ref(?:erence)?)\b(?:\s+(?:No\.?|number))?(?:\s+is)?(?:\s*[:#-]\s*|\s+)([A-Z0-9]{6,})\b""",
         RegexOption.IGNORE_CASE
     )
 
