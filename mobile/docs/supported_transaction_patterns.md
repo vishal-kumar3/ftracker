@@ -168,6 +168,8 @@ adb shell "cmd notification post -t \"HDFCBK\" hdfc_cc \"Rs.2541.00 is debited f
 
 RuPay UPI variant (same pattern):
 
+- Reference: read from "Your UPI transaction reference number is …", so a matching UPI-app alert with the same ref is flagged as a possible duplicate.
+
 ```shell
 adb shell "cmd notification post -t \"HDFCBK\" hdfc_rupay \"Rs.20.00 has been debited from your HDFC Bank RuPay Credit Card XX4719 to paytm.s000ek@pty on 01-03-26. Your UPI transaction reference number is 00000000000001.\""
 ```

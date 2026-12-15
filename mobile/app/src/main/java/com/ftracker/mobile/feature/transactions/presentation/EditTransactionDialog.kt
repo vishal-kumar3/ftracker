@@ -120,8 +120,8 @@ object EditTransactionDialog {
             dialogBinding.notificationContentText.visibility = android.view.View.GONE
             dialogBinding.transferCounterpartyTitle.visibility = android.view.View.GONE
             dialogBinding.transferCounterpartySpinner.visibility = android.view.View.GONE
-            dialogBinding.typeInput.setText(context.getString(R.string.type_debit))
-            dialogBinding.channelInput.setText(TransactionChannel.UNKNOWN.name)
+            dialogBinding.typeInput.setText(context.getString(R.string.type_debit), false)
+            dialogBinding.channelInput.setText(TransactionChannel.UNKNOWN.name, false)
         } else {
             val existing: TransactionInboxItem = item ?: return
             if (existing.sourcePackage.isBlank()) {
@@ -142,8 +142,8 @@ object EditTransactionDialog {
                 }.orEmpty()
             )
             dialogBinding.merchantInput.setText(existing.merchantName.orEmpty())
-            dialogBinding.typeInput.setText(formatTypeLabel(context, existing.type))
-            dialogBinding.channelInput.setText(existing.channel?.name.orEmpty())
+            dialogBinding.typeInput.setText(formatTypeLabel(context, existing.type), false)
+            dialogBinding.channelInput.setText(existing.channel?.name.orEmpty(), false)
             dialogBinding.instrumentInput.setText(existing.instrumentLastDigits.orEmpty())
             // Prefill so Save keeps them: editAndApprove writes note and tags as given.
             dialogBinding.noteInput.setText(existing.note.orEmpty())
