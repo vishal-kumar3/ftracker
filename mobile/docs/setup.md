@@ -188,7 +188,29 @@ APK path: `app/build/outputs/apk/debug/app-debug.apk`. Install manually with:
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-### 4. Useful ADB checks
+### 4. Signed release build
+
+Version lives in `app/build.gradle.kts` (`versionName`, and `versionCode` = major·10000 + minor·100 + patch, e.g. 1.0.0 → 10000, 1.2.3 → 10203). Bump both for every release.
+
+The release keystore is never committed. Put its path and passwords in `~/.gradle/gradle.properties` (mode 600):
+
+```properties
+FTRACKER_RELEASE_STORE_FILE=/home/<you>/.android/ftracker-release.jks
+FTRACKER_RELEASE_STORE_PASSWORD=...
+FTRACKER_RELEASE_KEY_ALIAS=ftracker
+FTRACKER_RELEASE_KEY_PASSWORD=...
+```
+
+Losing the keystore means future releases cannot update an installed app (uninstall wipes the local ledger), so back it up offline. Without these properties `assembleRelease` produces `app-release-unsigned.apk`.
+
+```shell
+(cd ../web && npm ci && npm run build)   # dashboard assets bundled into the APK
+./gradlew :app:assembleRelease
+adb install -r app/build/outputs/apk/release/app-release.apk
+gh release create v1.0.0 app/build/outputs/apk/release/app-release.apk#ftracker-1.0.0.apk --title "Ftracker 1.0.0" --notes "..."
+```
+
+### 5. Useful ADB checks
 
 ```shell
 # Confirm both packages can coexist

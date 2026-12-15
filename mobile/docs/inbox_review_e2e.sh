@@ -120,6 +120,29 @@ subprocess.check_call(["adb", "shell", "input", "swipe", str(x1), str(y), str(x2
 PY
 }
 
+save_limit_if_asked() {
+  # New credit cards need a limit before their first approve (Add a limit to approve).
+  dump_ui
+  if has_id creditLimitInput; then
+    adb shell input text 100000 >/dev/null
+    tap_android_id button1 || die "could not tap Save and approve"
+    sleep 1
+  fi
+}
+
+tap_android_id() {
+  dump_ui
+  python3 - "$DUMP" "android:id/$1" <<'PY'
+import sys, re, xml.etree.ElementTree as ET, subprocess
+for node in ET.parse(sys.argv[1]).getroot().iter():
+    if node.attrib.get("resource-id") == sys.argv[2]:
+        l, t, r, b = map(int, re.findall(r"\d+", node.attrib["bounds"]))
+        subprocess.check_call(["adb", "shell", "input", "tap", str((l + r) // 2), str((t + b) // 2)])
+        sys.exit(0)
+sys.exit(1)
+PY
+}
+
 tap_text() {
   dump_ui
   python3 - "$DUMP" "$1" <<'PY'
@@ -309,6 +332,7 @@ sleep 0.4
 BEFORE_REMAINING="$(node_attr remainingCountText text || true)"
 swipe_review_lower
 sleep 1
+save_limit_if_asked
 dump_ui
 has_id triageAmount || die "next card missing after lower-body swipe"
 AFTER_REMAINING="$(node_attr remainingCountText text || true)"
@@ -317,6 +341,8 @@ if [[ "$BEFORE_REMAINING" == "$AFTER_REMAINING" ]]; then
 fi
 printf 'lower-body swipe ok (%s -> %s)\n' "$BEFORE_REMAINING" "$AFTER_REMAINING"
 tap_id approveButton || die "could not tap Approve"
+sleep 1
+save_limit_if_asked
 sleep 1
 printf 'swipe + approve ok\n'
 

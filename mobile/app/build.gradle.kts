@@ -19,9 +19,23 @@ android {
         applicationId = "com.ftracker.mobile"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 10000
+        versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    // Release keystore lives outside the repo; set these in ~/.gradle/gradle.properties (see docs/setup.md).
+    // Without them assembleRelease still builds, unsigned.
+    val releaseStoreFile = providers.gradleProperty("FTRACKER_RELEASE_STORE_FILE").orNull
+    signingConfigs {
+        if (releaseStoreFile != null) {
+            create("release") {
+                storeFile = file(releaseStoreFile)
+                storePassword = providers.gradleProperty("FTRACKER_RELEASE_STORE_PASSWORD").get()
+                keyAlias = providers.gradleProperty("FTRACKER_RELEASE_KEY_ALIAS").get()
+                keyPassword = providers.gradleProperty("FTRACKER_RELEASE_KEY_PASSWORD").get()
+            }
+        }
     }
 
     buildTypes {
@@ -30,6 +44,7 @@ android {
             // ponytail: release stays com.ftracker.mobile; debug installs beside it as .debug
         }
         release {
+            signingConfigs.findByName("release")?.let { signingConfig = it }
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
