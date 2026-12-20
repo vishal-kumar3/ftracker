@@ -5,23 +5,27 @@ import android.content.Context
 import android.view.MotionEvent
 import android.view.SoundEffectConstants
 import android.view.View
+import android.view.ViewGroup
 import android.widget.ArrayAdapter
 import android.widget.Spinner
-import androidx.appcompat.app.AlertDialog
+import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import com.ftracker.mobile.R
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.chip.Chip
 import com.ftracker.mobile.core.transactions.TransactionChannel
 import com.ftracker.mobile.core.transactions.TransactionType
 import com.ftracker.mobile.core.ui.HapticFeedbacks
 import com.ftracker.mobile.databinding.DialogEditTransactionBinding
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
+import com.ftracker.mobile.feature.budgets.domain.BudgetableCategories
 import com.ftracker.mobile.feature.transactions.domain.LedgerCategories
 import com.ftracker.mobile.feature.transactions.domain.LedgerCategory
 import com.ftracker.mobile.feature.transactions.domain.ManualTransactionCreate
 import com.ftracker.mobile.feature.transactions.domain.TransactionCandidateUpdate
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
 import com.ftracker.mobile.feature.transactions.domain.TransactionTags
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import java.math.BigDecimal
 import java.math.RoundingMode
 import com.ftracker.mobile.FtrackerApplication
@@ -106,7 +110,9 @@ object EditTransactionDialog {
             context.getString(R.string.type_credit),
             context.getString(R.string.type_transfer)
         )
-        val channelLabels: List<String> = TransactionChannel.entries.map { channel -> channel.name }
+        val channelLabels: List<String> = TransactionChannel.entries.map { channel ->
+            channelLabel(context, channel)
+        }
         dialogBinding.typeInput.setAdapter(
             ArrayAdapter(context, android.R.layout.simple_dropdown_item_1line, typeLabels)
         )
@@ -121,7 +127,7 @@ object EditTransactionDialog {
             dialogBinding.transferCounterpartyTitle.visibility = android.view.View.GONE
             dialogBinding.transferCounterpartySpinner.visibility = android.view.View.GONE
             dialogBinding.typeInput.setText(context.getString(R.string.type_debit), false)
-            dialogBinding.channelInput.setText(TransactionChannel.UNKNOWN.name, false)
+            dialogBinding.channelInput.setText(channelLabel(context, TransactionChannel.UNKNOWN), false)
         } else {
             val existing: TransactionInboxItem = item ?: return
             if (existing.sourcePackage.isBlank()) {
@@ -143,7 +149,10 @@ object EditTransactionDialog {
             )
             dialogBinding.merchantInput.setText(existing.merchantName.orEmpty())
             dialogBinding.typeInput.setText(formatTypeLabel(context, existing.type), false)
-            dialogBinding.channelInput.setText(existing.channel?.name.orEmpty(), false)
+            dialogBinding.channelInput.setText(
+                existing.channel?.let { channel -> channelLabel(context, channel) }.orEmpty(),
+                false
+            )
             dialogBinding.instrumentInput.setText(existing.instrumentLastDigits.orEmpty())
             // Prefill so Save keeps them: editAndApprove writes note and tags as given.
             dialogBinding.noteInput.setText(existing.note.orEmpty())
@@ -158,6 +167,9 @@ object EditTransactionDialog {
             category.id to category.displayLabel
         }
         val categoryIds: List<String> = LedgerCategories.spinnerIds(item?.categoryId, catalogIds)
+            .filter { id: String ->
+                !isCreate || BudgetableCategories.isBudgetable(id) || id == "income" || id == "transfer"
+            }
         val categoryLabels: List<String> = listOf(
             context.getString(R.string.edit_category_uncategorized)
         ) + categoryIds.map { id -> labelsById[id] ?: LedgerCategories.label(id) }
@@ -170,6 +182,7 @@ object EditTransactionDialog {
             categoryIds.indexOf(id).let { index -> if (index >= 0) index + 1 else 0 }
         } ?: 0
         dialogBinding.categorySpinner.setSelection(selectedCategoryIndex)
+        bindCategoryChips(fragment, dialogBinding, categoryLabels, selectedCategoryIndex)
         val accountLabels: List<String> = listOf("(none)") + accounts.map { account ->
             account.displayName
         }
@@ -227,64 +240,118 @@ object EditTransactionDialog {
             account.id == item?.transferCounterpartyAccountId
         }.let { index -> if (index >= 0) index + 1 else 0 }
         dialogBinding.transferCounterpartySpinner.setSelection(selectedCounterpartyIndex)
-        val builder: MaterialAlertDialogBuilder = MaterialAlertDialogBuilder(context)
-            .setTitle(titleResId)
-            .setView(dialogBinding.root)
-            .setNegativeButton(R.string.edit_cancel, null)
-            .setPositiveButton(positiveResId, null)
-        val dialog: AlertDialog = builder.create()
+        dialogBinding.sheetHeader.bind(context.getString(titleResId))
+        dialogBinding.saveButton.setText(positiveResId)
+        dialogBinding.moreRow.bind(
+            com.ftracker.mobile.core.ui.components.ListRowModel(
+                title = context.getString(if (isCreate) R.string.edit_more_create else R.string.edit_more_extras),
+                subtitle = null,
+                iconRes = R.drawable.ic_layers,
+                trailing = com.ftracker.mobile.core.ui.components.ListRowTrailing.CHEVRON
+            )
+        )
+        dialogBinding.moreRow.setOnClickListener { row: View ->
+            HapticFeedbacks.performClick(row)
+            dialogBinding.extrasGroup.isVisible = !dialogBinding.extrasGroup.isVisible
+        }
+        val sheet: BottomSheetDialog = BottomSheetDialog(
+            context,
+            R.style.ThemeOverlay_Ftracker_BottomSheetDialog
+        )
+        sheet.setContentView(dialogBinding.root)
+        dialogBinding.sheetHeader.setOnCloseClick { sheet.dismiss() }
+        dialogBinding.cancelButton.setOnClickListener { sheet.dismiss() }
         // In the form, not a third dialog button: three buttons stack and push Delete off small screens.
         if (onDelete != null) {
             dialogBinding.deleteTransactionButton.visibility = android.view.View.VISIBLE
             dialogBinding.deleteTransactionButton.setOnClickListener {
-                dialog.dismiss()
+                sheet.dismiss()
                 onDelete()
             }
         }
-        dialog.setOnShowListener {
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                val categoryPosition: Int = dialogBinding.categorySpinner.selectedItemPosition
-                val categoryId: String? = if (categoryPosition <= 0) {
-                    null
-                } else {
-                    categoryIds.getOrNull(categoryPosition - 1)
+        dialogBinding.saveButton.setOnClickListener { button: View ->
+            val categoryPosition: Int = dialogBinding.categorySpinner.selectedItemPosition
+            val categoryId: String? = if (categoryPosition <= 0) {
+                null
+            } else {
+                categoryIds.getOrNull(categoryPosition - 1)
+            }
+            val accountPosition: Int = dialogBinding.accountSpinner.selectedItemPosition
+            val accountId: String? = if (accountPosition <= 0) {
+                null
+            } else {
+                accounts.getOrNull(accountPosition - 1)?.id
+            }
+            val counterpartyPosition: Int =
+                dialogBinding.transferCounterpartySpinner.selectedItemPosition
+            val transferCounterpartyAccountId: String? = if (isCreate || counterpartyPosition <= 0) {
+                null
+            } else {
+                accounts.getOrNull(counterpartyPosition - 1)?.id
+            }
+            val update: TransactionCandidateUpdate? = validateEdit(
+                context = context,
+                transactionId = item?.transactionId.orEmpty(),
+                amountText = dialogBinding.amountInput.text?.toString().orEmpty(),
+                merchantText = dialogBinding.merchantInput.text?.toString().orEmpty(),
+                typeText = dialogBinding.typeInput.text?.toString().orEmpty(),
+                channelText = dialogBinding.channelInput.text?.toString().orEmpty(),
+                instrumentText = dialogBinding.instrumentInput.text?.toString().orEmpty(),
+                noteText = dialogBinding.noteInput.text?.toString().orEmpty(),
+                tagsText = dialogBinding.tagsInput.text?.toString().orEmpty(),
+                categoryId = categoryId,
+                accountId = accountId,
+                transferCounterpartyAccountId = transferCounterpartyAccountId,
+                dialogBinding = dialogBinding
+            )
+            if (update != null) {
+                HapticFeedbacks.performConfirm(button)
+                onValidated(update)
+                sheet.dismiss()
+            } else {
+                dialogBinding.extrasGroup.isVisible = true
+            }
+        }
+        sheet.setOnShowListener {
+            val frame: View? = sheet.findViewById(com.google.android.material.R.id.design_bottom_sheet)
+            if (frame != null) {
+                frame.layoutParams = frame.layoutParams.apply {
+                    height = ViewGroup.LayoutParams.MATCH_PARENT
                 }
-                val accountPosition: Int = dialogBinding.accountSpinner.selectedItemPosition
-                val accountId: String? = if (accountPosition <= 0) {
-                    null
-                } else {
-                    accounts.getOrNull(accountPosition - 1)?.id
-                }
-                val counterpartyPosition: Int =
-                    dialogBinding.transferCounterpartySpinner.selectedItemPosition
-                val transferCounterpartyAccountId: String? = if (isCreate || counterpartyPosition <= 0) {
-                    null
-                } else {
-                    accounts.getOrNull(counterpartyPosition - 1)?.id
-                }
-                val update: TransactionCandidateUpdate? = validateEdit(
-                    context = context,
-                    transactionId = item?.transactionId.orEmpty(),
-                    amountText = dialogBinding.amountInput.text?.toString().orEmpty(),
-                    merchantText = dialogBinding.merchantInput.text?.toString().orEmpty(),
-                    typeText = dialogBinding.typeInput.text?.toString().orEmpty(),
-                    channelText = dialogBinding.channelInput.text?.toString().orEmpty(),
-                    instrumentText = dialogBinding.instrumentInput.text?.toString().orEmpty(),
-                    noteText = dialogBinding.noteInput.text?.toString().orEmpty(),
-                    tagsText = dialogBinding.tagsInput.text?.toString().orEmpty(),
-                    categoryId = categoryId,
-                    accountId = accountId,
-                    transferCounterpartyAccountId = transferCounterpartyAccountId,
-                    dialogBinding = dialogBinding
-                )
-                if (update != null) {
-                    HapticFeedbacks.performConfirm(dialog.getButton(AlertDialog.BUTTON_POSITIVE))
-                    onValidated(update)
-                    dialog.dismiss()
+                BottomSheetBehavior.from(frame).apply {
+                    skipCollapsed = true
+                    state = BottomSheetBehavior.STATE_EXPANDED
                 }
             }
         }
-        dialog.show()
+        sheet.show()
+    }
+
+    private fun bindCategoryChips(
+        fragment: Fragment,
+        dialogBinding: DialogEditTransactionBinding,
+        categoryLabels: List<String>,
+        selectedIndex: Int
+    ): Unit {
+        dialogBinding.categoryChipGroup.removeAllViews()
+        categoryLabels.forEachIndexed { index: Int, label: String ->
+            val chip: Chip = fragment.layoutInflater.inflate(
+                R.layout.view_filter_chip,
+                dialogBinding.categoryChipGroup,
+                false
+            ) as Chip
+            chip.text = label
+            chip.isCheckable = true
+            chip.isChecked = index == selectedIndex
+            chip.setOnClickListener {
+                dialogBinding.categorySpinner.setSelection(index)
+                for (childIndex: Int in 0 until dialogBinding.categoryChipGroup.childCount) {
+                    (dialogBinding.categoryChipGroup.getChildAt(childIndex) as Chip).isChecked =
+                        childIndex == index
+                }
+            }
+            dialogBinding.categoryChipGroup.addView(chip)
+        }
     }
 
     private fun validateEdit(
@@ -317,9 +384,7 @@ object EditTransactionDialog {
             dialogBinding.typeInput.error = context.getString(R.string.edit_type_error)
             return null
         }
-        val channel: TransactionChannel? = runCatching {
-            TransactionChannel.valueOf(channelText.trim().uppercase())
-        }.getOrNull()
+        val channel: TransactionChannel? = parseChannel(context, channelText)
         if (channel == null) {
             dialogBinding.channelInput.error = context.getString(R.string.edit_channel_error)
             return null
@@ -361,6 +426,33 @@ object EditTransactionDialog {
             TransactionType.CREDIT -> context.getString(R.string.type_credit)
             TransactionType.TRANSFER -> context.getString(R.string.type_transfer)
             null -> ""
+        }
+    }
+
+    private fun channelLabel(context: Context, channel: TransactionChannel): String {
+        return context.getString(
+            when (channel) {
+                TransactionChannel.UPI -> R.string.inbox_channel_upi
+                TransactionChannel.IMPS -> R.string.inbox_channel_imps
+                TransactionChannel.NEFT -> R.string.inbox_channel_neft
+                TransactionChannel.RTGS -> R.string.inbox_channel_rtgs
+                TransactionChannel.ATM -> R.string.inbox_channel_atm
+                TransactionChannel.POS -> R.string.edit_channel_pos
+                TransactionChannel.CARD -> R.string.inbox_channel_card
+                TransactionChannel.ONLINE -> R.string.inbox_channel_online
+                TransactionChannel.WALLET -> R.string.edit_channel_wallet
+                TransactionChannel.UNKNOWN -> R.string.edit_channel_unknown
+            }
+        )
+    }
+
+    private fun parseChannel(context: Context, value: String): TransactionChannel? {
+        val trimmed: String = value.trim()
+        TransactionChannel.entries.firstOrNull { channel: TransactionChannel ->
+            channel.name.equals(trimmed, ignoreCase = true)
+        }?.let { channel: TransactionChannel -> return channel }
+        return TransactionChannel.entries.firstOrNull { channel: TransactionChannel ->
+            channelLabel(context, channel).equals(trimmed, ignoreCase = true)
         }
     }
 

@@ -6,30 +6,378 @@
     android:layout_height="match_parent"
     android:fillViewport="true">
 
-    <androidx.constraintlayout.widget.ConstraintLayout
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:orientation="vertical"
         android:padding="@dimen/screen_padding">
 
         <TextView
             android:id="@+id/titleText"
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:accessibilityHeading="true"
             android:text="@string/settings_title"
-            android:textAppearance="@style/TextAppearance.Ftracker.ScreenTitle"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent" />
+            android:textAppearance="@style/TextAppearance.Ftracker.ScreenTitle" />
+
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_16"
+            app:cardBackgroundColor="@color/c_money_credit_subtle"
+            app:cardCornerRadius="@dimen/comp_radius_control_l"
+            app:cardElevation="0dp"
+            app:strokeWidth="0dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:padding="@dimen/space_16">
+
+                <ImageView
+                    android:layout_width="@dimen/comp_icon_lg"
+                    android:layout_height="@dimen/comp_icon_lg"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_circle_check"
+                    app:tint="@color/c_status_success" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/space_12"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/settings_privacy_title"
+                        android:textAppearance="@style/TextAppearance.Ftracker.Label.L"
+                        android:textColor="@color/c_text_primary" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/settings_privacy_body"
+                        android:textAppearance="@style/TextAppearance.Ftracker.Caption"
+                        android:textColor="@color/c_text_secondary" />
+                </LinearLayout>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_24"
+            android:text="@string/settings_capture_section"
+            android:textAppearance="@style/TextAppearance.Ftracker.SectionTitle" />
+
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/reliabilityCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_8"
+            app:cardBackgroundColor="@color/c_surface_raised"
+            app:cardCornerRadius="@dimen/comp_radius_control_l"
+            app:cardElevation="0dp"
+            app:strokeColor="@color/c_border_subtle"
+            app:strokeWidth="@dimen/comp_stroke">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <com.ftracker.mobile.core.ui.components.ListRowView
+                    android:id="@+id/openNotificationAccessButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:listRowIcon="@drawable/ic_bell"
+                    app:listRowSubtitle="@string/settings_capture_notification_body"
+                    app:listRowTitle="@string/settings_open_notification_access"
+                    app:listRowTrailing="chevron" />
+
+                <com.ftracker.mobile.core.ui.components.ListRowView
+                    android:id="@+id/openBatterySettingsButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:listRowIcon="@drawable/ic_settings"
+                    app:listRowSubtitle="@string/settings_capture_battery_body"
+                    app:listRowTitle="@string/settings_open_battery_settings"
+                    app:listRowTrailing="chevron" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_24"
+            android:text="@string/settings_spending_section"
+            android:textAppearance="@style/TextAppearance.Ftracker.SectionTitle" />
+
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/spendingCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_8"
+            app:cardBackgroundColor="@color/c_surface_raised"
+            app:cardCornerRadius="@dimen/comp_radius_control_l"
+            app:cardElevation="0dp"
+            app:strokeColor="@color/c_border_subtle"
+            app:strokeWidth="@dimen/comp_stroke">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <com.ftracker.mobile.core.ui.components.ListRowView
+                    android:id="@+id/openBudgetsButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:listRowIcon="@drawable/ic_wallet"
+                    app:listRowSubtitle="@string/settings_budgets_row_body"
+                    app:listRowTitle="@string/budgets_title"
+                    app:listRowTrailing="chevron" />
+
+                <com.ftracker.mobile.core.ui.components.ListRowView
+                    android:id="@+id/openRulesButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:listRowIcon="@drawable/ic_tag"
+                    app:listRowSubtitle="@string/settings_rules_row_body"
+                    app:listRowTitle="@string/rules_title"
+                    app:listRowTrailing="chevron" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_24"
+            android:text="@string/settings_laptop_section"
+            android:textAppearance="@style/TextAppearance.Ftracker.SectionTitle" />
+
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/syncCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_8"
+            app:cardBackgroundColor="@color/c_surface_raised"
+            app:cardCornerRadius="@dimen/comp_radius_control_l"
+            app:cardElevation="0dp"
+            app:strokeColor="@color/c_border_subtle"
+            app:strokeWidth="@dimen/comp_stroke">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="@dimen/space_16">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/settings_sync_section"
+                    android:textAppearance="@style/TextAppearance.Ftracker.Title.S"
+                    android:textColor="@color/c_text_primary" />
+
+                <TextView
+                    android:id="@+id/syncPrivacyText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_4"
+                    android:text="@string/sync_privacy_warning"
+                    android:textAppearance="@style/TextAppearance.Ftracker.Body.S"
+                    android:textColor="@color/c_text_secondary" />
+
+                <TextView
+                    android:id="@+id/syncStatusText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_8"
+                    android:textAppearance="@style/TextAppearance.Ftracker.Body.M"
+                    android:textColor="@color/c_text_primary" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/startSyncButton"
+                    style="@style/Widget.Ftracker.Button.Primary.M"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_12"
+                    android:text="@string/sync_start" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/stopSyncButton"
+                    style="@style/Widget.Ftracker.Button.Secondary.M"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_8"
+                    android:text="@string/sync_stop" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/connectionCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_8"
+            android:visibility="gone"
+            app:cardBackgroundColor="@color/c_surface_raised"
+            app:cardCornerRadius="@dimen/comp_radius_control_l"
+            app:cardElevation="0dp"
+            app:strokeColor="@color/c_border_subtle"
+            app:strokeWidth="@dimen/comp_stroke">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="@dimen/space_16">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/settings_connection_section"
+                    android:textAppearance="@style/TextAppearance.Ftracker.Title.S"
+                    android:textColor="@color/c_text_primary" />
+
+                <TextView
+                    android:id="@+id/pinLabel"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_12"
+                    android:text="@string/sync_pin_label"
+                    android:textAppearance="@style/TextAppearance.Ftracker.Label.M"
+                    android:textColor="@color/c_text_secondary"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/pinValue"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_4"
+                    android:textAppearance="@style/TextAppearance.Ftracker.Title.L"
+                    android:textColor="@color/c_text_primary"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/addressLabel"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_12"
+                    android:text="@string/sync_address_label"
+                    android:textAppearance="@style/TextAppearance.Ftracker.Label.M"
+                    android:textColor="@color/c_text_secondary"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/addressValue"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_4"
+                    android:textAppearance="@style/TextAppearance.Ftracker.Body.M"
+                    android:textColor="@color/c_text_primary"
+                    android:visibility="gone" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/copyAddressButton"
+                    style="@style/Widget.Ftracker.Button.Ghost.M"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/sync_copy_address"
+                    android:visibility="gone" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/copyPinButton"
+                    style="@style/Widget.Ftracker.Button.Ghost.M"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/sync_copy_pin"
+                    android:visibility="gone" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/openDashboardButton"
+                    style="@style/Widget.Ftracker.Button.Secondary.M"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/sync_open_dashboard"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/serviceNameLabel"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_12"
+                    android:text="@string/sync_service_name_label"
+                    android:textAppearance="@style/TextAppearance.Ftracker.Label.M"
+                    android:textColor="@color/c_text_secondary"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/serviceNameValue"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_4"
+                    android:textAppearance="@style/TextAppearance.Ftracker.Body.M"
+                    android:textColor="@color/c_text_primary"
+                    android:visibility="gone" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_24"
+            android:text="@string/settings_app_section"
+            android:textAppearance="@style/TextAppearance.Ftracker.SectionTitle" />
+
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/remindersCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_8"
+            app:cardBackgroundColor="@color/c_surface_raised"
+            app:cardCornerRadius="@dimen/comp_radius_control_l"
+            app:cardElevation="0dp"
+            app:strokeColor="@color/c_border_subtle"
+            app:strokeWidth="@dimen/comp_stroke">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingStart="@dimen/space_16"
+                android:paddingEnd="@dimen/space_16">
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/dueRemindersSwitch"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="@dimen/size_touch_min"
+                    android:text="@string/settings_due_reminders_title" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingBottom="@dimen/space_12"
+                    android:text="@string/settings_due_reminders_short"
+                    android:textAppearance="@style/TextAppearance.Ftracker.Body.S"
+                    android:textColor="@color/c_text_tertiary" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
 
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/appearanceCard"
-            style="@style/Widget.Ftracker.Card.Section"
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/section_spacing"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/remindersCard">
+            android:layout_marginTop="@dimen/space_8"
+            app:cardBackgroundColor="@color/c_surface_raised"
+            app:cardCornerRadius="@dimen/comp_radius_control_l"
+            app:cardElevation="0dp"
+            app:strokeColor="@color/c_border_subtle"
+            app:strokeWidth="@dimen/comp_stroke">
 
             <LinearLayout
                 android:id="@+id/appearanceRow"
@@ -40,9 +388,9 @@
                 android:contentDescription="@string/settings_appearance_title"
                 android:focusable="true"
                 android:gravity="center_vertical"
-                android:minHeight="@dimen/min_touch_target"
+                android:minHeight="@dimen/size_touch_min"
                 android:orientation="horizontal"
-                android:padding="@dimen/section_spacing">
+                android:padding="@dimen/space_16">
 
                 <TextView
                     android:layout_width="0dp"
@@ -50,336 +398,27 @@
                     android:layout_weight="1"
                     android:importantForAccessibility="no"
                     android:text="@string/settings_appearance_title"
-                    android:textAppearance="?attr/textAppearanceBodyLarge"
-                    android:textColor="?attr/colorOnSurface" />
+                    android:textAppearance="@style/TextAppearance.Ftracker.Title.S"
+                    android:textColor="@color/c_text_primary" />
 
                 <TextView
                     android:id="@+id/appearanceValue"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/content_spacing"
+                    android:layout_marginStart="@dimen/space_8"
                     android:importantForAccessibility="no"
-                    android:textAppearance="?attr/textAppearanceBodyMedium"
-                    android:textColor="?attr/colorOnSurfaceVariant" />
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
-
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/spendingCard"
-            style="@style/Widget.Ftracker.Card.Section"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/section_spacing"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/titleText">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="@dimen/section_spacing">
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/settings_spending_section"
-                    android:textAppearance="@style/TextAppearance.Ftracker.SectionTitle" />
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/content_spacing"
-                    android:text="@string/settings_spending_body"
-                    android:textAppearance="?attr/textAppearanceBodyMedium"
-                    android:textColor="?attr/colorOnSurfaceVariant" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/openBudgetsButton"
-                    style="@style/Widget.Material3.Button.TextButton"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/content_spacing"
-                    android:minHeight="@dimen/min_touch_target"
-                    android:text="@string/budgets_title" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/openRulesButton"
-                    style="@style/Widget.Material3.Button.TextButton"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:minHeight="@dimen/min_touch_target"
-                    android:text="@string/rules_title" />
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
-
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/syncCard"
-            style="@style/Widget.Ftracker.Card.Section"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/section_spacing"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/spendingCard">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="@dimen/section_spacing">
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/settings_sync_section"
-                    android:textAppearance="@style/TextAppearance.Ftracker.SectionTitle" />
-
-                <TextView
-                    android:id="@+id/syncPrivacyText"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/content_spacing"
-                    android:text="@string/sync_privacy_warning"
-                    android:textAppearance="?attr/textAppearanceBodySmall"
-                    android:textColor="?attr/colorOnSurfaceVariant" />
-
-                <TextView
-                    android:id="@+id/syncStatusText"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/content_spacing"
-                    android:textAppearance="?attr/textAppearanceBodyLarge"
-                    android:textColor="?attr/colorOnSurface" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/startSyncButton"
-                    style="@style/Widget.Ftracker.Button.Primary"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/content_spacing"
-                    android:text="@string/sync_start" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/stopSyncButton"
-                    style="@style/Widget.Material3.Button.OutlinedButton"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/list_item_inner_spacing"
-                    android:minHeight="@dimen/min_touch_target"
-                    android:text="@string/sync_stop" />
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
-
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/connectionCard"
-            style="@style/Widget.Ftracker.Card.Section"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/section_spacing"
-            android:visibility="gone"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/syncCard">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="@dimen/section_spacing">
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/settings_connection_section"
-                    android:textAppearance="@style/TextAppearance.Ftracker.SectionTitle" />
-
-                <TextView
-                    android:id="@+id/pinLabel"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/content_spacing"
-                    android:text="@string/sync_pin_label"
-                    android:textAppearance="?attr/textAppearanceLabelLarge"
-                    android:textColor="?attr/colorOnSurfaceVariant"
-                    android:visibility="gone" />
-
-                <TextView
-                    android:id="@+id/pinValue"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/list_item_inner_spacing"
-                    android:textAppearance="?attr/textAppearanceHeadlineSmall"
-                    android:textColor="?attr/colorOnSurface"
-                    android:visibility="gone" />
-
-                <TextView
-                    android:id="@+id/addressLabel"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/content_spacing"
-                    android:text="@string/sync_address_label"
-                    android:textAppearance="?attr/textAppearanceLabelLarge"
-                    android:textColor="?attr/colorOnSurfaceVariant"
-                    android:visibility="gone" />
-
-                <TextView
-                    android:id="@+id/addressValue"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/list_item_inner_spacing"
-                    android:textAppearance="?attr/textAppearanceBodyMedium"
-                    android:textColor="?attr/colorOnSurface"
-                    android:visibility="gone" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/copyAddressButton"
-                    style="@style/Widget.Material3.Button.TextButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:minHeight="@dimen/min_touch_target"
-                    android:text="@string/sync_copy_address"
-                    android:visibility="gone" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/copyPinButton"
-                    style="@style/Widget.Material3.Button.TextButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:minHeight="@dimen/min_touch_target"
-                    android:text="@string/sync_copy_pin"
-                    android:visibility="gone" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/openDashboardButton"
-                    style="@style/Widget.Ftracker.Button.Secondary"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:minHeight="@dimen/min_touch_target"
-                    android:text="@string/sync_open_dashboard"
-                    android:visibility="gone" />
-
-                <TextView
-                    android:id="@+id/serviceNameLabel"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/content_spacing"
-                    android:text="@string/sync_service_name_label"
-                    android:textAppearance="?attr/textAppearanceLabelLarge"
-                    android:textColor="?attr/colorOnSurfaceVariant"
-                    android:visibility="gone" />
-
-                <TextView
-                    android:id="@+id/serviceNameValue"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/list_item_inner_spacing"
-                    android:textAppearance="?attr/textAppearanceBodyMedium"
-                    android:textColor="?attr/colorOnSurface"
-                    android:visibility="gone" />
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
-
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/remindersCard"
-            style="@style/Widget.Ftracker.Card.Section"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/section_spacing"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/connectionCard">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="@dimen/section_spacing">
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/settings_reminders_section"
-                    android:textAppearance="@style/TextAppearance.Ftracker.SectionTitle" />
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/content_spacing"
-                    android:text="@string/settings_due_reminders_body"
-                    android:textAppearance="?attr/textAppearanceBodyMedium"
-                    android:textColor="?attr/colorOnSurfaceVariant" />
-
-                <com.google.android.material.materialswitch.MaterialSwitch
-                    android:id="@+id/dueRemindersSwitch"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/content_spacing"
-                    android:minHeight="@dimen/min_touch_target"
-                    android:text="@string/settings_due_reminders_title" />
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
-
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/reliabilityCard"
-            style="@style/Widget.Ftracker.Card.Section"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/section_spacing"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/appearanceCard">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="@dimen/section_spacing">
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/settings_reliability_section"
-                    android:textAppearance="@style/TextAppearance.Ftracker.SectionTitle" />
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/content_spacing"
-                    android:text="@string/settings_reliability_body"
-                    android:textAppearance="?attr/textAppearanceBodyMedium"
-                    android:textColor="?attr/colorOnSurfaceVariant" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/openNotificationAccessButton"
-                    style="@style/Widget.Material3.Button.TextButton"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/content_spacing"
-                    android:minHeight="@dimen/min_touch_target"
-                    android:text="@string/settings_open_notification_access" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/openBatterySettingsButton"
-                    style="@style/Widget.Material3.Button.TextButton"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:minHeight="@dimen/min_touch_target"
-                    android:text="@string/settings_open_battery_settings" />
+                    android:textAppearance="@style/TextAppearance.Ftracker.Body.M"
+                    android:textColor="@color/c_text_tertiary" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
         <TextView
             android:id="@+id/errorText"
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/section_spacing"
-            android:textAppearance="?attr/textAppearanceBodyMedium"
-            android:textColor="?attr/colorError"
-            android:visibility="gone"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/reliabilityCard" />
-
-    </androidx.constraintlayout.widget.ConstraintLayout>
+            android:layout_marginTop="@dimen/space_16"
+            android:textAppearance="@style/TextAppearance.Ftracker.Body.M"
+            android:textColor="@color/c_status_overdue"
+            android:visibility="gone" />
+    </LinearLayout>
 </ScrollView>

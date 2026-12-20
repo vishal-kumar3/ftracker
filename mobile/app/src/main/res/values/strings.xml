@@ -554,6 +554,9 @@
     <string name="inbox_channel_atm">ATM</string>
     <string name="inbox_channel_card">Card</string>
     <string name="inbox_channel_online">Online</string>
+    <string name="edit_channel_pos">POS</string>
+    <string name="edit_channel_wallet">Wallet</string>
+    <string name="edit_channel_unknown">Unknown</string>
     <string name="inbox_meta_money_in">Money in</string>
     <string name="inbox_meta_transfer">Transfer</string>
     <string name="inbox_money_in_pill">Money in</string>
@@ -674,4 +677,24 @@
     <string name="card_merge_done">Card history merged</string>
     <string name="card_merge_unavailable">These cards no longer match. Neither card was changed.</string>
     <string name="card_merge_conflict">Both cards have an imported statement for the period ending %1$s. The cards cannot be merged. Neither card was changed.</string>
+    <string name="settings_privacy_title">Everything stays on this phone</string>
+    <string name="settings_privacy_body">No account, no cloud. Capture, ledger, and Sync stay local.</string>
+    <string name="settings_capture_section">Capture</string>
+    <string name="settings_capture_notification_body">Opens system notification access</string>
+    <string name="settings_capture_battery_body">Keep capture running in the background</string>
+    <string name="settings_laptop_section">Laptop</string>
+    <string name="settings_app_section">App</string>
+    <string name="settings_budgets_row_body">Category caps for this month</string>
+    <string name="settings_rules_row_body">Merchant text to a category</string>
+    <string name="settings_due_reminders_short">7, 3, and 0 days before</string>
+    <string name="home_compare_see_causes">Tap to see what moved</string>
+    <string name="edit_more_extras">More · type, channel, tags</string>
+    <string name="edit_more_create">More · type, note, tags</string>
+    <string name="add_account_bank_helper">Used to match alerts from this issuer.</string>
+    <string name="add_account_name_helper">The name shown on Accounts and Inbox.</string>
+    <string name="add_account_digits_helper">Matches alerts that mention these digits.</string>
+    <string name="add_account_limit_helper">Required. Used for available and utilization.</string>
+    <string name="add_account_reward_helper">Optional. Percent back on this card.</string>
+    <string name="edit_account_identity">%1$s · %2$s · ••••%3$s</string>
+    <string name="edit_paid_with">Paid with</string>
 </resources>
