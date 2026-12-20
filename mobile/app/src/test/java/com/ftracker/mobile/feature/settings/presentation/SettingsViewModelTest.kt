@@ -17,6 +17,7 @@ import kotlin.test.assertEquals
 class SettingsViewModelTest {
     private val sessionStore: InMemorySyncSessionStore = InMemorySyncSessionStore()
     private val storedThemes: MutableList<ThemePreference> = mutableListOf()
+    private val storedAutoFile: MutableList<Boolean> = mutableListOf()
     private lateinit var viewModel: SettingsViewModel
 
     @BeforeTest
@@ -27,8 +28,12 @@ class SettingsViewModelTest {
         viewModel = SettingsViewModel(
             sessionStore = sessionStore,
             initialAreDueRemindersEnabled = false,
+            initialIsFamiliarAutoFileEnabled = true,
             initialTheme = ThemePreference.SYSTEM,
             persistDueReminders = { _: Boolean -> },
+            persistFamiliarAutoFile = { isEnabled: Boolean ->
+                storedAutoFile.add(isEnabled)
+            },
             persistTheme = { preference: ThemePreference ->
                 storedThemes.add(preference)
             },
@@ -96,5 +101,14 @@ class SettingsViewModelTest {
         assertEquals(expectedTheme, storedThemes.single())
         assertEquals(true, actualState.isStartEnabled)
         assertEquals(false, actualState.isStopEnabled)
+    }
+
+    @Test
+    fun autoFileTogglePersistsAndSurvivesSessionChange(): Unit {
+        viewModel.onEvent(SettingsEvent.SetFamiliarAutoFileEnabled(isEnabled = false))
+        sessionStore.update(SyncSessionState.Off)
+        val actualState: SettingsUiState = viewModel.uiState.value
+        assertEquals(false, actualState.isFamiliarAutoFileEnabled)
+        assertEquals(false, storedAutoFile.single())
     }
 }

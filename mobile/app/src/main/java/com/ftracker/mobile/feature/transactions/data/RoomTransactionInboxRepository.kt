@@ -55,6 +55,7 @@ import com.ftracker.mobile.feature.transactions.domain.SyncMutationResult
 import com.ftracker.mobile.feature.transactions.domain.TransactionCandidateUpdate
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxRepository
+import com.ftracker.mobile.feature.transactions.domain.FamiliarSpendAutoApprove
 import com.ftracker.mobile.feature.transactions.domain.PossibleDuplicateMatcher
 import com.ftracker.mobile.feature.transactions.domain.TransactionSyncCursor
 import com.ftracker.mobile.feature.transactions.domain.TransactionSyncItem
@@ -82,7 +83,8 @@ class RoomTransactionInboxRepository(
     private val clock: Clock = Clock.systemUTC(),
     private val csvLedgerExporter: CsvLedgerExporter = CsvLedgerExporter(),
     private val onStatementCaptured: ((CardStatementEntity) -> Unit)? = null,
-    private val ruleStore: MerchantRuleStore? = null
+    private val ruleStore: MerchantRuleStore? = null,
+    private val isFamiliarAutoFileEnabled: () -> Boolean = { true }
 ) : TransactionInboxRepository {
     override suspend fun assignAccount(transactionId: String, accountId: String, rememberAlias: Boolean): Boolean {
         return database.withTransaction {
@@ -535,8 +537,95 @@ class RoomTransactionInboxRepository(
             duplicateId == null
         ) {
             approveRow(transactionId, MoneyInSignals.categoryIdFor(kind))
+        } else if (transferTargetId == null && duplicateId == null) {
+            maybeAutoFileFamiliarSpend(
+                transactionId = transactionId,
+                kind = kind,
+                parsedTransaction = parsedTransaction,
+                account = account,
+                counterparty = counterparty,
+                transferTargetId = transferTargetId,
+                duplicateId = duplicateId
+            )
         }
         return true
+    }
+
+    private suspend fun maybeAutoFileFamiliarSpend(
+        transactionId: String,
+        kind: CaptureKind,
+        parsedTransaction: ParsedTransaction,
+        account: AccountEntity?,
+        counterparty: CounterpartyEntity?,
+        transferTargetId: String?,
+        duplicateId: String?
+    ): Unit {
+        val storedMerchant: String? = dao.findTransactionById(transactionId)?.merchantName
+            ?: parsedTransaction.merchantName
+        val rules: List<MerchantRuleRow> = ruleStore?.listRules().orEmpty()
+        val defaultCategoryId: String? = counterparty?.defaultCategoryId
+            ?.takeIf { categoryId: String -> BudgetableCategories.isBudgetable(categoryId) }
+        val matchedRule: MerchantRuleRow? = MerchantRuleMatcher.matchRule(
+            merchantName = storedMerchant,
+            rules = rules,
+            counterpartyId = counterparty?.id
+        )
+        val categoryId: String = defaultCategoryId ?: matchedRule?.categoryId ?: return
+        val priorByCounterparty: Int = if (counterparty != null && defaultCategoryId == categoryId) {
+            dao.countReviewedDebitsForCounterpartyCategory(counterparty.id, categoryId)
+        } else if (
+            counterparty != null &&
+            matchedRule?.counterpartyId == counterparty.id &&
+            matchedRule.categoryId == categoryId
+        ) {
+            dao.countReviewedDebitsForCounterpartyCategory(counterparty.id, categoryId)
+        } else {
+            0
+        }
+        val ruleNeedle: String? = matchedRule
+            ?.takeIf { rule: MerchantRuleRow ->
+                defaultCategoryId == null &&
+                    rule.categoryId == categoryId &&
+                    rule.counterpartyId == null
+            }
+            ?.merchantContains
+            ?.trim()
+            ?.takeIf { needle: String -> needle.isNotEmpty() }
+        val priorByMerchantRule: Int = if (ruleNeedle != null) {
+            dao.countReviewedDebitsMatchingMerchant(categoryId, likeNeedle(ruleNeedle))
+        } else {
+            0
+        }
+        val autoCategory: String = FamiliarSpendAutoApprove.categoryToAutoFile(
+            FamiliarSpendAutoApprove.Input(
+                autoFileEnabled = isFamiliarAutoFileEnabled(),
+                kind = kind,
+                transactionType = parsedTransaction.type,
+                confidence = parsedTransaction.confidence,
+                duplicateOfId = duplicateId,
+                transferCounterpartyAccountId = transferTargetId,
+                counterpartyKind = counterparty?.kind,
+                categoryId = categoryId,
+                priorByCounterparty = priorByCounterparty,
+                priorByMerchantRule = priorByMerchantRule,
+                accountKind = account?.kind,
+                creditLimitMinor = account?.creditLimitMinor
+            )
+        ) ?: return
+        val nowEpochMs: Long = clock.millis()
+        val tagsJson: String? = TransactionTags.encode(
+            TransactionTags.decode(dao.findTransactionById(transactionId)?.tagsJson) +
+                FamiliarSpendAutoApprove.AUTO_FILED_TAG
+        )
+        dao.updateTagsJson(transactionId, tagsJson, nowEpochMs)
+        approve(transactionId, autoCategory)
+    }
+
+    private fun likeNeedle(raw: String): String {
+        return raw.lowercase()
+            .replace("\\", "\\\\")
+            .replace("%", "\\%")
+            .replace("_", "\\_")
     }
 
     override suspend fun approve(transactionId: String, categoryId: String?): Boolean {
@@ -750,6 +839,16 @@ class RoomTransactionInboxRepository(
             updatedAt = clock.millis()
         ) > 0
         if (wasUnapproved) {
+            val existingTags: List<String> = TransactionTags.decode(row.tagsJson)
+            val remainingTags: List<String> = existingTags
+                .filter { tag: String -> tag != FamiliarSpendAutoApprove.AUTO_FILED_TAG }
+            if (remainingTags.size != existingTags.size) {
+                dao.updateTagsJson(
+                    id = transactionId,
+                    tagsJson = TransactionTags.encode(remainingTags),
+                    updatedAt = clock.millis()
+                )
+            }
             relinkCardPayments(row)
         }
         return wasUnapproved
