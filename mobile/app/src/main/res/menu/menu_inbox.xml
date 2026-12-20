@@ -24,4 +24,8 @@
         android:id="@+id/action_export_csv"
         android:title="@string/export_menu"
         app:showAsAction="never" />
+    <item
+        android:id="@+id/action_import_csv"
+        android:title="@string/import_menu"
+        app:showAsAction="never" />
 </menu>

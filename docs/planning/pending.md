@@ -162,7 +162,8 @@ Order note (decision 5): P-X1 is new and appended at 23 so earlier numbers stay 
 - [ ] Insights "Missing or wrong": several-cards scope; "Split with friends" action; parser proposing own-transfer / investment / split-payback kinds; history of statement costs and a combined cost line; HDFC annual/late fee and other slice fee lines (need redacted samples); link cashback to the purchase.
 - [ ] Refund ↔ original debit linking and reverse reconciliation (notification rows with no statement line).
 - [ ] More statement PDF formats (M3) and more issuers' notification formats; both need redacted samples from Harsh first.
-- [ ] Encrypted backup / restore (M4); CSV restore.
+- [ ] Encrypted backup / restore (M4).
+- [x] CSV restore of a Ftracker ledger export (merge, skip existing ids) — PR pending.
 - [ ] Statement import and older-month browsing without the web dashboard.
 - [ ] Due-reminder reliability under Doze (exact alarm or WorkManager).
 - [ ] Per-category reward rate editor; move CSV export out of the Inbox overflow.

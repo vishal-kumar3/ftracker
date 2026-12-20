@@ -183,7 +183,7 @@ export default function RealUserUxAudit() {
           [
             "Export / dashboard on laptop",
             "7/10",
-            "Inbox ⋮ Export CSV; Settings Start Sync Mode",
+            "Inbox ⋮ Export CSV / Import CSV; Settings Start Sync Mode",
             "Export is Export / Cancel plus an unmatched-alerts checkbox. Open dashboard and Copy PIN sit on the connection card. Prior-month ledger and PDF import still need the SPA.",
           ],
         ]}

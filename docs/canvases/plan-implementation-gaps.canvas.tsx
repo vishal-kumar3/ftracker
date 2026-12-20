@@ -171,15 +171,15 @@ const COVERAGE: CoverageRow[] = [
     area: "Backup",
     planned: "Encrypted backup/restore (explicitly future; CSV is portability)",
     status: "deferred",
-    evidence: "AGENTS.md; csv_export.md; allowBackup=false; no restore path",
+    evidence: "AGENTS.md; csv_export.md; allowBackup=false; encrypted backup still unbuilt",
   },
   {
     id: "csv",
     phase: "Portability",
-    area: "CSV export",
-    planned: "User-directed ledger dump while auto-backup stays off",
+    area: "CSV export / import",
+    planned: "User-directed ledger dump and restore while auto-backup stays off",
     status: "implemented",
-    evidence: "CsvLedgerExporter.kt from Inbox overflow; P-X1 requires Masked/Full, default Masked, with card-statements and raw-alert support; no CSV import (csv_export.md)",
+    evidence: "CsvLedgerExporter.kt and CsvLedgerParser.kt from Inbox overflow; merge import skips existing ids; card_statements.csv import still open (csv_export.md)",
   },
   {
     id: "cats",
@@ -226,11 +226,11 @@ const GAPS: Gap[] = [
     id: "h5",
     severity: "high",
     track: "roadmap",
-    title: "No encrypted backup or CSV restore — uninstall/wipe loses the ledger",
+    title: "No encrypted backup — CSV restore is plaintext and ledger-only",
     dailyUse:
-      "allowBackup=false by design. CSV export from Inbox overflow is plaintext and one-way. There is no restore. Phone loss or app uninstall is unrecoverable unless the user already exported.",
-    evidence: "AndroidManifest allowBackup=false. csv_export.md: “Import / restore from CSV is not implemented.” AGENTS.md: encrypted backup still future.",
-    plan: "phase_m2: “then M4 encrypted backup”. Phase 5 Out Of Scope: cloud backup. Intentional deferral that still blocks real-life durability.",
+      "allowBackup=false by design. Inbox overflow can export and merge-import a Ftracker ledger CSV. That file is plaintext, and it does not restore card statements, budgets, rules, counterparties, or rewards. Encrypted backup is still missing.",
+    evidence: "AndroidManifest allowBackup=false. csv_export.md documents ledger import. AGENTS.md: encrypted backup still future.",
+    plan: "phase_m2: “then M4 encrypted backup”. Phase 5 Out Of Scope: cloud backup. CSV restore shipped as merge import; M4 remains the durability slice.",
   },
   {
     id: "h6",
@@ -392,7 +392,7 @@ const INTENTIONAL = [
   ],
   [
     "Android auto-backup off",
-    "allowBackup=false. CSV is the portability path; encrypted backup is M4, not a regression.",
+    "allowBackup=false. CSV export and ledger import are the portability path; encrypted backup is M4, not a regression.",
   ],
   [
     "Sync PIN never persisted; CORS only Vite :5173",
@@ -468,10 +468,10 @@ const JOURNEY: Array<{
       "Settings Start Sync Mode → Open dashboard / Copy PIN / Copy URL. Ktor :8080 + PIN. Overview/Review/Ledger/Import/Cards/Budgets/Rules hash routes. LWW on updatedAtEpochMs, 409 stale. SPA served if web/dist was copied into the APK.",
   },
   {
-    step: "8. CSV export",
-    status: "partial",
+    step: "8. CSV export / import",
+    status: "implemented",
     detail:
-      "Inbox overflow → Masked/Full confirmation (Masked preselected) → SAF. Reviewed non-deleted rows; optional unmatched alerts and card statements use the same choice. Suggested filename uses Asia/Kolkata. Formula-injection hardened. No restore. Encrypted backup is M4.",
+      "Inbox overflow → Export CSV (Masked/Full, Masked preselected) or Import CSV (merge, skip existing ids) → SAF. Reviewed non-deleted rows; optional unmatched alerts and card statements on export. Import accepts the ledger CSV only. Formula-injection hardened. Encrypted backup is M4.",
   },
 ];
 
@@ -569,7 +569,7 @@ function CoverageChart() {
         valueSuffix=""
       />
       <Text size="small" tone="tertiary" style={{ color: theme.text.tertiary }}>
-        Phase 2 remaining issuer fixtures, Phase 3 reminders, two-bank statement PDFs, and CSV restore keep this
+        Phase 2 remaining issuer fixtures, Phase 3 reminders, two-bank statement PDFs, and encrypted backup keep this
         from reading as “all shipped.”
       </Text>
     </Stack>

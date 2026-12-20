@@ -36,6 +36,7 @@ sealed interface NotificationsEvent {
         val options: CsvExportOptions
     ) : NotificationsEvent
     data class ExportCardStatementsCsv(val uri: Uri, val privacy: ExportPrivacy) : NotificationsEvent
+    data class ImportCsv(val uri: Uri) : NotificationsEvent
     data object ToggleCompactView : NotificationsEvent
     data object ToggleFilterRow : NotificationsEvent
     data class SetParseStatus(val status: InboxParseStatus) : NotificationsEvent

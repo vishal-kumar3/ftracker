@@ -32,7 +32,7 @@ Do not invent a cloud API, SMS inbox reader, Jetpack Compose UI, extra Gradle mo
 
 - Money is `Long` **paise** (`amountMinor`). Never `Double`/`Float` for amounts.
 - Currency is INR. Statement-day matching uses `Asia/Kolkata` (`StatementLineMatcher.IST`).
-- Android auto-backup is off (`allowBackup=false`). Do not turn it on. CSV export is the portability path; encrypted backup is still future work.
+- Android auto-backup is off (`allowBackup=false`). Do not turn it on. CSV export and ledger CSV import are the portability path; encrypted backup is still future work.
 - Notification listener only — no `READ_SMS` / `RECEIVE_SMS` unless the user explicitly asks and accepts the permission tradeoff.
 - Sync Mode is an **attended** LAN session: explicit start/stop, in-memory 4-digit PIN, plain HTTP, CORS only for Vite `localhost:5173` / `127.0.0.1:5173`. PIN is never persisted (phone or browser).
 - Sync mutations are last-write-wins on `updatedAtEpochMs` (strictly newer). Stale writes return `409`.
@@ -68,7 +68,7 @@ There is no root Gradle or npm workspace. `mobile/` and `web/` are sibling proje
 | Regex IDs + ADB fixtures | `mobile/docs/supported_transaction_patterns.md` |
 | Ktor Sync API, PIN, import reconciliation | `mobile/docs/local_sync.md` |
 | Phone Inbox (card + compact, categories) | `mobile/docs/inbox.md` |
-| CSV export contract | `mobile/docs/csv_export.md` |
+| CSV export and import contract | `mobile/docs/csv_export.md` |
 | Dashboard implementation | `web/README.md` |
 | Design tokens (names, roles, unmapped) | `docs/design-tokens.md` (rule: `.cursor/rules/design-tokens.mdc`) |
 | Plan vs implementation gaps | `docs/canvases/plan-implementation-gaps.canvas.tsx` |
@@ -140,7 +140,7 @@ Manual composition root: `FtrackerApplication`. ViewModels read repositories fro
 | Manual spend create | `TransactionInboxRepository.createManual`, Home **Add a spend**, `POST /api/v1/transactions` |
 | Dashboard filters / spend | `web/src/lib/analytics/dashboardFilters.ts`, `aggregates.ts` |
 | Hash routes / shell | `web/src/lib/router.ts`, `web/src/App.svelte` |
-| CSV export | `CsvLedgerExporter.kt` |
+| CSV export / import | `CsvLedgerExporter.kt`, `CsvLedgerParser.kt` |
 | Room migration | `FtrackerDatabase.kt` + `FtrackerDatabaseMigrationTest.kt` |
 | Is this feature shipped / still a gap? | `docs/canvases/plan-implementation-gaps.canvas.tsx` |
 | Phone daily-use UX / copy / layout issues | `docs/canvases/real-user-ux-audit.canvas.tsx` |
