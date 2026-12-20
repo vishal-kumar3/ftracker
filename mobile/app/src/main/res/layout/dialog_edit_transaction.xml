@@ -1,194 +1,260 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:fillViewport="true"
-    android:overScrollMode="ifContentScrolls">
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:paddingStart="@dimen/screen_padding"
+    android:paddingTop="@dimen/space_8"
+    android:paddingEnd="@dimen/screen_padding"
+    android:paddingBottom="@dimen/space_16">
+
+    <com.ftracker.mobile.core.ui.components.SheetHeaderView
+        android:id="@+id/sheetHeader"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
+
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/editorScroll"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true"
+        android:overScrollMode="ifContentScrolls">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingBottom="@dimen/space_8">
+
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.Ftracker.TextInputLayout.Field"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_16"
+                app:hintEnabled="true"
+                android:hint="@string/edit_amount_hint">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/amountInput"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="numberDecimal"
+                    android:minHeight="@dimen/min_touch_target"
+                    android:textAppearance="@style/TextAppearance.Ftracker.Money" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.Ftracker.TextInputLayout.Field"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_12"
+                app:hintEnabled="true"
+                android:hint="@string/edit_merchant_hint">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/merchantInput"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="text"
+                    android:minHeight="@dimen/min_touch_target" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_16"
+                android:text="@string/edit_category_hint"
+                android:textAppearance="@style/TextAppearance.Ftracker.SectionTitle" />
+
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/categoryChipGroup"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_8" />
+
+            <Spinner
+                android:id="@+id/categorySpinner"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/min_touch_target"
+                android:visibility="gone" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_16"
+                android:text="@string/edit_paid_with"
+                android:textAppearance="@style/TextAppearance.Ftracker.SectionTitle" />
+
+            <Spinner
+                android:id="@+id/accountSpinner"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/min_touch_target"
+                android:layout_marginTop="@dimen/space_8"
+                android:minHeight="@dimen/min_touch_target" />
+
+            <com.ftracker.mobile.core.ui.components.ListRowView
+                android:id="@+id/moreRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_8"
+                app:listRowIcon="@drawable/ic_layers"
+                app:listRowTitle="@string/edit_more_extras"
+                app:listRowTrailing="chevron" />
+
+            <LinearLayout
+                android:id="@+id/extrasGroup"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <com.google.android.material.textfield.TextInputLayout
+                    style="@style/Widget.Ftracker.TextInputLayout"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_8"
+                    android:hint="@string/edit_type_hint"
+                    app:endIconMode="dropdown_menu">
+
+                    <AutoCompleteTextView
+                        android:id="@+id/typeInput"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="none"
+                        android:minHeight="@dimen/min_touch_target" />
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <com.google.android.material.textfield.TextInputLayout
+                    style="@style/Widget.Ftracker.TextInputLayout"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_8"
+                    android:hint="@string/edit_channel_hint"
+                    app:endIconMode="dropdown_menu">
+
+                    <AutoCompleteTextView
+                        android:id="@+id/channelInput"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="none"
+                        android:minHeight="@dimen/min_touch_target" />
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <com.google.android.material.textfield.TextInputLayout
+                    style="@style/Widget.Ftracker.TextInputLayout"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_8"
+                    android:hint="@string/edit_instrument_hint">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/instrumentInput"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="number"
+                        android:minHeight="@dimen/min_touch_target" />
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <com.google.android.material.textfield.TextInputLayout
+                    style="@style/Widget.Ftracker.TextInputLayout"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_8"
+                    android:hint="@string/edit_note_hint">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/noteInput"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="textCapSentences|textMultiLine"
+                        android:minHeight="@dimen/min_touch_target"
+                        android:maxLines="3" />
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <com.google.android.material.textfield.TextInputLayout
+                    style="@style/Widget.Ftracker.TextInputLayout"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_8"
+                    android:hint="@string/edit_tags_hint">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/tagsInput"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="text"
+                        android:minHeight="@dimen/min_touch_target" />
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <TextView
+                    android:id="@+id/transferCounterpartyTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_16"
+                    android:text="@string/edit_transfer_counterparty_hint"
+                    android:textAppearance="@style/TextAppearance.Ftracker.SectionTitle" />
+
+                <Spinner
+                    android:id="@+id/transferCounterpartySpinner"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/min_touch_target"
+                    android:layout_marginTop="@dimen/space_8"
+                    android:minHeight="@dimen/min_touch_target" />
+
+                <TextView
+                    android:id="@+id/notificationContentTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_16"
+                    android:text="@string/edit_notification_content_title"
+                    android:textAppearance="@style/TextAppearance.Ftracker.SectionTitle" />
+
+                <TextView
+                    android:id="@+id/notificationContentText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_8"
+                    android:textAppearance="@style/TextAppearance.Ftracker.Body.S"
+                    android:textColor="@color/c_text_secondary"
+                    android:textIsSelectable="true" />
+            </LinearLayout>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/deleteTransactionButton"
+                style="@style/Widget.Ftracker.Button.Ghost.M"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_8"
+                android:text="@string/edit_delete"
+                android:textColor="@color/c_status_overdue"
+                android:visibility="gone" />
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
 
     <LinearLayout
+        android:id="@+id/editorActions"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="@dimen/screen_padding">
-
-        <com.google.android.material.textfield.TextInputLayout
-            style="@style/Widget.Ftracker.TextInputLayout"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:hint="@string/edit_amount_hint">
-
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/amountInput"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:inputType="numberDecimal"
-                android:minHeight="@dimen/min_touch_target"
-                android:textAppearance="@style/TextAppearance.Ftracker.Money" />
-        </com.google.android.material.textfield.TextInputLayout>
-
-        <com.google.android.material.textfield.TextInputLayout
-            style="@style/Widget.Ftracker.TextInputLayout"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/section_spacing"
-            android:hint="@string/edit_merchant_hint">
-
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/merchantInput"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:inputType="text"
-                android:minHeight="@dimen/min_touch_target" />
-        </com.google.android.material.textfield.TextInputLayout>
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/section_spacing"
-            android:text="@string/edit_category_hint"
-            android:textAppearance="@style/TextAppearance.Ftracker.SectionTitle" />
-
-        <Spinner
-            android:id="@+id/categorySpinner"
-            android:layout_width="match_parent"
-            android:layout_height="@dimen/min_touch_target"
-            android:layout_marginTop="@dimen/content_spacing"
-            android:minHeight="@dimen/min_touch_target" />
-
-        <com.google.android.material.textfield.TextInputLayout
-            style="@style/Widget.Ftracker.TextInputLayout"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/content_spacing"
-            android:hint="@string/edit_type_hint"
-            app:endIconMode="dropdown_menu">
-
-            <AutoCompleteTextView
-                android:id="@+id/typeInput"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:inputType="none"
-                android:minHeight="@dimen/min_touch_target" />
-        </com.google.android.material.textfield.TextInputLayout>
-
-        <com.google.android.material.textfield.TextInputLayout
-            style="@style/Widget.Ftracker.TextInputLayout"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/content_spacing"
-            android:hint="@string/edit_channel_hint"
-            app:endIconMode="dropdown_menu">
-
-            <AutoCompleteTextView
-                android:id="@+id/channelInput"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:inputType="none"
-                android:minHeight="@dimen/min_touch_target" />
-        </com.google.android.material.textfield.TextInputLayout>
-
-        <com.google.android.material.textfield.TextInputLayout
-            style="@style/Widget.Ftracker.TextInputLayout"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/content_spacing"
-            android:hint="@string/edit_instrument_hint">
-
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/instrumentInput"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:inputType="number"
-                android:minHeight="@dimen/min_touch_target" />
-        </com.google.android.material.textfield.TextInputLayout>
-
-        <com.google.android.material.textfield.TextInputLayout
-            style="@style/Widget.Ftracker.TextInputLayout"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/section_spacing"
-            android:hint="@string/edit_note_hint">
-
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/noteInput"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:inputType="textCapSentences|textMultiLine"
-                android:minHeight="@dimen/min_touch_target"
-                android:maxLines="3" />
-        </com.google.android.material.textfield.TextInputLayout>
-
-        <com.google.android.material.textfield.TextInputLayout
-            style="@style/Widget.Ftracker.TextInputLayout"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/content_spacing"
-            android:hint="@string/edit_tags_hint">
-
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/tagsInput"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:inputType="text"
-                android:minHeight="@dimen/min_touch_target" />
-        </com.google.android.material.textfield.TextInputLayout>
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/section_spacing"
-            android:text="@string/edit_account_hint"
-            android:textAppearance="@style/TextAppearance.Ftracker.SectionTitle" />
-
-        <Spinner
-            android:id="@+id/accountSpinner"
-            android:layout_width="match_parent"
-            android:layout_height="@dimen/min_touch_target"
-            android:layout_marginTop="@dimen/content_spacing"
-            android:minHeight="@dimen/min_touch_target" />
-
-        <TextView
-            android:id="@+id/transferCounterpartyTitle"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/section_spacing"
-            android:text="@string/edit_transfer_counterparty_hint"
-            android:textAppearance="@style/TextAppearance.Ftracker.SectionTitle" />
-
-        <Spinner
-            android:id="@+id/transferCounterpartySpinner"
-            android:layout_width="match_parent"
-            android:layout_height="@dimen/min_touch_target"
-            android:layout_marginTop="@dimen/content_spacing"
-            android:minHeight="@dimen/min_touch_target" />
-
-        <TextView
-            android:id="@+id/notificationContentTitle"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/section_spacing"
-            android:text="@string/edit_notification_content_title"
-            android:textAppearance="@style/TextAppearance.Ftracker.SectionTitle" />
-
-        <TextView
-            android:id="@+id/notificationContentText"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/content_spacing"
-            android:textAppearance="?attr/textAppearanceBodySmall"
-            android:textColor="?attr/colorOnSurfaceVariant"
-            android:textIsSelectable="true" />
+        android:layout_marginTop="@dimen/space_12"
+        android:orientation="horizontal">
 
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/deleteTransactionButton"
-            style="@style/Widget.Material3.Button.TextButton"
-            android:layout_width="wrap_content"
+            android:id="@+id/cancelButton"
+            style="@style/Widget.Ftracker.Button.Secondary.M"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/section_spacing"
-            android:minHeight="@dimen/min_touch_target"
-            android:text="@string/edit_delete"
-            android:textColor="?attr/colorError"
-            android:visibility="gone" />
+            android:layout_marginEnd="@dimen/space_8"
+            android:layout_weight="1"
+            android:text="@string/edit_cancel" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/saveButton"
+            style="@style/Widget.Ftracker.Button.Primary.M"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/edit_save" />
     </LinearLayout>
-</ScrollView>
+</LinearLayout>

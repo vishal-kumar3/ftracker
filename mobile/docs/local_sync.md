@@ -161,7 +161,7 @@ Soft-deletes when the incoming timestamp is strictly newer.
 
 ### `GET` / `POST` / `PUT /api/v1/accounts[/{id}]`
 
-Account rows carry an optional `statementDay` (credit-card cycle closing day, 1–31, user-set on the phone's card-detail edit dialog; `null` = not set). Older phones omit it and older clients may leave it out:
+Account rows carry an optional `statementDay` (credit-card cycle closing day, 1–31, user-set on the phone's card-detail edit sheet; `null` = not set). Older phones omit it and older clients may leave it out:
 
 - `GET` includes `"statementDay": 4` or `null`.
 - `POST` accepts an optional `statementDay` (1–31 or `null`); anything else is `400`.

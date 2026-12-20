@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:fillViewport="true"
@@ -9,13 +10,60 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="@dimen/screen_padding">
+        android:paddingStart="@dimen/screen_padding"
+        android:paddingTop="@dimen/space_8"
+        android:paddingEnd="@dimen/screen_padding"
+        android:paddingBottom="@dimen/space_24">
+
+        <com.ftracker.mobile.core.ui.components.SheetHeaderView
+            android:id="@+id/sheetHeader"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_16"
+            android:text="@string/add_account_kind_hint"
+            android:textAppearance="@style/TextAppearance.Ftracker.SectionTitle" />
+
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/kindChipGroup"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_8"
+            app:singleSelection="true"
+            app:selectionRequired="true" />
+
+        <Spinner
+            android:id="@+id/kindSpinner"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/min_touch_target"
+            android:visibility="gone" />
 
         <com.google.android.material.textfield.TextInputLayout
             style="@style/Widget.Ftracker.TextInputLayout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="@string/edit_account_name_hint">
+            android:layout_marginTop="@dimen/space_12"
+            android:hint="@string/add_account_bank_hint"
+            app:helperText="@string/add_account_bank_helper">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/bankCodeInput"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="textCapCharacters"
+                android:minHeight="@dimen/min_touch_target" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.Ftracker.TextInputLayout"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_12"
+            android:hint="@string/edit_account_name_hint"
+            app:helperText="@string/add_account_name_helper">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/displayNameInput"
@@ -29,37 +77,9 @@
             style="@style/Widget.Ftracker.TextInputLayout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/section_spacing"
-            android:hint="@string/add_account_bank_hint">
-
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/bankCodeInput"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:inputType="textCapCharacters"
-                android:minHeight="@dimen/min_touch_target" />
-        </com.google.android.material.textfield.TextInputLayout>
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/section_spacing"
-            android:text="@string/add_account_kind_hint"
-            android:textAppearance="@style/TextAppearance.Ftracker.SectionTitle" />
-
-        <Spinner
-            android:id="@+id/kindSpinner"
-            android:layout_width="match_parent"
-            android:layout_height="@dimen/min_touch_target"
-            android:layout_marginTop="@dimen/content_spacing"
-            android:minHeight="@dimen/min_touch_target" />
-
-        <com.google.android.material.textfield.TextInputLayout
-            style="@style/Widget.Ftracker.TextInputLayout"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/section_spacing"
-            android:hint="@string/add_account_last_digits_hint">
+            android:layout_marginTop="@dimen/space_12"
+            android:hint="@string/add_account_last_digits_hint"
+            app:helperText="@string/add_account_digits_helper">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/lastDigitsInput"
@@ -71,11 +91,13 @@
         </com.google.android.material.textfield.TextInputLayout>
 
         <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/creditLimitLayout"
             style="@style/Widget.Ftracker.TextInputLayout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/section_spacing"
-            android:hint="@string/edit_credit_limit_hint">
+            android:layout_marginTop="@dimen/space_12"
+            android:hint="@string/edit_credit_limit_hint"
+            app:helperText="@string/add_account_limit_helper">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/creditLimitInput"
@@ -86,18 +108,44 @@
         </com.google.android.material.textfield.TextInputLayout>
 
         <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/rewardBpsLayout"
             style="@style/Widget.Ftracker.TextInputLayout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/content_spacing"
-            android:hint="@string/edit_reward_bps_hint">
+            android:layout_marginTop="@dimen/space_8"
+            android:hint="@string/edit_reward_bps_hint"
+            app:helperText="@string/add_account_reward_helper">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/rewardBpsInput"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:inputType="number"
+                android:inputType="numberDecimal"
                 android:minHeight="@dimen/min_touch_target" />
         </com.google.android.material.textfield.TextInputLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_16"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/cancelButton"
+                style="@style/Widget.Ftracker.Button.Secondary.M"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="@dimen/space_8"
+                android:layout_weight="1"
+                android:text="@string/edit_cancel" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/saveButton"
+                style="@style/Widget.Ftracker.Button.Primary.M"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/add_account_save" />
+        </LinearLayout>
     </LinearLayout>
-</ScrollView>
+</androidx.core.widget.NestedScrollView>

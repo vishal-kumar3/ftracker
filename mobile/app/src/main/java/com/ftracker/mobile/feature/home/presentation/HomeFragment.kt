@@ -79,6 +79,7 @@ class HomeFragment : Fragment() {
     private val viewModel: HomeViewModel by viewModels()
     private var hasOfferedListenerTrust: Boolean = false
     private var isSearchOpen: Boolean = false
+    private var isComparisonExpanded: Boolean = false
     private val adapter: HomeRecentAdapter = HomeRecentAdapter { item ->
         EditTransactionDialog.show(
             fragment = this,
@@ -197,10 +198,10 @@ class HomeFragment : Fragment() {
         viewBinding.firstRunGroup.isVisible = isFirstRun
         viewBinding.addSpendButton.isVisible = !isFirstRun
         renderHero(viewBinding, state, isFirstRun)
-        renderInsights(viewBinding, state, isFirstRun)
-        renderComparison(viewBinding, state, isFirstRun)
-        renderCardCycles(viewBinding, state, isFirstRun)
         renderNeeds(viewBinding, state, isFirstRun)
+        renderComparison(viewBinding, state, isFirstRun)
+        renderInsights(viewBinding, state, isFirstRun)
+        renderCardCycles(viewBinding, state, isFirstRun)
         renderLedger(viewBinding, state, isFirstRun)
         (activity as? MainActivity)?.updateInboxBadge(state.pendingCount)
         markTrustSeenWhenAlreadyGranted(state)
@@ -277,7 +278,12 @@ class HomeFragment : Fragment() {
         val result: SpendComparisonResult? = state.comparison
         val resolved: ResolvedSpendChoice? = state.resolvedChoice
         val bridge: SpendBridge? = state.bridge
-        viewBinding.insightCard.isVisible = !isFirstRun && state.insights.isNotEmpty() &&
+        val insights: List<Insight> = if (viewBinding.comparisonCard.isVisible) {
+            state.insights.filter { insight: Insight -> insight.kind != InsightKind.CHANGE }
+        } else {
+            state.insights
+        }
+        viewBinding.insightCard.isVisible = !isFirstRun && insights.isNotEmpty() &&
             result != null && resolved != null && bridge != null
         viewBinding.insightList.removeAllViews()
         if (!viewBinding.insightCard.isVisible || result == null || resolved == null || bridge == null) {
@@ -295,7 +301,7 @@ class HomeFragment : Fragment() {
         val dateFormat: java.text.DateFormat = java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).apply {
             timeZone = java.util.TimeZone.getTimeZone("Asia/Kolkata")
         }
-        for (insight: Insight in state.insights) {
+        for (insight: Insight in insights) {
             val row: ItemInsightBinding = ItemInsightBinding.inflate(layoutInflater, viewBinding.insightList, false)
             row.insightTitle.text = insightTitle(insight, against, state, dateFormat)
             row.insightDetail.text = insightDetail(insight, against, dateFormat, resolved.period)
@@ -495,6 +501,17 @@ class HomeFragment : Fragment() {
             HapticFeedbacks.performClick(button)
             showSpendSheet(state.spendChoice)
         }
+        viewBinding.comparisonDetails.isVisible = isComparisonExpanded
+        viewBinding.comparisonSeeCauses.isVisible = !isComparisonExpanded
+        val toggleCauses: (View) -> Unit = { target: View ->
+            HapticFeedbacks.performClick(target)
+            isComparisonExpanded = !isComparisonExpanded
+            viewBinding.comparisonDetails.isVisible = isComparisonExpanded
+            viewBinding.comparisonSeeCauses.isVisible = !isComparisonExpanded
+        }
+        viewBinding.comparisonHeadline.setOnClickListener(toggleCauses)
+        viewBinding.comparisonSeeCauses.setOnClickListener(toggleCauses)
+        viewBinding.comparisonCard.setOnClickListener(toggleCauses)
     }
 
     private fun renderCardCycles(viewBinding: FragmentHomeBinding, state: HomeUiState, isFirstRun: Boolean): Unit {

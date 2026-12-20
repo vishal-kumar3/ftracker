@@ -293,7 +293,7 @@ const GAPS: Gap[] = [
     track: "ux",
     title: "Home ledger is the current month only",
     dailyUse:
-      "This month lists reviewed spends with merchant/category search and tap-to-edit. Last month, dense filters, and notes-as-workspace stay on web Ledger. Card detail activity rows open the same edit dialog as Home (category, note, tags, Delete with Undo) and load 50 more with Show more (U4).",
+      "This month lists reviewed spends with merchant/category search and tap-to-edit. Last month, dense filters, and notes-as-workspace stay on web Ledger. Card detail activity rows open the same edit sheet as Home (category chips, More for note/tags, Delete with Undo) and load 50 more with Show more (U4).",
     evidence:
       "HomeLedgerItems.forCurrentMonth; HomeViewModel ledgerItems from observeActiveTransactions. CardDetailViewModel pages activity by 50 (LoadMoreActivity); CardDetailActivityAdapter opens EditTransactionDialog; LedgerItems maps rows with note and tags.",
     plan: "design/mobile_home.design.md is a 5-second this-period loop. Full history was the dashboard Ledger job — still a hole if the user never starts Sync and needs July.",
