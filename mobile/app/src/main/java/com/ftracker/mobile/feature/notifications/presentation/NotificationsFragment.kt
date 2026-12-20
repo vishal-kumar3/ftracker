@@ -139,6 +139,13 @@ class NotificationsFragment : Fragment() {
             )
         }
     }
+    private val openCsvDocument: ActivityResultLauncher<Array<String>> = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            viewModel.onEvent(NotificationsEvent.ImportCsv(uri))
+        }
+    }
     private val adapter: NotificationsAdapter = NotificationsAdapter(
         onApprove = { transactionId ->
             viewModel.onEvent(NotificationsEvent.Approve(transactionId))
@@ -292,6 +299,10 @@ class NotificationsFragment : Fragment() {
                     showExportConfirmation()
                     true
                 }
+                R.id.action_import_csv -> {
+                    showImportConfirmation()
+                    true
+                }
                 else -> false
             }
         }
@@ -387,9 +398,12 @@ class NotificationsFragment : Fragment() {
             boundReviewTransactionId = null
             boundTriageModel = null
         }
-        viewBinding.inboxToolbar.menu.findItem(R.id.action_export_csv)?.isEnabled = !state.isExporting
+        viewBinding.inboxToolbar.menu.findItem(R.id.action_export_csv)?.isEnabled =
+            !state.isExporting && !state.isImporting
+        viewBinding.inboxToolbar.menu.findItem(R.id.action_import_csv)?.isEnabled =
+            !state.isExporting && !state.isImporting
         viewBinding.inboxToolbar.menu.findItem(R.id.action_clear_inbox)?.isEnabled =
-            !state.isExporting && state.items.isNotEmpty()
+            !state.isExporting && !state.isImporting && state.items.isNotEmpty()
         adapter.setSelectionState(state.isSelecting, state.selectedAlertIds)
         adapter.submitList(state.visibleItems)
         val pendingCount: Int = state.items.count { item ->
@@ -1109,6 +1123,9 @@ class NotificationsFragment : Fragment() {
             is NotificationsEffect.ShowQuantityMessage -> showSnackbar(
                 resources.getQuantityString(effect.messageResId, effect.quantity, effect.quantity)
             )
+            is NotificationsEffect.ShowImportCsvResult -> showSnackbar(
+                getString(R.string.import_csv_success, effect.inserted, effect.skipped)
+            )
             is NotificationsEffect.OfferUndo -> showUndoToast(effect)
             is NotificationsEffect.OfferApplyToSimilar -> showInboxToast(
                 ToastModel(
@@ -1279,6 +1296,17 @@ class NotificationsFragment : Fragment() {
             .show()
     }
 
+    private fun showImportConfirmation(): Unit {
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.import_csv_confirm_title)
+            .setMessage(R.string.import_csv_confirm_body)
+            .setNegativeButton(R.string.export_csv_cancel, null)
+            .setPositiveButton(R.string.import_csv_action) { _, _ ->
+                launchCsvOpenPicker()
+            }
+            .show()
+    }
+
     private fun showSnackbar(message: String): Unit {
         showInboxToast(ToastModel(toastTypeFor(message, null), message, null), null)
     }
@@ -1315,6 +1343,14 @@ class NotificationsFragment : Fragment() {
             launcher.launch(fileName)
         } catch (error: android.content.ActivityNotFoundException) {
             showSnackbar(getString(R.string.export_csv_no_picker))
+        }
+    }
+
+    private fun launchCsvOpenPicker(): Unit {
+        try {
+            openCsvDocument.launch(arrayOf("text/csv", "text/comma-separated-values", "text/plain"))
+        } catch (error: android.content.ActivityNotFoundException) {
+            showSnackbar(getString(R.string.import_csv_no_picker))
         }
     }
 
