@@ -163,7 +163,7 @@ Order note (decision 5): P-X1 is new and appended at 23 so earlier numbers stay 
 - [ ] Refund ↔ original debit linking and reverse reconciliation (notification rows with no statement line).
 - [ ] More statement PDF formats (M3) and more issuers' notification formats; both need redacted samples from Harsh first.
 - [ ] Encrypted backup / restore (M4).
-- [x] CSV restore of a Ftracker ledger export (merge, skip existing ids) — PR pending.
+- [x] CSV restore of a Ftracker ledger export (merge, skip existing ids) — PR #71.
 - [ ] Statement import and older-month browsing without the web dashboard.
 - [ ] Due-reminder reliability under Doze (exact alarm or WorkManager).
 - [ ] Per-category reward rate editor; move CSV export out of the Inbox overflow.
