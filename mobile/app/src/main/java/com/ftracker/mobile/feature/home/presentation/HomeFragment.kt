@@ -32,7 +32,7 @@ import com.ftracker.mobile.core.ui.components.StatusTone
 import com.ftracker.mobile.core.ui.components.ToastModel
 import com.ftracker.mobile.core.ui.components.ToastType
 import com.ftracker.mobile.core.ui.components.bindStatus
-import com.ftracker.mobile.core.ui.showAnchoredSnackbar
+import com.ftracker.mobile.core.ui.toastTypeFor
 import com.ftracker.mobile.databinding.DialogSpendPeriodBinding
 import com.ftracker.mobile.databinding.FragmentHomeBinding
 import com.ftracker.mobile.databinding.ItemComparisonCauseBinding
@@ -186,6 +186,7 @@ class HomeFragment : Fragment() {
     }
 
     override fun onDestroyView(): Unit {
+        binding?.homeToast?.dismiss()
         binding = null
         super.onDestroyView()
     }
@@ -935,14 +936,17 @@ class HomeFragment : Fragment() {
     private fun handleEffect(effect: HomeEffect): Unit {
         when (effect) {
             is HomeEffect.OpenIntent -> startActivity(effect.intent)
-            is HomeEffect.ShowUndo -> showAnchoredSnackbar(effect.messageResId, R.string.action_undo) {
-                viewModel.onEvent(effect.undo)
-            }
-            is HomeEffect.ShowMessage -> if (effect.messageResId == R.string.home_spend_added) {
-                binding?.homeToast?.show(ToastModel(ToastType.SUCCESS, getString(effect.messageResId), null), null)
-            } else {
-                showAnchoredSnackbar(effect.messageResId)
-            }
+            is HomeEffect.ShowUndo -> showHomeToast(
+                ToastModel(ToastType.UNDO, getString(effect.messageResId), getString(R.string.action_undo))
+            ) { viewModel.onEvent(effect.undo) }
+            is HomeEffect.ShowMessage -> showHomeToast(
+                ToastModel(
+                    toastTypeFor(getString(effect.messageResId), null),
+                    getString(effect.messageResId),
+                    null
+                ),
+                null
+            )
             HomeEffect.OpenInbox -> {
                 (activity as? MainActivity)?.bottomNavigation?.selectedItemId = R.id.notificationsFragment
             }
@@ -950,6 +954,11 @@ class HomeFragment : Fragment() {
                 (activity as? MainActivity)?.bottomNavigation?.selectedItemId = R.id.accountsFragment
             }
         }
+    }
+
+    private fun showHomeToast(model: ToastModel, onAction: (() -> Unit)?): Unit {
+        (activity as? MainActivity)?.dismissFeedbackToast()
+        binding?.homeToast?.show(model, onAction)
     }
 
     /**

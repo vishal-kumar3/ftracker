@@ -5,7 +5,9 @@ import android.content.Context
 import android.os.Build
 import android.util.AttributeSet
 import android.view.LayoutInflater
+import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.view.accessibility.AccessibilityManager
 import android.view.animation.AnimationUtils
 import androidx.core.content.ContextCompat
@@ -13,6 +15,7 @@ import androidx.core.view.isVisible
 import com.ftracker.mobile.R
 import com.ftracker.mobile.databinding.ComponentToastBinding
 import com.google.android.material.card.MaterialCardView
+import kotlin.math.abs
 
 enum class ToastType { UNDO, SUCCESS, ERROR }
 
@@ -32,7 +35,11 @@ class ToastView @JvmOverloads constructor(
         this
     )
     private val dismissRunnable: Runnable = Runnable { dismiss() }
+    private val touchSlop: Int = ViewConfiguration.get(context).scaledTouchSlop
     private var onAction: (() -> Unit)? = null
+    private var downX: Float = 0f
+    private var downY: Float = 0f
+    private var swiping: Boolean = false
 
     init {
         cardElevation = 0f
@@ -43,6 +50,8 @@ class ToastView @JvmOverloads constructor(
             onAction?.invoke()
             dismiss()
         }
+        binding.toastMessage.setOnClickListener { dismiss() }
+        binding.toastIcon.setOnClickListener { dismiss() }
     }
 
     fun show(model: ToastModel, onAction: (() -> Unit)?): Unit {
@@ -58,6 +67,7 @@ class ToastView @JvmOverloads constructor(
         if (isAnimated) {
             alpha = 0f
             translationY = resources.getDimension(R.dimen.space_16)
+            translationX = 0f
             animate().alpha(1f).translationY(0f)
                 .setDuration(resources.getInteger(R.integer.motion_duration_standard).toLong())
                 .setInterpolator(AnimationUtils.loadInterpolator(context, R.interpolator.motion_ease_decelerate))
@@ -74,6 +84,7 @@ class ToastView @JvmOverloads constructor(
         } else {
             alpha = 1f
             translationY = 0f
+            translationX = 0f
         }
         if (model.type != ToastType.ERROR) {
             postDelayed(dismissRunnable, holdMs)
@@ -87,10 +98,54 @@ class ToastView @JvmOverloads constructor(
         super.onDetachedFromWindow()
     }
 
+    override fun onInterceptTouchEvent(event: MotionEvent): Boolean {
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                downX = event.x
+                downY = event.y
+                swiping = false
+            }
+            MotionEvent.ACTION_MOVE -> {
+                if (isSwipeDismiss(event)) {
+                    swiping = true
+                    return true
+                }
+            }
+        }
+        return super.onInterceptTouchEvent(event)
+    }
+
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                downX = event.x
+                downY = event.y
+                swiping = false
+                return true
+            }
+            MotionEvent.ACTION_MOVE -> {
+                if (isSwipeDismiss(event)) {
+                    swiping = true
+                }
+                return true
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                if (swiping) {
+                    dismiss()
+                }
+                swiping = false
+                return true
+            }
+        }
+        return super.onTouchEvent(event)
+    }
+
     fun dismiss(): Unit {
         removeCallbacks(dismissRunnable)
         binding.toastCountdown.animate().cancel()
         animate().cancel()
+        swiping = false
+        translationX = 0f
         if (!isVisible) {
             return
         }
@@ -103,6 +158,14 @@ class ToastView @JvmOverloads constructor(
             .setInterpolator(AnimationUtils.loadInterpolator(context, R.interpolator.motion_ease_accelerate))
             .withEndAction { isVisible = false }
             .start()
+    }
+
+    private fun isSwipeDismiss(event: MotionEvent): Boolean {
+        val dx: Float = event.x - downX
+        val dy: Float = event.y - downY
+        val horizontal: Boolean = abs(dx) > touchSlop && abs(dx) > abs(dy)
+        val down: Boolean = dy > touchSlop && dy > abs(dx)
+        return horizontal || down
     }
 
     private fun bindModel(model: ToastModel): Unit {

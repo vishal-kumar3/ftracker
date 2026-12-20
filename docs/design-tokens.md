@@ -150,7 +150,7 @@ Names must be identical on both platforms.
 
 ## Android components
 
-The 2026 component set is in `mobile/`. Home and Inbox use it (amount, transaction row, triage card, category key, empty state, toast, extended FAB). Accounts, Settings, and the gallery still use the same widgets. Styles are `Widget.Ftracker.*` in `values/styles_components.xml`. Compound views are `com.ftracker.mobile.core.ui.components`. A debug gallery (`ComponentGalleryActivity`) shows every component; launch it with adb (see `mobile/docs/setup.md`). Open sheet uses `Widget.Ftracker.BottomSheet` via `ThemeOverlay.Ftracker.BottomSheetDialog` (`bottomSheetDialogTheme` on the gallery theme).
+The 2026 component set is in `mobile/`. Home, Inbox, Accounts, Settings, and nested screens use it (amount, transaction row, triage card, category key, empty state, toast, extended FAB). The gallery still uses the same widgets. Styles are `Widget.Ftracker.*` in `values/styles_components.xml`. Compound views are `com.ftracker.mobile.core.ui.components`. A debug gallery (`ComponentGalleryActivity`) shows every component; launch it with adb (see `mobile/docs/setup.md`). Open sheet uses `Widget.Ftracker.BottomSheet` via `ThemeOverlay.Ftracker.BottomSheetDialog` (`bottomSheetDialogTheme` on the gallery theme).
 
 Structural sizes that are not space/radius/size tokens live only in `values/dimens_components.xml` as `comp_*`.
 
@@ -173,7 +173,7 @@ Figma has no equivalent, or there is no platform form:
 - `colorOnSecondary` (uses `p_ink_950`) and `colorPrimaryInverse` (`role_primary_inverse`): Material roles with no Figma token.
 - Colour literals: none remain outside `colors.xml` / `app.css`. The old `brand_*`, `finance_*` colours and the `Color.parseColor` / hex gate in Kotlin, drawables, colour selectors, `styles.xml` and layouts are all empty.
 - Component radii 12 / 16 / 24 and sizes 14 / 18 / 22 / 28 / 36 / 44 / 52 / 56 / 72 / 80 / 112 are `comp_*` dimens in `dimens_components.xml`. That file is the only place those literals live. Figma components drift from the radius variables (6/10/14/20/28). Weighted children use a literal `0dp` width so lint does not flag `InefficientWeight`.
-- Elevation 2 / 3 shadows (triage card, toast): flat surfaces. The triage card uses a `c_border_subtle` stroke. The toast uses the inverse surface.
+- Elevation 2 / 3 shadows (triage card, toast): flat surfaces. The triage card uses a `c_border_subtle` stroke. The toast uses the inverse surface, compact 4dp vertical padding, a 48dp Undo/Retry action, and a countdown hairline on undo. Swipe horizontally or down, or tap the message, to dismiss. One toast at a time; error toasts stay until dismiss or Retry.
 - Uncategorised chip dashed border: solid 1dp `c_border_strong`. `MaterialShapeDrawable` cannot dash. The tag icon and the label carry the meaning.
 - Switch 46×28: MaterialSwitch stays 52×32. Only the colours are restyled (`Widget.Ftracker.Switch`).
 - Input height 52: 14 snapped to `space_16` gives the Material 3 height of 56. The label is a `Label.M` TextView above the field (`hintEnabled=false`).
