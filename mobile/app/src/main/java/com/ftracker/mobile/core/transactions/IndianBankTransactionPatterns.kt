@@ -485,6 +485,32 @@ object IndianBankTransactionPatterns {
             instrumentGroup = "instrument",
             confidenceBonus = 0.12
         ),
+        // HDFC-style "Cashback of Rs.N has been credited to your … Credit Card" (digits optional).
+        BankTransactionPattern(
+            id = "generic-cashback-of",
+            bankCode = null,
+            bodyPattern = Regex(
+                """cashback\s+of\s+$inr\s*$amount""",
+                options
+            ),
+            type = TransactionType.CREDIT,
+            instrumentType = PaymentInstrumentType.UNKNOWN,
+            instrumentGroup = "instrument",
+            confidenceBonus = 0.12
+        ),
+        // Slice pots: "You transferred Rs.N from Emergency fund to slice xxNNNN savings".
+        BankTransactionPattern(
+            id = "slice-savings-transfer",
+            bankCode = "SLICE",
+            bodyPattern = Regex(
+                """you\s+transferred\s+$inr\s*$amount\s+from\s+.+?\s+to\s+slice\s+$instrument\s+savings""",
+                options
+            ),
+            type = TransactionType.TRANSFER,
+            instrumentType = PaymentInstrumentType.ACCOUNT,
+            instrumentGroup = "instrument",
+            confidenceBonus = 0.14
+        ),
         // BHIM / verb-first: "Received INR X in your … account(XX) from …"
         BankTransactionPattern(
             id = "generic-received-in-account",
@@ -547,11 +573,12 @@ object IndianBankTransactionPatterns {
             confidenceBonus = 0.16
         ),
         // Account-credit SMS: "A/c XXNNNN credited:Rs.N ... from NAME. Avl Bal: Rs.N".
+        // ICICI salary/NEFT SMS omit "from NAME" and use "Info …" plus "Available Balance is Rs.N".
         BankTransactionPattern(
             id = "generic-account-credited-colon-rs",
             bankCode = null,
             bodyPattern = Regex(
-                """(?:a/c|acct|account)\s*$instrument\s+credited\s*:\s*$inr\s*$amount.*?\bfrom\s*$merchant(?=\s+(?:avl|available|bal)\b|[.,;]|$)(?:.*?\b(?:avl|available|bal)\s*:?\s*$inr\s*$balance)?""",
+                """(?:a/c|acct|account)\s*$instrument\s+credited\s*:\s*$inr\s*$amount(?:.*?\bfrom\s*$merchant(?=\s+(?:avl|available|bal)\b|[.,;]|$))?(?:.*?\b(?:avl|available|bal)(?:\s+bal(?:ance)?)?(?:\s+is)?\s*:?\s*$inr\s*$balance)?""",
                 options
             ),
             type = TransactionType.CREDIT,
@@ -567,7 +594,7 @@ object IndianBankTransactionPatterns {
             id = "generic-acct-debited-with-credit",
             bankCode = null,
             bodyPattern = Regex(
-                """(?:acct|a/c|account)\s*$instrument\s+debited\s+with\s+$inr\s*$amount\s*(?:&|and)\s*(?:acct|a/c|account)\s*[xX*•·\-\s]*[0-9]{3,6}\s+credited\b.*?\bimps\b.*?\bref(?:erence)?\s*(?:no\.?|#)?\s*:?\s*$reference""",
+                """(?:acct|a/c|account)\s*$instrument\s+debited\s+with\s+$inr\s*$amount.*?(?:&|and)\s*(?:acct|a/c|account)\s*[xX*•·\-\s]*[0-9]{3,6}\s+credited\b.*?\bimps\s*(?:ref(?:erence)?\s*(?:no\.?|#)?)?\s*:?\s*$reference""",
                 options
             ),
             type = TransactionType.DEBIT,

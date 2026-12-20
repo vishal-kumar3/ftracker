@@ -252,6 +252,25 @@ class EmailAlertParsingTest {
     }
 
     @Test
+    fun iciciCreditedColonRsSmsParsesWithoutFromPayee(): Unit {
+        val tx: ParsedTransaction = assertNotNull(
+            parser.parse(
+                sms(
+                    title = "VA-ICICIT-S",
+                    text = "ICICI Bank Account XX2468 credited:Rs. 1,234.00 on 12-Dec-26. " +
+                        "Info INF*INFT*600000001357*SALARY. Available Balance is Rs. 2,000.00."
+                )
+            )
+        )
+        assertEquals(TransactionType.CREDIT, tx.type)
+        assertEquals(123_400L, tx.amountMinor)
+        assertEquals("ICICI", tx.sourceBankCode)
+        assertEquals("2468", tx.instrument.lastDigits)
+        assertEquals(200_000L, tx.availableBalanceMinor)
+        assertEquals(true, tx.isTimeUnknown)
+    }
+
+    @Test
     fun smsDebitWithSecondCreditedAccountKeepsImpsReference(): Unit {
         val tx: ParsedTransaction = assertNotNull(
             parser.parse(
@@ -268,6 +287,58 @@ class EmailAlertParsingTest {
         assertEquals("SBI", tx.sourceBankCode)
         assertEquals("2468", tx.instrument.lastDigits)
         assertEquals("600000000123", tx.reference)
+    }
+
+    @Test
+    fun iciciImpsDebitSmsReadsColonReference(): Unit {
+        val tx: ParsedTransaction = assertNotNull(
+            parser.parse(
+                sms(
+                    title = "BP-ICICIT-S",
+                    text = "ICICI Bank Acct XX2468 debited with Rs 1,000.00 on 12-Dec-26 & Acct XX1357 credited." +
+                        "IMPS:600000001357. Call 18000000 for dispute."
+                )
+            )
+        )
+        assertEquals(TransactionType.DEBIT, tx.type)
+        assertEquals(100_000L, tx.amountMinor)
+        assertEquals(TransactionChannel.IMPS, tx.channel)
+        assertEquals("ICICI", tx.sourceBankCode)
+        assertEquals("2468", tx.instrument.lastDigits)
+        assertEquals("600000001357", tx.reference)
+        assertEquals("XX1357", tx.counterpartyAccountMask)
+    }
+
+    @Test
+    fun hdfcCashbackOfSmsParsesWithoutCardDigits(): Unit {
+        val tx: ParsedTransaction = assertNotNull(
+            parser.parse(
+                sms(
+                    title = "HDFCBK",
+                    text = "Cashback of Rs.25.00 has been credited to your HDFC Bank Credit Card."
+                )
+            )
+        )
+        assertEquals(TransactionType.CREDIT, tx.type)
+        assertEquals(2_500L, tx.amountMinor)
+        assertEquals("HDFC", tx.sourceBankCode)
+        assertEquals(CaptureKind.CASHBACK, MoneyInSignals.classify(tx.rawText))
+    }
+
+    @Test
+    fun sliceSavingsPotTransferIsTransfer(): Unit {
+        val tx: ParsedTransaction = assertNotNull(
+            parser.parse(
+                sms(
+                    title = "VA-SLCBNK-S",
+                    text = "You transferred Rs. 1,100.00 from Emergency fund to slice xx2468 savings successfully."
+                )
+            )
+        )
+        assertEquals(TransactionType.TRANSFER, tx.type)
+        assertEquals(110_000L, tx.amountMinor)
+        assertEquals("SLICE", tx.sourceBankCode)
+        assertEquals("2468", tx.instrument.lastDigits)
     }
 
     @Test
@@ -313,6 +384,9 @@ class EmailAlertParsingTest {
     fun informationalAlertsRouteWithoutCreatingTransactions(): Unit {
         val samples: List<String> = listOf(
             "Refund initiated for ₹499",
+            "Refund of Rs.499.00 has been initiated and will be credited by 12-Dec-26.",
+            "Refund of Rs.199.00 for your Sample Shop order has been initiated and will be credited by Nov 12, 2026.",
+            "RRN for refund ID: rfnd_SAMPLE123 can be shared with the bank for refund tracking.",
             "Your payment has failed",
             "UPI mandate request for ₹1,000",
             "SIP instalment due tomorrow",
