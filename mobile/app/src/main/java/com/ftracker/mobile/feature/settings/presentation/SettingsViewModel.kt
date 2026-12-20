@@ -10,6 +10,7 @@ import com.ftracker.mobile.core.network.SyncForegroundService
 import com.ftracker.mobile.core.network.SyncSessionState
 import com.ftracker.mobile.core.network.SyncSessionStore
 import com.ftracker.mobile.feature.accounts.reminders.ReminderPreferences
+import com.ftracker.mobile.feature.settings.AutoFilePreferences
 import com.ftracker.mobile.feature.settings.ThemePreference
 import com.ftracker.mobile.feature.settings.ThemePreferences
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -24,8 +25,10 @@ import kotlinx.coroutines.launch
 class SettingsViewModel internal constructor(
     private val sessionStore: SyncSessionStore,
     initialAreDueRemindersEnabled: Boolean,
+    initialIsFamiliarAutoFileEnabled: Boolean,
     initialTheme: ThemePreference,
     private val persistDueReminders: (Boolean) -> Unit,
+    private val persistFamiliarAutoFile: (Boolean) -> Unit,
     private val persistTheme: (ThemePreference) -> Unit,
     private val startSync: () -> Unit,
     private val stopSync: () -> Unit,
@@ -33,9 +36,13 @@ class SettingsViewModel internal constructor(
     constructor(application: Application) : this(
         sessionStore = (application as FtrackerApplication).syncSessionStore,
         initialAreDueRemindersEnabled = ReminderPreferences(application).areDueRemindersEnabled(),
+        initialIsFamiliarAutoFileEnabled = AutoFilePreferences(application).isFamiliarAutoFileEnabled(),
         initialTheme = ThemePreferences(application).get(),
         persistDueReminders = { isEnabled: Boolean ->
             ReminderPreferences(application).setDueRemindersEnabled(isEnabled)
+        },
+        persistFamiliarAutoFile = { isEnabled: Boolean ->
+            AutoFilePreferences(application).setFamiliarAutoFileEnabled(isEnabled)
         },
         persistTheme = { preference: ThemePreference ->
             ThemePreferences(application).set(preference)
@@ -47,6 +54,7 @@ class SettingsViewModel internal constructor(
     private val mutableUiState: MutableStateFlow<SettingsUiState> = MutableStateFlow(
         SettingsUiState(
             areDueRemindersEnabled = initialAreDueRemindersEnabled,
+            isFamiliarAutoFileEnabled = initialIsFamiliarAutoFileEnabled,
             themePreference = initialTheme
         )
     )
@@ -62,6 +70,7 @@ class SettingsViewModel internal constructor(
                     mapState(
                         state = state,
                         areDueRemindersEnabled = current.areDueRemindersEnabled,
+                        isFamiliarAutoFileEnabled = current.isFamiliarAutoFileEnabled,
                         themePreference = current.themePreference
                     )
                 }
@@ -108,6 +117,12 @@ class SettingsViewModel internal constructor(
                     }
                 }
             }
+            is SettingsEvent.SetFamiliarAutoFileEnabled -> {
+                persistFamiliarAutoFile(event.isEnabled)
+                mutableUiState.update { current ->
+                    current.copy(isFamiliarAutoFileEnabled = event.isEnabled)
+                }
+            }
             is SettingsEvent.NotificationPermissionResult -> {
                 if (!pendingStartAfterPermission) {
                     return
@@ -142,6 +157,7 @@ class SettingsViewModel internal constructor(
     private fun mapState(
         state: SyncSessionState,
         areDueRemindersEnabled: Boolean,
+        isFamiliarAutoFileEnabled: Boolean,
         themePreference: ThemePreference
     ): SettingsUiState {
         return when (state) {
@@ -150,6 +166,7 @@ class SettingsViewModel internal constructor(
                 isStartEnabled = true,
                 isStopEnabled = false,
                 areDueRemindersEnabled = areDueRemindersEnabled,
+                isFamiliarAutoFileEnabled = isFamiliarAutoFileEnabled,
                 themePreference = themePreference
             )
             SyncSessionState.Starting -> SettingsUiState(
@@ -157,6 +174,7 @@ class SettingsViewModel internal constructor(
                 isStartEnabled = false,
                 isStopEnabled = false,
                 areDueRemindersEnabled = areDueRemindersEnabled,
+                isFamiliarAutoFileEnabled = isFamiliarAutoFileEnabled,
                 themePreference = themePreference
             )
             is SyncSessionState.Active -> SettingsUiState(
@@ -167,6 +185,7 @@ class SettingsViewModel internal constructor(
                 baseUrl = state.baseUrl,
                 serviceName = state.serviceName,
                 areDueRemindersEnabled = areDueRemindersEnabled,
+                isFamiliarAutoFileEnabled = isFamiliarAutoFileEnabled,
                 themePreference = themePreference
             )
             SyncSessionState.Stopping -> SettingsUiState(
@@ -174,6 +193,7 @@ class SettingsViewModel internal constructor(
                 isStartEnabled = false,
                 isStopEnabled = false,
                 areDueRemindersEnabled = areDueRemindersEnabled,
+                isFamiliarAutoFileEnabled = isFamiliarAutoFileEnabled,
                 themePreference = themePreference
             )
             is SyncSessionState.Error -> SettingsUiState(
@@ -182,6 +202,7 @@ class SettingsViewModel internal constructor(
                 isStopEnabled = false,
                 errorMessage = state.message,
                 areDueRemindersEnabled = areDueRemindersEnabled,
+                isFamiliarAutoFileEnabled = isFamiliarAutoFileEnabled,
                 themePreference = themePreference
             )
         }

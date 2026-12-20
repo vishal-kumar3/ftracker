@@ -65,7 +65,8 @@ class HomeRecentAdapter(
                     moneyInTitle = context.getString(R.string.inbox_meta_money_in),
                     spendTitle = context.getString(R.string.home_kind_spend),
                     unparsedAmountLabel = context.getString(R.string.home_unparsed_amount),
-                    categoryEmoji = row?.emoji?.takeUnless { row.isBuiltIn }
+                    categoryEmoji = row?.emoji?.takeUnless { row.isBuiltIn },
+                    autoFiledLabel = context.getString(R.string.home_auto_filed)
                 )
             )
             binding.recentRow.setOnClickListener { onItemClick(item) }

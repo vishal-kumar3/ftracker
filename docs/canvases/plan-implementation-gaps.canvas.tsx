@@ -441,13 +441,13 @@ const JOURNEY: Array<{
     step: "3. Inbox review",
     status: "implemented",
     detail:
-      "Card queue: swipe/Approve, category chips, Add find-or-create, Show alert, Discard+undo. Compact: filters, bulk approve, CSV. Refund/cashback/repayment/bill_payment auto-approve unless possible duplicate (cashback/repayment without an identified account wait in Inbox). This slice matches mobile/docs/inbox.md and Phase 2 acceptance.",
+      "Card queue: swipe/Approve, category chips, Add find-or-create, Show alert, Discard+undo. Compact: filters, bulk approve, CSV. Refund/cashback/repayment/bill_payment auto-approve unless possible duplicate (cashback/repayment without an identified account wait in Inbox). Familiar merchant debits can skip Inbox when Auto-file familiar spends is on (tag auto_filed). This slice matches mobile/docs/inbox.md and Phase 2 acceptance.",
   },
   {
     step: "4. Ledger + categories",
     status: "partial",
     detail:
-      "Approve writes isReviewed and may apply a merchant rule. Settings → Budgets / Merchant rules edit Room without Sync. Home This month lists reviewed rows (search merchant/category, tap to recategorize). Add a spend / POST /api/v1/transactions inserts a reviewed cash/miss row. Catalog is Room ledger_categories (13 seeds). Prior months, dense filters, notes/tags, and uncategorized Review stay on the dashboard.",
+      "Approve writes isReviewed and may apply a merchant rule. Settings → Budgets / Merchant rules / Auto-file familiar spends edit Room or prefs without Sync. Home This month lists reviewed rows (search merchant/category, tap to recategorize); auto-filed rows show Auto-filed. Add a spend / POST /api/v1/transactions inserts a reviewed cash/miss row. Catalog is Room ledger_categories (13 seeds). Prior months, dense filters, notes/tags, and uncategorized Review stay on the dashboard.",
   },
   {
     step: "5. Cards, due, utilization",

@@ -198,6 +198,21 @@ class HomeUiModelsTest {
         assertEquals("Money in", row(moneyIn).title)
     }
 
+    @Test
+    fun recentRow_labelsAutoFiledSpends(): Unit {
+        val filed: TransactionInboxItem = item(
+            type = TransactionType.DEBIT,
+            merchant = "SAMPLE SHOP",
+            tags = listOf("auto_filed")
+        )
+        assertEquals("Dining · 9 Oct · Auto-filed", row(filed, category = "Dining").subtitle)
+        val manual: TransactionInboxItem = item(
+            type = TransactionType.DEBIT,
+            merchant = "SAMPLE SHOP"
+        )
+        assertEquals("Dining · 9 Oct", row(manual, category = "Dining").subtitle)
+    }
+
     private fun row(item: TransactionInboxItem, category: String? = null) = HomeUiModels.recentRow(
         item = item,
         categoryLabel = category,
@@ -205,7 +220,8 @@ class HomeUiModelsTest {
         cardRepaymentTitle = "Card repayment",
         moneyInTitle = "Money in",
         spendTitle = "Spend",
-        unparsedAmountLabel = "Unparsed amount"
+        unparsedAmountLabel = "Unparsed amount",
+        autoFiledLabel = "Auto-filed"
     )
 
     private fun summary(spendMinor: Long, comparison: PeriodSpendComparison, comparisonMinor: Long?): PeriodSpendSummary {

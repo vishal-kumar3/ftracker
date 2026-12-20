@@ -175,6 +175,48 @@ interface TransactionInboxDao {
         toEpochMs: Long
     ): Int
 
+    @Query(
+        """
+        SELECT COUNT(*) FROM transactions
+        WHERE deletedAtEpochMs IS NULL
+          AND isReviewed = 1
+          AND type = 'DEBIT'
+          AND possibleDuplicateOfId IS NULL
+          AND counterpartyId = :counterpartyId
+          AND categoryId = :categoryId
+        """
+    )
+    suspend fun countReviewedDebitsForCounterpartyCategory(
+        counterpartyId: String,
+        categoryId: String
+    ): Int
+
+    @Query(
+        """
+        SELECT COUNT(*) FROM transactions
+        WHERE deletedAtEpochMs IS NULL
+          AND isReviewed = 1
+          AND type = 'DEBIT'
+          AND possibleDuplicateOfId IS NULL
+          AND categoryId = :categoryId
+          AND merchantName IS NOT NULL
+          AND LOWER(merchantName) LIKE '%' || :merchantNeedle || '%' ESCAPE '\'
+        """
+    )
+    suspend fun countReviewedDebitsMatchingMerchant(
+        categoryId: String,
+        merchantNeedle: String
+    ): Int
+
+    @Query(
+        """
+        UPDATE transactions
+        SET tagsJson = :tagsJson, updatedAtEpochMs = :updatedAt
+        WHERE id = :id AND deletedAtEpochMs IS NULL
+        """
+    )
+    suspend fun updateTagsJson(id: String, tagsJson: String?, updatedAt: Long): Int
+
     /** Reviewed money paid into a card: transfers to it, or credits on it tagged repayment / bill_payment. */
     @Query(
         """
