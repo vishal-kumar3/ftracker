@@ -33,7 +33,14 @@ object NoiseClassifier {
         "apply now",
         "pre-approved",
         "pre approved",
-        "voucher"
+        "voucher",
+        "payment reminder",
+        "bill payment is due",
+        "points worth"
+    )
+    private val orderConfirmSignal: Regex = Regex(
+        """\border\s*#|\border is confirmed\b|\border confirmation\b""",
+        RegexOption.IGNORE_CASE
     )
     private val softPromotionalSignals: List<String> = listOf(
         "offer",
@@ -62,14 +69,18 @@ object NoiseClassifier {
         hasAccountMask: Boolean,
         hasCompletedPayment: Boolean
     ): NoiseReason? {
+        val lowerText: String = text.lowercase(Locale.US)
+        // Reward-point statements name a bank, so they would otherwise skip the promo veto.
+        if (lowerText.contains("points worth") || lowerText.contains("payment reminder")) {
+            return NoiseReason.PROMO
+        }
         if (hasAccountMask || isTrustedBankSender(input)) {
             return null
         }
         if (input.sourcePackage in denylistedPackages) {
             return NoiseReason.DENYLISTED_APP
         }
-        val lowerText: String = text.lowercase(Locale.US)
-        if (hasHardPromotionalSignal(lowerText)) {
+        if (hasHardPromotionalSignal(lowerText) || orderConfirmSignal.containsMatchIn(text)) {
             return NoiseReason.PROMO
         }
         if (!hasCompletedPayment && hasSoftPromotionalSignal(lowerText)) {

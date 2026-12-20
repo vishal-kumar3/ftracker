@@ -58,7 +58,7 @@ Capture resolves a counterparty by VPA first and then normalized merchant name a
 Recent parser slices add:
 
 - `CounterpartyNameExtractor` for labelled payer/payee forms, with gateway/legal cleanup reused by pattern parsing.
-- `AlertKind.INFO` routing for refund initiated, payment failed, mandate request, SIP, gift-card and cancellation alerts; these are kept out of transaction/Inbox paths.
+- `AlertKind.INFO` routing for refund initiated (`refund initiated`, `refund has been initiated`, `refund … initiated`, `rrn for refund`), payment failed, mandate request, SIP, gift-card and cancellation alerts; these are kept out of transaction/Inbox paths.
 - `confidenceReasons` and `confidenceBand` metadata on parsed transactions: `HIGH >= 0.85`, `MEDIUM >= 0.65`, `LOW < 0.65`.
 - Email footer trimming and an `isTruncated` flag for notification-limited text.
 - Presentation-only Title Case formatting through `MerchantNames.formatDisplayName`; stored and rule keys remain unchanged.
@@ -111,7 +111,7 @@ Before running the bank patterns, the parser requires:
 
 - an INR amount signal like `₹120`, `Rs.450.00`, or `INR 2,000.50` that is not zero (`₹0` / `Rs 0` / `INR 0.0`);
 - a strong transaction verb like `debited`, `credited`, `spent`, `paid`, `withdrawn`, `transferred`, `received`, or `deposited`;
-- no hard promotional signal like `pre-approved` or `apply now`. Words like `offer`, `sale`, or `discount` still pass when the body has a completed-payment verb (`debited`, `paid`, `spent`, …);
+- no hard promotional signal like `pre-approved`, `apply now`, `payment reminder`, `bill payment is due`, or `points worth`. `payment reminder` and `points worth` drop even for a trusted bank sender. An EMI-conversion promo is classified as noise before this gate. Order confirmation with no account mask is noise unless the sender is a trusted bank. Words like `offer`, `sale`, or `discount` still pass when the body has a completed-payment verb (`debited`, `paid`, `spent`, …);
 - no failed-payment wording like `has failed`.
 
 Bare “statement” in Gmail/marketing copy is not enough. Credit-card bill SMS still match first via `parseStatement` when they include total due and a pay-by date.
@@ -150,7 +150,7 @@ The parser reads only the groups declared by the pattern. If the pattern does no
 
 The shared instrument fallback matches:
 
-- masks glued to `a/c`, `acct`, `account`, or `card` (for example `A/c XX1234`, `card **6402`);
+- masks after `a/c`, `acct`, `account`, or `card`, with optional `no.` / `:` / `#` (for example `A/c XX1234`, `card **6402`). A period after `account` is not a mask;
 - bare last digits after `ending with` (for example `ending with 6402`).
 
 ### 5. Resolve Derived Fields
@@ -300,7 +300,7 @@ Minimum due is scraped separately via `min… due` **or** `MAD`. Dates parse cas
 
 Capture treats inbound money as `CREDIT`. `MoneyInSignals.classify` assigns a kind so those alerts skip Inbox (auto-approve) unless they are a possible duplicate. Cashback and repayment with no identified account stay in Inbox. A repayment CREDIT on a credit card with no digits first tries the issuer's only active credit card (`AccountMatcher.findSingleCreditCard`).
 
-1. **Parse** — `generic-refund` / `generic-refund-of`, `generic-cashback`, `slice-credit-card-repayment`, `card-issuer-repayment-received`, `credit-card-online-payment-credited`, `bill-app-card-payment-successful`, `credit-card-payment-received`, `generic-bill-payment`, and `cc-billpay-debit` (bank-app `CC BILLPAY` → `bill_payment` DEBIT). Strong verbs include `refunded`, `cashback`, `repayment`, and `bill payment`. `MoneyInSignals` also reads `credit card payment was successful` as repayment and `CC BILLPAY` as bill payment.
+1. **Parse** — `generic-refund` / `generic-refund-of`, `generic-cashback` / `generic-cashback-of` (`cashback of Rs.N`, digits optional), `slice-credit-card-repayment`, `card-issuer-repayment-received`, `credit-card-online-payment-credited`, `bill-app-card-payment-successful`, `credit-card-payment-received`, `generic-bill-payment`, and `cc-billpay-debit` (bank-app `CC BILLPAY` → `bill_payment` DEBIT). `slice-savings-transfer` is a `TRANSFER` into Slice savings. Strong verbs include `refunded`, `cashback`, `repayment`, and `bill payment`. `MoneyInSignals` also reads `credit card payment was successful` as repayment and `CC BILLPAY` as bill payment.
 1b. **One payment, one repayment** — issuer email, bank SMS and bill-app confirmation of the same payment: when a repayment already exists on that card with the same amount on the same IST day (`countRepaymentsForCard`), the later alert is dismissed as evidence, never a second credit.
 2. **Tag + category** — `refund` / `cashback` / `repayment` / `bill_payment` tags; categories `refund`, `cashback`, `repayment`, or existing `bills`.
 3. **Net spend** — `PeriodSpend` (and dashboard `monthlyBurn`) sums **reviewed** DEBIT except `repayment`/`bill_payment` tags, then subtracts reviewed CREDIT tagged `refund` or `cashback`. Unreviewed Inbox rows and rows with `possibleDuplicateOfId` are excluded. Untagged credits (salary, UPI receive) do not reduce spend.
