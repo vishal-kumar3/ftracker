@@ -40,7 +40,7 @@ List of parsed candidates and unmatched (“Unsupported”) alerts.
 - The compact “unsupported stay as raw text” hint shows only when unmatched alerts exist.
 - Long-press enters selection; **Approve selected** bulk-approves parsed rows (unmatched in the selection are skipped). Undo unapproves all successes.
 - Filter icon reveals **quick chips**: Supported, Today, This month, More, and Clear when a filter is active. **More** opens a sheet with All / Supported / Unsupported, Any time / Today / 7 days / This month / custom range, and accounts in the current inbox. Close sits in the sheet header (not under the bottom nav). A one-line hint under the quick chips reads **Supported shows parsed alerts only; Today and This month follow India time (IST).** Date windows (Today / 7 days / This month) and the empty **See {month}** label use IST (`StatementLineMatcher.IST`). Custom ranges keep the picker's UTC day boundaries. Filters apply to both views. Compact meta uses the parsed spend date when the body had `on <date>`; it omits channel `UNKNOWN` and does not prefix “Account guess:”.
-- Overflow still has **Clear inbox** (dismiss all, no undo) and **Export CSV**.
+- Overflow still has **Clear inbox** (dismiss all, no undo), **Export CSV**, and **Import CSV**. Import asks to merge a Ftracker ledger export, skips ids already on the phone, and stays available when Inbox is empty.
 
 TalkBack: card review has Approve and Discard actions plus the buttons; compact keeps row action buttons so swipe is not the only path.
 

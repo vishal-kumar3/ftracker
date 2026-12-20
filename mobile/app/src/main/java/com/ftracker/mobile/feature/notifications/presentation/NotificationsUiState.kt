@@ -18,6 +18,7 @@ data class NotificationsUiState(
     val accounts: List<AccountEntity> = emptyList(),
     val categories: List<LedgerCategory> = emptyList(),
     val isExporting: Boolean = false,
+    val isImporting: Boolean = false,
     val isCompactView: Boolean = false,
     val isFilterRowVisible: Boolean = false,
     val filter: InboxListFilter = InboxListFilter(),

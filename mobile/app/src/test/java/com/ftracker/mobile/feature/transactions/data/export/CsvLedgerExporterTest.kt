@@ -3,6 +3,7 @@ package com.ftracker.mobile.feature.transactions.data.export
 import com.ftracker.mobile.feature.accounts.data.local.CardStatementEntity
 import com.ftracker.mobile.feature.transactions.data.local.TransactionExportRow
 import com.ftracker.mobile.feature.transactions.data.local.UnmatchedAlertExportRow
+import java.io.StringReader
 import java.io.StringWriter
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -132,6 +133,23 @@ class CsvLedgerExporterTest {
         assertEquals(1, count)
         assertContains(csv.lines()[0], "\"due_date_ist\"")
         assertContains(csv, "\"stmt-1\",\"acct-1\",\"\",\"\",\"2026-12-20\",\"12345.00\",\"1234500\",\"617.00\",\"61700\",\"0.00\",\"0\",\"OPEN\"")
+    }
+
+    @Test
+    fun writeLedgerRoundTripsThroughParser(): Unit {
+        val writer = StringWriter()
+        exporter.writeLedger(
+            writer = writer,
+            transactions = listOf(createTransaction(merchantName = "SAMPLE SHOP")),
+            unmatchedAlerts = listOf(createUnmatchedAlert(normalizedText = "Rs.250.00 for SAMPLE SHOP")),
+            maskRawText = false
+        )
+        val file: CsvLedgerFile = CsvLedgerParser().parse(StringReader(writer.toString()))
+        assertEquals(1, file.transactions.size)
+        assertEquals("SAMPLE SHOP", file.transactions[0].merchantName)
+        assertEquals(12345L, file.transactions[0].amountMinor)
+        assertEquals(1, file.unmatchedAlerts.size)
+        assertEquals("alert-2", file.unmatchedAlerts[0].id)
     }
 
     @Test

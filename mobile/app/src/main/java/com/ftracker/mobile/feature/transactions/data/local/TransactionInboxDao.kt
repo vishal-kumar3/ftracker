@@ -344,6 +344,9 @@ interface TransactionInboxDao {
     )
     suspend fun clearPossibleDuplicate(id: String): Int
 
+    @Query("UPDATE transactions SET possibleDuplicateOfId = NULL WHERE id = :id AND possibleDuplicateOfId IS NOT NULL")
+    suspend fun clearImportedDuplicateFlag(id: String): Int
+
     /** Undo of [clearPossibleDuplicate]: only while the row is still unreviewed and the twin still live. */
     @Query(
         """
