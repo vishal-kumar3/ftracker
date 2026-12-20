@@ -7,6 +7,9 @@ research/
 .env
 .env*
 
+# Local unredacted exports, statements, and screenshots. Never publish.
+real-data/
+
 # ~/.gitignore_global ignores `.cursor`; keep shareable project rules and skills.
 !.cursor/
 .cursor/*
