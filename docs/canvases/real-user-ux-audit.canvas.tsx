@@ -166,13 +166,13 @@ export default function RealUserUxAudit() {
             "Approve / categorize",
             "8/10",
             "Card queue: Groceries + Approve on BigBasket; later compact Discard",
-            "ADB 14 Aug: Swiggy card date 15/04/26 from on 15-APR; no Confidence 95%; no Refund/Cashback/Repayment chips; filter Close in header above the nav. Edit still save-and-approve.",
+            "ADB 14 Aug: Swiggy card date 15/04/26 from on 15-APR; no Confidence 95%; no Refund/Cashback/Repayment chips; filter Close in header above the nav. Edit still save-and-approve. ADB 20 Dec: Edit is a sheet with category chips and More for extras.",
           ],
           [
             "What’s my spend this period?",
             "7/10",
             "Opened Home; searched KIRANA; tapped the kirana row and saved Groceries",
-            "Hero ₹75. This month lists the reviewed kirana debit. Search miss shows an empty state. Recategorize stuck Groceries on the row. Settings → Budgets / Merchant rules edit Room. Prior months still need the dashboard.",
+            "Hero ₹75. This month lists the reviewed kirana debit. Search miss shows an empty state. Recategorize stuck Groceries on the row. Settings → Budgets / Merchant rules edit Room. Prior months still need the dashboard. ADB 20 Dec UI pass: Needs you first, comparison causes collapsed, Add a spend / tap-to-edit open a sheet.",
           ],
           [
             "When is the card due / how much available?",
@@ -250,6 +250,8 @@ export default function RealUserUxAudit() {
           "info",
           "neutral",
           "info",
+          "neutral",
+          "neutral",
           "neutral",
           "neutral",
           "neutral",
@@ -409,15 +411,15 @@ export default function RealUserUxAudit() {
             "Low",
             "Shipped",
             "Edit transaction",
-            "Amount first; type/channel dropdowns; alert title+body below the fold",
-            "dialog_edit_transaction: AutoCompleteTextView for type/channel. sourcePackage dropped from the alert block. Save still approves (editAndApprove).",
+            "Amount first; category chips; extras behind More; pinned Save",
+            "EditTransactionDialog is a bottom sheet. Add a spend hides refund/cashback/repayment chips. Channel labels are UPI / Card / Unknown. ADB 20 Dec synthetic Test Tea ₹10 Dining: sheet Save → Home hero ₹260 and Added to ledger.",
           ],
           [
             "Low",
             "Shipped",
             "Add / edit account",
-            "Credit cards require a limit; rewards are percent; Add is a header button",
-            "ADB 14 Aug: addAccountHeaderButton Add [800,1040]–[1020,1160]; no FAB. edit_credit_limit_required on CREDIT_CARD. 1 → 100 bps. BANK/DEBIT limit still optional. Inbox approve asks for a missing card limit before filing; a deleted card with the same bank, digits, and kind is revived so the saved limit stays on that row.",
+            "Add/Edit are sheets with type chips; credit limit only on Credit card",
+            "ADB 20 Dec: Add account sheet, Debit hides limit. Accounts Edit has no statement day (that path does not save it). Card-detail Edit still shows statement day. Limit required on CREDIT_CARD. Approve stays an AlertDialog.",
           ],
           [
             "Low",
@@ -488,6 +490,20 @@ export default function RealUserUxAudit() {
             "Display math",
             "MoneyFormats divides paise with Double for display only",
             "Storage stays Long paise. Display uses / 100.0. Fine for INR rupees; not a user-visible float in this session.",
+          ],
+          [
+            "Low",
+            "Shipped",
+            "Home",
+            "Needs you first; comparison causes collapsed; FAB no longer covers This month",
+            "ADB 20 Dec synthetic TestCard + Chai stall / Test Tea: Needs you, collapsed “Tap to see what moved”, expand shows Dining +₹250. Scroll inset keeps This month rows above Add a spend.",
+          ],
+          [
+            "Low",
+            "Shipped",
+            "Settings",
+            "Capture, Spending, Laptop, and App are grouped list rows",
+            "ADB 20 Dec: privacy banner, Notification access / Battery, Budgets / Merchant rules / Auto-file familiar spends, Sync Mode, due reminders, Appearance. Budgets opens from the Spending row.",
           ],
         ]}
       />
@@ -626,7 +642,9 @@ export default function RealUserUxAudit() {
             “1 statement overdue or due soon”, Next HDFC ••••1234 ₹45,000 by 28
             Mar 2026 (already overdue). Recent: BigBasket approved, HDFCBK
             +₹50, Amazon +₹499 clipped. Capture is on still shown. Inbox
-            TalkBack: “5 new notifications”.
+            TalkBack: “5 new notifications”. ADB 20 Dec UI pass: Needs you,
+            collapsed comparison, Card cycles, This month; Add a spend sheet
+            saved synthetic Test Tea ₹10 Dining.
           </Text>
         </Stack>
       </CollapsibleSection>
@@ -638,8 +656,8 @@ export default function RealUserUxAudit() {
             (package + body; not repeated here). Groceries chip, Approve →
             “Moved to ledger” on the nav. Next card SBI Zomato −₹500, Card: —.
             Compact: parser-miss hint, Account guess, Approve/Edit/Reject/Remove
-            cramped. Edit dialog: amount 500 without ₹, Uncategorized, Expense,
-            UPI, last digits empty, Save and approve. Reject Zomato → “Removed
+            cramped. Edit sheet: amount, merchant, category chips, Paid with;
+            More holds type/channel. Save and approve. Reject Zomato → “Removed
             from inbox” + Undo.
           </Text>
         </Stack>
@@ -654,17 +672,18 @@ export default function RealUserUxAudit() {
             the statement merged). FAB overlapped Edit. Card detail: big
             ₹45,000 unlabeled as outstanding, CREDIT_CARD subtitle, activity
             with dash merchant and duplicate BigBasket. Mark paid → No open
-            statement + Undo paid. Edit card settings: bps + Archived; no
-            Delete on this path.
+            statement + Undo paid. Edit card settings sheet: identity facts,
+            type chips, bps, statement day, Archived; no Delete on this path.
+            Accounts Edit sheet has Delete and hides statement day.
           </Text>
         </Stack>
       </CollapsibleSection>
       <CollapsibleSection title="Settings and Sync Mode">
         <Stack gap={8}>
           <Text>
-            Due reminders already on. Spending card: Budgets and Merchant rules.
-            Reliability card has Notification access and Battery optimization
-            buttons. Start Sync
+            Grouped rows: Capture, Spending (Budgets / Merchant rules), Laptop
+            Sync Mode, App reminders and Appearance. Due reminders default off.
+            Start Sync
             → in-app notification rationale → system “Allow Ftracker Dev to
             send you notifications?” → Connection card with Temporary PIN
             (large), Fallback URL on LAN, Copy URL, Discovery name Ftracker.
