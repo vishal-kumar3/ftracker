@@ -10,6 +10,7 @@ sealed interface SettingsEvent {
     data object OpenDashboard : SettingsEvent
     data class SetTheme(val preference: ThemePreference) : SettingsEvent
     data class SetDueRemindersEnabled(val isEnabled: Boolean) : SettingsEvent
+    data class SetFamiliarAutoFileEnabled(val isEnabled: Boolean) : SettingsEvent
     data class NotificationPermissionResult(
         val isGranted: Boolean,
         val showDeniedMessage: Boolean = true

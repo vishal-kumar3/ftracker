@@ -26,6 +26,16 @@ class RegexTransactionParser(
                 isTruncated = prepared.isTruncated
             )
         }
+        // "Ignore if paid" would otherwise keep an EMI-conversion promo as a finance candidate.
+        if (emiConversionPromo.containsMatchIn(rawText)) {
+            return TransactionParseResult(
+                normalizedText = rawText,
+                isFinancialCandidate = false,
+                transaction = null,
+                noiseReason = NoiseReason.PROMO,
+                isTruncated = prepared.isTruncated
+            )
+        }
         if (infoAlertPattern.containsMatchIn(rawText)) {
             return TransactionParseResult(
                 normalizedText = rawText,
@@ -550,14 +560,14 @@ class RegexTransactionParser(
             "has failed"
         )
         private val instrumentSignal: Regex = Regex(
-            """(?:ending\s+(?:with\s+)?|(?:a/c|acct|account|card)\(?[^a-zA-Z0-9]{0,4})([xX*•·\-\s]*[0-9]{3,6})""",
+            """(?:ending\s+(?:with\s+)?|(?:a/c|acct|account|card)(?:\s*no\.?)?\s*[:#]?\s*)([xX*•·\-]{0,8}\s*[0-9]{3,6})""",
             RegexOption.IGNORE_CASE
         )
         private val emailFooterMarkers: Regex = Regex(
             """(?i)(?:if you are unable to view|(?:\*terms|terms and conditions)|call.{0,40}for dispute|this is a system generated|_{3,})"""
         )
         private val infoAlertPattern: Regex = Regex(
-            """(?i)\b(?:refund initiated|payment failed|has failed|mandate request|mandate (?:failed|cancelled|canceled)|sip|gift card|order (?:cancelled|canceled)|refund is initiated)\b"""
+            """(?i)\b(?:refund initiated|refund has been initiated|refund.{0,80}initiated|rrn for refund|payment failed|has failed|mandate request|mandate (?:failed|cancelled|canceled)|sip|gift card|order (?:cancelled|canceled)|refund is initiated)\b"""
         )
         private const val INSTRUMENT_SIGNAL_GROUP_INDEX: Int = 1
         private val IST: java.time.ZoneId = java.time.ZoneId.of("Asia/Kolkata")

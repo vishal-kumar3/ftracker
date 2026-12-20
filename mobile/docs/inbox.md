@@ -40,7 +40,7 @@ List of parsed candidates and unmatched (“Unsupported”) alerts.
 - The compact “unsupported stay as raw text” hint shows only when unmatched alerts exist.
 - Long-press enters selection; **Approve selected** bulk-approves parsed rows (unmatched in the selection are skipped). Undo unapproves all successes.
 - Filter icon reveals **quick chips**: Supported, Today, This month, More, and Clear when a filter is active. **More** opens a sheet with All / Supported / Unsupported, Any time / Today / 7 days / This month / custom range, and accounts in the current inbox. Close sits in the sheet header (not under the bottom nav). A one-line hint under the quick chips reads **Supported shows parsed alerts only; Today and This month follow India time (IST).** Date windows (Today / 7 days / This month) and the empty **See {month}** label use IST (`StatementLineMatcher.IST`). Custom ranges keep the picker's UTC day boundaries. Filters apply to both views. Compact meta uses the parsed spend date when the body had `on <date>`; it omits channel `UNKNOWN` and does not prefix “Account guess:”.
-- Overflow still has **Clear inbox** (dismiss all, no undo) and **Export CSV**.
+- Overflow still has **Clear inbox** (dismiss all, no undo), **Export CSV**, and **Import CSV**. Import asks to merge a Ftracker ledger export, skips ids already on the phone, and stays available when Inbox is empty.
 
 TalkBack: card review has Approve and Discard actions plus the buttons; compact keeps row action buttons so swipe is not the only path.
 
@@ -54,9 +54,17 @@ Those are not Inbox work. Home **Add a spend** opens the same sheet as Edit, wit
 
 Catalog table: `ledger_categories` (Room v15; v15 added the nullable `emoji` column). Emoji is null or one grapheme (at most 16 UTF-16 chars); built-ins always have null. Seeded with the built-in ids (`dining`, `groceries`, `transport`, `shopping`, `bills`, `health`, `entertainment`, `transfer`, `income`, `other`, `refund`, `cashback`, `repayment`). `onOpen` `INSERT OR IGNORE`s that list so existing databases pick up new ids. Users can add, rename, and delete. Deleting a catalog row does not rewrite transactions; orphan `categoryId` values still display.
 
-Refund, cashback, repayment, and bill-payment alerts are classified at capture (`MoneyInSignals.classify`): they get a tag + category and are auto-approved (skip the card queue) unless flagged as a possible duplicate. Cashback and repayment alerts with no card or account digits stay in the card queue, already tagged and categorized, so they can be checked against the right account. Statement-generated alerts create a `card_statements` row and dismiss the source alert. Merchant spends still go through Inbox chips.
+Refund, cashback, repayment, and bill-payment alerts are classified at capture (`MoneyInSignals.classify`): they get a tag + category and are auto-approved (skip the card queue) unless flagged as a possible duplicate. Cashback and repayment alerts with no card or account digits stay in the card queue, already tagged and categorized, so they can be checked against the right account. Statement-generated alerts create a `card_statements` row and dismiss the source alert. Other merchant spends stay in Inbox unless familiar auto-file applies (below).
 
 Add is find-or-create: an exact label match (ignore case) selects the existing row instead of inserting a duplicate slug. If that row is custom, an emoji the user explicitly picked (and that differs) replaces its emoji; the dialog's auto-suggested emoji never does, and built-ins never take one. A rejected emoji shows the “Use one emoji” toast. Phone CRUD: `CategoryStore`. Sync: `GET` / `PUT /api/v1/categories` (replace-all, max 64; a `PUT` row without `emoji` keeps the stored emoji). Dashboard pickers use the synced catalog; older APKs without the route fall back to the built-in list. See [`local_sync.md`](./local_sync.md).
+
+## Familiar auto-file
+
+Settings → Spending has **Auto-file familiar spends** (on by default; `ftracker_prefs` / `inbox_auto_file_familiar`). When it is on, a new debit can skip Inbox after you have already approved the same payee and category on this phone.
+
+Auto-file runs only when all of these hold: parser confidence at least 70%, not a possible duplicate, not an own-transfer proposal, counterparty is not an own account, a budgetable category is already known (counterparty default, or a merchant rule), at least one prior reviewed debit with that category, and a credit card already has a saved limit. The filed row is tagged `auto_filed`, learned like a manual approve, and listed on Home with **Auto-filed**. First-time merchants, low-confidence parses, duplicates, transfers, and cards without a limit stay in Inbox. Turning the setting off keeps every merchant debit in Inbox.
+
+Undo is Home tap-to-edit (recategorize) or delete with undo. Unapprove still exists on the repository if a later screen exposes it; returning a row to Inbox clears the `auto_filed` tag.
 
 ## What approve / reject / dismiss do
 

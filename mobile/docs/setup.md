@@ -45,7 +45,7 @@ The domain layer must not depend on Android UI classes. Data sources and framewo
 
 Automatic Android backup is disabled because finance alert text is sensitive. Explicit export/backup should land before any sync feature.
 
-CSV export is documented in [`csv_export.md`](./csv_export.md). It uses Android's system file picker so the user chooses the destination explicitly. It exports approved, non-deleted transactions by default and can optionally include unsupported raw finance alerts for parser debugging. The CSV file is plain text; encrypted backup remains a separate future slice.
+CSV export and import are documented in [`csv_export.md`](./csv_export.md). Both use Android's system file picker so the user chooses the file explicitly. Export writes approved, non-deleted transactions by default and can optionally include unsupported raw finance alerts for parser debugging. Import merges a Ftracker ledger CSV and skips ids already on the phone. The CSV file is plain text; encrypted backup remains a separate future slice.
 
 ## Folder structure
 

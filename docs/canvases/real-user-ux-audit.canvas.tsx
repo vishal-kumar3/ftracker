@@ -183,7 +183,7 @@ export default function RealUserUxAudit() {
           [
             "Export / dashboard on laptop",
             "7/10",
-            "Inbox ⋮ Export CSV; Settings Start Sync Mode",
+            "Inbox ⋮ Export CSV / Import CSV; Settings Start Sync Mode",
             "Export is Export / Cancel plus an unmatched-alerts checkbox. Open dashboard and Copy PIN sit on the connection card. Prior-month ledger and PDF import still need the SPA.",
           ],
         ]}
@@ -503,7 +503,7 @@ export default function RealUserUxAudit() {
             "Shipped",
             "Settings",
             "Capture, Spending, Laptop, and App are grouped list rows",
-            "ADB 20 Dec: privacy banner, Notification access / Battery, Budgets / Merchant rules, Sync Mode, due reminders, Appearance. Budgets opens from the Spending row.",
+            "ADB 20 Dec: privacy banner, Notification access / Battery, Budgets / Merchant rules / Auto-file familiar spends, Sync Mode, due reminders, Appearance. Budgets opens from the Spending row.",
           ],
         ]}
       />

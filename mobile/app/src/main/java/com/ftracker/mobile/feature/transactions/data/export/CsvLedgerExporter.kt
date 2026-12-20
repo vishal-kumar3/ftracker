@@ -20,7 +20,7 @@ class CsvLedgerExporter {
         accountsById: Map<String, AccountEntity> = emptyMap(),
         maskRawText: Boolean = true
     ): Int {
-        writeRow(writer, HEADER)
+        writeRow(writer, CsvLedgerFormat.HEADER)
         transactions.forEach { transaction ->
             writeRow(writer, transaction.toCsvRow(accountsById, maskRawText))
         }
@@ -80,7 +80,7 @@ class CsvLedgerExporter {
             ?.let { id -> accountsById[id]?.displayName }
             .orEmpty()
         return listOf(
-            RECORD_KIND_TRANSACTION,
+            CsvLedgerFormat.RECORD_KIND_TRANSACTION,
             id,
             sourceAlertId,
             notificationKey,
@@ -102,7 +102,7 @@ class CsvLedgerExporter {
             availableBalanceMinor?.toString().orEmpty(),
             sourceBankCode.orEmpty(),
             confidence.toString(),
-            if (isReviewed) VALUE_TRUE else VALUE_FALSE,
+            if (isReviewed) CsvLedgerFormat.VALUE_TRUE else CsvLedgerFormat.VALUE_FALSE,
             possibleDuplicateOfId.orEmpty(),
             createdAtEpochMs.toString(),
             Instant.ofEpochMilli(createdAtEpochMs).toString(),
@@ -116,13 +116,13 @@ class CsvLedgerExporter {
             categoryId.orEmpty(),
             note.orEmpty(),
             formatTags(tagsJson),
-            if (isTimeUnknown) VALUE_TRUE else VALUE_FALSE
+            if (isTimeUnknown) CsvLedgerFormat.VALUE_TRUE else CsvLedgerFormat.VALUE_FALSE
         )
     }
 
     private fun UnmatchedAlertExportRow.toCsvRow(maskRawText: Boolean): List<String> {
         return listOf(
-            RECORD_KIND_UNMATCHED_ALERT,
+            CsvLedgerFormat.RECORD_KIND_UNMATCHED_ALERT,
             id,
             id,
             notificationKey,
@@ -142,7 +142,7 @@ class CsvLedgerExporter {
             "",
             "",
             "",
-            VALUE_FALSE,
+            CsvLedgerFormat.VALUE_FALSE,
             "",
             firstSeenAtEpochMs.toString(),
             Instant.ofEpochMilli(firstSeenAtEpochMs).toString(),
@@ -176,18 +176,12 @@ class CsvLedgerExporter {
             .replace('\u0000', ' ')
             .replace('\r', ' ')
             .replace('\n', ' ')
-        val safeValue: String = if (startsLikeFormula(normalizedValue)) {
+        val safeValue: String = if (CsvLedgerFormat.startsLikeFormula(normalizedValue)) {
             "'$normalizedValue"
         } else {
             normalizedValue
         }
         return "\"${safeValue.replace("\"", "\"\"")}\""
-    }
-
-    private fun startsLikeFormula(value: String): Boolean {
-        val firstNonWhitespace: Char = value.firstOrNull { character -> !character.isWhitespace() }
-            ?: return false
-        return firstNonWhitespace in DANGEROUS_PREFIXES
     }
 
     private fun formatAmount(amountMinor: Long): String {
@@ -197,60 +191,7 @@ class CsvLedgerExporter {
     }
 
     private companion object {
-        private const val RECORD_KIND_TRANSACTION: String = "transaction"
-        private const val RECORD_KIND_UNMATCHED_ALERT: String = "unmatched_alert"
-        private const val VALUE_TRUE: String = "true"
-        private const val VALUE_FALSE: String = "false"
         private val MINOR_UNIT_MULTIPLIER: BigDecimal = BigDecimal("100")
-        private val DANGEROUS_PREFIXES: Set<Char> = setOf(
-            '=',
-            '+',
-            '-',
-            '@',
-            '\t',
-            '\uFEFF',
-            '\uFF1D',
-            '\uFF0B',
-            '\uFF0D',
-            '\uFF20'
-        )
-        private val HEADER: List<String> = listOf(
-            "record_kind",
-            "id",
-            "source_alert_id",
-            "notification_key",
-            "source_package",
-            "occurred_at_epoch_ms",
-            "occurred_at_utc",
-            "type",
-            "amount",
-            "amount_minor",
-            "currency_code",
-            "channel",
-            "instrument_type",
-            "instrument_last_digits",
-            "merchant_or_title",
-            "reference",
-            "available_balance",
-            "available_balance_minor",
-            "source_bank_code",
-            "confidence",
-            "is_reviewed",
-            "possible_duplicate_of_id",
-            "created_at_epoch_ms",
-            "created_at_utc",
-            "updated_at_epoch_ms",
-            "updated_at_utc",
-            "parser_version",
-            "raw_alert_text",
-            "account_id",
-            "account_name",
-            "transfer_counterparty_account_id",
-            "category_id",
-            "note",
-            "tags",
-            "is_time_unknown"
-        )
         private val IST: ZoneId = ZoneId.of("Asia/Kolkata")
         private val STATEMENT_HEADER: List<String> = listOf(
             "id",

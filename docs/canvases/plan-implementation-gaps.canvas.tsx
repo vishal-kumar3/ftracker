@@ -81,7 +81,7 @@ const COVERAGE: CoverageRow[] = [
     planned: "Axio-style auto-capture; failed/duplicate/low-confidence visible",
     status: "partial",
     evidence:
-      "48 patterns in IndianBankTransactionPatterns.kt. Sender registry resolves trusted SMS/email senders before patterns; Gmail bundle lines parse one by one. P-E2/P-E3 ship iMobile, account SMS, and Amazon Pay shapes; P-N1/P-E4/P-R2/P-E5 add labelled counterparty cleanup, email footer/truncation metadata, stored confidence reasons, and informational routing. P-C1/P-C2/P-C2b identity, autofill, merge/split/forget, own-transfer proposals, pickers, account prompt and identifiers screen shipped (Room v24); P-U1/P-C3 remain.",
+      "51 patterns in IndianBankTransactionPatterns.kt, including cashback of Rs.N, Slice savings TRANSFER, ICICI credited:Rs without from NAME, and IMPS:NNNN debit. Sender registry resolves trusted SMS/email senders before patterns; Gmail bundle lines parse one by one. P-E2/P-E3 ship iMobile, account SMS, and Amazon Pay shapes; P-N1/P-E4/P-R2/P-E5 add labelled counterparty cleanup, email footer/truncation metadata, stored confidence reasons, and informational routing. P-C1/P-C2/P-C2b identity, autofill, merge/split/forget, own-transfer proposals, pickers, account prompt and identifiers screen shipped (Room v24); P-U1/P-C3 remain.",
   },
   {
     id: "p2-inbox",
@@ -171,15 +171,15 @@ const COVERAGE: CoverageRow[] = [
     area: "Backup",
     planned: "Encrypted backup/restore (explicitly future; CSV is portability)",
     status: "deferred",
-    evidence: "AGENTS.md; csv_export.md; allowBackup=false; no restore path",
+    evidence: "AGENTS.md; csv_export.md; allowBackup=false; encrypted backup still unbuilt",
   },
   {
     id: "csv",
     phase: "Portability",
-    area: "CSV export",
-    planned: "User-directed ledger dump while auto-backup stays off",
+    area: "CSV export / import",
+    planned: "User-directed ledger dump and restore while auto-backup stays off",
     status: "implemented",
-    evidence: "CsvLedgerExporter.kt from Inbox overflow; P-X1 requires Masked/Full, default Masked, with card-statements and raw-alert support; no CSV import (csv_export.md)",
+    evidence: "CsvLedgerExporter.kt and CsvLedgerParser.kt from Inbox overflow; merge import skips existing ids; card_statements.csv import still open (csv_export.md)",
   },
   {
     id: "cats",
@@ -219,18 +219,18 @@ const GAPS: Gap[] = [
     dailyUse:
       "Kotak UPI debit and generic debit without Avl Bal now parse. Paytm, Amex, OneCard, Canara, Federal, and IndusInd still sit as Unsupported until someone pastes a redacted alert.",
     evidence:
-      "IndianBankTransactionPatterns.kt 32 ids including kotak-upi-debit, generic-debit-no-balance, and slice-gmail-spent. RegexTransactionParserTest has those two fixtures; no Amex/OneCard/Canara bodies.",
+      "IndianBankTransactionPatterns.kt 51 ids including kotak-upi-debit, generic-debit-no-balance, slice-gmail-spent, generic-cashback-of, and slice-savings-transfer. RegexTransactionParserTest has those fixtures; no Amex/OneCard/Canara bodies.",
     plan: "Fixture-first loop in transaction_parser.md. Do not invent named issuers.",
   },
   {
     id: "h5",
     severity: "high",
     track: "roadmap",
-    title: "No encrypted backup or CSV restore — uninstall/wipe loses the ledger",
+    title: "No encrypted backup — CSV restore is plaintext and ledger-only",
     dailyUse:
-      "allowBackup=false by design. CSV export from Inbox overflow is plaintext and one-way. There is no restore. Phone loss or app uninstall is unrecoverable unless the user already exported.",
-    evidence: "AndroidManifest allowBackup=false. csv_export.md: “Import / restore from CSV is not implemented.” AGENTS.md: encrypted backup still future.",
-    plan: "phase_m2: “then M4 encrypted backup”. Phase 5 Out Of Scope: cloud backup. Intentional deferral that still blocks real-life durability.",
+      "allowBackup=false by design. Inbox overflow can export and merge-import a Ftracker ledger CSV. That file is plaintext, and it does not restore card statements, budgets, rules, counterparties, or rewards. Encrypted backup is still missing.",
+    evidence: "AndroidManifest allowBackup=false. csv_export.md documents ledger import. AGENTS.md: encrypted backup still future.",
+    plan: "phase_m2: “then M4 encrypted backup”. Phase 5 Out Of Scope: cloud backup. CSV restore shipped as merge import; M4 remains the durability slice.",
   },
   {
     id: "h6",
@@ -392,7 +392,7 @@ const INTENTIONAL = [
   ],
   [
     "Android auto-backup off",
-    "allowBackup=false. CSV is the portability path; encrypted backup is M4, not a regression.",
+    "allowBackup=false. CSV export and ledger import are the portability path; encrypted backup is M4, not a regression.",
   ],
   [
     "Sync PIN never persisted; CORS only Vite :5173",
@@ -435,19 +435,19 @@ const JOURNEY: Array<{
     step: "2. Finance gate + first regex win",
     status: "partial",
     detail:
-      "NFKC + ₹/Rs/INR amount + strong verb. Hard promo (pre-approved / apply now) and failed payments drop; offer/sale/discount keep a completed debit. Statement due patterns run first, including bill-app smart statement and UPI-app bill-generated shapes (IST due dates, statement date from the post day, digitless bills to the issuer’s single card, reposts kept as one row). Card repayments: issuer email, bank SMS (Ref#) and bill-app confirmation parse as repayment credits, a digitless one links to the issuer’s single card, and one payment stays one credit (card + amount + IST day), and repayments pay statements through statement_payments (latest statement on or before the payment, excess kept as card credit, mark-paid kept as a user override); bank-app CC BILLPAY is a bill_payment debit. kotak-upi-debit and generic-debit-no-balance cover Kotak spend and debit-without-Avl-Bal. Remaining issuers without fixtures stay compact Unsupported.",
+      "NFKC + ₹/Rs/INR amount + strong verb. Hard promo (pre-approved / apply now / payment reminder / points worth) and failed payments drop; EMI-conversion offers and order confirmations are noise; offer/sale/discount keep a completed debit. Statement due patterns run first, including bill-app smart statement and UPI-app bill-generated shapes (IST due dates, statement date from the post day, digitless bills to the issuer’s single card, reposts kept as one row). Card repayments: issuer email, bank SMS (Ref#) and bill-app confirmation parse as repayment credits, a digitless one links to the issuer’s single card, and one payment stays one credit (card + amount + IST day), and repayments pay statements through statement_payments (latest statement on or before the payment, excess kept as card credit, mark-paid kept as a user override); bank-app CC BILLPAY is a bill_payment debit. kotak-upi-debit, generic-debit-no-balance, generic-cashback-of, and slice-savings-transfer cover Kotak spend, debit-without-Avl-Bal, cashback of Rs.N, and Slice pot transfers. Remaining issuers without fixtures stay compact Unsupported.",
   },
   {
     step: "3. Inbox review",
     status: "implemented",
     detail:
-      "Card queue: swipe/Approve, category chips, Add find-or-create, Show alert, Discard+undo. Compact: filters, bulk approve, CSV. Refund/cashback/repayment/bill_payment auto-approve unless possible duplicate (cashback/repayment without an identified account wait in Inbox). This slice matches mobile/docs/inbox.md and Phase 2 acceptance.",
+      "Card queue: swipe/Approve, category chips, Add find-or-create, Show alert, Discard+undo. Compact: filters, bulk approve, CSV. Refund/cashback/repayment/bill_payment auto-approve unless possible duplicate (cashback/repayment without an identified account wait in Inbox). Familiar merchant debits can skip Inbox when Auto-file familiar spends is on (tag auto_filed). This slice matches mobile/docs/inbox.md and Phase 2 acceptance.",
   },
   {
     step: "4. Ledger + categories",
     status: "partial",
     detail:
-      "Approve writes isReviewed and may apply a merchant rule. Settings → Budgets / Merchant rules edit Room without Sync. Home This month lists reviewed rows (search merchant/category, tap to recategorize). Add a spend / POST /api/v1/transactions inserts a reviewed cash/miss row. Catalog is Room ledger_categories (13 seeds). Prior months, dense filters, notes/tags, and uncategorized Review stay on the dashboard.",
+      "Approve writes isReviewed and may apply a merchant rule. Settings → Budgets / Merchant rules / Auto-file familiar spends edit Room or prefs without Sync. Home This month lists reviewed rows (search merchant/category, tap to recategorize); auto-filed rows show Auto-filed. Add a spend / POST /api/v1/transactions inserts a reviewed cash/miss row. Catalog is Room ledger_categories (13 seeds). Prior months, dense filters, notes/tags, and uncategorized Review stay on the dashboard.",
   },
   {
     step: "5. Cards, due, utilization",
@@ -468,10 +468,10 @@ const JOURNEY: Array<{
       "Settings Start Sync Mode → Open dashboard / Copy PIN / Copy URL. Ktor :8080 + PIN. Overview/Review/Ledger/Import/Cards/Budgets/Rules hash routes. LWW on updatedAtEpochMs, 409 stale. SPA served if web/dist was copied into the APK.",
   },
   {
-    step: "8. CSV export",
-    status: "partial",
+    step: "8. CSV export / import",
+    status: "implemented",
     detail:
-      "Inbox overflow → Masked/Full confirmation (Masked preselected) → SAF. Reviewed non-deleted rows; optional unmatched alerts and card statements use the same choice. Suggested filename uses Asia/Kolkata. Formula-injection hardened. No restore. Encrypted backup is M4.",
+      "Inbox overflow → Export CSV (Masked/Full, Masked preselected) or Import CSV (merge, skip existing ids) → SAF. Reviewed non-deleted rows; optional unmatched alerts and card statements on export. Import accepts the ledger CSV only. Formula-injection hardened. Encrypted backup is M4.",
   },
 ];
 
@@ -569,7 +569,7 @@ function CoverageChart() {
         valueSuffix=""
       />
       <Text size="small" tone="tertiary" style={{ color: theme.text.tertiary }}>
-        Phase 2 remaining issuer fixtures, Phase 3 reminders, two-bank statement PDFs, and CSV restore keep this
+        Phase 2 remaining issuer fixtures, Phase 3 reminders, two-bank statement PDFs, and encrypted backup keep this
         from reading as “all shipped.”
       </Text>
     </Stack>
