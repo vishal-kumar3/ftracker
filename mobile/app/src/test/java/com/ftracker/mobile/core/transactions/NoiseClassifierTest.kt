@@ -76,6 +76,59 @@ class NoiseClassifierTest {
     }
 
     @Test
+    fun emiConversionPromoIsNoiseEvenWhenIgnoreIfPaid(): Unit {
+        val result: TransactionParseResult = parser.parseResult(
+            createInput(
+                title = "HDFCBK",
+                text = "HDFC Bank Credit Card xx1234 Service Update: Bill of Rs. 3,018 as on 12-Nov-26 " +
+                    "is eligible for conversion to EMI of Rs. 280 p.m. Ignore if paid."
+            )
+        )
+        assertEquals(NoiseReason.PROMO, result.noiseReason)
+        assertNull(result.transaction)
+        assertNull(result.statement)
+        assertFalse(result.isFinancialCandidate)
+    }
+
+    @Test
+    fun paymentReminderAndOrderConfirmationAreNoise(): Unit {
+        val reminder: TransactionParseResult = parser.parseResult(
+            createInput(
+                sourcePackage = "com.google.android.gm",
+                title = "Amazon Pay",
+                text = "Payment Reminder. Your mobile postpaid bill payment is due on 12 Nov 2026. Amount ₹706.82. Pay Now."
+            )
+        )
+        assertEquals(NoiseReason.PROMO, reminder.noiseReason)
+        assertFalse(reminder.isFinancialCandidate)
+        val order: TransactionParseResult = parser.parseResult(
+            createInput(
+                sourcePackage = "com.google.android.gm",
+                title = "Sample Shop",
+                text = "Your order is confirmed (#12345). Order #12345 has been confirmed. Total ₹799.00."
+            )
+        )
+        assertEquals(NoiseReason.PROMO, order.noiseReason)
+        assertNull(order.transaction)
+        val rewards: TransactionParseResult = parser.parseResult(
+            createInput(
+                sourcePackage = "com.google.android.gm",
+                title = "SBI Rewardz",
+                text = "E-statement: You have 120 Points worth Rs.30 as on 12 October 2026."
+            )
+        )
+        assertEquals(NoiseReason.PROMO, rewards.noiseReason)
+        val walletCredit: TransactionParseResult = parser.parseResult(
+            createInput(
+                sourcePackage = "com.whatsapp",
+                title = "Sample Mart",
+                text = "Rs.200.00 has been credited to your Sample Mart account."
+            )
+        )
+        assertEquals(NoiseReason.DENYLISTED_APP, walletCredit.noiseReason)
+    }
+
+    @Test
     fun denylistedAppDoesNotOverrideTrustedBankSender(): Unit {
         val input: TransactionAlertInput = createInput(
             sourcePackage = "com.whatsapp",

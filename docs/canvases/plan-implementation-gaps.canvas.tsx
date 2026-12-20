@@ -81,7 +81,7 @@ const COVERAGE: CoverageRow[] = [
     planned: "Axio-style auto-capture; failed/duplicate/low-confidence visible",
     status: "partial",
     evidence:
-      "48 patterns in IndianBankTransactionPatterns.kt. Sender registry resolves trusted SMS/email senders before patterns; Gmail bundle lines parse one by one. P-E2/P-E3 ship iMobile, account SMS, and Amazon Pay shapes; P-N1/P-E4/P-R2/P-E5 add labelled counterparty cleanup, email footer/truncation metadata, stored confidence reasons, and informational routing. P-C1/P-C2/P-C2b identity, autofill, merge/split/forget, own-transfer proposals, pickers, account prompt and identifiers screen shipped (Room v24); P-U1/P-C3 remain.",
+      "51 patterns in IndianBankTransactionPatterns.kt, including cashback of Rs.N, Slice savings TRANSFER, ICICI credited:Rs without from NAME, and IMPS:NNNN debit. Sender registry resolves trusted SMS/email senders before patterns; Gmail bundle lines parse one by one. P-E2/P-E3 ship iMobile, account SMS, and Amazon Pay shapes; P-N1/P-E4/P-R2/P-E5 add labelled counterparty cleanup, email footer/truncation metadata, stored confidence reasons, and informational routing. P-C1/P-C2/P-C2b identity, autofill, merge/split/forget, own-transfer proposals, pickers, account prompt and identifiers screen shipped (Room v24); P-U1/P-C3 remain.",
   },
   {
     id: "p2-inbox",
@@ -219,7 +219,7 @@ const GAPS: Gap[] = [
     dailyUse:
       "Kotak UPI debit and generic debit without Avl Bal now parse. Paytm, Amex, OneCard, Canara, Federal, and IndusInd still sit as Unsupported until someone pastes a redacted alert.",
     evidence:
-      "IndianBankTransactionPatterns.kt 32 ids including kotak-upi-debit, generic-debit-no-balance, and slice-gmail-spent. RegexTransactionParserTest has those two fixtures; no Amex/OneCard/Canara bodies.",
+      "IndianBankTransactionPatterns.kt 51 ids including kotak-upi-debit, generic-debit-no-balance, slice-gmail-spent, generic-cashback-of, and slice-savings-transfer. RegexTransactionParserTest has those fixtures; no Amex/OneCard/Canara bodies.",
     plan: "Fixture-first loop in transaction_parser.md. Do not invent named issuers.",
   },
   {
@@ -435,7 +435,7 @@ const JOURNEY: Array<{
     step: "2. Finance gate + first regex win",
     status: "partial",
     detail:
-      "NFKC + ₹/Rs/INR amount + strong verb. Hard promo (pre-approved / apply now) and failed payments drop; offer/sale/discount keep a completed debit. Statement due patterns run first, including bill-app smart statement and UPI-app bill-generated shapes (IST due dates, statement date from the post day, digitless bills to the issuer’s single card, reposts kept as one row). Card repayments: issuer email, bank SMS (Ref#) and bill-app confirmation parse as repayment credits, a digitless one links to the issuer’s single card, and one payment stays one credit (card + amount + IST day), and repayments pay statements through statement_payments (latest statement on or before the payment, excess kept as card credit, mark-paid kept as a user override); bank-app CC BILLPAY is a bill_payment debit. kotak-upi-debit and generic-debit-no-balance cover Kotak spend and debit-without-Avl-Bal. Remaining issuers without fixtures stay compact Unsupported.",
+      "NFKC + ₹/Rs/INR amount + strong verb. Hard promo (pre-approved / apply now / payment reminder / points worth) and failed payments drop; EMI-conversion offers and order confirmations are noise; offer/sale/discount keep a completed debit. Statement due patterns run first, including bill-app smart statement and UPI-app bill-generated shapes (IST due dates, statement date from the post day, digitless bills to the issuer’s single card, reposts kept as one row). Card repayments: issuer email, bank SMS (Ref#) and bill-app confirmation parse as repayment credits, a digitless one links to the issuer’s single card, and one payment stays one credit (card + amount + IST day), and repayments pay statements through statement_payments (latest statement on or before the payment, excess kept as card credit, mark-paid kept as a user override); bank-app CC BILLPAY is a bill_payment debit. kotak-upi-debit, generic-debit-no-balance, generic-cashback-of, and slice-savings-transfer cover Kotak spend, debit-without-Avl-Bal, cashback of Rs.N, and Slice pot transfers. Remaining issuers without fixtures stay compact Unsupported.",
   },
   {
     step: "3. Inbox review",

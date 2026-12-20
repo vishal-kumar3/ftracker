@@ -8,3 +8,6 @@
 {"id":"noise-kyc-reminder","pattern":"noise-kyc-reminder","kind":"noise","title":"HDFCBK","text":"Your KYC is due. Update your KYC at the nearest branch to continue services.","expect":{}}
 {"id":"noise-newsletter","pattern":"noise-newsletter","kind":"noise","package":"com.google.android.gm","title":"Weekly Digest","text":"Five reads on budgeting habits, plus tips for saving on groceries this week.","expect":{}}
 {"id":"noise-missed-call","pattern":"noise-missed-call","kind":"noise","title":"Missed call","text":"Missed call from +91 90000 00000 at 6:45 pm.","expect":{}}
+{"id":"noise-emi-conversion","pattern":"noise-emi-conversion","kind":"noise","title":"HDFCBK","text":"HDFC Bank Credit Card xx1234. Bill of Rs.3,018.00 is eligible for conversion to EMI. Ignore if paid.","expect":{"reason":"PROMO"}}
+{"id":"noise-payment-reminder","pattern":"noise-payment-reminder","kind":"noise","package":"com.google.android.gm","title":"Amazon Pay","text":"Payment Reminder. Your mobile postpaid bill payment is due on 12 Nov 2026. Amount ₹706.82. Pay Now.","expect":{"reason":"PROMO"}}
+{"id":"noise-order-confirmation","pattern":"noise-order-confirmation","kind":"noise","package":"com.google.android.gm","title":"Sample Shop","text":"Your order is confirmed (#12345). Order #12345 has been confirmed. Total ₹799.00.","expect":{"reason":"PROMO"}}
