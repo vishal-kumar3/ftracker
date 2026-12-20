@@ -15,9 +15,9 @@
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingStart="@dimen/space_16"
-            android:paddingTop="@dimen/space_12"
+            android:paddingTop="@dimen/space_4"
             android:paddingEnd="@dimen/space_12"
-            android:paddingBottom="@dimen/space_12">
+            android:paddingBottom="@dimen/space_4">
 
             <ImageView
                 android:id="@+id/toastIcon"
@@ -34,6 +34,7 @@
                 android:layout_marginStart="@dimen/space_12"
                 android:layout_weight="1"
                 android:accessibilityLiveRegion="polite"
+                android:maxLines="2"
                 android:textAppearance="@style/TextAppearance.Ftracker.Body.M"
                 android:textColor="@color/c_text_inverse"
                 tools:text="Spend removed" />
