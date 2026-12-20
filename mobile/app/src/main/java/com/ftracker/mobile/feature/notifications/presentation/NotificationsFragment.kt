@@ -47,7 +47,7 @@ import com.ftracker.mobile.core.ui.components.ToastType
 import com.ftracker.mobile.core.ui.components.TriageCardModel
 import com.ftracker.mobile.core.ui.components.TriageCardView
 import com.ftracker.mobile.core.ui.components.bindStatus
-import com.ftracker.mobile.core.ui.showAnchoredSnackbar
+import com.ftracker.mobile.core.ui.toastTypeFor
 import com.ftracker.mobile.databinding.DialogCategoryLabelBinding
 import com.ftracker.mobile.databinding.DialogCategoryPickBinding
 import com.ftracker.mobile.databinding.ItemCategoryPickRowBinding
@@ -343,6 +343,7 @@ class NotificationsFragment : Fragment() {
         creditLimitDialog?.dismiss()
         creditLimitDialog = null
         creditLimitBinding = null
+        binding?.inboxToast?.dismiss()
         binding = null
         super.onDestroyView()
     }
@@ -1109,15 +1110,17 @@ class NotificationsFragment : Fragment() {
                 resources.getQuantityString(effect.messageResId, effect.quantity, effect.quantity)
             )
             is NotificationsEffect.OfferUndo -> showUndoToast(effect)
-            is NotificationsEffect.OfferApplyToSimilar -> showAnchoredSnackbar(
-                getString(R.string.counterparty_apply_similar, effect.count),
-                actionLabelRes = R.string.action_apply,
-                onAction = {
-                    viewModel.onEvent(
-                        NotificationsEvent.ApplyToSimilar(effect.counterpartyId)
-                    )
-                }
-            )
+            is NotificationsEffect.OfferApplyToSimilar -> showInboxToast(
+                ToastModel(
+                    ToastType.SUCCESS,
+                    getString(R.string.counterparty_apply_similar, effect.count),
+                    getString(R.string.action_apply)
+                )
+            ) {
+                viewModel.onEvent(
+                    NotificationsEvent.ApplyToSimilar(effect.counterpartyId)
+                )
+            }
         }
     }
 
@@ -1277,11 +1280,19 @@ class NotificationsFragment : Fragment() {
     }
 
     private fun showSnackbar(message: String): Unit {
-        showAnchoredSnackbar(message)
+        showInboxToast(ToastModel(toastTypeFor(message, null), message, null), null)
     }
 
     private fun showUndoToast(effect: NotificationsEffect.OfferUndo): Unit {
+        val message: String = effect.message ?: getString(effect.messageResId)
+        showInboxToast(
+            ToastModel(ToastType.UNDO, message, getString(R.string.action_undo))
+        ) { viewModel.onEvent(NotificationsEvent.Undo(effect.undo)) }
+    }
+
+    private fun showInboxToast(model: ToastModel, onAction: (() -> Unit)?): Unit {
         val viewBinding: FragmentNotificationsBinding = binding ?: return
+        (activity as? MainActivity)?.dismissFeedbackToast()
         val params: ViewGroup.MarginLayoutParams = viewBinding.inboxToast.layoutParams as ViewGroup.MarginLayoutParams
         val gap: Int = resources.getDimensionPixelSize(R.dimen.space_8)
         val fallback: Int = resources.getDimensionPixelSize(R.dimen.space_16)
@@ -1295,10 +1306,7 @@ class NotificationsFragment : Fragment() {
             params.bottomMargin = fallback
         }
         viewBinding.inboxToast.layoutParams = params
-        val message: String = effect.message ?: getString(effect.messageResId)
-        viewBinding.inboxToast.show(
-            ToastModel(ToastType.UNDO, message, getString(R.string.action_undo))
-        ) { viewModel.onEvent(NotificationsEvent.Undo(effect.undo)) }
+        viewBinding.inboxToast.show(model, onAction)
     }
 
     /** Devices without a system file picker (some test images, locked-down builds) must not crash. */
@@ -1391,7 +1399,7 @@ class NotificationsFragment : Fragment() {
                     val bankCode: String = bankInput.text?.toString().orEmpty().trim().uppercase()
                     val lastDigits: String = digitsInput.text?.toString().orEmpty().trim()
                     if (bankCode.length < 2 || !lastDigits.matches(Regex("""\d{3,4}"""))) {
-                        showAnchoredSnackbar(R.string.notification_action_failed)
+                        showSnackbar(getString(R.string.notification_action_failed))
                         return@setPositiveButton
                     }
                     viewLifecycleOwner.lifecycleScope.launch {
