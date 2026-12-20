@@ -207,7 +207,7 @@ Losing the keystore means future releases cannot update an installed app (uninst
 (cd ../web && npm ci && npm run build)   # dashboard assets bundled into the APK
 ./gradlew :app:assembleRelease
 adb install -r app/build/outputs/apk/release/app-release.apk
-gh release create v1.0.0 app/build/outputs/apk/release/app-release.apk#ftracker-1.0.0.apk --title "Ftracker 1.0.0" --notes "..."
+gh release create v1.1.0 app/build/outputs/apk/release/app-release.apk#ftracker-1.1.0.apk --title "Ftracker 1.1.0" --notes "..."
 ```
 
 ### 5. Useful ADB checks
