@@ -30,6 +30,10 @@ import com.ftracker.mobile.feature.accounts.domain.AccountMatcher
 import com.ftracker.mobile.feature.accounts.domain.AccountResolveResult
 import com.ftracker.mobile.feature.accounts.domain.AccountApproval
 import com.ftracker.mobile.feature.transactions.data.export.CsvLedgerExporter
+import com.ftracker.mobile.feature.transactions.data.export.CsvLedgerFile
+import com.ftracker.mobile.feature.transactions.data.export.CsvLedgerParser
+import com.ftracker.mobile.feature.transactions.data.export.CsvTransactionRow
+import com.ftracker.mobile.feature.transactions.data.export.CsvUnmatchedAlertRow
 import com.ftracker.mobile.feature.transactions.data.local.CapturedAlertEntity
 import com.ftracker.mobile.feature.transactions.data.local.CapturedAlertWithTransaction
 import com.ftracker.mobile.feature.transactions.data.local.ReconcileCandidateRow
@@ -45,6 +49,7 @@ import com.ftracker.mobile.feature.transactions.domain.AnnotationsSyncUpdate
 import com.ftracker.mobile.feature.transactions.domain.CategorySyncUpdate
 import com.ftracker.mobile.feature.transactions.domain.DeleteSyncUpdate
 import com.ftracker.mobile.feature.transactions.domain.CsvExportOptions
+import com.ftracker.mobile.feature.transactions.domain.CsvImportResult
 import com.ftracker.mobile.feature.transactions.domain.ManualTransactionCreate
 import com.ftracker.mobile.feature.transactions.domain.StatementImportMiss
 import com.ftracker.mobile.feature.transactions.domain.StatementImportRequest
@@ -55,6 +60,7 @@ import com.ftracker.mobile.feature.transactions.domain.SyncMutationResult
 import com.ftracker.mobile.feature.transactions.domain.TransactionCandidateUpdate
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxRepository
+import com.ftracker.mobile.feature.transactions.domain.FamiliarSpendAutoApprove
 import com.ftracker.mobile.feature.transactions.domain.PossibleDuplicateMatcher
 import com.ftracker.mobile.feature.transactions.domain.TransactionSyncCursor
 import com.ftracker.mobile.feature.transactions.domain.TransactionSyncItem
@@ -67,6 +73,7 @@ import com.ftracker.mobile.feature.transactions.domain.CounterpartySyncItem
 import com.ftracker.mobile.feature.transactions.domain.CounterpartySyncPage
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import java.io.Reader
 import java.io.Writer
 import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
@@ -81,8 +88,10 @@ class RoomTransactionInboxRepository(
     private val factDao: TransactionFactDao = database.transactionFactDao(),
     private val clock: Clock = Clock.systemUTC(),
     private val csvLedgerExporter: CsvLedgerExporter = CsvLedgerExporter(),
+    private val csvLedgerParser: CsvLedgerParser = CsvLedgerParser(),
     private val onStatementCaptured: ((CardStatementEntity) -> Unit)? = null,
-    private val ruleStore: MerchantRuleStore? = null
+    private val ruleStore: MerchantRuleStore? = null,
+    private val isFamiliarAutoFileEnabled: () -> Boolean = { true }
 ) : TransactionInboxRepository {
     override suspend fun assignAccount(transactionId: String, accountId: String, rememberAlias: Boolean): Boolean {
         return database.withTransaction {
@@ -184,6 +193,85 @@ class RoomTransactionInboxRepository(
             maskRawText = if (options.showFullAlertText) false
                 else options.privacy == com.ftracker.mobile.feature.transactions.domain.ExportPrivacy.MASKED
         )
+    }
+
+    override suspend fun importLedgerCsv(reader: Reader): CsvImportResult {
+        val file: CsvLedgerFile = csvLedgerParser.parse(reader)
+        return database.withTransaction {
+            val accountIds: MutableMap<String, String> = mutableMapOf()
+            file.transactions.forEach { row ->
+                row.accountId?.let { csvId ->
+                    resolveImportedAccount(csvId, row)?.let { resolved -> accountIds[csvId] = resolved }
+                }
+            }
+            file.transactions.forEach { row ->
+                val counterpartyId: String = row.transferCounterpartyAccountId ?: return@forEach
+                if (counterpartyId !in accountIds) {
+                    val identity: CsvTransactionRow? = file.transactions.firstOrNull { candidate ->
+                        candidate.accountId == counterpartyId
+                    }
+                    if (identity != null) {
+                        resolveImportedAccount(counterpartyId, identity)?.let { resolved ->
+                            accountIds[counterpartyId] = resolved
+                        }
+                    } else {
+                        accountDao.findAccountById(counterpartyId)?.let { existing ->
+                            accountIds[counterpartyId] = existing.id
+                        }
+                    }
+                }
+            }
+            var insertedUnmatched: Int = 0
+            var skippedUnmatched: Int = 0
+            file.unmatchedAlerts.forEach { row ->
+                if (dao.findAlertById(row.id) != null) {
+                    skippedUnmatched += 1
+                } else if (insertUnmatchedAlert(row)) {
+                    insertedUnmatched += 1
+                } else {
+                    skippedUnmatched += 1
+                }
+            }
+            var insertedTransactions: Int = 0
+            var skippedTransactions: Int = 0
+            val insertedRows: MutableList<TransactionEntity> = mutableListOf()
+            file.transactions.forEach { row ->
+                if (dao.findTransactionById(row.id) != null) {
+                    skippedTransactions += 1
+                    return@forEach
+                }
+                val existingForAlert: TransactionEntity? = dao.findTransactionBySourceAlertId(row.sourceAlertId)
+                if (existingForAlert != null) {
+                    skippedTransactions += 1
+                    return@forEach
+                }
+                if (!ensureTransactionAlert(row)) {
+                    skippedTransactions += 1
+                    return@forEach
+                }
+                val entity: TransactionEntity = row.toEntity(accountIds)
+                val inserted: Long = dao.insertTransaction(entity)
+                if (inserted == -1L) {
+                    skippedTransactions += 1
+                    return@forEach
+                }
+                insertedRows.add(entity)
+                insertedTransactions += 1
+            }
+            insertedRows.forEach { entity ->
+                val twinId: String? = entity.possibleDuplicateOfId
+                if (twinId != null && dao.findTransactionById(twinId) == null) {
+                    dao.clearImportedDuplicateFlag(entity.id)
+                }
+            }
+            relinkCardPayments(*insertedRows.toTypedArray())
+            CsvImportResult(
+                insertedTransactions = insertedTransactions,
+                skippedTransactions = skippedTransactions,
+                insertedUnmatchedAlerts = insertedUnmatched,
+                skippedUnmatchedAlerts = skippedUnmatched
+            )
+        }
     }
 
     override suspend fun capture(input: TransactionAlertInput, result: TransactionParseResult): Unit {
@@ -535,8 +623,95 @@ class RoomTransactionInboxRepository(
             duplicateId == null
         ) {
             approveRow(transactionId, MoneyInSignals.categoryIdFor(kind))
+        } else if (transferTargetId == null && duplicateId == null) {
+            maybeAutoFileFamiliarSpend(
+                transactionId = transactionId,
+                kind = kind,
+                parsedTransaction = parsedTransaction,
+                account = account,
+                counterparty = counterparty,
+                transferTargetId = transferTargetId,
+                duplicateId = duplicateId
+            )
         }
         return true
+    }
+
+    private suspend fun maybeAutoFileFamiliarSpend(
+        transactionId: String,
+        kind: CaptureKind,
+        parsedTransaction: ParsedTransaction,
+        account: AccountEntity?,
+        counterparty: CounterpartyEntity?,
+        transferTargetId: String?,
+        duplicateId: String?
+    ): Unit {
+        val storedMerchant: String? = dao.findTransactionById(transactionId)?.merchantName
+            ?: parsedTransaction.merchantName
+        val rules: List<MerchantRuleRow> = ruleStore?.listRules().orEmpty()
+        val defaultCategoryId: String? = counterparty?.defaultCategoryId
+            ?.takeIf { categoryId: String -> BudgetableCategories.isBudgetable(categoryId) }
+        val matchedRule: MerchantRuleRow? = MerchantRuleMatcher.matchRule(
+            merchantName = storedMerchant,
+            rules = rules,
+            counterpartyId = counterparty?.id
+        )
+        val categoryId: String = defaultCategoryId ?: matchedRule?.categoryId ?: return
+        val priorByCounterparty: Int = if (counterparty != null && defaultCategoryId == categoryId) {
+            dao.countReviewedDebitsForCounterpartyCategory(counterparty.id, categoryId)
+        } else if (
+            counterparty != null &&
+            matchedRule?.counterpartyId == counterparty.id &&
+            matchedRule.categoryId == categoryId
+        ) {
+            dao.countReviewedDebitsForCounterpartyCategory(counterparty.id, categoryId)
+        } else {
+            0
+        }
+        val ruleNeedle: String? = matchedRule
+            ?.takeIf { rule: MerchantRuleRow ->
+                defaultCategoryId == null &&
+                    rule.categoryId == categoryId &&
+                    rule.counterpartyId == null
+            }
+            ?.merchantContains
+            ?.trim()
+            ?.takeIf { needle: String -> needle.isNotEmpty() }
+        val priorByMerchantRule: Int = if (ruleNeedle != null) {
+            dao.countReviewedDebitsMatchingMerchant(categoryId, likeNeedle(ruleNeedle))
+        } else {
+            0
+        }
+        val autoCategory: String = FamiliarSpendAutoApprove.categoryToAutoFile(
+            FamiliarSpendAutoApprove.Input(
+                autoFileEnabled = isFamiliarAutoFileEnabled(),
+                kind = kind,
+                transactionType = parsedTransaction.type,
+                confidence = parsedTransaction.confidence,
+                duplicateOfId = duplicateId,
+                transferCounterpartyAccountId = transferTargetId,
+                counterpartyKind = counterparty?.kind,
+                categoryId = categoryId,
+                priorByCounterparty = priorByCounterparty,
+                priorByMerchantRule = priorByMerchantRule,
+                accountKind = account?.kind,
+                creditLimitMinor = account?.creditLimitMinor
+            )
+        ) ?: return
+        val nowEpochMs: Long = clock.millis()
+        val tagsJson: String? = TransactionTags.encode(
+            TransactionTags.decode(dao.findTransactionById(transactionId)?.tagsJson) +
+                FamiliarSpendAutoApprove.AUTO_FILED_TAG
+        )
+        dao.updateTagsJson(transactionId, tagsJson, nowEpochMs)
+        approve(transactionId, autoCategory)
+    }
+
+    private fun likeNeedle(raw: String): String {
+        return raw.lowercase()
+            .replace("\\", "\\\\")
+            .replace("%", "\\%")
+            .replace("_", "\\_")
     }
 
     override suspend fun approve(transactionId: String, categoryId: String?): Boolean {
@@ -750,6 +925,16 @@ class RoomTransactionInboxRepository(
             updatedAt = clock.millis()
         ) > 0
         if (wasUnapproved) {
+            val existingTags: List<String> = TransactionTags.decode(row.tagsJson)
+            val remainingTags: List<String> = existingTags
+                .filter { tag: String -> tag != FamiliarSpendAutoApprove.AUTO_FILED_TAG }
+            if (remainingTags.size != existingTags.size) {
+                dao.updateTagsJson(
+                    id = transactionId,
+                    tagsJson = TransactionTags.encode(remainingTags),
+                    updatedAt = clock.millis()
+                )
+            }
             relinkCardPayments(row)
         }
         return wasUnapproved
@@ -1055,6 +1240,150 @@ class RoomTransactionInboxRepository(
             relinkCardPayments(dao.findTransactionById(transactionId))
         }
         return restored
+    }
+
+    private suspend fun resolveImportedAccount(csvAccountId: String, row: CsvTransactionRow): String? {
+        accountDao.findAccountById(csvAccountId)?.let { existing -> return existing.id }
+        val kind: String = AccountMatcher.kindFromInstrumentName(row.instrumentType)
+        val lastDigits: String? = usableLastDigits(row.instrumentLastDigits)
+        val matched: AccountEntity? = if (lastDigits != null) {
+            accountDao.findByMatchKey(kind = kind, bankCode = row.sourceBankCode, lastDigits = lastDigits)
+        } else {
+            null
+        }
+        if (matched != null) {
+            return matched.id
+        }
+        val nowEpochMs: Long = clock.millis()
+        val displayName: String = row.accountName
+            ?: AccountMatcher.defaultDisplayName(row.sourceBankCode, kind, lastDigits)
+        accountDao.insertAccount(
+            AccountEntity(
+                id = csvAccountId,
+                displayName = displayName,
+                kind = kind,
+                bankCode = row.sourceBankCode,
+                lastDigits = lastDigits,
+                currencyCode = "INR",
+                creditLimitMinor = null,
+                rewardBaseBps = null,
+                rewardCategoryJson = null,
+                colorHex = null,
+                isArchived = false,
+                isApproved = kind != "CREDIT_CARD",
+                createdAtEpochMs = nowEpochMs,
+                updatedAtEpochMs = nowEpochMs,
+                deletedAtEpochMs = null
+            )
+        )
+        return accountDao.findAccountById(csvAccountId)?.id
+            ?: accountDao.findByMatchKey(kind = kind, bankCode = row.sourceBankCode, lastDigits = lastDigits)?.id
+    }
+
+    private suspend fun insertUnmatchedAlert(row: CsvUnmatchedAlertRow): Boolean {
+        val fingerprint: String = AlertFingerprint.create(
+            sourcePackage = row.sourcePackage,
+            notificationKey = row.notificationKey,
+            title = row.title,
+            text = row.normalizedText
+        )
+        if (dao.findAlertByFingerprint(fingerprint) != null) {
+            return false
+        }
+        val inserted: Long = dao.insertAlert(
+            CapturedAlertEntity(
+                id = row.id,
+                fingerprint = fingerprint,
+                notificationKey = row.notificationKey,
+                sourcePackage = row.sourcePackage,
+                title = row.title,
+                text = row.normalizedText,
+                normalizedText = row.normalizedText,
+                postedAtEpochMs = row.postedAtEpochMs,
+                firstSeenAtEpochMs = row.firstSeenAtEpochMs,
+                lastSeenAtEpochMs = row.lastSeenAtEpochMs,
+                parserVersion = row.parserVersion,
+                hasParsedTransaction = false
+            )
+        )
+        return inserted != -1L
+    }
+
+    private suspend fun ensureTransactionAlert(row: CsvTransactionRow): Boolean {
+        if (dao.findAlertById(row.sourceAlertId) != null) {
+            return true
+        }
+        val title: String = row.merchantName ?: "Imported"
+        val text: String = row.rawAlertText ?: title
+        val fingerprint: String = AlertFingerprint.create(
+            sourcePackage = row.sourcePackage,
+            notificationKey = row.notificationKey,
+            title = title,
+            text = text
+        )
+        val existingFingerprint: CapturedAlertEntity? = dao.findAlertByFingerprint(fingerprint)
+        if (existingFingerprint != null) {
+            return existingFingerprint.id == row.sourceAlertId
+        }
+        val inserted: Long = dao.insertAlert(
+            CapturedAlertEntity(
+                id = row.sourceAlertId,
+                fingerprint = fingerprint,
+                notificationKey = row.notificationKey,
+                sourcePackage = row.sourcePackage,
+                title = title,
+                text = text,
+                normalizedText = text,
+                postedAtEpochMs = row.occurredAtEpochMs,
+                firstSeenAtEpochMs = row.createdAtEpochMs,
+                lastSeenAtEpochMs = row.updatedAtEpochMs,
+                parserVersion = row.parserVersion ?: 0,
+                hasParsedTransaction = true
+            )
+        )
+        return inserted != -1L
+    }
+
+    private fun CsvTransactionRow.toEntity(accountIds: Map<String, String>): TransactionEntity {
+        return TransactionEntity(
+            id = id,
+            sourceAlertId = sourceAlertId,
+            sourceBankCode = sourceBankCode,
+            type = type,
+            amountMinor = amountMinor,
+            currencyCode = currencyCode,
+            channel = channel,
+            instrumentType = instrumentType,
+            instrumentLastDigits = instrumentLastDigits,
+            merchantName = merchantName,
+            reference = reference,
+            availableBalanceMinor = availableBalanceMinor,
+            confidence = confidence,
+            occurredAtEpochMs = occurredAtEpochMs,
+            createdAtEpochMs = createdAtEpochMs,
+            updatedAtEpochMs = updatedAtEpochMs,
+            deletedAtEpochMs = null,
+            isReviewed = isReviewed,
+            possibleDuplicateOfId = possibleDuplicateOfId,
+            categoryId = categoryId,
+            accountId = accountId?.let { csvId -> accountIds[csvId] },
+            transferCounterpartyAccountId = transferCounterpartyAccountId?.let { csvId -> accountIds[csvId] },
+            note = note,
+            tagsJson = tagsJson,
+            isTimeUnknown = isTimeUnknown
+        )
+    }
+
+    private fun usableLastDigits(raw: String?): String? {
+        if (raw.isNullOrBlank()) {
+            return null
+        }
+        val digits: String = raw.filter(Char::isDigit)
+        return when {
+            digits.length >= 4 -> digits.takeLast(4)
+            digits.isNotEmpty() -> digits
+            else -> null
+        }
     }
 
     private suspend fun relinkCardPayments(vararg rows: TransactionEntity?): Unit {

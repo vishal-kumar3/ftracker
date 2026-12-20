@@ -1,6 +1,8 @@
 package com.ftracker.mobile.feature.transactions.data
 
 import com.ftracker.mobile.feature.transactions.domain.CsvExportOptions
+import com.ftracker.mobile.feature.transactions.domain.CsvImportResult
+import com.ftracker.mobile.feature.transactions.domain.ExportPrivacy
 import com.ftracker.mobile.feature.transactions.domain.DeleteSyncUpdate
 import com.ftracker.mobile.feature.transactions.domain.SyncMutationResult
 import android.content.Context
@@ -40,6 +42,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.StringReader
 import java.io.StringWriter
 import java.time.Clock
 import java.time.Instant
@@ -878,6 +881,65 @@ class TransactionInboxDaoTest {
         assertEquals(1, rowCount)
         assertTrue(writer.toString().contains("unmatched_alert"))
         assertTrue(writer.toString().contains("mystery rail XYZ-999"))
+    }
+
+    @Test
+    fun importLedgerCsvRestoresExportedReviewedRowsIntoAnEmptyLedger(): Unit = runTest {
+        val input: TransactionAlertInput = createInput(
+            sourceId = "import-restore",
+            title = "HDFCBK",
+            text = "Rs.123.45 debited from A/c XX1234 on 15-APR for UPI/412839-SAMPLE SHOP. Avl Bal: Rs. 23,450.00"
+        )
+        repository.capture(input, parser.parseResult(input))
+        val transactionId: String = repository.observeInbox().first().first().transactionId!!
+        repository.approve(transactionId, categoryId = "groceries")
+        val writer = StringWriter()
+        repository.exportLedgerCsv(
+            CsvExportOptions(privacy = ExportPrivacy.FULL, showFullAlertText = true),
+            writer = writer
+        )
+        val restoredDatabase: FtrackerDatabase = Room.inMemoryDatabaseBuilder(
+            ApplicationProvider.getApplicationContext(),
+            FtrackerDatabase::class.java
+        ).allowMainThreadQueries().build()
+        try {
+            val restored: RoomTransactionInboxRepository = RoomTransactionInboxRepository(
+                database = restoredDatabase,
+                clock = fixedClock
+            )
+            val result: CsvImportResult = restored.importLedgerCsv(StringReader(writer.toString()))
+            assertEquals(1, result.insertedTransactions)
+            assertEquals(0, result.skippedTransactions)
+            val row = restoredDatabase.transactionInboxDao().findTransactionById(transactionId)
+            assertNotNull(row)
+            assertEquals(12345L, row!!.amountMinor)
+            assertEquals("groceries", row.categoryId)
+            assertTrue(row.isReviewed)
+            val again: CsvImportResult = restored.importLedgerCsv(StringReader(writer.toString()))
+            assertEquals(0, again.insertedTransactions)
+            assertEquals(1, again.skippedTransactions)
+        } finally {
+            restoredDatabase.close()
+        }
+    }
+
+    @Test
+    fun importLedgerCsvRejectsUnknownHeaderAndLeavesRoomUnchanged(): Unit = runTest {
+        val input: TransactionAlertInput = createInput(
+            sourceId = "import-bad-header",
+            title = "HDFCBK",
+            text = "Rs.123.45 debited from A/c XX1234 on 15-APR for UPI/412839-SAMPLE SHOP. Avl Bal: Rs. 23,450.00"
+        )
+        repository.capture(input, parser.parseResult(input))
+        val before: Int = database.transactionInboxDao().countActiveTransactions()
+        var failed: Boolean = false
+        try {
+            repository.importLedgerCsv(StringReader("\"date\",\"amount\"\n\"2026-12-20\",\"123.45\"\n"))
+        } catch (error: IllegalArgumentException) {
+            failed = true
+        }
+        assertTrue(failed)
+        assertEquals(before, database.transactionInboxDao().countActiveTransactions())
     }
 
     @Test

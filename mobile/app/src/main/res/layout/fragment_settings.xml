@@ -149,6 +149,25 @@
                     app:listRowSubtitle="@string/settings_rules_row_body"
                     app:listRowTitle="@string/rules_title"
                     app:listRowTrailing="chevron" />
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/autoFileFamiliarSwitch"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="@dimen/size_touch_min"
+                    android:paddingStart="@dimen/space_16"
+                    android:paddingEnd="@dimen/space_16"
+                    android:text="@string/settings_auto_file_familiar_title" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingStart="@dimen/space_16"
+                    android:paddingEnd="@dimen/space_16"
+                    android:paddingBottom="@dimen/space_12"
+                    android:text="@string/settings_auto_file_familiar_body"
+                    android:textAppearance="@style/TextAppearance.Ftracker.Body.S"
+                    android:textColor="@color/c_text_tertiary" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 

@@ -12,6 +12,7 @@ import com.ftracker.mobile.core.ui.components.TransactionKind
 import com.ftracker.mobile.core.ui.components.TransactionRowModel
 import com.ftracker.mobile.feature.home.domain.PeriodSpendComparison
 import com.ftracker.mobile.feature.home.domain.PeriodSpendSummary
+import com.ftracker.mobile.feature.transactions.domain.FamiliarSpendAutoApprove
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
 import com.ftracker.mobile.feature.insights.domain.ComparisonBasis
 import com.ftracker.mobile.feature.insights.domain.SpendPeriod
@@ -171,7 +172,8 @@ object HomeUiModels {
         moneyInTitle: String,
         spendTitle: String,
         unparsedAmountLabel: String,
-        categoryEmoji: String? = null
+        categoryEmoji: String? = null,
+        autoFiledLabel: String? = null
     ): TransactionRowModel {
         val isAmountMissing: Boolean = item.amountMinor == null || !item.hasParsedTransaction
         val kind: TransactionKind = when {
@@ -186,9 +188,12 @@ object HomeUiModels {
             else -> spendTitle
         }
         val title: String = titled(item.merchantName) ?: titled(item.accountDisplayName) ?: kindTitle
+        val autoFiled: String? = autoFiledLabel?.takeIf {
+            item.tags.contains(FamiliarSpendAutoApprove.AUTO_FILED_TAG)
+        }
         return TransactionRowModel(
             title = title,
-            subtitle = listOfNotNull(categoryLabel, dateLabel).joinToString(" · "),
+            subtitle = listOfNotNull(categoryLabel, dateLabel, autoFiled).joinToString(" · "),
             amountMinor = item.amountMinor ?: 0L,
             kind = kind,
             categoryId = item.categoryId,

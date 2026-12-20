@@ -1,8 +1,8 @@
-# CSV Ledger Export
+# CSV Ledger Export and Import
 
 ## Purpose
 
-CSV export is the user-directed portability path for the Room ledger while automatic Android backup stays off. It lets you save reviewed transactions to a file you choose. It is not encrypted backup and it is not sync.
+CSV export is the user-directed portability path for the Room ledger while automatic Android backup stays off. It lets you save reviewed transactions to a file you choose. CSV import reads that same Ftracker ledger file back and merges missing rows. It is not encrypted backup and it is not sync.
 
 Use this when:
 
@@ -34,15 +34,43 @@ TransactionInboxRepository.exportLedgerCsv
 CsvLedgerExporter.writeLedger -> user-selected Uri
 ```
 
+Import:
+
+```text
+Inbox overflow → Import CSV
+        |
+        v
+Merge confirmation dialog
+        |
+        v
+Android SAF OpenDocument (text/csv)
+        |
+        v
+NotificationsViewModel.importCsv
+        |
+        v
+CsvLedgerParser.parse (fail closed)
+        |
+        v
+TransactionInboxRepository.importLedgerCsv
+        |
+        +--> skip existing transaction / alert ids
+        +--> insert missing alerts, stub accounts, transactions
+        +--> relink card repayments
+```
+
 ## Important Files
 
 - `app/src/main/java/com/ftracker/mobile/feature/transactions/data/export/CsvLedgerExporter.kt` writes RFC-style CSV with formula-injection hardening.
+- `app/src/main/java/com/ftracker/mobile/feature/transactions/data/export/CsvLedgerParser.kt` reads that same header and rejects any other CSV.
+- `app/src/main/java/com/ftracker/mobile/feature/transactions/data/export/CsvLedgerFormat.kt` holds the shared ledger header.
 - `app/src/main/java/com/ftracker/mobile/feature/transactions/data/local/TransactionExportRow.kt` holds export projections.
 - `app/src/main/java/com/ftracker/mobile/feature/transactions/data/local/TransactionInboxDao.kt` owns the read-only export queries.
 - `app/src/main/java/com/ftracker/mobile/feature/transactions/data/RoomTransactionInboxRepository.kt` loads rows and calls the exporter.
 - `app/src/main/java/com/ftracker/mobile/feature/notifications/presentation/NotificationsFragment.kt` owns confirmation, SAF picker, and toast feedback.
 - `app/src/test/java/com/ftracker/mobile/feature/transactions/data/export/CsvLedgerExporterTest.kt` covers quoting and formula neutralization.
-- `app/src/androidTest/java/com/ftracker/mobile/feature/transactions/data/TransactionInboxDaoTest.kt` covers approved-only and unmatched optional filtering.
+- `app/src/test/java/com/ftracker/mobile/feature/transactions/data/export/CsvLedgerParserTest.kt` covers round-trip parse, formula-prefix strip, and header rejection.
+- `app/src/androidTest/java/com/ftracker/mobile/feature/transactions/data/TransactionInboxDaoTest.kt` covers approved-only and unmatched optional filtering, plus merge restore and a bad-header import that leaves Room unchanged.
 
 ## What Is Exported
 
@@ -135,7 +163,7 @@ Amounts are written as both major units (`amount`, two decimals) and minor units
 Run from the `mobile/` directory:
 
 ```shell
-./gradlew :app:testDebugUnitTest --tests 'com.ftracker.mobile.feature.transactions.data.export.CsvLedgerExporterTest'
+./gradlew :app:testDebugUnitTest --tests 'com.ftracker.mobile.feature.transactions.data.export.*'
 ./gradlew :app:connectedDebugAndroidTest --tests 'com.ftracker.mobile.feature.transactions.data.TransactionInboxDaoTest'
 ./gradlew :app:assembleDebug
 ```
@@ -146,13 +174,36 @@ Manual checks:
 2. Optional unmatched export adds `unmatched_alert` rows with `raw_alert_text`.
 3. A merchant or raw alert starting with `=` / `+` / `-` / `@` appears quoted with a leading `'` in the CSV.
 4. Failed export shows an error toast and leaves Room data unchanged.
+5. Import of a Full ledger export into an empty ledger restores the reviewed rows; importing the same file again skips those ids.
+6. A non-Ftracker CSV shows an error toast and leaves Room data unchanged.
+
+## Import
+
+Inbox overflow **Import CSV** accepts only a Ftracker ledger export with the current header. The confirm dialog states that import merges, skips ids already on the phone, and never wipes the ledger. A Full export restores identifiers as stored. A Masked export restores amounts, merchants, categories, and notes; raw text and VPAs stay masked.
+
+Merge rules:
+
+- Parse the whole file first. A bad header or row aborts with Room unchanged.
+- Store `amount_minor` as `Long` paise.
+- Keep CSV ids, review state, category, note, tags, and timestamps so a re-import is idempotent.
+- Recreate a missing source alert. Title comes from `merchant_or_title`; body from `raw_alert_text`.
+- If `account_id` is missing locally, attach to a live account with the same bank, last digits, and kind, or insert a stub. Credit-card stubs stay unapproved until a limit is saved.
+- Card statements, budgets, merchant rules, counterparties, and rewards are not in the ledger CSV and are not restored.
+
+## How To Import On Device
+
+1. Export a ledger CSV from Inbox overflow. Prefer **Full** when the file is the restore copy.
+2. Open Inbox overflow and tap **Import CSV**.
+3. Read the merge warning, then pick the `ftracker-ledger-YYYY-MM-DD.csv` file.
+4. Confirm the toast added / skipped counts. Home totals include newly inserted reviewed spends.
 
 ## Current Limitations
 
-- CSV is plaintext portability, not encrypted backup or restore.
+- CSV is plaintext portability, not encrypted backup.
 - Pending review candidates are exported only when you tick the option.
 - Soft-deleted rejected transactions are never exported.
-- Import / restore from CSV is not implemented.
+- Import restores the ledger CSV only. `card_statements.csv` is not imported.
+- Import does not restore budgets, merchant rules, counterparties, rewards, or `transaction_facts`.
 - Opening the file in cloud-synced folders (Drive, Dropbox, etc.) is the user's choice and risk; the app cannot make that safe.
 
 Exported transaction rows include `account_id`, `account_name`, and `transfer_counterparty_account_id` when present.
@@ -161,4 +212,4 @@ Exported transaction rows include `account_id`, `account_name`, and `transfer_co
 
 - Add passphrase-protected encrypted backup / restore before Ktor sync.
 - Add optional date-range filters once the ledger is large enough to need them.
-- Add CSV import only if restore-from-export becomes a real requirement.
+- Import `card_statements.csv` and the other Room tables that the ledger CSV omits.

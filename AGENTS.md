@@ -32,7 +32,7 @@ Do not invent a cloud API, SMS inbox reader, Jetpack Compose UI, extra Gradle mo
 
 - Money is `Long` **paise** (`amountMinor`). Never `Double`/`Float` for amounts.
 - Currency is INR. Statement-day matching uses `Asia/Kolkata` (`StatementLineMatcher.IST`).
-- Android auto-backup is off (`allowBackup=false`). Do not turn it on. CSV export is the portability path; encrypted backup is still future work.
+- Android auto-backup is off (`allowBackup=false`). Do not turn it on. CSV export and ledger CSV import are the portability path; encrypted backup is still future work.
 - Notification listener only — no `READ_SMS` / `RECEIVE_SMS` unless the user explicitly asks and accepts the permission tradeoff.
 - Sync Mode is an **attended** LAN session: explicit start/stop, in-memory 4-digit PIN, plain HTTP, CORS only for Vite `localhost:5173` / `127.0.0.1:5173`. PIN is never persisted (phone or browser).
 - Sync mutations are last-write-wins on `updatedAtEpochMs` (strictly newer). Stale writes return `409`.
@@ -68,7 +68,7 @@ There is no root Gradle or npm workspace. `mobile/` and `web/` are sibling proje
 | Regex IDs + ADB fixtures | `mobile/docs/supported_transaction_patterns.md` |
 | Ktor Sync API, PIN, import reconciliation | `mobile/docs/local_sync.md` |
 | Phone Inbox (card + compact, categories) | `mobile/docs/inbox.md` |
-| CSV export contract | `mobile/docs/csv_export.md` |
+| CSV export and import contract | `mobile/docs/csv_export.md` |
 | Dashboard implementation | `web/README.md` |
 | Design tokens (names, roles, unmapped) | `docs/design-tokens.md` (rule: `.cursor/rules/design-tokens.mdc`) |
 | Plan vs implementation gaps | `docs/canvases/plan-implementation-gaps.canvas.tsx` |
@@ -93,7 +93,7 @@ Settings → Start Sync Mode → SyncForegroundService → Ktor :8080
 
 **Statement import:** PDF bytes stay in the browser (`web/src/lib/statements/*`). Only parsed rows POST to `POST /api/v1/imports/statements`. Phone reconciles against notification captures (`StatementLineMatcher`); misses insert as reviewed rows tagged `statement_only`.
 
-**Spend math:** period spend = reviewed DEBIT (except `repayment` / `bill_payment` tags) − reviewed CREDIT tagged `refund` or `cashback`, floored at ₹0 (refunds larger than spends show ₹0, on phone and web). Unreviewed Inbox rows and flagged possible-duplicates (`possibleDuplicateOfId`) are excluded. Possible duplicates are flagged by a valid explicit reference (UPI Ref / UTR / Ref No) with matching type, amount, and a ±3-day IST window, or by the same identified account (or, when either row has no identified account, the same source bank), amount, close occurrence time, and similar merchant when known (known gateway prefixes like `RSP*` and legal suffixes like `PVT LTD` are ignored). The same notification text re-posted under a new key within ±60 s is stored once (Gmail re-posts one email). Approving a flagged row as a new spend clears the duplicate flag so it counts in spend and sync totals. Untagged credits (salary, UPI receive) do not reduce spend. Refund / cashback / repayment / bill-payment captures auto-categorize and auto-approve (skip Inbox) unless flagged as a possible duplicate; cashback and repayment with no identified account wait in Inbox. See `PeriodSpend` and `MoneyInSignals`.
+**Spend math:** period spend = reviewed DEBIT (except `repayment` / `bill_payment` tags) − reviewed CREDIT tagged `refund` or `cashback`, floored at ₹0 (refunds larger than spends show ₹0, on phone and web). Unreviewed Inbox rows and flagged possible-duplicates (`possibleDuplicateOfId`) are excluded. Possible duplicates are flagged by a valid explicit reference (UPI Ref / UTR / Ref No) with matching type, amount, and a ±3-day IST window, or by the same identified account (or, when either row has no identified account, the same source bank), amount, close occurrence time, and similar merchant when known (known gateway prefixes like `RSP*` and legal suffixes like `PVT LTD` are ignored). The same notification text re-posted under a new key within ±60 s is stored once (Gmail re-posts one email). Approving a flagged row as a new spend clears the duplicate flag so it counts in spend and sync totals. Untagged credits (salary, UPI receive) do not reduce spend. Refund / cashback / repayment / bill-payment captures auto-categorize and auto-approve (skip Inbox) unless flagged as a possible duplicate; cashback and repayment with no identified account wait in Inbox. Familiar merchant debits can also skip Inbox (`FamiliarSpendAutoApprove`) when Settings → Auto-file familiar spends is on, tagged `auto_filed`. See `PeriodSpend` and `MoneyInSignals`.
 
 ## Data (Room v24)
 
@@ -116,7 +116,7 @@ Database: `FtrackerDatabase` → `mobile/schemas/com.ftracker.mobile.core.databa
 | `merchant_rules` | Merchant substring → categoryId |
 | `ledger_categories` | User-editable category catalog (seeded with the 13 built-in ids); optional `emoji` for custom rows |
 
-Transaction extras: `note`, `tagsJson` (normalized lowercase tags, max 8 × 32 chars), and `isTimeUnknown`. Known tags: `refund`, `cashback`, `repayment`, `bill_payment`, `statement_only`, and the user-set money kinds `own_transfer`, `investment`, `split_payback`, `one_off` (plus the `not_one_off` and `not_recurring` corrections). All spend rules go through `SpendFilter` (web `spendKindOf`).
+Transaction extras: `note`, `tagsJson` (normalized lowercase tags, max 8 × 32 chars), and `isTimeUnknown`. Known tags: `refund`, `cashback`, `repayment`, `bill_payment`, `statement_only`, `auto_filed`, and the user-set money kinds `own_transfer`, `investment`, `split_payback`, `one_off` (plus the `not_one_off` and `not_recurring` corrections). All spend rules go through `SpendFilter` (web `spendKindOf`).
 
 Manual composition root: `FtrackerApplication`. ViewModels read repositories from the `Application`. Do not add Hilt/Koin unless asked.
 
@@ -140,7 +140,7 @@ Manual composition root: `FtrackerApplication`. ViewModels read repositories fro
 | Manual spend create | `TransactionInboxRepository.createManual`, Home **Add a spend**, `POST /api/v1/transactions` |
 | Dashboard filters / spend | `web/src/lib/analytics/dashboardFilters.ts`, `aggregates.ts` |
 | Hash routes / shell | `web/src/lib/router.ts`, `web/src/App.svelte` |
-| CSV export | `CsvLedgerExporter.kt` |
+| CSV export / import | `CsvLedgerExporter.kt`, `CsvLedgerParser.kt` |
 | Room migration | `FtrackerDatabase.kt` + `FtrackerDatabaseMigrationTest.kt` |
 | Is this feature shipped / still a gap? | `docs/canvases/plan-implementation-gaps.canvas.tsx` |
 | Phone daily-use UX / copy / layout issues | `docs/canvases/real-user-ux-audit.canvas.tsx` |

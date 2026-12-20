@@ -240,6 +240,7 @@
     <string name="statement_status_partial">Partial</string>
     <string name="statement_status_overdue">Overdue</string>
     <string name="export_menu">Export CSV</string>
+    <string name="import_menu">Import CSV</string>
     <string name="export_csv_reviewed_only">Reviewed only</string>
     <string name="export_csv_include_raw">Include raw alerts</string>
     <string name="show_alert_details">Show alert</string>
@@ -356,6 +357,12 @@
     <string name="export_csv_choose_location">Choose location</string>
     <string name="export_csv_cancel">Cancel</string>
     <string name="export_csv_failed">CSV export failed. Your Room data is unchanged.</string>
+    <string name="import_csv_confirm_title">Import CSV?</string>
+    <string name="import_csv_confirm_body">Ftracker will merge a ledger CSV exported from this app. Existing rows with the same id stay as they are, and the ledger is never wiped. The file is plaintext. A Full export is needed for a complete restore of identifiers; a Masked export keeps masked raw text and VPAs. If the file cannot be read, Room stays unchanged. This is not a full backup of budgets, rules, or card statements.</string>
+    <string name="import_csv_action">Import CSV</string>
+    <string name="import_csv_failed">CSV import failed. Your Room data is unchanged.</string>
+    <string name="import_csv_success">CSV import complete: %1$d added, %2$d skipped.</string>
+    <string name="import_csv_no_picker">No file picker on this device, so the CSV could not be opened.</string>
     <plurals name="export_csv_success">
         <item quantity="one">CSV export complete: %d row.</item>
         <item quantity="other">CSV export complete: %d rows.</item>
@@ -368,6 +375,9 @@
     <string name="settings_appearance_row_cd">Appearance, %1$s</string>
     <string name="settings_spending_section">Spending</string>
     <string name="settings_spending_body">Set category caps and merchant rules on this phone. They apply when you approve Inbox items.</string>
+    <string name="settings_auto_file_familiar_title">Auto-file familiar spends</string>
+    <string name="settings_auto_file_familiar_body">When you’ve approved the same payee and category before, new alerts skip Inbox. Possible duplicates and transfers are never auto-filed.</string>
+    <string name="home_auto_filed">Auto-filed</string>
     <string name="budgets_title">Budgets</string>
     <string name="budgets_body">Leave a cap blank to skip that category. Amounts are rupees for this month on Home.</string>
     <string name="budgets_amount_hint">₹ / month</string>
