@@ -368,6 +368,9 @@
     <string name="settings_appearance_row_cd">Appearance, %1$s</string>
     <string name="settings_spending_section">Spending</string>
     <string name="settings_spending_body">Set category caps and merchant rules on this phone. They apply when you approve Inbox items.</string>
+    <string name="settings_auto_file_familiar_title">Auto-file familiar spends</string>
+    <string name="settings_auto_file_familiar_body">When you’ve approved the same payee and category before, new alerts skip Inbox. Possible duplicates and transfers are never auto-filed.</string>
+    <string name="home_auto_filed">Auto-filed</string>
     <string name="budgets_title">Budgets</string>
     <string name="budgets_body">Leave a cap blank to skip that category. Amounts are rupees for this month on Home.</string>
     <string name="budgets_amount_hint">₹ / month</string>

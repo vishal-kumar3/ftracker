@@ -11,5 +11,6 @@ data class SettingsUiState(
     val serviceName: String? = null,
     val errorMessage: String? = null,
     val areDueRemindersEnabled: Boolean = false,
+    val isFamiliarAutoFileEnabled: Boolean = true,
     val themePreference: ThemePreference = ThemePreference.SYSTEM
 )

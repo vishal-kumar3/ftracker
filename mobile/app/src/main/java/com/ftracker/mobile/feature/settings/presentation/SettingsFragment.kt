@@ -138,6 +138,12 @@ class SettingsFragment : Fragment() {
                 viewModel.onEvent(SettingsEvent.SetDueRemindersEnabled(isEnabled = isChecked))
             }
         }
+        viewBinding.autoFileFamiliarSwitch.setOnCheckedChangeListener { switchView, isChecked ->
+            if (switchView.isPressed) {
+                HapticFeedbacks.performClick(switchView)
+                viewModel.onEvent(SettingsEvent.SetFamiliarAutoFileEnabled(isEnabled = isChecked))
+            }
+        }
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch {
@@ -182,6 +188,9 @@ class SettingsFragment : Fragment() {
         viewBinding.serviceNameValue.text = state.serviceName.orEmpty()
         if (viewBinding.dueRemindersSwitch.isChecked != state.areDueRemindersEnabled) {
             viewBinding.dueRemindersSwitch.isChecked = state.areDueRemindersEnabled
+        }
+        if (viewBinding.autoFileFamiliarSwitch.isChecked != state.isFamiliarAutoFileEnabled) {
+            viewBinding.autoFileFamiliarSwitch.isChecked = state.isFamiliarAutoFileEnabled
         }
         viewBinding.errorText.isVisible = !state.errorMessage.isNullOrBlank()
         viewBinding.errorText.text = state.errorMessage.orEmpty()
