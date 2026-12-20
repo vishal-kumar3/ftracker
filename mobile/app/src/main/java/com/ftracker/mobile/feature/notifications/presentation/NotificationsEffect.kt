@@ -30,6 +30,10 @@ sealed interface NotificationsEffect {
         @PluralsRes val messageResId: Int,
         val quantity: Int
     ) : NotificationsEffect
+    data class ShowImportCsvResult(
+        val inserted: Int,
+        val skipped: Int
+    ) : NotificationsEffect
     data class OfferUndo(
         @StringRes val messageResId: Int,
         val undo: InboxUndo,

@@ -223,7 +223,7 @@ BankTransactionPattern(
 - A missed parse is expected for unknown formats; add a fixture and pattern rather than hiding the raw finance-like alert.
 - Some bank SMS bodies use Unicode Mathematical Sans-Serif (or similar) lookalikes. NFKC handles the common compatibility cases; if a new obfuscation form does not normalize to ASCII, add a fixture and extend normalization intentionally.
 - Possible duplicates are advisory only; users must approve or reject them.
-- Automatic Android backup is disabled. CSV export is implemented for reviewed ledger portability; see [`csv_export.md`](./csv_export.md). Encrypted backup is still pending.
+- Automatic Android backup is disabled. CSV export and ledger CSV import are implemented for reviewed ledger portability; see [`csv_export.md`](./csv_export.md). Encrypted backup is still pending.
 
 ## Validation
 

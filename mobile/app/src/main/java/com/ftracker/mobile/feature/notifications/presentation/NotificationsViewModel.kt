@@ -55,6 +55,7 @@ class NotificationsViewModel internal constructor(
     private val readString: (Int, List<Any>) -> String,
     private val readListenerStatus: () -> ListenerStatus,
     private val openOutput: (Uri) -> OutputStream?,
+    private val openInput: (Uri) -> java.io.InputStream? = { null },
     private val nowEpochMs: () -> Long = System::currentTimeMillis
 ) : ViewModel() {
     constructor(application: Application) : this(
@@ -79,7 +80,8 @@ class NotificationsViewModel internal constructor(
                 )
             )
         },
-        openOutput = { uri: Uri -> application.contentResolver.openOutputStream(uri) }
+        openOutput = { uri: Uri -> application.contentResolver.openOutputStream(uri) },
+        openInput = { uri: Uri -> application.contentResolver.openInputStream(uri) }
     )
 
     data class ListenerStatus(val isEnabled: Boolean, val isCaptureLikelyAlive: Boolean)
@@ -292,6 +294,7 @@ class NotificationsViewModel internal constructor(
                 uri = event.uri,
                 successResId = R.plurals.export_statements_csv_success
             ) { writer -> repository.exportCardStatementsCsv(writer, event.privacy) }
+            is NotificationsEvent.ImportCsv -> importCsv(event.uri)
             NotificationsEvent.ToggleCompactView -> {
                 val isCompact: Boolean = !mutableUiState.value.isCompactView
                 persistCompactView(isCompact)
@@ -571,6 +574,31 @@ class NotificationsViewModel internal constructor(
                 mutableEffects.emit(NotificationsEffect.ShowMessage(R.string.export_csv_failed))
             }
             mutableUiState.update { currentState -> currentState.copy(isExporting = false) }
+        }
+    }
+
+    private fun importCsv(uri: Uri): Unit {
+        viewModelScope.launch {
+            mutableUiState.update { currentState -> currentState.copy(isImporting = true) }
+            runCatching {
+                withContext(Dispatchers.IO) {
+                    val inputStream: java.io.InputStream = openInput(uri)
+                        ?: error("Import source could not be opened")
+                    inputStream.bufferedReader(StandardCharsets.UTF_8).use { reader ->
+                        repository.importLedgerCsv(reader)
+                    }
+                }
+            }.onSuccess { result ->
+                mutableEffects.emit(
+                    NotificationsEffect.ShowImportCsvResult(
+                        inserted = result.insertedCount,
+                        skipped = result.skippedCount
+                    )
+                )
+            }.onFailure {
+                mutableEffects.emit(NotificationsEffect.ShowMessage(R.string.import_csv_failed))
+            }
+            mutableUiState.update { currentState -> currentState.copy(isImporting = false) }
         }
     }
 
