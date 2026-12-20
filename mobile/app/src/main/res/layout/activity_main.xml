@@ -37,4 +37,15 @@
         app:layout_constraintStart_toStartOf="parent"
         app:menu="@menu/main_bottom_navigation" />
 
+    <com.ftracker.mobile.core.ui.components.ToastView
+        android:id="@+id/activityToast"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/screen_padding"
+        android:layout_marginEnd="@dimen/screen_padding"
+        android:layout_marginBottom="@dimen/space_8"
+        app:layout_constraintBottom_toTopOf="@id/bottomNavDivider"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent" />
+
 </androidx.constraintlayout.widget.ConstraintLayout>

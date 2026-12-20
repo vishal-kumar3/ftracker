@@ -9,6 +9,7 @@ import androidx.navigation.fragment.NavHostFragment
 import androidx.navigation.ui.NavigationUI
 import com.ftracker.mobile.core.ui.HapticFeedbacks
 import com.ftracker.mobile.core.ui.applySystemBarInsets
+import com.ftracker.mobile.core.ui.components.ToastModel
 import com.ftracker.mobile.databinding.ActivityMainBinding
 import com.ftracker.mobile.feature.accounts.presentation.CardDetailFragment
 import com.ftracker.mobile.feature.accounts.reminders.StatementDueScheduler
@@ -35,6 +36,7 @@ class MainActivity : AppCompatActivity() {
             NavigationUI.onNavDestinationSelected(menuItem, navController)
         }
         navController.addOnDestinationChangedListener { _, destination, _ ->
+            binding.activityToast.dismiss()
             val checkedId: Int = when (destination.id) {
                 R.id.cardDetailFragment -> R.id.accountsFragment
                 R.id.budgetsFragment, R.id.rulesFragment -> R.id.settingsFragment
@@ -58,6 +60,14 @@ class MainActivity : AppCompatActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         openCardFromIntent(intent)
+    }
+
+    fun showFeedbackToast(model: ToastModel, onAction: (() -> Unit)?): Unit {
+        binding.activityToast.show(model, onAction)
+    }
+
+    fun dismissFeedbackToast(): Unit {
+        binding.activityToast.dismiss()
     }
 
     fun updateInboxBadge(pendingCount: Int): Unit {

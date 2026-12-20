@@ -40,7 +40,7 @@ CsvLedgerExporter.writeLedger -> user-selected Uri
 - `app/src/main/java/com/ftracker/mobile/feature/transactions/data/local/TransactionExportRow.kt` holds export projections.
 - `app/src/main/java/com/ftracker/mobile/feature/transactions/data/local/TransactionInboxDao.kt` owns the read-only export queries.
 - `app/src/main/java/com/ftracker/mobile/feature/transactions/data/RoomTransactionInboxRepository.kt` loads rows and calls the exporter.
-- `app/src/main/java/com/ftracker/mobile/feature/notifications/presentation/NotificationsFragment.kt` owns confirmation, SAF picker, and snackbar feedback.
+- `app/src/main/java/com/ftracker/mobile/feature/notifications/presentation/NotificationsFragment.kt` owns confirmation, SAF picker, and toast feedback.
 - `app/src/test/java/com/ftracker/mobile/feature/transactions/data/export/CsvLedgerExporterTest.kt` covers quoting and formula neutralization.
 - `app/src/androidTest/java/com/ftracker/mobile/feature/transactions/data/TransactionInboxDaoTest.kt` covers approved-only and unmatched optional filtering.
 
@@ -128,7 +128,7 @@ Amounts are written as both major units (`amount`, two decimals) and minor units
 4. Leave **Include unsupported raw alerts** unchecked for a ledger-only dump, or check it when you need parser fixtures. The body switches to the stronger warning when checked.
 5. Tap **Export** or **Cancel**. The dialog no longer stacks two export actions around Cancel.
 6. Choose a private destination in the system file picker. Suggested name uses the Asia/Kolkata calendar date: `ftracker-ledger-YYYY-MM-DD.csv`.
-7. Confirm the snackbar row count, then open the file in a local spreadsheet or text editor.
+7. Confirm the toast row count, then open the file in a local spreadsheet or text editor.
 
 ## Validation
 
@@ -145,7 +145,7 @@ Manual checks:
 1. Approved-only export contains reviewed transactions and omits pending / rejected rows.
 2. Optional unmatched export adds `unmatched_alert` rows with `raw_alert_text`.
 3. A merchant or raw alert starting with `=` / `+` / `-` / `@` appears quoted with a leading `'` in the CSV.
-4. Failed export shows an error snackbar and leaves Room data unchanged.
+4. Failed export shows an error toast and leaves Room data unchanged.
 
 ## Current Limitations
 

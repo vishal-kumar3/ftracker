@@ -1,24 +1,22 @@
 package com.ftracker.mobile.core.ui
 
-import android.view.View
 import androidx.fragment.app.Fragment
+import com.ftracker.mobile.MainActivity
 import com.ftracker.mobile.R
-import com.google.android.material.snackbar.Snackbar
+import com.ftracker.mobile.core.ui.components.ToastModel
+import com.ftracker.mobile.core.ui.components.ToastType
 
 fun Fragment.showAnchoredSnackbar(
     message: CharSequence,
     actionLabelRes: Int? = null,
     onAction: (() -> Unit)? = null
 ): Unit {
-    val root: View = view ?: return
-    val bar: Snackbar = Snackbar.make(root, message, Snackbar.LENGTH_LONG)
-    activity?.findViewById<View>(R.id.bottomNavigation)?.let { nav ->
-        bar.anchorView = nav
-    }
-    if (actionLabelRes != null && onAction != null) {
-        bar.setAction(actionLabelRes) { onAction() }
-    }
-    bar.show()
+    val host: MainActivity = activity as? MainActivity ?: return
+    val actionLabel: String? = actionLabelRes?.let { resId -> host.getString(resId) }
+    host.showFeedbackToast(
+        ToastModel(toastTypeFor(message.toString(), actionLabel), message.toString(), actionLabel),
+        onAction
+    )
 }
 
 fun Fragment.showAnchoredSnackbar(
@@ -26,6 +24,21 @@ fun Fragment.showAnchoredSnackbar(
     actionLabelRes: Int? = null,
     onAction: (() -> Unit)? = null
 ): Unit {
-    val root: View = view ?: return
-    showAnchoredSnackbar(root.context.getString(messageResId), actionLabelRes, onAction)
+    showAnchoredSnackbar(getString(messageResId), actionLabelRes, onAction)
+}
+
+internal fun toastTypeFor(message: String, actionLabel: String?): ToastType {
+    val text: String = message.lowercase()
+    val isError: Boolean = text.contains("fail") ||
+        text.contains("error") ||
+        text.contains("couldn't") ||
+        text.contains("could not") ||
+        text.contains("can't")
+    if (isError) {
+        return ToastType.ERROR
+    }
+    if (!actionLabel.isNullOrBlank()) {
+        return ToastType.UNDO
+    }
+    return ToastType.SUCCESS
 }

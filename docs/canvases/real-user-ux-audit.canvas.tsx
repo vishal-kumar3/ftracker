@@ -95,7 +95,7 @@ export default function RealUserUxAudit() {
       </Stack>
 
       <Callout tone="info" title="Phone-only daily use still has sharp edges">
-        Accounts Mark paid has snackbar Undo, Add sits in the Cards header, and
+        Accounts Mark paid has toast Undo, Add sits in the Cards header, and
         card detail has a back chevron plus statement min/paid. Statement import
         and prior months still live on the dashboard.
       </Callout>
@@ -339,8 +339,8 @@ export default function RealUserUxAudit() {
             "Low",
             "Shipped",
             "Global",
-            "Snackbars sit above the bottom nav",
-            "showAnchoredSnackbar anchors to R.id.bottomNavigation on Home, Inbox, Accounts, card detail, and Settings.",
+            "Feedback toasts sit above the bottom nav and can be dismissed",
+            "showAnchoredSnackbar now shows the activity ToastView above the bottom nav. Inbox keeps a fragment toast 8dp above the action row. Swipe or tap the message dismisses; Undo stays a separate action. ADB 20 Dec: Inbox Approve, swipe toast, Approve next card; Home delete Undo; Accounts Mark paid Undo paid.",
           ],
           [
             "Low",
@@ -423,8 +423,8 @@ export default function RealUserUxAudit() {
             "Low",
             "Shipped",
             "Accounts list Mark paid",
-            "Mark paid on the due list has snackbar Undo",
-            "ADB 14 Aug HDFC ••••0384: Statement marked paid + Undo paid. Paid-group Undo paid button kept.",
+            "Mark paid on the due list has toast Undo",
+            "ADB 20 Dec synthetic SBI ••••6402: Statement marked paid + Undo paid. Swipe dismissed the toast. Paid-group Undo paid button kept.",
           ],
           [
             "Low",
@@ -545,7 +545,7 @@ export default function RealUserUxAudit() {
           <CardBody>
             <Text>
               Card queue with remaining count and a badge is the right shape.
-              Groceries + Approve moved BigBasket with snackbar Undo. Compact
+              Groceries + Approve moved BigBasket with toast Undo. Compact
               Reject also Undid. Refund ₹499 and cashback ₹50 skipped the queue
               (auto-approve). Promo and sale posts did not become rows. Filter
               sheet has All/Supported/Unsupported, date chips, and per-account

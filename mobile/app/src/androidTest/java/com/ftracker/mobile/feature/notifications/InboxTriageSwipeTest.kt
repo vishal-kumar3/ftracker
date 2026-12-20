@@ -7,6 +7,7 @@ import android.widget.TextView
 import androidx.appcompat.view.ContextThemeWrapper
 import androidx.core.view.ViewCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
+import androidx.core.view.isVisible
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -217,15 +218,39 @@ class InboxTriageSwipeTest {
     fun undoToast_invokesUndoAndDismisses(): Unit {
         val clicks: AtomicInteger = AtomicInteger(0)
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
-            val themed: ContextThemeWrapper = ContextThemeWrapper(
-                ApplicationProvider.getApplicationContext(),
-                R.style.Theme_Ftracker
-            )
-            val toast: ToastView = ToastView(themed)
+            val toast: ToastView = toastView()
             toast.show(ToastModel(ToastType.UNDO, "Filed", "Undo")) { clicks.incrementAndGet() }
             toast.findViewById<View>(R.id.toastAction).performClick()
         }
         assertEquals(1, clicks.get())
+    }
+
+    @Test
+    fun undoToast_swipeDismissesWithoutUndo(): Unit {
+        val clicks: AtomicInteger = AtomicInteger(0)
+        lateinit var toast: ToastView
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            toast = toastView()
+            toast.show(ToastModel(ToastType.UNDO, "Filed", "Undo")) { clicks.incrementAndGet() }
+            layoutToast(toast)
+            val y: Float = toast.height / 2f
+            drag(toast, toast.width * 0.2f, y, toast.width * 0.8f, y)
+        }
+        assertEquals(0, clicks.get())
+        waitUntilHidden(toast)
+    }
+
+    @Test
+    fun undoToast_tapMessageDismissesWithoutUndo(): Unit {
+        val clicks: AtomicInteger = AtomicInteger(0)
+        lateinit var toast: ToastView
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            toast = toastView()
+            toast.show(ToastModel(ToastType.UNDO, "Filed", "Undo")) { clicks.incrementAndGet() }
+            toast.findViewById<View>(R.id.toastMessage).performClick()
+        }
+        assertEquals(0, clicks.get())
+        waitUntilHidden(toast)
     }
 
     @Test
@@ -248,6 +273,43 @@ class InboxTriageSwipeTest {
             assertTrue(binding.approveButton.measuredHeight >= min)
             assertTrue(binding.discardButton.measuredHeight >= min)
         }
+    }
+
+    private fun toastView(): ToastView {
+        val themed: ContextThemeWrapper = ContextThemeWrapper(
+            ApplicationProvider.getApplicationContext(),
+            R.style.Theme_Ftracker
+        )
+        return ToastView(themed)
+    }
+
+    private fun layoutToast(toast: ToastView): Unit {
+        val density: Float = toast.resources.displayMetrics.density
+        val width: Int = (360f * density).toInt()
+        toast.measure(
+            View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+        )
+        toast.layout(0, 0, toast.measuredWidth, toast.measuredHeight)
+    }
+
+    private fun waitUntilHidden(toast: ToastView): Unit {
+        val deadline: Long = System.currentTimeMillis() + 1_000L
+        while (System.currentTimeMillis() < deadline) {
+            var visible: Boolean = true
+            InstrumentationRegistry.getInstrumentation().runOnMainSync {
+                visible = toast.isVisible
+            }
+            if (!visible) {
+                return
+            }
+            Thread.sleep(20L)
+        }
+        var visible: Boolean = true
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            visible = toast.isVisible
+        }
+        assertTrue(!visible)
     }
 
     private fun inflate(): ItemInboxReviewCardBinding {
