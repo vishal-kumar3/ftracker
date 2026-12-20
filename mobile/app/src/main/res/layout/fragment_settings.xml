@@ -110,6 +110,22 @@
                     android:layout_height="wrap_content"
                     android:minHeight="@dimen/min_touch_target"
                     android:text="@string/rules_title" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/content_spacing"
+                    android:text="@string/settings_auto_file_familiar_body"
+                    android:textAppearance="?attr/textAppearanceBodyMedium"
+                    android:textColor="?attr/colorOnSurfaceVariant" />
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/autoFileFamiliarSwitch"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/content_spacing"
+                    android:minHeight="@dimen/min_touch_target"
+                    android:text="@string/settings_auto_file_familiar_title" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 

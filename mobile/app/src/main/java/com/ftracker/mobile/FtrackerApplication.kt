@@ -18,6 +18,7 @@ import com.ftracker.mobile.feature.budgets.data.RoomCategoryBudgetStore
 import com.ftracker.mobile.feature.budgets.domain.CategoryBudgetStore
 import com.ftracker.mobile.feature.rules.data.RoomMerchantRuleStore
 import com.ftracker.mobile.feature.rules.domain.MerchantRuleStore
+import com.ftracker.mobile.feature.settings.AutoFilePreferences
 import com.ftracker.mobile.feature.settings.ThemePreferences
 import com.ftracker.mobile.feature.transactions.data.RoomCategoryStore
 import com.ftracker.mobile.feature.transactions.data.RoomTransactionInboxRepository
@@ -50,7 +51,8 @@ class FtrackerApplication : Application() {
             onStatementCaptured = { statement ->
                 StatementDueScheduler.scheduleReminders(this, statement)
             },
-            ruleStore = merchantRuleStore
+            ruleStore = merchantRuleStore,
+            isFamiliarAutoFileEnabled = { AutoFilePreferences(this).isFamiliarAutoFileEnabled() }
         )
     }
     val categoryBudgetStore: CategoryBudgetStore by lazy {
