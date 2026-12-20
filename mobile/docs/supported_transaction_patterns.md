@@ -32,7 +32,7 @@ Before any bank regex runs, the NFKC-normalized `title + body` must:
 
 1. Contain an INR amount (`₹` / `Rs.` / `Rs` / `INR` + number) that is not zero (`₹0` / `Rs 0` / `INR 0.0`).
 2. Contain a strong verb: `debited`, `credited`, `deducted`, `spent`, `paid`, `withdrawn`, `transferred`, `received`, `deposited`, `has been used`, `refunded`, `reversed`, `refund`, `reversal`, `repayment`, `bill payment`, `payment of`, `payment received`, `credited by`, `credited with`. Verbs are letter-bounded, so `Prepaid` / `unpaid` do not count as `paid` (order mails with "Mode of Payment Prepaid … Total Amount ₹N" are not candidates); a digit may touch a verb (`Rs.500debited`).
-3. Not contain a hard promo signal: `cashback offer`, `apply now`, `pre-approved`, `pre approved`. Soft promo words (`offer`, `sale`, `discount`) drop the alert only when there is no completed-payment verb (`debited`, `paid`, `spent`, …).
+3. Not contain a hard promo signal: `cashback offer`, `apply now`, `pre-approved`, `pre approved`, `voucher`, `payment reminder`, `bill payment is due`, `points worth`. `payment reminder` and `points worth` drop even when the title is a trusted bank sender (for example SBI Rewardz). An EMI-conversion promo (`eligible for conversion to EMI`, including “Ignore if paid”) is noise before the gate. Order confirmation (`order #`, `order is confirmed`, `order confirmation`) is noise when there is no account mask and the sender is not a trusted bank. Soft promo words (`offer`, `sale`, `discount`) drop the alert only when there is no completed-payment verb (`debited`, `paid`, `spent`, …).
 4. Not contain failed-payment wording: `has failed`.
 
 Bare “statement” (Gmail brokerage, “statement is ready”, marketing “statement-making”) is not a finance signal. Credit-card bill SMS with total due + pay-by date still match via `parseStatement` before this gate.
@@ -88,6 +88,8 @@ First match wins. Bank-specific rules sit above generics:
 19. `generic-refund-of`
 20. `generic-refund`
 21. `generic-cashback`
+21a. `generic-cashback-of`
+21b. `slice-savings-transfer`
 22. `generic-received-in-account`
 23. `sbi-imps-credit`
 23a. `icici-imobile-imps-credit-email`
@@ -107,7 +109,7 @@ First match wins. Bank-specific rules sit above generics:
 
 `sbi-credit-card-spent`, `slice-credit-card-spent`, and `axis-credit-card-spent` must stay above `axis-upi-debit`. After NFKC, `spent … at MERCHANT` matches the Axis UPI rule and would mis-label those credit-card alerts.
 
-`generic-refund` / `generic-refund-of` / `generic-cashback` must stay above `generic-credit` / `generic-money-in` so those CREDITS are not treated as ordinary money-in.
+`generic-refund` / `generic-refund-of` / `generic-cashback` / `generic-cashback-of` must stay above `generic-credit` / `generic-money-in` so those CREDITS are not treated as ordinary money-in. `slice-savings-transfer` is a `TRANSFER` (out of spend).
 
 `kotak-upi-credit` stays above `generic-received-in-account` (same verb-first shape, Kotak-specific). `kotak-upi-debit` stays above generic debits. `generic-debit-no-balance` stays above `generic-debit` and fails when `avl|available|bal` remains so those bodies keep the balance capture. `axis-upi-debit` / `icici-debit` use `\bto\b` so `towards MERCHANT` is not stolen as `to` + `wards`.
 
@@ -131,7 +133,7 @@ A repayment CREDIT with no card digits goes to the issuer's only active credit c
 
 Amounts are stored as paise (`Rs.450.00` → `45000`).
 
-Instrument last digits are also recovered by a shared fallback in `RegexTransactionParser` when a pattern does not capture `instrument`: masks after `a/c|acct|account|card`, and bare digits after `ending` / `ending with`.
+Instrument last digits are also recovered by a shared fallback in `RegexTransactionParser` when a pattern does not capture `instrument`: masks after `a/c|acct|account|card` (optional `no.` / `:` / `#`), and bare digits after `ending` / `ending with`. A period after `account` is not a mask, so `account. ₹200` does not count as an instrument signal.
 
 ---
 
@@ -653,6 +655,30 @@ adb shell "cmd notification post -t \"HDFCBK\" generic_cashback \"Rs.50.00 cashb
 
 ---
 
+## 19a. `generic-cashback-of`
+
+**Bank:** detected from title/text when possible · **Type:** `CREDIT` · **Tag:** `cashback`
+
+**Matches:** `cashback of Rs|INR amount`. Card digits are optional. Cashback with no identified account stays in Inbox.
+
+**Synthetic example:** `Cashback of Rs.25.00 has been credited to your HDFC Bank Credit Card.`
+
+**Expect:** `CREDIT ₹25.00 • HDFC` with tag `cashback`. Promo `cashback offer` still fails the finance gate.
+
+---
+
+## 19b. `slice-savings-transfer`
+
+**Bank:** `SLICE` · **Type:** `TRANSFER` · **Instrument:** `ACCOUNT`
+
+**Matches:** `You transferred Rs|INR amount from … to slice xxNNNN savings`.
+
+**Synthetic example:** `You transferred Rs. 1,100.00 from Emergency fund to slice xx2468 savings successfully.`
+
+**Expect:** `TRANSFER ₹1,100.00 • SLICE • **2468` (not spend).
+
+---
+
 ## 20. `generic-received-in-account`
 
 **Bank:** detected via aliases (`State Bank Of India` → `SBI`) · **Type:** `CREDIT` · **Channel:** `UPI` · **Instrument:** `ACCOUNT`
@@ -807,11 +833,13 @@ adb shell "cmd notification post -t \"JK-SBIPSG-T\" sbi_imps \"Dear Customer, Yo
 
 **Bank:** trusted sender (for example `SBIINB`) · **Type:** `CREDIT` · **Channel:** resolved from text · **Instrument:** `ACCOUNT`
 
-**Matches:** `A/c XXNNNN credited:Rs.N ... from NAME`, optionally followed by `Avl Bal: Rs.N`; channel is inferred from UPI/IMPS/NEFT wording when present.
+**Matches:** `A/c XXNNNN credited:Rs.N`, optional `from NAME`, optional balance as `Avl Bal: Rs.N` or `Available Balance is Rs.N`. Channel is inferred from UPI/IMPS/NEFT wording when present. ICICI salary/NEFT SMS often omit `from NAME` and put the rail in `Info …`.
 
 **Synthetic example:** `A/c XX1234 credited:Rs.500.00 on 12-12-26 by UPI from BLUEMART. Avl Bal: Rs.4,000.00.`
 
 **Expect:** `CREDIT ₹500.00 • UPI • **1234 • BLUEMART • balance ₹4,000.00`
+
+**ICICI without from:** `ICICI Bank Account XX2468 credited:Rs. 1,234.00 on 12-Dec-26. Info INF*INFT*600000001357*SALARY. Available Balance is Rs. 2,000.00.` → `CREDIT ₹1,234.00 • ICICI • **2468 • balance ₹2,000.00`
 
 ---
 
@@ -819,11 +847,13 @@ adb shell "cmd notification post -t \"JK-SBIPSG-T\" sbi_imps \"Dear Customer, Yo
 
 **Bank:** trusted sender · **Type:** `DEBIT` · **Channel:** `IMPS` · **Instrument:** `ACCOUNT`
 
-**Matches:** `Acct XXNNNN debited with Rs.N & Acct XXNNN credited ... IMPS Ref: R`. The first mask is parsed as the debited account; the second stays in the raw alert for later own-account matching.
+**Matches:** `Acct XXNNNN debited with Rs.N`, optional date, then `& Acct XXNNN credited`, then `IMPS Ref: R` or `IMPS:R`. The first mask is parsed as the debited account; the second stays in the raw alert for later own-account matching.
 
 **Synthetic example:** `Acct XX2468 debited with Rs.123.45 & Acct XX135 credited on 12-12-26. IMPS Ref: 600000000123.`
 
 **Expect:** `DEBIT ₹123.45 • IMPS • **2468 • Ref 600000000123`
+
+**ICICI colon ref:** `ICICI Bank Acct XX2468 debited with Rs 1,000.00 on 12-Dec-26 & Acct XX1357 credited.IMPS:600000001357.` → `DEBIT ₹1,000.00 • IMPS • ICICI • **2468 • Ref 600000001357`
 
 ---
 
@@ -909,11 +939,14 @@ adb shell "cmd notification post -t \"Amazon Wow\" sale \"Get Rs.500 off on shoe
 
 ### Brokerage / statement-ready / failed payment (device inbox)
 
-These fail the gate (no amount+verb, zero amount, or `has failed`). They are not retained as unmatched:
+These fail the gate (no amount+verb, zero amount, or `has failed`) or are classified noise. They are not Inbox candidates:
 
 - Groww / Zerodha / eCAS Gmail “Statement of Accounts”
 - Slice “credit card statement for August 2026 is ready” (no total/due; import the PDF instead)
-- SBI Rewardz points snapshot (`worth Rs.84` with no transaction verb)
+- SBI Rewardz points snapshot (`points worth Rs.30`, even when the title names SBI) — stored as promo noise
+- Payment reminder / `bill payment is due` — stored as promo noise
+- Merchant order confirmation (`order #` / `order is confirmed`) with no account mask — stored as promo noise
+- Card bill “eligible for conversion to EMI” (`Ignore if paid` does not keep it financial) — stored as promo noise
 - Flipkart WhatsApp merchant refund (amount without `Rs`/`INR`)
 - JioTunes `Charges : Rs 0.0`
 - Slice `Your repayment of Rs.1,000 has failed`
