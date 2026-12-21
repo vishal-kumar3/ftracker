@@ -54,6 +54,8 @@ interface CounterpartyDao {
     suspend fun findIdentifier(id: String): CounterpartyIdentifierEntity?
     @Query("UPDATE counterparty_identifiers SET deletedAtEpochMs=NULL, updatedAtEpochMs=:now WHERE id=:id")
     suspend fun restoreIdentifier(id: String, now: Long): Int
+    @Query("UPDATE counterparty_identifiers SET lastSeenAtEpochMs=:now, updatedAtEpochMs=:now WHERE id=:id AND deletedAtEpochMs IS NULL")
+    suspend fun touchIdentifier(id: String, now: Long): Int
     @Query("UPDATE counterparty_identifiers SET counterpartyId=:counterpartyId, source=:source, deletedAtEpochMs=NULL, confidence=1.0, lastSeenAtEpochMs=:now, updatedAtEpochMs=:now WHERE id=:id")
     suspend fun restoreAndRepointIdentifier(id: String, counterpartyId: String, source: String, now: Long): Int
     @Query("SELECT * FROM counterparties WHERE deletedAtEpochMs IS NULL ORDER BY displayName COLLATE NOCASE ASC")

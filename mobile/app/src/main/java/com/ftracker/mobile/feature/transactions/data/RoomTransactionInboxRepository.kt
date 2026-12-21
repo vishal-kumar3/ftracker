@@ -1193,6 +1193,11 @@ class RoomTransactionInboxRepository(
                         matched += 1
                         matchedIds.add(outcome.transactionId)
                         candidates.removeAll { candidate -> candidate.id == outcome.transactionId }
+                        counterpartyLearner.learnFromStatement(
+                            outcome.transactionId,
+                            txn.descriptionRaw,
+                            nowEpochMs
+                        )
                         continue
                     }
                     StatementLineMatcher.Outcome.Miss -> Unit

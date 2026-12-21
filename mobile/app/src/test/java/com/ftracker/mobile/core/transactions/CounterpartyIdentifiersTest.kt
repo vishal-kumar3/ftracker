@@ -118,4 +118,48 @@ class CounterpartyIdentifiersTest {
             )
         )
     }
+    @Test
+    fun statementNarrationExtractsTruncatedVpa(): Unit {
+        val actual: List<IdentifierKey> = CounterpartyIdentifiers.fromStatementText(
+            "UPI/DR/600000001357/TESTMERC/SAMP/asha.test@ok/UPI"
+        )
+        assertEquals(
+            listOf(IdentifierKey(CounterpartyIdentifiers.VPA, "asha.test@ok")),
+            actual
+        )
+    }
+    @Test
+    fun statementNarrationExtractsPhone(): Unit {
+        val actual: List<IdentifierKey> = CounterpartyIdentifiers.fromStatementText(
+            "UPI/DR/600000001357/TESTMERC/SAMP/9000001357/UPI"
+        )
+        assertEquals(
+            listOf(IdentifierKey(CounterpartyIdentifiers.PHONE, "9000001357")),
+            actual
+        )
+    }
+    @Test
+    fun statementUtrIsNotAPhone(): Unit {
+        val actual: List<IdentifierKey> = CounterpartyIdentifiers.fromStatementText(
+            "UPI/DR/600000001357/TESTMERC/SAMP/UPI"
+        )
+        assertTrue(actual.isEmpty())
+    }
+    @Test
+    fun statementTextDoesNotExtractNameAlias(): Unit {
+        val actual: List<IdentifierKey> = CounterpartyIdentifiers.fromStatementText(
+            "UPI/DR/600000001357/TESTMERC/SAMP/UPI"
+        )
+        assertTrue(actual.none { key -> key.idType == CounterpartyIdentifiers.NAME_ALIAS })
+    }
+    @Test
+    fun statementPhoneVpaIsNotAlsoAPhone(): Unit {
+        val actual: List<IdentifierKey> = CounterpartyIdentifiers.fromStatementText(
+            "UPI/DR/600000001357/TESTMERC/SAMP/9000001357@ybl/UPI"
+        )
+        assertEquals(
+            listOf(IdentifierKey(CounterpartyIdentifiers.VPA, "9000001357@ybl")),
+            actual
+        )
+    }
 }

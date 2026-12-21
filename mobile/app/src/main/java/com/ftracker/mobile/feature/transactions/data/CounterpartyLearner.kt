@@ -362,6 +362,42 @@ class CounterpartyLearner(
         transactionDao.setCounterparty(transactionId, counterparty.id, nowEpochMs)
         return counterparty.id
     }
+    suspend fun learnFromStatement(transactionId: String, descriptionRaw: String, nowEpochMs: Long): Unit {
+        val keys: List<IdentifierKey> = CounterpartyIdentifiers.fromStatementText(descriptionRaw)
+        if (keys.isEmpty()) {
+            return
+        }
+        val row: TransactionEntity = transactionDao.findTransactionById(transactionId) ?: return
+        val counterpartyId: String = row.counterpartyId ?: return
+        val counterparty: CounterpartyEntity = dao.findCounterparty(counterpartyId) ?: return
+        if (counterparty.kind == "OWN_ACCOUNT") {
+            return
+        }
+        for (key: IdentifierKey in keys) {
+            val existing: CounterpartyIdentifierEntity? = dao.findIdentifierAnyState(key.idType, key.value)
+            if (existing != null) {
+                if (existing.deletedAtEpochMs != null || existing.counterpartyId != counterparty.id) {
+                    continue
+                }
+                dao.touchIdentifier(existing.id, nowEpochMs)
+                continue
+            }
+            dao.insertIdentifier(
+                CounterpartyIdentifierEntity(
+                    id = UUID.randomUUID().toString(),
+                    counterpartyId = counterparty.id,
+                    idType = key.idType,
+                    normalizedValue = key.value,
+                    source = CounterpartyIdentifiers.STATEMENT,
+                    confidence = 0.5,
+                    lastSeenAtEpochMs = nowEpochMs,
+                    createdAtEpochMs = nowEpochMs,
+                    updatedAtEpochMs = nowEpochMs,
+                    deletedAtEpochMs = null
+                )
+            )
+        }
+    }
     suspend fun similar(counterpartyId: String): List<TransactionEntity> {
         val aliases: Set<String> = dao.listIdentifiers(counterpartyId)
             .filter { it.idType == CounterpartyIdentifiers.NAME_ALIAS }.map { it.normalizedValue }.toSet()
