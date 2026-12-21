@@ -13,11 +13,7 @@ data class ParsedTransaction(
     val availableBalanceMinor: Long?,
     val confidence: Double,
     val confidenceReasons: Set<ParseConfidenceReason> = emptySet(),
-    val confidenceBand: ParseConfidenceBand = when {
-        confidence >= 0.85 -> ParseConfidenceBand.HIGH
-        confidence >= 0.65 -> ParseConfidenceBand.MEDIUM
-        else -> ParseConfidenceBand.LOW
-    },
+    val confidenceBand: ParseConfidenceBand = parseConfidenceBand(confidence),
     val rawText: String,
     val occurredAtEpochMs: Long? = null,
     val isTimeUnknown: Boolean = false,

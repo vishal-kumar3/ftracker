@@ -462,13 +462,29 @@ class RoomTransactionInboxRepository(
                 payeeIfsc = null,
                 payerVpa = null,
                 payerAccountMask = null,
-                referenceKind = parsed.reference?.let { "REFERENCE" },
-                utr = parsed.reference,
+                referenceKind = referenceKind(parsed.reference, parsed.rawText),
+                utr = parsed.reference?.takeIf { value: String -> isUtrReference(value, parsed.rawText) },
                 rrn = null,
                 orderId = null,
                 gatewayDescriptor = null,
                 fieldSourceJson = null
         )
+    }
+
+    private fun referenceKind(reference: String?, rawText: String): String? {
+        val value: String = reference?.takeIf { token: String -> token.isNotBlank() } ?: return null
+        return if (isUtrReference(value, rawText)) "UTR" else "REFERENCE"
+    }
+
+    private fun isUtrReference(reference: String, rawText: String): Boolean {
+        if (reference.length == 12 && reference.all { ch: Char -> ch.isDigit() }) {
+            return true
+        }
+        val labeled: Regex = Regex(
+            """\bUTR\b(?:\s+(?:No\.?|number))?(?:\s+is)?(?:\s*[:#-]\s*|\s+)${Regex.escape(reference)}\b""",
+            RegexOption.IGNORE_CASE
+        )
+        return labeled.containsMatchIn(rawText)
     }
 
     private suspend fun persistParsedResult(
@@ -1617,7 +1633,15 @@ class RoomTransactionInboxRepository(
             isDuplicateOfReviewed = transaction?.id?.let { id -> twinReviewedById[id] == true } == true,
             tags = TransactionTags.decode(transaction?.tagsJson),
             note = transaction?.note,
-            counterpartyId = transaction?.counterpartyId
+            counterpartyId = transaction?.counterpartyId,
+            payeeVpa = row.facts?.payeeVpa,
+            parseReasons = row.alert.parseReasons,
+            payerVpa = row.facts?.payerVpa,
+            utr = row.facts?.utr,
+            rrn = row.facts?.rrn,
+            payeeAccountMask = row.facts?.payeeAccountMask,
+            payerAccountMask = row.facts?.payerAccountMask,
+            referenceKind = row.facts?.referenceKind
         )
     }
 

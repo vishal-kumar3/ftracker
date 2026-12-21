@@ -390,8 +390,8 @@ export default function RealUserUxAudit() {
             "Low",
             "Shipped",
             "Inbox card",
-            "Confidence only when low; money-in chips stay off a grocery",
-            "ADB 14 Aug Swiggy card: Dining…Add only, no Refund/Cashback/Repayment, no Confidence 95%. Hint: Long-press a category to rename.",
+            "Confidence only when Medium or Low; identifier and why line on the card",
+            "ADB 21 Dec: High HDFC UPI card showed Payee asha.test@okaxis and Ref UTR 600000001357, no Medium chip. Digitless SAMPLE TEA card showed Medium confidence and a Why medium? line from parseReasons. Money-in chips stay off a grocery.",
           ],
           [
             "Low",

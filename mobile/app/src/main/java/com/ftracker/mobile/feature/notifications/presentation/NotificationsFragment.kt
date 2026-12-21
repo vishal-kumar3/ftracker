@@ -507,6 +507,9 @@ class NotificationsFragment : Fragment() {
             model.accountLabel,
             model.timeLabel,
             model.meta,
+            model.confidenceChip,
+            model.identifier,
+            model.whyLine,
             model.duplicateBody,
             model.creditPillText,
             getString(R.string.inbox_swipe_directions)

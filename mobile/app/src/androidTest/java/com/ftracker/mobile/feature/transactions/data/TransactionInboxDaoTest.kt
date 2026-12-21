@@ -288,6 +288,20 @@ class TransactionInboxDaoTest {
     }
 
     @Test
+    fun observeInboxMapsStoredVpaAndParseReasons(): Unit = runTest {
+        val input: TransactionAlertInput = createInput(
+            sourceId = "key-vpa",
+            title = "HDFCBK",
+            text = "Rs.1357.00 debited from A/c XX2468 on 15-APR to asha.test@okaxis Ref 412842."
+        )
+        repository.capture(input, parser.parseResult(input))
+        val item: TransactionInboxItem = repository.observeInbox().first().single()
+        assertEquals("asha.test@okaxis", item.payeeVpa)
+        assertFalse(item.parseReasons.isNullOrBlank())
+        assertNull(item.utr)
+    }
+
+    @Test
     fun captureFlagsExactReferenceDuplicate(): Unit = runTest {
         val first: TransactionAlertInput = createInput(
             sourceId = "key-4a",

@@ -210,11 +210,7 @@ class RegexTransactionParser(
             availableBalanceMinor = balanceMinor,
             confidence = confidence,
             confidenceReasons = reasons,
-            confidenceBand = when {
-                confidence >= 0.85 -> ParseConfidenceBand.HIGH
-                confidence >= 0.65 -> ParseConfidenceBand.MEDIUM
-                else -> ParseConfidenceBand.LOW
-            },
+            confidenceBand = parseConfidenceBand(confidence),
             rawText = rawText,
             occurredAtEpochMs = occurredAt?.first,
             isTimeUnknown = occurredAt?.second == true,

@@ -18,3 +18,11 @@ enum class ParseConfidenceReason {
     CHAT_SOURCE,
     TRUNCATED
 }
+
+fun parseConfidenceBand(score: Double): ParseConfidenceBand {
+    return when {
+        score >= 0.85 -> ParseConfidenceBand.HIGH
+        score >= 0.65 -> ParseConfidenceBand.MEDIUM
+        else -> ParseConfidenceBand.LOW
+    }
+}

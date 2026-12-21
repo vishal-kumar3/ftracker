@@ -13,6 +13,9 @@ import com.ftracker.mobile.feature.transactions.domain.LedgerCategory
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -56,11 +59,161 @@ class InboxUiModelsTest {
     }
 
     @Test
-    fun triage_confidenceOnlyBelow70Percent(): Unit {
-        val low = InboxUiModels.triage(item(confidence = 0.5), "time", text)
-        assertTrue(low.meta.contains(R.string.inbox_confidence_format.toString()))
-        val high = InboxUiModels.triage(item(confidence = 0.9), "time", text)
-        assertTrue(!high.meta.contains(R.string.inbox_confidence_format.toString()))
+    fun triage_highConfidenceHidesChipAndWhy(): Unit {
+        val highNinety: TransactionInboxItem = item(
+            confidence = 0.90,
+            parseReasons = "TRUSTED_SENDER,GENERIC_PATTERN"
+        )
+        val actualNinety = InboxUiModels.triage(highNinety, "time", text)
+        assertNull(actualNinety.confidenceChip)
+        assertNull(actualNinety.whyLine)
+        val highEightyFive: TransactionInboxItem = item(
+            confidence = 0.85,
+            parseReasons = "TRUSTED_SENDER,GENERIC_PATTERN"
+        )
+        val actualEightyFive = InboxUiModels.triage(highEightyFive, "time", text)
+        assertNull(actualEightyFive.confidenceChip)
+        assertNull(actualEightyFive.whyLine)
+    }
+
+    @Test
+    fun triage_mediumAndLowConfidenceShowChip(): Unit {
+        val mediumEighty = InboxUiModels.triage(item(confidence = 0.80), "time", text)
+        val mediumSixtyFive = InboxUiModels.triage(item(confidence = 0.65), "time", text)
+        val lowFifty = InboxUiModels.triage(item(confidence = 0.50), "time", text)
+        assertEquals(text.get(R.string.inbox_confidence_medium), mediumEighty.confidenceChip)
+        assertEquals(text.get(R.string.inbox_confidence_medium), mediumSixtyFive.confidenceChip)
+        assertEquals(text.get(R.string.inbox_confidence_low), lowFifty.confidenceChip)
+        assertNotEquals(mediumEighty.confidenceChip, lowFifty.confidenceChip)
+    }
+
+    @Test
+    fun triage_metaOmitsConfidencePercent(): Unit {
+        val low = InboxUiModels.triage(item(confidence = 0.50), "time", text)
+        assertFalse(low.meta.contains(R.string.inbox_confidence_format.toString()))
+        val medium = InboxUiModels.triage(item(confidence = 0.80), "time", text)
+        assertFalse(medium.meta.contains(R.string.inbox_confidence_format.toString()))
+        val high = InboxUiModels.triage(item(confidence = 0.90), "time", text)
+        assertFalse(high.meta.contains(R.string.inbox_confidence_format.toString()))
+    }
+
+    @Test
+    fun triage_identifierPrefersVpaThenUtrThenMask(): Unit {
+        val vpaItem: TransactionInboxItem = item(
+            payeeVpa = "asha.test@okaxis",
+            reference = "600000001357",
+            digits = "1357",
+            sourceBankCode = "HDFC"
+        )
+        val actualVpa = InboxUiModels.triage(vpaItem, "time", text)
+        val vpaIdentifier: String = actualVpa.identifier ?: error("missing VPA identifier")
+        assertTrue(vpaIdentifier.contains(R.string.inbox_identifier_payee.toString()))
+        assertTrue(vpaIdentifier.contains("asha.test@okaxis"))
+        assertFalse(vpaIdentifier.contains("***"))
+        assertTrue(vpaIdentifier.contains(R.string.inbox_identifier_utr.toString()))
+        assertTrue(vpaIdentifier.contains("600000001357"))
+        val payerItem: TransactionInboxItem = item(
+            payeeVpa = null,
+            payerVpa = "payer.test@okhdfc",
+            reference = null,
+            digits = "1357"
+        )
+        val actualPayer = InboxUiModels.triage(payerItem, "time", text)
+        val payerIdentifier: String = actualPayer.identifier ?: error("missing payer identifier")
+        assertTrue(payerIdentifier.contains(R.string.inbox_identifier_payer.toString()))
+        assertTrue(payerIdentifier.contains("payer.test@okhdfc"))
+        val utrItem: TransactionInboxItem = item(
+            payeeVpa = null,
+            reference = "600000001357",
+            digits = "1357",
+            sourceBankCode = "HDFC"
+        )
+        val actualUtr = InboxUiModels.triage(utrItem, "time", text)
+        val utrIdentifier: String = actualUtr.identifier ?: error("missing UTR identifier")
+        assertTrue(utrIdentifier.contains(R.string.inbox_identifier_utr.toString()))
+        assertTrue(utrIdentifier.contains("600000001357"))
+        val shortRefItem: TransactionInboxItem = item(
+            payeeVpa = null,
+            reference = "412842",
+            utr = "412842",
+            referenceKind = "REFERENCE",
+            digits = "1357"
+        )
+        val actualShortRef = InboxUiModels.triage(shortRefItem, "time", text)
+        val shortRefIdentifier: String = actualShortRef.identifier ?: error("missing ref identifier")
+        assertTrue(shortRefIdentifier.contains(R.string.inbox_identifier_ref.toString()))
+        assertFalse(shortRefIdentifier.contains(R.string.inbox_identifier_utr.toString()))
+        assertTrue(shortRefIdentifier.contains("412842"))
+        val labeledUtrItem: TransactionInboxItem = item(
+            payeeVpa = null,
+            reference = "ABCDH0001357",
+            utr = "ABCDH0001357",
+            referenceKind = "UTR",
+            digits = "1357"
+        )
+        val actualLabeledUtr = InboxUiModels.triage(labeledUtrItem, "time", text)
+        val labeledUtrIdentifier: String = actualLabeledUtr.identifier ?: error("missing labeled UTR")
+        assertTrue(labeledUtrIdentifier.contains(R.string.inbox_identifier_utr.toString()))
+        val maskItem: TransactionInboxItem = item(
+            payeeVpa = null,
+            reference = null,
+            payeeAccountMask = "XX2468",
+            digits = "1357",
+            sourceBankCode = "HDFC"
+        )
+        val actualMask = InboxUiModels.triage(maskItem, "time", text)
+        val maskIdentifier: String = actualMask.identifier ?: error("missing mask identifier")
+        assertTrue(maskIdentifier.contains(R.string.inbox_identifier_mask.toString()))
+        assertTrue(maskIdentifier.contains("XX2468"))
+        assertFalse(maskIdentifier.contains("asha.test@okaxis"))
+        val digitsOnly: TransactionInboxItem = item(
+            payeeVpa = null,
+            reference = null,
+            digits = "1357",
+            sourceBankCode = "HDFC"
+        )
+        assertNull(InboxUiModels.triage(digitsOnly, "time", text).identifier)
+    }
+
+    @Test
+    fun triage_whyLineUsesStoredReasonsProblemFirst(): Unit {
+        val medium: TransactionInboxItem = item(
+            confidence = 0.80,
+            parseReasons = "TRUSTED_SENDER,GENERIC_PATTERN,PAYEE_CLEANED"
+        )
+        val actualMedium = InboxUiModels.triage(medium, "time", text)
+        val whyLine: String = actualMedium.whyLine ?: error("missing why line")
+        assertTrue(whyLine.contains(R.string.inbox_why_medium.toString()))
+        assertTrue(whyLine.contains(R.string.inbox_reason_generic_pattern.toString()))
+        assertTrue(whyLine.contains(R.string.inbox_reason_payee_cleaned.toString()))
+        assertTrue(whyLine.contains(R.string.inbox_reason_trusted_sender.toString()))
+        assertFalse(whyLine.contains("GENERIC_PATTERN"))
+        assertFalse(whyLine.contains("PAYEE_CLEANED"))
+        assertFalse(whyLine.contains("TRUSTED_SENDER"))
+        val problemAt: Int = whyLine.indexOf(R.string.inbox_reason_generic_pattern.toString())
+        val trustedAt: Int = whyLine.indexOf(R.string.inbox_reason_trusted_sender.toString())
+        val cleanedAt: Int = whyLine.indexOf(R.string.inbox_reason_payee_cleaned.toString())
+        assertTrue(problemAt >= 0)
+        assertTrue(trustedAt >= 0)
+        assertTrue(cleanedAt >= 0)
+        assertTrue(problemAt < trustedAt)
+        assertTrue(problemAt < cleanedAt)
+        val low: TransactionInboxItem = item(
+            confidence = 0.50,
+            parseReasons = "GENERIC_PATTERN"
+        )
+        val actualLow = InboxUiModels.triage(low, "time", text)
+        val lowWhy: String = actualLow.whyLine ?: error("missing low why line")
+        assertTrue(lowWhy.contains(R.string.inbox_why_low.toString()))
+        val high: TransactionInboxItem = item(
+            confidence = 0.90,
+            parseReasons = "TRUSTED_SENDER,GENERIC_PATTERN"
+        )
+        assertNull(InboxUiModels.triage(high, "time", text).whyLine)
+        val emptyReasons: TransactionInboxItem = item(confidence = 0.50, parseReasons = null)
+        assertNull(InboxUiModels.triage(emptyReasons, "time", text).whyLine)
+        val blankReasons: TransactionInboxItem = item(confidence = 0.50, parseReasons = "")
+        assertNull(InboxUiModels.triage(blankReasons, "time", text).whyLine)
     }
 
     @Test
@@ -243,7 +396,15 @@ class InboxUiModelsTest {
         confidence: Double? = 1.0,
         channel: TransactionChannel? = null,
         accountName: String? = null,
-        digits: String? = "1234"
+        digits: String? = "1234",
+        sourceBankCode: String? = "AXIS",
+        reference: String? = "REF",
+        payeeVpa: String? = null,
+        payerVpa: String? = null,
+        parseReasons: String? = null,
+        utr: String? = null,
+        referenceKind: String? = null,
+        payeeAccountMask: String? = null
     ): TransactionInboxItem {
         return TransactionInboxItem(
             alertId = "a",
@@ -252,7 +413,7 @@ class InboxUiModelsTest {
             title = "Sample",
             text = "body",
             postedAtEpochMs = 0L,
-            sourceBankCode = "AXIS",
+            sourceBankCode = sourceBankCode,
             type = type,
             amountMinor = 34900L,
             currencyCode = "INR",
@@ -261,12 +422,18 @@ class InboxUiModelsTest {
             instrumentLastDigits = digits,
             accountDisplayName = accountName,
             merchantName = merchant,
-            reference = "REF",
+            reference = reference,
             confidence = confidence,
             isReviewed = false,
             isPossibleDuplicate = isDuplicate,
             hasParsedTransaction = true,
-            isDuplicateOfReviewed = isReviewedDuplicate
+            isDuplicateOfReviewed = isReviewedDuplicate,
+            payeeVpa = payeeVpa,
+            payerVpa = payerVpa,
+            parseReasons = parseReasons,
+            utr = utr,
+            referenceKind = referenceKind,
+            payeeAccountMask = payeeAccountMask
         )
     }
 

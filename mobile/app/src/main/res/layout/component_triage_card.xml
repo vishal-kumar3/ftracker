@@ -99,10 +99,11 @@
         app:strokeWidth="@dimen/comp_stroke">
 
         <LinearLayout
+            android:id="@+id/triageCardBody"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="@dimen/space_20">
+            android:padding="@dimen/space_8">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -153,7 +154,7 @@
                 android:id="@+id/triageAmount"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_16"
+                android:layout_marginTop="@dimen/space_8"
                 app:amountSize="hero" />
 
             <TextView
@@ -165,14 +166,65 @@
                 android:textColor="@color/c_text_primary"
                 tools:text="Zomato" />
 
-            <TextView
-                android:id="@+id/triageMeta"
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/space_4"
-                android:textAppearance="@style/TextAppearance.Ftracker.Body.M"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/triageMeta"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:textAppearance="@style/TextAppearance.Ftracker.Body.M"
+                    android:textColor="@color/c_text_secondary"
+                    tools:text="Dining · UPI" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/triageConfidence"
+                    style="@style/Widget.Ftracker.Chip.Status"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/space_8"
+                    android:visibility="gone"
+                    tools:text="Medium confidence"
+                    tools:visibility="visible" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/triageIdentifier"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_4"
+                android:background="@drawable/bg_component_field"
+                android:paddingStart="@dimen/space_8"
+                android:paddingTop="@dimen/space_2"
+                android:paddingEnd="@dimen/space_8"
+                android:paddingBottom="@dimen/space_2"
+                android:textAppearance="@style/TextAppearance.Ftracker.Body.S"
                 android:textColor="@color/c_text_secondary"
-                tools:text="Dining · UPI" />
+                android:visibility="gone"
+                tools:text="Payee asha.test@okaxis"
+                tools:visibility="visible" />
+
+            <TextView
+                android:id="@+id/triageWhy"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_4"
+                android:background="@drawable/bg_component_field"
+                android:maxLines="3"
+                android:paddingStart="@dimen/space_8"
+                android:paddingTop="@dimen/space_2"
+                android:paddingEnd="@dimen/space_8"
+                android:paddingBottom="@dimen/space_2"
+                android:textAppearance="@style/TextAppearance.Ftracker.Body.S"
+                android:textColor="@color/c_status_warning"
+                android:visibility="gone"
+                tools:text="Why medium? The alert matched a general pattern, not a bank-specific one."
+                tools:visibility="visible" />
 
             <LinearLayout
                 android:id="@+id/triageDuplicate"
@@ -261,7 +313,7 @@
                 android:id="@+id/triageAlertToggle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_8"
+                android:layout_marginTop="@dimen/space_4"
                 android:gravity="center_vertical"
                 android:minHeight="@dimen/size_touch_min"
                 android:orientation="horizontal"

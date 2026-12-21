@@ -40,6 +40,9 @@ class InboxReviewCardLayoutTest {
         assertNotNull(view.findViewById(R.id.triageTime))
         assertNotNull(view.findViewById(R.id.triageMerchant))
         assertNotNull(view.findViewById(R.id.triageMeta))
+        assertNotNull(view.findViewById(R.id.triageConfidence))
+        assertNotNull(view.findViewById(R.id.triageIdentifier))
+        assertNotNull(view.findViewById(R.id.triageWhy))
         assertNotNull(view.findViewById(R.id.remainingCountText))
         assertNotNull(view.findViewById(R.id.triageAlertToggle))
         assertNotNull(view.findViewById(R.id.triageAlertText))
@@ -115,7 +118,10 @@ class InboxReviewCardLayoutTest {
                     isMerchantUnknown = false,
                     meta = "Money out · Card",
                     kind = TriageKind.DEFAULT,
-                    rawAlert = "Rs.349.00 spent on your SBI Credit Card ending with 6402."
+                    rawAlert = "Rs.349.00 spent on your SBI Credit Card ending with 6402.",
+                    identifier = "Payee asha.test@okaxis\nRef UTR 600000001357",
+                    confidenceChip = "Medium confidence",
+                    whyLine = "Why medium? The alert matched a general pattern, not a bank-specific one. The payee name was cleaned from the raw alert text. The sender is a known bank or UPI app."
                 )
             )
             triage.isCompact = isCompact
@@ -145,6 +151,14 @@ class InboxReviewCardLayoutTest {
             listOf(R.id.triageAmount, R.id.triageMeta, R.id.triageAlertToggle).forEach { id: Int ->
                 assertTrue(id.toString(), fullyInside(view.findViewById(id), swipe))
             }
+            assertTrue(triage.findViewById<View>(R.id.triageIdentifier).isVisible)
+            assertTrue(triage.findViewById<View>(R.id.triageWhy).isVisible)
+            assertTrue(triage.findViewById<View>(R.id.triageConfidence).isVisible)
+            assertTrue(fullyInside(view.findViewById(R.id.triageIdentifier), swipe))
+            assertTrue(fullyInside(view.findViewById(R.id.triageWhy), swipe))
+            val identifierView: android.widget.TextView = view.findViewById(R.id.triageIdentifier)
+            assertTrue(identifierView.text.contains("asha.test@okaxis"))
+            assertTrue(identifierView.ellipsize == null)
             val action: View = view.findViewById(R.id.actionRow)
             val actionRect: Rect = Rect()
             action.getDrawingRect(actionRect)

@@ -63,5 +63,13 @@ data class TransactionInboxItem(
     /** The flagged twin, for "Same as …" (only set on a possible duplicate). */
     val duplicateOfMerchant: String? = null,
     val duplicateOfAmountMinor: Long? = null,
-    val duplicateOfOccurredAtEpochMs: Long? = null
+    val duplicateOfOccurredAtEpochMs: Long? = null,
+    val payeeVpa: String? = null,
+    val parseReasons: String? = null,
+    val payerVpa: String? = null,
+    val utr: String? = null,
+    val rrn: String? = null,
+    val payeeAccountMask: String? = null,
+    val payerAccountMask: String? = null,
+    val referenceKind: String? = null
 )

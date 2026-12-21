@@ -9,5 +9,10 @@ data class CapturedAlertWithTransaction(
         parentColumn = "id",
         entityColumn = "sourceAlertId"
     )
-    val transaction: TransactionEntity?
+    val transaction: TransactionEntity?,
+    @Relation(
+        parentColumn = "id",
+        entityColumn = "sourceAlertId"
+    )
+    val facts: TransactionFactEntity?
 )

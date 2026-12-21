@@ -5,7 +5,8 @@ Updated 2026-12-12: added P0b (parsing and identity mapping) against `main` @ `f
 Updated 2026-12-12: recorded the owner decisions for P0b (see spec "Decisions (2026-12-12)"), added P-P1, and numbered the implementation order.  
 Updated 2026-12-12: recorded decision 5 (identifiers shown in full in the app; every export asks Masked or Full) and added P-X1.  
 Updated 2026-12-12: Figma P2, P3 and P5 updated to match the decisions; new frame P7 (export Masked or Full) linked.  
-Updated 2026-12-21: re-checked `main` after #59–#74. Ticked S5, S8, P-C5, and the P2 Title-Case leftover. Filled PR #59 on slices that still said “PR pending”. Next ordered slice is **P-U1**.
+Updated 2026-12-21: re-checked `main` after #59–#74. Ticked S5, S8, P-C5, and the P2 Title-Case leftover. Filled PR #59 on slices that still said “PR pending”. Next ordered slice is **P-U1**.  
+Updated 2026-12-21: P-U1 shipped on `develop`. Next ordered slice is **P-C3**.
 Audience: implementing agents and Harsh  
 Sources: [`parser-accuracy-plan.md`](../features/parser-accuracy-plan.md), [`spending-insights.md`](../features/spending-insights.md) ("Missing or wrong"), [`feature-credit-utilization-awareness.md`](../features/feature-credit-utilization-awareness.md), open review findings on PRs #23 and #24, [`docs/canvases/`](../canvases/) audits. Each item below was re-checked in code on `main`.
 
@@ -108,8 +109,8 @@ Spec: [`parsing-identity-plan.md`](../features/parsing-identity-plan.md) (requir
 - [x] **P-C2b · Counterparty leftovers: write transaction_facts + backfill, seed OWN_ACCOUNT, merge/split/forget, merchant rules by counterpartyId, apply-to-similar UI (P-C3)** (M · Opus plan first) — PR #63 — depends on: P-C2
 11. [x] **P-A4 · Own-transfer proposals (second mask in alert, shared ref, OWN_ACCOUNT counterparty)** (M · Opus plan first) — PR #63 — depends on: P-A1, P-C2
 12. [x] **P-R2 · Confidence v2 with stored reasons** (M · Sonnet build) — PR #59
-13. [ ] **P-U1 · Inbox card: payee, identifier, confidence + why (Figma P5)** (M · Sonnet build) — depends on: P-R2, P-C2  
-    Progress: the card already shows payee and a low-confidence percent. Still missing: the stored identifier and the “why” line from `parseReasons`.
+13. [x] **P-U1 · Inbox card: payee, identifier, confidence + why (Figma P5)** (M · Sonnet build) — develop — depends on: P-R2, P-C2  
+    The card shows payee, the stored identifier in full, and Medium/Low confidence with a why line from `parseReasons`.
 14. [x] **P-P1 · DB-backed account and merchant pickers: saved cards/accounts + custom cards; known merchants and counterparties; ordered by usage frequency, ties by most recent use; type-to-filter (decision 4, spec section F; Figma P2/P5 show the frequency-ordered DB options)** (M · Sonnet build) — PR #63 — depends on: P-A1, P-C2
 15. [x] **P-A2 · "Which account is this?" prompt in Inbox (Figma P2), also for vague card alerts with no unique identifier match; includes #50's account type picker; options from the P-P1 frequency-ordered account picker** (M · Sonnet build) — PR #63 — depends on: P-A1, P-P1
 16. [x] **P-A3 · Account identifiers screen + issuer alias (Figma P1)** (M · Sonnet build) — PR #63 — depends on: P-A1

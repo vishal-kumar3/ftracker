@@ -3,8 +3,11 @@ package com.ftracker.mobile.feature.notifications.presentation
 import com.ftracker.mobile.core.ui.MoneyFormats
 import androidx.annotation.StringRes
 import com.ftracker.mobile.R
+import com.ftracker.mobile.core.transactions.ParseConfidenceBand
+import com.ftracker.mobile.core.transactions.ParseConfidenceReason
 import com.ftracker.mobile.core.transactions.TransactionChannel
 import com.ftracker.mobile.core.transactions.TransactionType
+import com.ftracker.mobile.core.transactions.parseConfidenceBand
 import com.ftracker.mobile.core.ui.components.AmountModel
 import com.ftracker.mobile.core.ui.components.AmountTone
 import com.ftracker.mobile.core.ui.components.CategoryKeyModel
@@ -14,7 +17,6 @@ import com.ftracker.mobile.core.ui.components.TriageKind
 import com.ftracker.mobile.feature.budgets.domain.BudgetableCategories
 import com.ftracker.mobile.feature.transactions.domain.LedgerCategory
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
-import java.text.NumberFormat
 
 fun interface InboxText {
     fun get(@StringRes resId: Int, vararg args: Any): String
@@ -23,8 +25,19 @@ fun interface InboxText {
 data class InboxProgress(val total: Int, val filed: Int)
 
 object InboxUiModels {
-    const val LOW_CONFIDENCE_THRESHOLD: Double = 0.70
     private val CARD_INSTRUMENT_TYPES: Set<String> = setOf("CREDIT_CARD", "DEBIT_CARD", "CARD")
+    private val WHY_REASON_ORDER: List<ParseConfidenceReason> = listOf(
+        ParseConfidenceReason.CHAT_SOURCE,
+        ParseConfidenceReason.TRUNCATED,
+        ParseConfidenceReason.GENERIC_PATTERN,
+        ParseConfidenceReason.SENDER_BANK_MISMATCH,
+        ParseConfidenceReason.DIGITS_3,
+        ParseConfidenceReason.PAYEE_CLEANED,
+        ParseConfidenceReason.PAYEE_FROM_PATTERN,
+        ParseConfidenceReason.DIGITS_PRESENT,
+        ParseConfidenceReason.REFERENCE,
+        ParseConfidenceReason.TRUSTED_SENDER
+    )
 
     fun triage(item: TransactionInboxItem, timeLabel: String, text: InboxText): TriageCardModel {
         val digits: String = item.instrumentLastDigits
@@ -59,11 +72,6 @@ object InboxUiModels {
         )
         val channel: String? = item.channel?.let { value: TransactionChannel -> channelLabelRes(value) }
             ?.let { resId: Int -> text.get(resId) }
-        val confidence: String? = item.confidence
-            ?.takeIf { value: Double -> value < LOW_CONFIDENCE_THRESHOLD }
-            ?.let { value: Double ->
-                text.get(R.string.inbox_confidence_format, NumberFormat.getPercentInstance().format(value))
-            }
         val duplicateBody: String? = if (item.isPossibleDuplicate) {
             text.get(
                 if (item.isDuplicateOfReviewed) {
@@ -94,13 +102,16 @@ object InboxUiModels {
             amount = AmountModel(amountMinor = item.amountMinor ?: 0L, tone = tone, isSigned = true),
             merchant = merchant.orEmpty(),
             isMerchantUnknown = merchant == null,
-            meta = listOfNotNull(typeLabel, channel, confidence).joinToString(" · "),
+            meta = listOfNotNull(typeLabel, channel).joinToString(" · "),
             kind = kind,
             duplicateBody = duplicateBody,
             duplicateSameAsLabel = duplicateSameAsLabel(item, text),
             creditPillText = if (kind == TriageKind.CREDIT) text.get(R.string.inbox_money_in_pill) else null,
             rawAlert = InboxRawAlert.body(item, unknown, text.get(R.string.notification_unparsed_detail)),
-            alertSource = item.sourcePackage.ifBlank { null }
+            alertSource = item.sourcePackage.ifBlank { null },
+            identifier = identifierLine(item, text),
+            confidenceChip = confidenceChip(item, text),
+            whyLine = whyLine(item, text)
         )
     }
 
@@ -160,6 +171,101 @@ object InboxUiModels {
         val size: Int = pageSize.coerceAtLeast(1)
         val first: List<CategoryKeyModel?> = keys.take(size - 1) + listOf<CategoryKeyModel?>(null)
         return listOf(first) + keys.drop(size - 1).chunked(size)
+    }
+
+    private fun identifierLine(item: TransactionInboxItem, text: InboxText): String? {
+        val lines: MutableList<String> = mutableListOf()
+        val payeeVpa: String? = item.payeeVpa?.takeIf { value: String -> value.isNotBlank() }
+        val payerVpa: String? = item.payerVpa?.takeIf { value: String -> value.isNotBlank() }
+        if (payeeVpa != null) {
+            lines += text.get(R.string.inbox_identifier_payee, payeeVpa)
+        } else if (payerVpa != null) {
+            lines += text.get(R.string.inbox_identifier_payer, payerVpa)
+        }
+        val referenceValue: String? = item.utr?.takeIf { value: String -> value.isNotBlank() }
+            ?: item.rrn?.takeIf { value: String -> value.isNotBlank() }
+            ?: item.reference?.takeIf { value: String -> value.isNotBlank() }
+        if (referenceValue != null) {
+            val labelRes: Int = if (isUtrValue(referenceValue, item.referenceKind)) {
+                R.string.inbox_identifier_utr
+            } else {
+                R.string.inbox_identifier_ref
+            }
+            lines += text.get(labelRes, referenceValue)
+        }
+        if (lines.isEmpty()) {
+            val mask: String? = item.payeeAccountMask?.takeIf { value: String -> value.isNotBlank() }
+                ?: item.payerAccountMask?.takeIf { value: String -> value.isNotBlank() }
+            mask?.let { value: String -> lines += text.get(R.string.inbox_identifier_mask, value) }
+        }
+        return lines.takeIf { values: List<String> -> values.isNotEmpty() }?.joinToString(separator = "\n")
+    }
+
+    private fun isUtrValue(value: String, referenceKind: String?): Boolean {
+        if (referenceKind?.equals("UTR", ignoreCase = true) == true) {
+            return true
+        }
+        return value.length == 12 && value.all { ch: Char -> ch.isDigit() }
+    }
+
+    private fun confidenceChip(item: TransactionInboxItem, text: InboxText): String? {
+        val score: Double = item.confidence ?: return null
+        return when (parseConfidenceBand(score)) {
+            ParseConfidenceBand.HIGH -> null
+            ParseConfidenceBand.MEDIUM -> text.get(R.string.inbox_confidence_medium)
+            ParseConfidenceBand.LOW -> text.get(R.string.inbox_confidence_low)
+        }
+    }
+
+    private fun whyLine(item: TransactionInboxItem, text: InboxText): String? {
+        val score: Double = item.confidence ?: return null
+        val band: ParseConfidenceBand = parseConfidenceBand(score)
+        if (band == ParseConfidenceBand.HIGH) {
+            return null
+        }
+        val stored: Set<ParseConfidenceReason> = parseStoredReasons(item.parseReasons)
+        val ordered: List<ParseConfidenceReason> = WHY_REASON_ORDER.filter { reason: ParseConfidenceReason ->
+            reason in stored
+        }
+        if (ordered.isEmpty()) {
+            return null
+        }
+        val copy: String = ordered.joinToString(separator = " ") { reason: ParseConfidenceReason ->
+            text.get(reasonCopyRes(reason))
+        }
+        val prefix: Int = if (band == ParseConfidenceBand.MEDIUM) {
+            R.string.inbox_why_medium
+        } else {
+            R.string.inbox_why_low
+        }
+        return text.get(prefix, copy)
+    }
+
+    private fun parseStoredReasons(raw: String?): Set<ParseConfidenceReason> {
+        if (raw.isNullOrBlank()) {
+            return emptySet()
+        }
+        return raw.split(',')
+            .map { token: String -> token.trim() }
+            .mapNotNull { name: String ->
+                runCatching { ParseConfidenceReason.valueOf(name) }.getOrNull()
+            }
+            .toSet()
+    }
+
+    private fun reasonCopyRes(reason: ParseConfidenceReason): Int {
+        return when (reason) {
+            ParseConfidenceReason.CHAT_SOURCE -> R.string.inbox_reason_chat_source
+            ParseConfidenceReason.TRUNCATED -> R.string.inbox_reason_truncated
+            ParseConfidenceReason.GENERIC_PATTERN -> R.string.inbox_reason_generic_pattern
+            ParseConfidenceReason.SENDER_BANK_MISMATCH -> R.string.inbox_reason_sender_bank_mismatch
+            ParseConfidenceReason.DIGITS_3 -> R.string.inbox_reason_digits_3
+            ParseConfidenceReason.PAYEE_CLEANED -> R.string.inbox_reason_payee_cleaned
+            ParseConfidenceReason.PAYEE_FROM_PATTERN -> R.string.inbox_reason_payee_from_pattern
+            ParseConfidenceReason.DIGITS_PRESENT -> R.string.inbox_reason_digits_present
+            ParseConfidenceReason.REFERENCE -> R.string.inbox_reason_reference
+            ParseConfidenceReason.TRUSTED_SENDER -> R.string.inbox_reason_trusted_sender
+        }
     }
 
     private fun channelLabelRes(channel: TransactionChannel): Int? {

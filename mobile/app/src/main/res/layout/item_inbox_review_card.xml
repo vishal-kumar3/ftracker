@@ -49,7 +49,7 @@
         android:id="@+id/reviewSwipeArea"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_marginTop="@dimen/space_12"
+        android:layout_marginTop="@dimen/space_8"
         android:layout_weight="1"
         android:minHeight="@dimen/comp_review_swipe_min_height">
 
@@ -104,7 +104,7 @@
                     android:id="@+id/reviewTriageCard"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="@dimen/space_16" />
+                    android:layout_marginBottom="@dimen/space_8" />
         </FrameLayout>
         </androidx.core.widget.NestedScrollView>
     </com.ftracker.mobile.feature.notifications.presentation.InboxSwipeFrameLayout>
@@ -124,7 +124,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="@dimen/space_16">
+            android:padding="@dimen/space_12">
 
             <LinearLayout
                 android:layout_width="match_parent"
