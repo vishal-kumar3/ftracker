@@ -92,4 +92,23 @@ class MoneyInSignalsTest {
         assertTrue(MoneyInSignals.shouldAutoApprove(CaptureKind.BILL_PAYMENT, hasAccount = false))
         assertFalse(MoneyInSignals.shouldAutoApprove(CaptureKind.OTHER, hasAccount = true))
     }
+
+    @Test
+    fun lowConfidenceNeverAutoApprovesMoneyIn(): Unit {
+        assertFalse(
+            MoneyInSignals.shouldAutoApprove(CaptureKind.REFUND, hasAccount = true, confidence = 0.60)
+        )
+        assertFalse(
+            MoneyInSignals.shouldAutoApprove(CaptureKind.CASHBACK, hasAccount = true, confidence = 0.60)
+        )
+        assertFalse(
+            MoneyInSignals.shouldAutoApprove(CaptureKind.REPAYMENT, hasAccount = true, confidence = 0.60)
+        )
+        assertFalse(
+            MoneyInSignals.shouldAutoApprove(CaptureKind.BILL_PAYMENT, hasAccount = true, confidence = 0.60)
+        )
+        assertTrue(
+            MoneyInSignals.shouldAutoApprove(CaptureKind.REFUND, hasAccount = false, confidence = 0.70)
+        )
+    }
 }

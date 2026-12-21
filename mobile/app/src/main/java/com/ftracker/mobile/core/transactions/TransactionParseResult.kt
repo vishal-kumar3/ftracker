@@ -17,7 +17,8 @@ data class TransactionParseResult(
         else if (statement != null) AlertKind.STATEMENT
         else if (noiseReason != null) AlertKind.NOISE
         else AlertKind.INFO,
-    val isTruncated: Boolean = false
+    val isTruncated: Boolean = false,
+    val matchedPatternId: String? = null
 ) {
     val isCapturable: Boolean
         get() = isFinancialCandidate || noiseReason != null

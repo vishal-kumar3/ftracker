@@ -494,6 +494,54 @@ class FtrackerDatabaseMigrationTest {
 
     @Test
     @Throws(IOException::class)
+    fun migrate24To25CreatesUserAlertTemplates(): Unit {
+        val name: String = "migration-test-v24-user-templates"
+        helper.createDatabase(name, 24).apply {
+            execSQL(
+                """
+                INSERT INTO merchant_rules (id, merchantContains, categoryId, position, updatedAtEpochMs, counterpartyId)
+                VALUES ('rule-1', 'Test', 'dining', 0, 1, NULL)
+                """.trimIndent()
+            )
+            close()
+        }
+        helper.runMigrationsAndValidate(name, 25, true, FtrackerDatabase.MIGRATION_24_25).use { db ->
+            db.query("SELECT name FROM sqlite_master WHERE type='table' AND name='user_alert_templates'")
+                .use { cursor ->
+                    assert(cursor.moveToFirst())
+                }
+            db.execSQL(
+                """
+                INSERT INTO user_alert_templates (
+                    id, sender, template, createdAtEpochMs, updatedAtEpochMs, deletedAtEpochMs
+                ) VALUES (
+                    'tpl-1', 'Test Bank',
+                    'Test Bank Mystery rail: Rs {AMOUNT} {DIRECTION} for {PAYEE}. Mask {ACCOUNT}. Date {DATE}. Ref {REF}',
+                    1, 1, NULL
+                )
+                """.trimIndent()
+            )
+            db.query("SELECT sender, template, deletedAtEpochMs FROM user_alert_templates WHERE id='tpl-1'")
+                .use { cursor ->
+                    assert(cursor.moveToFirst())
+                    assert(cursor.getString(0) == "Test Bank")
+                    assert(cursor.getString(1).contains("{AMOUNT}"))
+                    assert(cursor.isNull(2))
+                }
+            db.query("PRAGMA table_info(user_alert_templates)").use { cursor ->
+                val columns: MutableSet<String> = mutableSetOf()
+                while (cursor.moveToNext()) {
+                    columns.add(cursor.getString(1))
+                }
+                assert(!columns.contains("rawAlert"))
+                assert(!columns.contains("amountMinor"))
+                assert(!columns.contains("vpa"))
+            }
+        }
+    }
+
+    @Test
+    @Throws(IOException::class)
     fun migrate23To24AddsCounterpartyIdToMerchantRules(): Unit {
         val name: String = "migration-test-v23-counterparty-rule"
         helper.createDatabase(name, 23).apply {

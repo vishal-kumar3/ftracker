@@ -1,5 +1,6 @@
 package com.ftracker.mobile.feature.transactions.domain
 
+import com.ftracker.mobile.core.transactions.TeachSpan
 import com.ftracker.mobile.core.transactions.TransactionAlertInput
 import com.ftracker.mobile.core.transactions.TransactionParseResult
 import kotlinx.coroutines.flow.Flow
@@ -11,6 +12,8 @@ interface TransactionInboxRepository {
     fun observeInbox(): Flow<List<TransactionInboxItem>>
     suspend fun capture(input: TransactionAlertInput, result: TransactionParseResult): Unit
     suspend fun reparseUnmatchedAlerts(): Int
+    suspend fun unmatchedAlertForTeach(alertId: String): UnmatchedTeachAlert? = null
+    suspend fun teachUnmatchedAlert(alertId: String, spans: List<TeachSpan>): Boolean = false
     suspend fun backfillCaptureMetadata(): Int = 0
     suspend fun approve(transactionId: String, categoryId: String? = null): Boolean
     suspend fun creditCardNeedingLimit(transactionId: String): String?

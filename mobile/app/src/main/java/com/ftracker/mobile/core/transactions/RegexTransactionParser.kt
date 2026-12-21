@@ -388,11 +388,7 @@ class RegexTransactionParser(
     }
 
     private fun parseAmountMinor(value: String): Long? {
-        return value.replace(",", "")
-            .toBigDecimalOrNull()
-            ?.multiply(MINOR_UNIT_MULTIPLIER)
-            ?.setScale(0, RoundingMode.HALF_UP)
-            ?.longValueExact()
+        return parseAmountMinorValue(value)
     }
 
     private val transferReference: Regex = Regex(
@@ -544,6 +540,13 @@ class RegexTransactionParser(
         private const val BALANCE_CONFIDENCE_BONUS: Double = 0.04
         private const val MAX_CONFIDENCE: Double = 0.95
         private val MINOR_UNIT_MULTIPLIER: BigDecimal = BigDecimal("100")
+        internal fun parseAmountMinorValue(value: String): Long? {
+            return value.replace(",", "")
+                .toBigDecimalOrNull()
+                ?.multiply(MINOR_UNIT_MULTIPLIER)
+                ?.setScale(0, RoundingMode.HALF_UP)
+                ?.longValueExact()
+        }
         private val amountSignal: Regex = Regex(
             """(?:₹|\b(?:rs\.?|inr))\s*[0-9,]+(?:\.[0-9]{1,2})?""",
             RegexOption.IGNORE_CASE

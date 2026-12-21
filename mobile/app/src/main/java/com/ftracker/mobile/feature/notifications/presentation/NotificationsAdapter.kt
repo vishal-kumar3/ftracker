@@ -22,6 +22,7 @@ class NotificationsAdapter(
     private val onEdit: (TransactionInboxItem) -> Unit,
     private val onReject: (String) -> Unit,
     private val onDismiss: (String) -> Unit,
+    private val onTeach: (String) -> Unit,
     private val onToggleSelection: (String) -> Unit,
     private val onWhichAccount: (TransactionInboxItem) -> Unit,
     private val onPayee: (TransactionInboxItem) -> Unit = {},
@@ -53,6 +54,7 @@ class NotificationsAdapter(
             onEdit,
             onReject,
             onDismiss,
+            onTeach,
             onToggleSelection,
             onWhichAccount,
             onPayee,
@@ -70,6 +72,7 @@ class NotificationsAdapter(
         private val onEdit: (TransactionInboxItem) -> Unit,
         private val onReject: (String) -> Unit,
         private val onDismiss: (String) -> Unit,
+        private val onTeach: (String) -> Unit,
         private val onToggleSelection: (String) -> Unit,
         private val onWhichAccount: (TransactionInboxItem) -> Unit,
         private val onPayee: (TransactionInboxItem) -> Unit,
@@ -144,6 +147,7 @@ class NotificationsAdapter(
             binding.editButton.isVisible = canReview
             binding.rejectButton.isVisible = canReview
             binding.dismissButton.isVisible = !canReview
+            binding.teachButton.isVisible = !canReview && !item.hasParsedTransaction
             val needsAccount: Boolean =
                 canReview && item.accountId == null &&
                     item.instrumentType == "CARD" && !item.instrumentLastDigits.isNullOrBlank()
@@ -184,6 +188,10 @@ class NotificationsAdapter(
                 if (transactionId != null) {
                     onReject(transactionId)
                 }
+            }
+            binding.teachButton.setOnClickListener { button ->
+                onActionHaptic(button)
+                onTeach(item.alertId)
             }
             binding.dismissButton.setOnClickListener { button ->
                 onActionHaptic(button)

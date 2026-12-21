@@ -8,6 +8,7 @@ All notable Ftracker changes on the `develop` integration branch.
 
 - P-U1: the review card shows the stored identifier in full (VPA, else UTR/reference, else counterparty account mask). Medium and Low parses show a confidence chip and a why line from stored `parseReasons`. High stays quiet.
 - P-C3: tap an unlinked VPA to link it to a person or merchant, optionally applying the name to past rows.
+- P-R4: unmatched Inbox rows can Teach a local sender-scoped template. Similar later alerts parse at confidence 0.60 and stay in Inbox. Templates are not uploaded.
 
 ### Counterparties
 
@@ -16,4 +17,4 @@ All notable Ftracker changes on the `develop` integration branch.
 
 ### Docs
 
-- Refreshed `docs/planning/pending.md` and living audits against `main` @ `5328b61` (#74). Next ordered slice is P-R4.
+- Refreshed `docs/planning/pending.md` and living audits against `main` @ `5328b61` (#74). P0b slices through P-R4 are on `develop`. Remaining items are P2.

@@ -23,6 +23,15 @@
         android:label="@string/nav_inbox" />
 
     <fragment
+        android:id="@+id/teachParserFragment"
+        android:name="com.ftracker.mobile.feature.notifications.presentation.TeachParserFragment"
+        android:label="@string/teach_title">
+        <argument
+            android:name="alertId"
+            app:argType="string" />
+    </fragment>
+
+    <fragment
         android:id="@+id/accountsFragment"
         android:name="com.ftracker.mobile.feature.accounts.presentation.AccountsFragment"
         android:label="@string/nav_accounts">

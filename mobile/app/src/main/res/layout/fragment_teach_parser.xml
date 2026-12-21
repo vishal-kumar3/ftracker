@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/c_surface_canvas"
+    android:orientation="vertical">
+
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/teachToolbar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="@dimen/min_touch_target"
+        app:navigationContentDescription="@string/edit_cancel"
+        app:navigationIcon="?attr/homeAsUpIndicator"
+        app:title="@string/teach_title"
+        app:titleTextAppearance="?attr/textAppearanceTitleLarge" />
+
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingStart="@dimen/screen_padding"
+            android:paddingEnd="@dimen/screen_padding"
+            android:paddingBottom="@dimen/space_16">
+
+            <TextView
+                android:id="@+id/teachUnreadTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_8"
+                android:text="@string/teach_unread"
+                android:textAppearance="@style/TextAppearance.Ftracker.Title.S"
+                android:textColor="@color/c_text_primary" />
+
+            <TextView
+                android:id="@+id/teachMissingText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_12"
+                android:text="@string/teach_missing"
+                android:textAppearance="@style/TextAppearance.Ftracker.Body.M"
+                android:textColor="@color/c_text_secondary"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/teachRawAlert"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_12"
+                android:background="@color/c_surface_sunken"
+                android:padding="@dimen/space_12"
+                android:textAppearance="@style/TextAppearance.Ftracker.Body.S"
+                android:textColor="@color/c_text_primary" />
+
+            <TextView
+                android:id="@+id/teachTapHint"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_12"
+                android:text="@string/teach_tap_hint"
+                android:textAppearance="@style/TextAppearance.Ftracker.Body.S"
+                android:textColor="@color/c_text_secondary" />
+
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/teachTokenGroup"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_8"
+                app:chipSpacingHorizontal="@dimen/space_8"
+                app:chipSpacingVertical="@dimen/space_8"
+                app:singleLine="false" />
+
+            <LinearLayout
+                android:id="@+id/teachPartsCard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_12"
+                android:background="@color/c_surface_raised"
+                android:orientation="vertical"
+                android:padding="@dimen/space_12">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/teach_tap_parts"
+                    android:textAppearance="@style/TextAppearance.Ftracker.Title.S"
+                    android:textColor="@color/c_text_primary" />
+
+                <include
+                    android:id="@+id/teachAmountRow"
+                    layout="@layout/item_teach_slot" />
+
+                <include
+                    android:id="@+id/teachDirectionRow"
+                    layout="@layout/item_teach_slot" />
+
+                <include
+                    android:id="@+id/teachAccountRow"
+                    layout="@layout/item_teach_slot" />
+
+                <include
+                    android:id="@+id/teachPayeeRow"
+                    layout="@layout/item_teach_slot" />
+
+                <include
+                    android:id="@+id/teachReferenceRow"
+                    layout="@layout/item_teach_slot" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/teachPrivacyText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_12"
+                android:background="@color/c_accent_subtle"
+                android:padding="@dimen/space_12"
+                android:textAppearance="@style/TextAppearance.Ftracker.Body.S"
+                android:textColor="@color/c_accent_default" />
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+
+    <LinearLayout
+        android:id="@+id/teachActions"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="@dimen/screen_padding"
+        android:paddingEnd="@dimen/screen_padding"
+        android:paddingBottom="@dimen/space_16">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/teachSaveButton"
+            style="@style/Widget.Ftracker.Button.Primary.L"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/teach_save" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/teachNotTransactionButton"
+            style="@style/Widget.Ftracker.Button.Tonal.L"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_12"
+            android:text="@string/teach_not_transaction" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/teachCopySampleButton"
+            style="@style/Widget.Ftracker.Button.Ghost.L"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_8"
+            android:text="@string/teach_copy_sample" />
+    </LinearLayout>
+</LinearLayout>

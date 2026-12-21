@@ -39,6 +39,7 @@ class MainActivity : AppCompatActivity() {
             binding.activityToast.dismiss()
             val checkedId: Int = when (destination.id) {
                 R.id.cardDetailFragment -> R.id.accountsFragment
+                R.id.teachParserFragment -> R.id.notificationsFragment
                 R.id.budgetsFragment, R.id.rulesFragment, R.id.counterpartiesFragment ->
                     R.id.settingsFragment
                 R.id.counterpartyDetailFragment -> {

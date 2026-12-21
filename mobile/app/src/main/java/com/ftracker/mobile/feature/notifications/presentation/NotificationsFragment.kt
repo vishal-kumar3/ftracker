@@ -158,6 +158,12 @@ class NotificationsFragment : Fragment() {
         onDismiss = { alertId ->
             viewModel.onEvent(NotificationsEvent.Dismiss(alertId))
         },
+        onTeach = { alertId ->
+            findNavController().navigate(
+                R.id.teachParserFragment,
+                android.os.Bundle().apply { putString(TeachParserFragment.ARG_ALERT_ID, alertId) }
+            )
+        },
         onToggleSelection = { alertId ->
             viewModel.onEvent(NotificationsEvent.ToggleSelection(alertId))
         },

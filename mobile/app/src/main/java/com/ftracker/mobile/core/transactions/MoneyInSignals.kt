@@ -56,9 +56,15 @@ object MoneyInSignals {
         }
     }
 
+    const val MIN_AUTO_APPROVE_CONFIDENCE: Double = 0.70
+
     // Cashback and repayments with no identified account go to Inbox: without digits
     // they cannot be deduped against an account or linked to a card (parser plan E).
-    fun shouldAutoApprove(kind: CaptureKind, hasAccount: Boolean): Boolean {
+    // User-template hits stay at 0.60, so they wait in Inbox even for refund/cashback/repayment.
+    fun shouldAutoApprove(kind: CaptureKind, hasAccount: Boolean, confidence: Double = 1.0): Boolean {
+        if (confidence < MIN_AUTO_APPROVE_CONFIDENCE) {
+            return false
+        }
         return when (kind) {
             CaptureKind.OTHER -> false
             CaptureKind.CASHBACK, CaptureKind.REPAYMENT -> hasAccount

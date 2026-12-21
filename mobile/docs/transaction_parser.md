@@ -253,7 +253,7 @@ Manual validation:
 3. Trigger or receive bank/card notifications (or ADB-post fixtures).
 4. Check the transaction inbox in Ftracker Dev (card queue for parsed items; compact view for unmatched).
 5. Parsed alerts should show type, amount, channel, merchant or account details, and Approve / Discard (or compact row actions).
-6. Unmatched finance-like alerts appear in compact view as **Unsupported** (`Unsupported format — raw alert retained`).
+6. Unmatched finance-like alerts appear in compact view as **Unsupported** (`Unsupported format — raw alert retained`). **Teach** can save a local sender-scoped template so a later similar alert parses. Built-in patterns still win first. Templates are not uploaded.
 7. Restart the app and confirm rows survive process death.
 
 The listener reads the richest notification body available (`EXTRA_BIG_TEXT` / text lines / MessagingStyle / `EXTRA_TEXT`) so long BHIM-style alerts are not parsed from the collapsed one-liner only.
@@ -339,4 +339,4 @@ Device fixtures: `generic-refund`, `generic-cashback`, `generic-money-in` in [`s
 
 ## Capture facts (P-C2b)
 
-`transaction_facts` is written at capture and backfilled at startup from `captured_alerts.normalizedText` (idempotent, keyset-paged). Own accounts are seeded as `OWN_ACCOUNT` counterparties. `CounterpartyLearner` can merge (with undo), split (with undo), and forget identifiers. Settings → Counterparties lists people and merchants; detail shows identifiers in full, this-month paid/received, and Merge / Split / Forget. Inbox tap on an unlinked VPA opens **Who is {VPA}?** and can apply the linked name to past rows. A matched statement import line can add STATEMENT-sourced VPA or phone identifiers to that row’s counterparty. Merchant rules may target a `counterpartyId` (Room v24). The dashboard lists counterparties read-only at `#/counterparties`.
+`transaction_facts` is written at capture and backfilled at startup from `captured_alerts.normalizedText` (idempotent, keyset-paged). Own accounts are seeded as `OWN_ACCOUNT` counterparties. `CounterpartyLearner` can merge (with undo), split (with undo), and forget identifiers. Settings → Counterparties lists people and merchants; detail shows identifiers in full, this-month paid/received, and Merge / Split / Forget. Inbox tap on an unlinked VPA opens **Who is {VPA}?** and can apply the linked name to past rows. A matched statement import line can add STATEMENT-sourced VPA or phone identifiers to that row’s counterparty. Merchant rules may target a `counterpartyId`. Room is v25 and stores `user_alert_templates` for teach-the-parser. The dashboard lists counterparties read-only at `#/counterparties`.

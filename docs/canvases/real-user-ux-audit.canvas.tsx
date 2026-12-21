@@ -306,8 +306,8 @@ export default function RealUserUxAudit() {
             "Low",
             "Shipped",
             "Inbox compact",
-            "Parsed rows are Approve / Edit / Discard; unmatched is Remove only",
-            "NotificationsAdapter: dismiss hidden when canReview. Reject button label is Discard. Weight layout so labels do not wrap.",
+            "Parsed rows are Approve / Edit / Discard; unmatched rows show Teach and Remove",
+            "ADB 22 Dec: unmatched Rail Bank row showed Teach. Teach saved SAMPLE SHOP ₹188.00 and a later SAMPLE MART alert rematched at 60% and stayed in Inbox.",
           ],
           [
             "Low",

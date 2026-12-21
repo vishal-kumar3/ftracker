@@ -483,11 +483,12 @@ interface TransactionInboxDao {
     @Query(
         """
         UPDATE captured_alerts
-        SET hasParsedTransaction = 1
+        SET hasParsedTransaction = 1,
+            matchedPatternId = COALESCE(:matchedPatternId, matchedPatternId)
         WHERE id = :alertId
         """
     )
-    suspend fun markAlertParsed(alertId: String): Int
+    suspend fun markAlertParsed(alertId: String, matchedPatternId: String?): Int
 
     @Query("SELECT * FROM transactions WHERE id = :id LIMIT 1")
     suspend fun findTransactionById(id: String): TransactionEntity?

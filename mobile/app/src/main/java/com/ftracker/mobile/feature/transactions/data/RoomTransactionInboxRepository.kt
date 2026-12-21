@@ -9,7 +9,10 @@ import com.ftracker.mobile.feature.budgets.domain.BudgetableCategories
 import com.ftracker.mobile.core.transactions.MoneyInSignals
 import com.ftracker.mobile.core.transactions.PaymentInstrumentType
 import com.ftracker.mobile.core.transactions.RegexTransactionParser
+import com.ftracker.mobile.core.transactions.TeachSpan
 import com.ftracker.mobile.core.transactions.TransactionAlertInput
+import com.ftracker.mobile.core.transactions.UserAlertTemplate
+import com.ftracker.mobile.core.transactions.UserTemplateMatcher
 import com.ftracker.mobile.core.transactions.TransactionChannel
 import com.ftracker.mobile.core.transactions.TransactionParseResult
 import com.ftracker.mobile.core.transactions.TransactionType
@@ -40,6 +43,8 @@ import com.ftracker.mobile.feature.transactions.data.local.ReconcileCandidateRow
 import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
 import com.ftracker.mobile.feature.transactions.data.local.TransactionInboxDao
 import com.ftracker.mobile.feature.transactions.data.local.TransactionFactDao
+import com.ftracker.mobile.feature.transactions.data.local.UserAlertTemplateDao
+import com.ftracker.mobile.feature.transactions.data.local.UserAlertTemplateEntity
 import com.ftracker.mobile.feature.transactions.data.local.TransactionFactEntity
 import com.ftracker.mobile.feature.transactions.data.local.TransactionSyncRow
 import com.ftracker.mobile.feature.transactions.data.local.UnmatchedAlertExportRow
@@ -60,6 +65,7 @@ import com.ftracker.mobile.feature.transactions.domain.SyncMutationResult
 import com.ftracker.mobile.feature.transactions.domain.TransactionCandidateUpdate
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxRepository
+import com.ftracker.mobile.feature.transactions.domain.UnmatchedTeachAlert
 import com.ftracker.mobile.feature.transactions.domain.FamiliarSpendAutoApprove
 import com.ftracker.mobile.feature.transactions.domain.PossibleDuplicateMatcher
 import com.ftracker.mobile.feature.transactions.domain.TransactionSyncCursor
@@ -86,6 +92,7 @@ class RoomTransactionInboxRepository(
     private val accountDao: AccountDao = database.accountDao(),
     private val counterpartyDao: CounterpartyDao = database.counterpartyDao(),
     private val factDao: TransactionFactDao = database.transactionFactDao(),
+    private val templateDao: UserAlertTemplateDao = database.userAlertTemplateDao(),
     private val clock: Clock = Clock.systemUTC(),
     private val csvLedgerExporter: CsvLedgerExporter = CsvLedgerExporter(),
     private val csvLedgerParser: CsvLedgerParser = CsvLedgerParser(),
@@ -297,7 +304,8 @@ class RoomTransactionInboxRepository(
         if (!result.isCapturable) {
             return
         }
-        val isNoise: Boolean = !result.isFinancialCandidate && result.noiseReason != null
+        val parsed: TransactionParseResult = withUserTemplates(input, result)
+        val isNoise: Boolean = !parsed.isFinancialCandidate && parsed.noiseReason != null
         val nowEpochMs: Long = clock.millis()
         val fingerprint: String = AlertFingerprint.create(
             sourcePackage = input.sourcePackage,
@@ -306,7 +314,7 @@ class RoomTransactionInboxRepository(
             text = input.text
         )
         database.withTransaction {
-            val hasParsed: Boolean = result.transaction != null || result.statement != null
+            val hasParsed: Boolean = parsed.transaction != null || parsed.statement != null
             val repost: CapturedAlertEntity? = dao.findAlertByFingerprint(fingerprint)
                 ?: dao.findAlertRepost(
                     sourcePackage = input.sourcePackage,
@@ -316,7 +324,7 @@ class RoomTransactionInboxRepository(
                     toEpochMs = input.postedAtEpochMs + AlertFingerprint.REPOST_WINDOW_MS
                 )
             if (repost != null) {
-                refreshRepost(existing = repost, result = result, input = input, hasParsed = hasParsed, nowEpochMs = nowEpochMs)
+                refreshRepost(existing = repost, result = parsed, input = input, hasParsed = hasParsed, nowEpochMs = nowEpochMs)
                 return@withTransaction
             }
             val insertResult: Long = dao.insertAlert(
@@ -327,7 +335,7 @@ class RoomTransactionInboxRepository(
                     sourcePackage = input.sourcePackage,
                     title = input.title,
                     text = input.text,
-                    normalizedText = result.normalizedText,
+                    normalizedText = parsed.normalizedText,
                     postedAtEpochMs = input.postedAtEpochMs,
                     firstSeenAtEpochMs = nowEpochMs,
                     lastSeenAtEpochMs = nowEpochMs,
@@ -339,25 +347,26 @@ class RoomTransactionInboxRepository(
                     senderId = input.title,
                     subText = input.text.takeIf { text -> text.length <= 160 },
                     isGroupSummary = input.isBundleLine,
-                    parseReasons = result.transaction?.confidenceReasons
+                    parseReasons = parsed.transaction?.confidenceReasons
                         ?.joinToString(separator = ",") { reason -> reason.name },
+                    matchedPatternId = parsed.matchedPatternId,
                     isNoise = isNoise,
-                    noiseReason = result.noiseReason?.name,
-                    alertKind = result.alertKind.name,
-                    isTruncated = result.isTruncated
+                    noiseReason = parsed.noiseReason?.name,
+                    alertKind = parsed.alertKind.name,
+                    isTruncated = parsed.isTruncated
                 )
             )
             val alert: CapturedAlertEntity = dao.findAlertByFingerprint(fingerprint)
                 ?: return@withTransaction
             if (insertResult == CONFLICT_IGNORED) {
-                refreshRepost(existing = alert, result = result, input = input, hasParsed = hasParsed, nowEpochMs = nowEpochMs)
+                refreshRepost(existing = alert, result = parsed, input = input, hasParsed = hasParsed, nowEpochMs = nowEpochMs)
                 return@withTransaction
             }
             if (!isNoise) {
                 persistParsedResult(
                     alert = alert,
-                    result = result,
-                    occurredAtEpochMs = result.transaction?.occurredAtEpochMs ?: input.postedAtEpochMs,
+                    result = parsed,
+                    occurredAtEpochMs = parsed.transaction?.occurredAtEpochMs ?: input.postedAtEpochMs,
                     nowEpochMs = nowEpochMs
                 )
             }
@@ -390,7 +399,7 @@ class RoomTransactionInboxRepository(
                 occurredAtEpochMs = result.transaction?.occurredAtEpochMs ?: input.postedAtEpochMs,
                 nowEpochMs = nowEpochMs
             )
-            dao.markAlertParsed(existing.id)
+            dao.markAlertParsed(existing.id, result.matchedPatternId)
         }
     }
 
@@ -408,7 +417,7 @@ class RoomTransactionInboxRepository(
                 text = alert.text,
                 postedAtEpochMs = alert.postedAtEpochMs
             )
-            val result: TransactionParseResult = parser.parseResult(input)
+            val result: TransactionParseResult = withUserTemplates(input, parser.parseResult(input))
             val didChange: Boolean = database.withTransaction {
                 if (result.transaction != null || result.statement != null) {
                     val persisted: Boolean = persistParsedResult(
@@ -418,7 +427,7 @@ class RoomTransactionInboxRepository(
                         nowEpochMs = clock.millis()
                     )
                     if (persisted) {
-                        dao.markAlertParsed(alert.id)
+                        dao.markAlertParsed(alert.id, result.matchedPatternId)
                     }
                     persisted
                 } else if (result.noiseReason != null) {
@@ -439,6 +448,62 @@ class RoomTransactionInboxRepository(
             }
         }
         return changedCount
+    }
+
+    override suspend fun unmatchedAlertForTeach(alertId: String): UnmatchedTeachAlert? {
+        val alert: CapturedAlertEntity = dao.findAlertById(alertId) ?: return null
+        if (alert.hasParsedTransaction || alert.dismissedAtEpochMs != null || alert.isNoise) {
+            return null
+        }
+        return UnmatchedTeachAlert(
+            alertId = alert.id,
+            sender = alert.title,
+            normalizedText = alert.normalizedText
+        )
+    }
+
+    override suspend fun teachUnmatchedAlert(alertId: String, spans: List<TeachSpan>): Boolean {
+        val alert: CapturedAlertEntity = dao.findAlertById(alertId) ?: return false
+        if (alert.hasParsedTransaction || alert.dismissedAtEpochMs != null) {
+            return false
+        }
+        val templateText: String = UserTemplateMatcher.buildTemplate(alert.normalizedText, spans) ?: return false
+        val input: TransactionAlertInput = alertInput(alert)
+        val taught: com.ftracker.mobile.core.transactions.ParsedTransaction =
+            UserTemplateMatcher.parseTaught(input, alert.normalizedText, spans) ?: return false
+        val nowEpochMs: Long = clock.millis()
+        val saved: Boolean = database.withTransaction {
+            templateDao.insert(
+                UserAlertTemplateEntity(
+                    id = UUID.randomUUID().toString(),
+                    sender = UserTemplateMatcher.normalizeSender(alert.title),
+                    template = templateText,
+                    createdAtEpochMs = nowEpochMs,
+                    updatedAtEpochMs = nowEpochMs,
+                    deletedAtEpochMs = null
+                )
+            )
+            val result: TransactionParseResult = TransactionParseResult(
+                normalizedText = alert.normalizedText,
+                isFinancialCandidate = true,
+                transaction = taught,
+                matchedPatternId = UserTemplateMatcher.PATTERN_ID
+            )
+            val persisted: Boolean = persistParsedResult(
+                alert = alert,
+                result = result,
+                occurredAtEpochMs = taught.occurredAtEpochMs ?: alert.postedAtEpochMs,
+                nowEpochMs = nowEpochMs
+            )
+            if (persisted) {
+                dao.markAlertParsed(alert.id, result.matchedPatternId)
+            }
+            persisted
+        }
+        if (saved) {
+            reparseUnmatchedAlerts()
+        }
+        return saved
     }
 
     override suspend fun backfillCaptureMetadata(): Int {
@@ -681,7 +746,11 @@ class RoomTransactionInboxRepository(
         )
         factDao.insert(fact)
         if (transferTargetId == null &&
-            MoneyInSignals.shouldAutoApprove(kind, hasAccount = account != null) &&
+            MoneyInSignals.shouldAutoApprove(
+                kind,
+                hasAccount = account != null,
+                confidence = parsedTransaction.confidence
+            ) &&
             duplicateId == null
         ) {
             approveRow(transactionId, MoneyInSignals.categoryIdFor(kind))
@@ -1786,6 +1855,41 @@ class RoomTransactionInboxRepository(
             )
         }
         return byId.values.toMutableList()
+    }
+
+    private suspend fun withUserTemplates(
+        input: TransactionAlertInput,
+        result: TransactionParseResult
+    ): TransactionParseResult {
+        if (result.transaction != null || result.statement != null) {
+            return result
+        }
+        if (!result.isFinancialCandidate) {
+            return result
+        }
+        val templates: List<UserAlertTemplate> = templateDao.listActive().map { row ->
+            UserAlertTemplate(sender = row.sender, template = row.template)
+        }
+        val taught: ParsedTransaction = UserTemplateMatcher.match(
+            input = input,
+            normalizedText = result.normalizedText,
+            templates = templates
+        ) ?: return result
+        return result.copy(
+            transaction = taught,
+            alertKind = com.ftracker.mobile.core.transactions.AlertKind.TRANSACTION,
+            matchedPatternId = UserTemplateMatcher.PATTERN_ID
+        )
+    }
+
+    private fun alertInput(alert: CapturedAlertEntity): TransactionAlertInput {
+        return TransactionAlertInput(
+            sourceId = alert.notificationKey,
+            sourcePackage = alert.sourcePackage,
+            title = alert.title,
+            text = alert.text,
+            postedAtEpochMs = alert.postedAtEpochMs
+        )
     }
 
     private fun toMatcherCandidate(row: ReconcileCandidateRow): StatementLineMatcher.Candidate {

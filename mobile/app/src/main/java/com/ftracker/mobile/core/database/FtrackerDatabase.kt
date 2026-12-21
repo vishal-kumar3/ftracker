@@ -27,6 +27,8 @@ import com.ftracker.mobile.feature.transactions.data.local.CounterpartyEntity
 import com.ftracker.mobile.feature.transactions.data.local.CounterpartyIdentifierEntity
 import com.ftracker.mobile.feature.transactions.data.local.TransactionFactEntity
 import com.ftracker.mobile.feature.transactions.data.local.TransactionFactDao
+import com.ftracker.mobile.feature.transactions.data.local.UserAlertTemplateDao
+import com.ftracker.mobile.feature.transactions.data.local.UserAlertTemplateEntity
 import com.ftracker.mobile.feature.pickers.data.PickerDao
 
 @Database(
@@ -44,9 +46,10 @@ import com.ftracker.mobile.feature.pickers.data.PickerDao
         CounterpartyEntity::class,
         CounterpartyIdentifierEntity::class,
         TransactionFactEntity::class,
-        AccountIdentifierEntity::class
+        AccountIdentifierEntity::class,
+        UserAlertTemplateEntity::class
     ],
-    version = 24,
+    version = 25,
     exportSchema = true
 )
 abstract class FtrackerDatabase : RoomDatabase() {
@@ -58,6 +61,7 @@ abstract class FtrackerDatabase : RoomDatabase() {
     abstract fun counterpartyDao(): CounterpartyDao
     abstract fun transactionFactDao(): TransactionFactDao
     abstract fun pickerDao(): PickerDao
+    abstract fun userAlertTemplateDao(): UserAlertTemplateDao
 
     companion object {
         private const val DATABASE_NAME: String = "ftracker.db"
@@ -516,6 +520,25 @@ abstract class FtrackerDatabase : RoomDatabase() {
                 db.execSQL("ALTER TABLE merchant_rules ADD COLUMN counterpartyId TEXT")
             }
         }
+        val MIGRATION_24_25: Migration = object : Migration(24, 25) {
+            override fun migrate(db: SupportSQLiteDatabase): Unit {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS user_alert_templates (
+                        id TEXT NOT NULL PRIMARY KEY,
+                        sender TEXT NOT NULL,
+                        template TEXT NOT NULL,
+                        createdAtEpochMs INTEGER NOT NULL,
+                        updatedAtEpochMs INTEGER NOT NULL,
+                        deletedAtEpochMs INTEGER
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS index_user_alert_templates_sender ON user_alert_templates(sender)"
+                )
+            }
+        }
         val SEED_CATEGORIES_CALLBACK: RoomDatabase.Callback = object : RoomDatabase.Callback() {
             override fun onCreate(db: SupportSQLiteDatabase): Unit {
                 seedBuiltInLedgerCategories(db)
@@ -556,7 +579,8 @@ abstract class FtrackerDatabase : RoomDatabase() {
                     MIGRATION_20_21,
                     MIGRATION_21_22,
                     MIGRATION_22_23,
-                    MIGRATION_23_24
+                    MIGRATION_23_24,
+                    MIGRATION_24_25
                 )
                 .addCallback(SEED_CATEGORIES_CALLBACK)
                 .build()

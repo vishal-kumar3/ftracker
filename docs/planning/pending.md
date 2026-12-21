@@ -8,7 +8,8 @@ Updated 2026-12-12: Figma P2, P3 and P5 updated to match the decisions; new fram
 Updated 2026-12-21: re-checked `main` after #59–#74. Ticked S5, S8, P-C5, and the P2 Title-Case leftover. Filled PR #59 on slices that still said “PR pending”. Next ordered slice is **P-U1**.  
 Updated 2026-12-21: P-U1 shipped on `develop`. Next ordered slice is **P-C3**.  
 Updated 2026-12-21: P-C3 shipped on `develop`. Next ordered slice is **P-C4**.  
-Updated 2026-12-21: P-C4 shipped on `develop`. Next ordered slice is **P-R4**.
+Updated 2026-12-21: P-C4 shipped on `develop`. Next ordered slice is **P-R4**.  
+Updated 2026-12-22: P-R4 shipped on `develop`. Remaining pending items are P2.
 Audience: implementing agents and Harsh  
 Sources: [`parser-accuracy-plan.md`](../features/parser-accuracy-plan.md), [`spending-insights.md`](../features/spending-insights.md) ("Missing or wrong"), [`feature-credit-utilization-awareness.md`](../features/feature-credit-utilization-awareness.md), open review findings on PRs #23 and #24, [`docs/canvases/`](../canvases/) audits. Each item below was re-checked in code on `main`.
 
@@ -124,7 +125,8 @@ Spec: [`parsing-identity-plan.md`](../features/parsing-identity-plan.md) (requir
     Matched statement lines add STATEMENT VPA/phone identifiers at confidence 0.5. Misses and identifier conflicts do not learn or merge.
 21. [x] **P-C5 · Sync GET counterparties + web Counterparties view (Figma W1)** (M · Sonnet build) — PR #59 — depends on: P-C2  
     Note: `GET /api/v1/counterparties` and `#/counterparties` shipped. Spec tests (`SyncApi` contract + `CounterpartiesView` component test) are still missing.
-22. [ ] **P-R4 · Teach the parser: local user templates (Figma P6)** (L · Opus plan first) — depends on: P-R2
+22. [x] **P-R4 · Teach the parser: local user templates (Figma P6)** (L · Opus plan first) — develop — depends on: P-R2  
+    Unmatched Inbox rows can Teach a sender-scoped template. Built-in patterns still win first. Templates stay on the phone. Taught hits stay in Inbox at confidence 0.60.
 23. [x] **P-X1 · Export asks Masked or Full (default Masked, always asked) for CSV, card statements CSV and future/web exports; Masked masks third-party VPAs/phones/account numbers and raw text, Full writes as stored; replaces S7's "Show full alert text" checkbox (#44, merged); app shows identifiers in full (decision 5, spec section G; Figma P7 [2140:2226](https://www.figma.com/design/OCEPKwkGXRPi5mPAiamgTD/?node-id=2140-2226))** (S · Sonnet build) — PR #59
 
 Order note: P-P1 is new (decision 4) and placed after P-A1 and P-C2, which store the accounts/aliases and counterparties it lists; P-A2 and P-C3 depend on P-P1. The rest of the order is unchanged.
