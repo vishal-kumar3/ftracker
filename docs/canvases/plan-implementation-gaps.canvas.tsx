@@ -47,7 +47,7 @@ type Gap = {
   plan: string;
 };
 
-const AUDIT_DATE = "2026-12-13";
+const AUDIT_DATE = "2026-12-21";
 
 const COVERAGE: CoverageRow[] = [
   {
@@ -64,7 +64,7 @@ const COVERAGE: CoverageRow[] = [
     area: "Schema / IA",
     planned: "Room types, bottom nav Home/Inbox/Accounts/Settings, web Work/Manage",
     status: "implemented",
-    evidence: "FtrackerDatabase.kt v13; main_navigation.xml; web/src/lib/router.ts",
+    evidence: "FtrackerDatabase.kt v24; main_navigation.xml; web/src/lib/router.ts (includes #/counterparties)",
   },
   {
     id: "p2-listen",
@@ -81,7 +81,7 @@ const COVERAGE: CoverageRow[] = [
     planned: "Axio-style auto-capture; failed/duplicate/low-confidence visible",
     status: "partial",
     evidence:
-      "51 patterns in IndianBankTransactionPatterns.kt, including cashback of Rs.N, Slice savings TRANSFER, ICICI credited:Rs without from NAME, and IMPS:NNNN debit. Sender registry resolves trusted SMS/email senders before patterns; Gmail bundle lines parse one by one. P-E2/P-E3 ship iMobile, account SMS, and Amazon Pay shapes; P-N1/P-E4/P-R2/P-E5 add labelled counterparty cleanup, email footer/truncation metadata, stored confidence reasons, and informational routing. P-C1/P-C2/P-C2b identity, autofill, merge/split/forget, own-transfer proposals, pickers, account prompt and identifiers screen shipped (Room v24); P-U1/P-C3 remain.",
+      "51 patterns in IndianBankTransactionPatterns.kt, including cashback of Rs.N, Slice savings TRANSFER, ICICI credited:Rs without from NAME, and IMPS:NNNN debit. Sender registry resolves trusted SMS/email senders before patterns; Gmail bundle lines parse one by one. P-E2/P-E3 ship iMobile, account SMS, and Amazon Pay shapes; P-N1/P-E4/P-R2/P-E5 add labelled counterparty cleanup, email footer/truncation metadata, stored confidence reasons, and informational routing. P-C1/P-C2/P-C2b identity, autofill, repository merge/split/forget, own-transfer proposals, pickers, account prompt and identifiers screen shipped (Room v24). P-C5 GET /counterparties + web view shipped. Remaining: P-U1 Inbox identifier + why, P-C3 phone counterparty UI, P-C4 statement learning, P-R4 teach-the-parser.",
   },
   {
     id: "p2-inbox",
@@ -277,17 +277,6 @@ const GAPS: Gap[] = [
     plan: "design/card_stack.design.md: utilization on the row; needs-setup must be impossible to miss. Needs-setup chip exists; limit is still a manual field.",
   },
   {
-    id: "m-dup",
-    severity: "medium",
-    track: "ux",
-    title: "Possible duplicates are flagged, never mergeable",
-    dailyUse:
-      "Same spend from bank app + GPay can create two ledger rows. Chip “Possible duplicate” shows; there is no merge or “mark duplicate” action. Auto-approve of refunds is skipped when flagged.",
-    evidence:
-      "RoomTransactionInboxRepository findPossibleDuplicateId requires amount, identified account (or the same source bank when either row has none), close time, and similar merchant (gateway prefix / legal suffix stripped); the same alert text under a new key within ±60 s is stored once, so Gmail re-posts store once; never auto-merged (mobile/AGENTS.md). capture_review.design.md item action “mark duplicate” is not a UI control.",
-    plan: "Intentional not to auto-merge (constraint). Manual mark-duplicate from the capture design is missing.",
-  },
-  {
     id: "m-home",
     severity: "medium",
     track: "ux",
@@ -308,15 +297,6 @@ const GAPS: Gap[] = [
     evidence:
       "mobile/docs/transaction_parser.md Future Work: pending/reversal linking; reverse reconciliation. M2 Out Of Scope: notification-only gaps.",
     plan: "Documented future work, not a missed Phase 2/3 checkbox.",
-  },
-  {
-    id: "m-activity",
-    severity: "medium",
-    track: "ux",
-    title: "Card activity on the phone is a read-only slice",
-    dailyUse: "You can see the last 50 txns for a card but cannot tap to recategorize, add a note, or delete. That is dashboard-only.",
-    evidence: "CardDetailActivityAdapter.kt isClickable=false. Web CardDetailView + TransactionRow annotations.",
-    plan: "design/card_stack.design.md: activity list on card detail — list shipped, correction not on this surface.",
   },
   {
     id: "l-index",
@@ -459,13 +439,13 @@ const JOURNEY: Array<{
     step: "6. Statement import",
     status: "partial",
     detail:
-      "Browser PDF unlock → registry first-match → POST /imports/statements → StatementLineMatcher (reference, else unique IST-day amount+account). Misses insert tagged statement_only. Only HDFC CC and SBI savings parsers. No phone import UI.",
+      "Browser PDF unlock → registry first-match → POST /imports/statements → StatementLineMatcher (reference, else unique IST-day amount+account). Misses insert tagged statement_only. Parsers: HDFC credit card, slice credit card, SBI savings. No phone import UI.",
   },
   {
     step: "7. Sync dashboard",
     status: "implemented",
     detail:
-      "Settings Start Sync Mode → Open dashboard / Copy PIN / Copy URL. Ktor :8080 + PIN. Overview/Review/Ledger/Import/Cards/Budgets/Rules hash routes. LWW on updatedAtEpochMs, 409 stale. SPA served if web/dist was copied into the APK.",
+      "Settings Start Sync Mode → Open dashboard / Copy PIN / Copy URL. Ktor :8080 + PIN. Overview/Review/Ledger/Import/Cards/Budgets/Rules/Counterparties hash routes. LWW on updatedAtEpochMs, 409 stale. SPA served if web/dist was copied into the APK.",
   },
   {
     step: "8. CSV export / import",
@@ -553,7 +533,7 @@ function CoverageChart() {
       <H3>Workstream status</H3>
       <Text size="small" tone="secondary">
         Count of audited workstreams (not weighted by user impact). Unit: workstreams. Source:
-        plans/phase_*.plan.md plus Room v15, SyncApi.kt, parser registry, and web router as of{" "}
+        plans/phase_*.plan.md plus Room v24, SyncApi.kt, parser registry, and web router as of{" "}
         {AUDIT_DATE}.
       </Text>
       <BarChart
@@ -569,7 +549,7 @@ function CoverageChart() {
         valueSuffix=""
       />
       <Text size="small" tone="tertiary" style={{ color: theme.text.tertiary }}>
-        Phase 2 remaining issuer fixtures, Phase 3 reminders, two-bank statement PDFs, and encrypted backup keep this
+        Phase 2 remaining issuer fixtures, Phase 3 reminders, three-product statement PDFs, and encrypted backup keep this
         from reading as “all shipped.”
       </Text>
     </Stack>
@@ -784,8 +764,8 @@ export default function PlanImplementationGaps() {
       <Stack gap={8}>
         <H1>Ftracker plan vs implementation</H1>
         <Text tone="secondary">
-          Honest gap analysis for a local-first India/INR expense and credit-card tracker. Plans on
-          disk vs Room v14, Sync API, notification parser, Inbox, Home, Accounts, statement import,
+          Honest gap analysis for a local-first India/INR expense and credit-card tracker.           Plans on
+          disk vs Room v24, Sync API, notification parser, Inbox, Home, Accounts, statement import,
           and dashboard routes. Audited {AUDIT_DATE}. ₹ amount gate and reviewed-only Home spend
           shipped the same day.
         </Text>
@@ -804,7 +784,7 @@ export default function PlanImplementationGaps() {
 
       <Callout tone="warning" title="Biggest remaining hole in the daily loop">
         Home detects a dropped listener and Settings opens battery / notification-access
-        screens. High remaining holes are two-bank statement PDFs and no encrypted
+        screens. High remaining holes are three-product statement PDFs and no encrypted
         backup. Remaining parser issuers need fixtures. Phases 0–5, UI renovation, M1,
         and M2 are otherwise largely shipped.
       </Callout>

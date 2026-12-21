@@ -15,7 +15,7 @@ Implemented:
 - LWW category updates and soft deletes
 - CORS for Vite origins (`http://localhost:5173`, `http://127.0.0.1:5173`)
 - Same-origin SPA from packaged `web/dist` at `/` when the dashboard build is present
-- SBI savings statement import (`POST /api/v1/imports/statements`) from the dashboard Import page
+- Statement import (`POST /api/v1/imports/statements`) from the dashboard Import page for SBI savings, HDFC credit card, and slice credit card
 - Category budgets, merchant rules, and the category catalog (`GET`/`PUT /api/v1/budgets`, `GET`/`PUT /api/v1/rules`, `GET`/`PUT /api/v1/categories`). Phone Room wins when Sync is connected; browser `localStorage` is a cache for budgets/rules.
 - Counterparty read API and dashboard view (`GET /api/v1/counterparties`). Identifiers are shown in full in the dashboard; web exports, if added later, use the same Masked/Full choice.
 
@@ -148,6 +148,16 @@ PUT body uses `{"categories":[...]}` (no `updatedAtEpochMs`; the phone stamps it
 `emoji` is optional on each row. Absent or `null` keeps the stored emoji (so older clients do not wipe it), `""` clears it, and any other value must be one emoji (one grapheme, at most 16 UTF-16 chars). An invalid emoji, or an emoji on a built-in category, returns `400`. Built-ins always read back `null`.
 
 `GET /api/v1/statements` includes the original `dueDateEpochMs` and an `isOverdue` boolean derived from the phone clock. `GET /api/v1/budgets` includes the phone-computed `monthSpendMinor` and signed `remainingMinor` when budgets are configured.
+
+### `GET /api/v1/counterparties`
+
+Read-only page of learned counterparties and their identifiers. Same cursor params as transactions (`afterUpdatedAtEpochMs`, `afterId`, `limit`). Identifiers are returned in full, matching the phone. The dashboard Counterparties view (`#/counterparties`) lists live rows. There is no write route.
+
+```shell
+curl --fail --show-error \
+  -H 'Authorization: Bearer 0427' \
+  'http://PHONE_WIFI_IP:8080/api/v1/counterparties?afterUpdatedAtEpochMs=0&afterId=&limit=100'
+```
 
 ### `DELETE /api/v1/transactions/{id}`
 

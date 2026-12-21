@@ -1,6 +1,6 @@
 # Parser accuracy plan (from CSV exports, 2026-11-28)
 
-Status: first-fix plan · group E (dedupe) shipped; group A + H3 (parser hygiene, Gmail bundle split) shipped except Title-Case merchants; the rest not shipped  
+Status: historical findings · groups E, A+H3, H1, H2, F, J, and most of B/C/D/G shipped through P0/P0b on `main` (see [`pending.md`](../planning/pending.md)). Title-Case display shipped as P-N2. Still open from this plan: remaining issuer fixtures, statement-import identifier learning (P-C4), and teach-the-parser templates (P-R4). Checked 2026-12-21.
 Audience: implementers  
 Related: notification parser, statements, repayments, accounts, export, metadata
 

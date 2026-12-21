@@ -339,4 +339,4 @@ Device fixtures: `generic-refund`, `generic-cashback`, `generic-money-in` in [`s
 
 ## Capture facts (P-C2b)
 
-`transaction_facts` is written at capture and backfilled at startup from `captured_alerts.normalizedText` (idempotent, keyset-paged). Own accounts are seeded as `OWN_ACCOUNT` counterparties. Counterparties can be merged (with undo), split and have identifiers forgotten; merchant rules may target a `counterpartyId` (Room v24).
+`transaction_facts` is written at capture and backfilled at startup from `captured_alerts.normalizedText` (idempotent, keyset-paged). Own accounts are seeded as `OWN_ACCOUNT` counterparties. `CounterpartyLearner` can merge (with undo), split, and forget identifiers; there is no phone screen for those actions yet (P-C3). Merchant rules may target a `counterpartyId` (Room v24). The dashboard lists counterparties read-only at `#/counterparties`.

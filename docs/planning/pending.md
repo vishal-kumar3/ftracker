@@ -1,14 +1,15 @@
 # Pending implementation plan
 
-Status: 2026-12-01 · checked against `main` @ `4e54b14` (PR #33) · items already shipped are left out    
+Status: 2026-12-21 · checked against `main` @ `5328b61` (PR #74) · items already shipped are left out    
 Updated 2026-12-12: added P0b (parsing and identity mapping) against `main` @ `f3f6f9e`.  
 Updated 2026-12-12: recorded the owner decisions for P0b (see spec "Decisions (2026-12-12)"), added P-P1, and numbered the implementation order.  
 Updated 2026-12-12: recorded decision 5 (identifiers shown in full in the app; every export asks Masked or Full) and added P-X1.  
-Updated 2026-12-12: Figma P2, P3 and P5 updated to match the decisions; new frame P7 (export Masked or Full) linked.
+Updated 2026-12-12: Figma P2, P3 and P5 updated to match the decisions; new frame P7 (export Masked or Full) linked.  
+Updated 2026-12-21: re-checked `main` after #59–#74. Ticked S5, S8, P-C5, and the P2 Title-Case leftover. Filled PR #59 on slices that still said “PR pending”. Next ordered slice is **P-U1**.
 Audience: implementing agents and Harsh  
 Sources: [`parser-accuracy-plan.md`](../features/parser-accuracy-plan.md), [`spending-insights.md`](../features/spending-insights.md) ("Missing or wrong"), [`feature-credit-utilization-awareness.md`](../features/feature-credit-utilization-awareness.md), open review findings on PRs #23 and #24, [`docs/canvases/`](../canvases/) audits. Each item below was re-checked in code on `main`.
 
-**Privacy.** `parser-accuracy-plan.md` still holds real data from an export. Never copy text, merchants, amounts, names or card digits from it. Every fixture is synthetic (`HDFC ••••1234`, `SAMPLE SHOP`, ₹123.45) per [`privacy-fixtures`](../../.cursor/rules/privacy-fixtures.mdc).
+**Privacy.** `parser-accuracy-plan.md` was rewritten with synthetic examples in S0 (#34). Never copy real text, merchants, amounts, names or card digits into docs or fixtures. Every fixture is synthetic (`HDFC ••••1234`, `SAMPLE SHOP`, ₹123.45) per [`privacy-fixtures`](../../.cursor/rules/privacy-fixtures.mdc).
 
 ## How to work this list
 
@@ -55,12 +56,11 @@ Shipped already (do not redo): dedupe of Gmail re-posts and account-less twins (
   Do: when an alert has no digits and exactly one active account matches bank + kind, use it; compare last digits by suffix (3 vs 4 digits); IMPS/NEFT/UPI reference seen on a debit from own account A and a credit to own account B → one `TRANSFER` with `transferCounterpartyAccountId`; offer to merge a card that was auto-created under the wrong issuer (same digits, card-issuer app vs partner bank) into the right one.  
   Accept: synthetic IMPS debit + credit with one ref → one transfer, not income; suffix match test; merge keeps transactions and statements, with undo or confirm.
 
-- [ ] **S5 · Missing bank formats (Sonnet · build)**  
+- [x] **S5 · Missing bank formats (Sonnet · build)** — P-E2 #57, P-E3 #58, plus earlier SBI/HDFC/Navi patterns; remaining ICICI/cashback/Slice shapes in #69  
   Goal: common alerts that today give no candidate parse.  
   Files: `IndianBankTransactionPatterns.kt`, `RegexTransactionParserTest.kt`, `supported_transaction_patterns.md`.  
   Do (synthetic fixtures for each): ICICI SMS account credit (NEFT info + balance) and IMPS debit with counterparty account; ICICI iMobile IMPS email (parse `p.m.` times); SBI NEFT credit email (UTR, sender); HDFC card SMS with `yyyy-MM-dd:HH:mm:ss` time; Navi "received … deposited in your <bank> account"; Amazon Pay "was paid on Amazon.in" and "your payment of ₹ N to <merchant> was successful".  
   Accept: each fixture → amount, type, bank, digits, reference/time as listed.
-  Progress: `fix/grok-email-alerts-card-scroll` covers SBI NEFT credit email, HDFC `yyyy-MM-dd:HH:mm:ss` card SMS and Navi (plus Slice payee and AutoPay e-mails). Still open: ICICI SMS credit / IMPS, ICICI iMobile email, Amazon Pay — now tracked as P-E2 and P-E3 below.
 
 - [x] **S6 · Date-only times and noise (Sonnet · build)** — PR #43  
   Goal: correct times; order/marketing text stays out of Inbox.  
@@ -73,7 +73,7 @@ Shipped already (do not redo): dedupe of Gmail re-posts and account-less twins (
   Do: add `raw_alert_text` (masked by default), `parser_version`, `category_id`, `note`, `tags`, `is_time_unknown`, `possible_duplicate_of_id`, an "include pending" option, and a `card_statements.csv`.  
   Accept: export tests; masking on by default.
 
-- [ ] **S8 · Metadata and counterparties (Opus · plan first)** — superseded: folded into P-C1 + P-C2 below; work those instead  
+- [x] **S8 · Metadata and counterparties (Opus · plan first)** — superseded: folded into P-C1 (#60) + P-C2 (#62) + P-C2b (#63)  
   Goal: keep what alerts carry so merchants, categories and transfers can be filled automatically.  
   Do: per parser plan "D. Metadata storage proposal": extra `captured_alerts` fields (channel, sender, sub-text, group-summary flag, matched pattern id), extracted identifiers (VPA, account mask, IFSC, UTR/RRN, gateway descriptor, raw payee), `counterparties` + identifiers, `transactions.counterpartyId`; auto-fill at capture, learn on user edit, never override user fields; own-account counterparties propose transfers; backfill from stored text.  
   Accept: migration test, capture + backfill tests, sync/web types updated if exposed.
@@ -100,25 +100,28 @@ Spec: [`parsing-identity-plan.md`](../features/parsing-identity-plan.md) (requir
 3. [x] **P-R3 · Noise classifier: package denylist, promo veto; keep noise stored and flagged, hidden from Inbox (decision 2)** (S · Sonnet build) — PR #56 — depends on: P-R1, P-E1
 4. [x] **P-E2 · iMobile IMPS email (`a.m./p.m.`) + bank SMS `credited:Rs` / `debited with … & Acct XX credited` (S5 leftover)** (S · Sonnet build) — PR #57 — depends on: P-R1
 5. [x] **P-E3 · Wallet `payment of ₹ N to X was successful` / `was paid on <shop>` + per-line gate in Gmail bundles (S5 leftover); non-financial bundle lines kept as noise, not dropped** (S · Sonnet build) — PR #58 — depends on: P-E1
-6. [x] **P-N1 · `CounterpartyNameExtractor` + cleanup (payee/payer groups, own-name and issuer rejection)** (M · Sonnet build) — PR pending
-7. [x] **P-E4 · Email body vs subject, footer stripping, truncation flag** (M · Sonnet build) — PR pending
+6. [x] **P-N1 · `CounterpartyNameExtractor` + cleanup (payee/payer groups, own-name and issuer rejection)** (M · Sonnet build) — PR #59
+7. [x] **P-E4 · Email body vs subject, footer stripping, truncation flag** (M · Sonnet build) — PR #59
 8. [x] **P-C1 · Capture metadata: `captured_alerts` columns, `transaction_facts`, backfill (S8 part 1, Room v22); noise flag; counterparty identifiers stored in full** (L · Opus plan first) — PR #60 — depends on: P-N1
 9. [x] **P-A1 · `account_identifiers` + matcher order, 3-vs-4 digit + issuer alias (Room v23 migration); vague card: assign only on exactly one identifier match (saved/custom cards, aliases), else unassigned with no `BANK` default or fallback; change `AccountMatcherTest.resolveOrCreateNeverTurnsBankIntoCreditCard` (decision 3)** (L · Opus plan first) — PR #61 — depends on: P-C1
 10. [x] **P-C2 · Counterparties + identifiers, autofill at capture, learn on edit, apply to similar (S8 part 2); identifiers stored in full (decision 1)** (L · Opus plan first) — PR #62 — depends on: P-C1
 - [x] **P-C2b · Counterparty leftovers: write transaction_facts + backfill, seed OWN_ACCOUNT, merge/split/forget, merchant rules by counterpartyId, apply-to-similar UI (P-C3)** (M · Opus plan first) — PR #63 — depends on: P-C2
 11. [x] **P-A4 · Own-transfer proposals (second mask in alert, shared ref, OWN_ACCOUNT counterparty)** (M · Opus plan first) — PR #63 — depends on: P-A1, P-C2
-12. [x] **P-R2 · Confidence v2 with stored reasons** (M · Sonnet build) — PR pending
-13. [ ] **P-U1 · Inbox card: payee, identifier, confidence + why (Figma P5)** (M · Sonnet build) — depends on: P-R2, P-C2
+12. [x] **P-R2 · Confidence v2 with stored reasons** (M · Sonnet build) — PR #59
+13. [ ] **P-U1 · Inbox card: payee, identifier, confidence + why (Figma P5)** (M · Sonnet build) — depends on: P-R2, P-C2  
+    Progress: the card already shows payee and a low-confidence percent. Still missing: the stored identifier and the “why” line from `parseReasons`.
 14. [x] **P-P1 · DB-backed account and merchant pickers: saved cards/accounts + custom cards; known merchants and counterparties; ordered by usage frequency, ties by most recent use; type-to-filter (decision 4, spec section F; Figma P2/P5 show the frequency-ordered DB options)** (M · Sonnet build) — PR #63 — depends on: P-A1, P-C2
 15. [x] **P-A2 · "Which account is this?" prompt in Inbox (Figma P2), also for vague card alerts with no unique identifier match; includes #50's account type picker; options from the P-P1 frequency-ordered account picker** (M · Sonnet build) — PR #63 — depends on: P-A1, P-P1
 16. [x] **P-A3 · Account identifiers screen + issuer alias (Figma P1)** (M · Sonnet build) — PR #63 — depends on: P-A1
-17. [ ] **P-C3 · Counterparty detail + "Link this UPI ID" sheet, merge/split/forget (Figma P3, P4); linking uses the P-P1 frequency-ordered merchant picker** (M · Opus plan first) — depends on: P-C2, P-P1
-18. [x] **P-N2 · Display Title Case with acronym keep-list (closes the P2 Title-Case item)** (S · Sonnet build) — PR pending
-19. [x] **P-E5 · Info alerts routing: refund initiated, payment failed, mandate, SIP, gift card** (M · Sonnet build) — PR pending
+17. [ ] **P-C3 · Counterparty detail + "Link this UPI ID" sheet, merge/split/forget (Figma P3, P4); linking uses the P-P1 frequency-ordered merchant picker** (M · Opus plan first) — depends on: P-C2, P-P1  
+    Progress: P-C2b (#63) shipped repository merge/split/forget and the Inbox “Apply to N similar” toast. Still missing: the phone detail screen and “Link this UPI ID” sheet. The web Counterparties view is read-only (P-C5).
+18. [x] **P-N2 · Display Title Case with acronym keep-list (closes the P2 Title-Case item)** (S · Sonnet build) — PR #59
+19. [x] **P-E5 · Info alerts routing: refund initiated, payment failed, mandate, SIP, gift card** (M · Sonnet build) — PR #59
 20. [ ] **P-C4 · Learn identifiers from statement import (UTR, else amount + IST day + account)** (M · Opus plan first) — depends on: P-C2
-21. [ ] **P-C5 · Sync GET counterparties + web Counterparties view (Figma W1)** (M · Sonnet build) — depends on: P-C2
+21. [x] **P-C5 · Sync GET counterparties + web Counterparties view (Figma W1)** (M · Sonnet build) — PR #59 — depends on: P-C2  
+    Note: `GET /api/v1/counterparties` and `#/counterparties` shipped. Spec tests (`SyncApi` contract + `CounterpartiesView` component test) are still missing.
 22. [ ] **P-R4 · Teach the parser: local user templates (Figma P6)** (L · Opus plan first) — depends on: P-R2
-23. [x] **P-X1 · Export asks Masked or Full (default Masked, always asked) for CSV, card statements CSV and future/web exports; Masked masks third-party VPAs/phones/account numbers and raw text, Full writes as stored; replaces S7's "Show full alert text" checkbox (#44, merged); app shows identifiers in full (decision 5, spec section G; Figma P7 [2140:2226](https://www.figma.com/design/OCEPKwkGXRPi5mPAiamgTD/?node-id=2140-2226))** (S · Sonnet build) — PR pending
+23. [x] **P-X1 · Export asks Masked or Full (default Masked, always asked) for CSV, card statements CSV and future/web exports; Masked masks third-party VPAs/phones/account numbers and raw text, Full writes as stored; replaces S7's "Show full alert text" checkbox (#44, merged); app shows identifiers in full (decision 5, spec section G; Figma P7 [2140:2226](https://www.figma.com/design/OCEPKwkGXRPi5mPAiamgTD/?node-id=2140-2226))** (S · Sonnet build) — PR #59
 
 Order note: P-P1 is new (decision 4) and placed after P-A1 and P-C2, which store the accounts/aliases and counterparties it lists; P-A2 and P-C3 depend on P-P1. The rest of the order is unchanged.
 
@@ -136,7 +139,7 @@ Order note (decision 5): P-X1 is new and appended at 23 so earlier numbers stay 
   Do: recurring uses only the trailing run of gaps (one missed month or extra purchase must not disable it); "next" for monthly/quarterly/yearly uses calendar months/years, and a charge a day late does not vanish; "new habit" means no gross spend in the full comparison period(s) and ≥3 distinct IST days; web correction on a habit/recurring row offers the same choices as the phone (not one-tap "This is a transfer"); phone insight dates format in IST; fix "Picks 3-5" KDoc to 0-5; parity tests compare the next-expected date.  
   Accept: scenarios for each case pass on phone and web.
 
-- [x] **U2b · Web insight corrections match the phone (Sonnet · build)** — PR pending
+- [x] **U2b · Web insight corrections match the phone (Sonnet · build)** — PR #59
   Files: web `InsightStrip.svelte`, `BridgeCard.svelte` (reuse its money-kind choices).  
   Do: a habit/recurring/change row offers the phone's choices (own transfer, investment, one-off, split payback, change category) instead of the one-tap "This is a transfer"; keep Undo via the store toast.  
   Accept: component test or `npm run check` plus a manual check against the phone Sync server.
@@ -154,11 +157,11 @@ Order note (decision 5): P-X1 is new and appended at 23 so earlier numbers stay 
   Accept: repository tests; spend totals update.
 
 - [x] **U6 · Credit utilization target (Opus · plan first)** — PR #49  
-  Per [`feature-credit-utilization-awareness.md`](../features/feature-credit-utilization-awareness.md) (not shipped): per-card `utilizationTargetPercent` (default 30 when a limit exists), pill on the account tile, row on card detail, Sync + web mirror, migration backfill.
+  Per [`feature-credit-utilization-awareness.md`](../features/feature-credit-utilization-awareness.md) (shipped): per-card `utilizationTargetPercent` (default 30 when a limit exists), pill on the account tile, row on card detail, Sync + web mirror, migration backfill.
 
 ## P2 · Deferred (pick only when Harsh asks or P0/P1 are done)
 
-- [ ] Title-Case merchant names (parser plan A leftover).
+- [x] Title-Case merchant names (parser plan A leftover) — closed by P-N2 (#59): display-only Title Case; stored merchant keys stay unchanged.
 - [ ] Insights "Missing or wrong": several-cards scope; "Split with friends" action; parser proposing own-transfer / investment / split-payback kinds; history of statement costs and a combined cost line; HDFC annual/late fee and other slice fee lines (need redacted samples); link cashback to the purchase.
 - [ ] Refund ↔ original debit linking and reverse reconciliation (notification rows with no statement line).
 - [ ] More statement PDF formats (M3) and more issuers' notification formats; both need redacted samples from Harsh first.

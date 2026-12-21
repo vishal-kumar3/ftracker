@@ -184,7 +184,7 @@ export default function RealUserUxAudit() {
             "Export / dashboard on laptop",
             "7/10",
             "Inbox ⋮ Export CSV / Import CSV; Settings Start Sync Mode",
-            "Export is Export / Cancel plus an unmatched-alerts checkbox. Open dashboard and Copy PIN sit on the connection card. Prior-month ledger and PDF import still need the SPA.",
+            "Export asks Masked or Full (Masked preselected) plus unmatched/pending options. Open dashboard and Copy PIN sit on the connection card. Prior-month ledger and PDF import still need the SPA.",
           ],
         ]}
       />
@@ -213,7 +213,7 @@ export default function RealUserUxAudit() {
           screen="Inbox card"
           expected="Remaining count is the cards after this one, and filter chips have a one-line hint."
           got="6 left with this card on screen. Supported / Today / This month / More with no helper."
-          why="Low taste, not a data bug. Date windows still use the device timezone."
+          why="Low taste, not a data bug. U3 later moved Today / This month windows to IST."
         />
 
       <H2>Issue table</H2>
@@ -355,8 +355,8 @@ export default function RealUserUxAudit() {
             "Low",
             "Shipped",
             "Inbox overflow",
-            "Export CSV is Export / Cancel plus an unmatched checkbox",
-            "dialog_export_csv.xml. Suggested filename uses Asia/Kolkata. csv_export.md matches.",
+            "Export CSV asks Masked or Full, with unmatched and pending options",
+            "dialog_export_csv.xml. P-X1 / PR #59. Suggested filename uses Asia/Kolkata. csv_export.md matches.",
           ],
           [
             "Low",
@@ -724,12 +724,10 @@ export default function RealUserUxAudit() {
           <Text>
             Notes: a summary is skipped while any single e-mail of the group is
             still showing (by design), so a test must clear the group first.
-            Accounts offers Undo paid on a statement paid by a captured
-            repayment; tapping it reopens the bill as a user override (₹1,234
-            due, link kept). That is the S3 rule, but the label reads as if the
-            user had marked it paid by hand. The first-run "Allow notification
-            access?" sheet still shows when access is already granted (trust
-            notice copy).
+            A statement paid by a captured repayment uses Mark unpaid
+            (PR #52). A hand mark-paid still uses Undo paid. If notification
+            access is already granted, Home records the trust step instead of
+            showing the Allow notification access sheet (PR #51).
           </Text>
         </Stack>
       </CollapsibleSection>

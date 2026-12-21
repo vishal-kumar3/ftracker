@@ -1,0 +1,14 @@
+---
+description: Develop-branch orchestration for remaining Ftracker pending slices
+alwaysApply: false
+---
+
+# Develop orchestration
+
+Use when working remaining `docs/planning/pending.md` slices as a batch.
+
+- Integration branch is `develop`. Slice branches start from `develop`.
+- Never commit or push `main`.
+- One slice per branch. Squash into `develop` only after tests, device check, and an independent review.
+- Follow `.grok/skills/orchestrate-pending/SKILL.md`.
+- Keep `CHANGELOG.md` in the same squash as the slice docs.

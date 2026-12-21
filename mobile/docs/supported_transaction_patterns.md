@@ -4,7 +4,7 @@ Regex registry source: `IndianBankTransactionPatterns.kt`.
 Parser gate + scoring: `RegexTransactionParser.kt`.  
 Device used for ADB checks: `moto g96 5G` (notification access on, Ftracker in foreground).
 
-> **Planned, not supported yet** (see [`parsing-identity-plan.md`](../../docs/features/parsing-identity-plan.md), slices P-E4/P-N1): e-mail footer stripping and labelled payer/payee names (`Sent by:`, `Info NEFT-…-NAME`). P-E2 iMobile IMPS and account SMS shapes and P-E3 Amazon Pay wallet alerts are supported below.
+> E-mail footer stripping, labelled payer/payee names (`Sent by:`, `Info NEFT-…-NAME`), iMobile IMPS, account SMS, and Amazon Pay wallet alerts are supported (P-E4, P-N1, P-E2, P-E3). Remaining identity UI is tracked in [`parsing-identity-plan.md`](../../docs/features/parsing-identity-plan.md).
 
 ## ADB notification format (this device)
 

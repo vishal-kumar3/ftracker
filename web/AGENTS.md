@@ -30,9 +30,9 @@ src/
 
 Hash-only so the SPA works from the phone’s Ktor static server (no History API):
 
-`overview` · `review` · `ledger` · `import` · `cards` · `cards/:accountId` · `budgets` · `rules`
+`overview` · `review` · `ledger` · `import` · `cards` · `cards/:accountId` · `budgets` · `rules` · `counterparties`
 
-Nav groups in `App.svelte`: **Work** (overview, review, ledger, import) and **Manage** (cards, budgets, rules).
+Nav groups in `App.svelte`: **Work** (overview, review, ledger, import) and **Manage** (cards, budgets, rules, counterparties).
 
 ## Svelte / TS conventions
 
