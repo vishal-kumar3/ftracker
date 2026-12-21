@@ -274,6 +274,183 @@ class CounterpartyLearningTest {
         assertNull(restored.deletedAtEpochMs)
     }
     @Test
+    fun linkVpaFillsPastNameAndResolvesNextCapture(): Unit = runTest {
+        val namedId: String = capture(
+            "link-name",
+            "Rs.1357.00 debited from A/c XX2468 on 15-APR for UPI/412850-SAMPLE SHOP."
+        )
+        assertTrue(repository.editAndApprove(
+            TransactionCandidateUpdate(
+                transactionId = namedId,
+                amountMinor = 135_700L,
+                merchantName = "SAMPLE SHOP",
+                type = TransactionType.DEBIT,
+                channel = TransactionChannel.UPI,
+                instrumentLastDigits = "2468",
+                accountId = null,
+                categoryId = "shopping"
+            )
+        ))
+        val counterpartyId: String = database.transactionInboxDao().findTransactionById(namedId)!!.counterpartyId!!
+        val pastVpaId: String = capture(
+            "link-vpa-past",
+            "Rs.1357.00 debited from A/c XX2468 on 16-APR for UPI/412851-asha.test@okaxis."
+        )
+        val linked: Int = repository.linkVpa(counterpartyId, "asha.test@okaxis")
+        val past = database.transactionInboxDao().findTransactionById(pastVpaId)!!
+        assertTrue(linked > 0)
+        assertEquals(counterpartyId, past.counterpartyId)
+        assertEquals("SAMPLE SHOP", past.merchantName)
+        val nextId: String = capture(
+            "link-vpa-next",
+            "Rs.1358.00 debited from A/c XX2468 on 17-APR for UPI/412852-asha.test@okaxis."
+        )
+        val next = database.transactionInboxDao().findTransactionById(nextId)!!
+        assertEquals(counterpartyId, next.counterpartyId)
+        assertEquals("SAMPLE SHOP", next.merchantName)
+        assertEquals(
+            counterpartyId,
+            database.counterpartyDao().findByIdentifier("VPA", "asha.test@okaxis")!!.id
+        )
+    }
+    @Test
+    fun forgetThenRestoreIdentifierResolvesAgain(): Unit = runTest {
+        val transactionId: String = capture(
+            "forget-restore",
+            "Rs.1357.00 debited from A/c XX2468 on 15-APR for UPI/412853-asha.test@okaxis."
+        )
+        assertTrue(repository.editAndApprove(
+            TransactionCandidateUpdate(
+                transactionId = transactionId,
+                amountMinor = 135_700L,
+                merchantName = "SAMPLE SHOP",
+                type = TransactionType.DEBIT,
+                channel = TransactionChannel.UPI,
+                instrumentLastDigits = "2468",
+                accountId = null,
+                categoryId = "shopping"
+            )
+        ))
+        val counterpartyId: String = database.transactionInboxDao().findTransactionById(transactionId)!!.counterpartyId!!
+        val identifier: CounterpartyIdentifierEntity =
+            database.counterpartyDao().listIdentifiers(counterpartyId).first { row -> row.idType == "VPA" }
+        val learner: CounterpartyLearner = CounterpartyLearner(
+            database.counterpartyDao(), database.transactionInboxDao(), database
+        )
+        assertEquals(1, learner.forget(identifier.id, fixedClock.millis()))
+        assertNull(database.counterpartyDao().findByIdentifier("VPA", "asha.test@okaxis"))
+        assertTrue(repository.restoreCounterpartyIdentifier(identifier.id))
+        assertEquals(
+            counterpartyId,
+            database.counterpartyDao().findByIdentifier("VPA", "asha.test@okaxis")!!.id
+        )
+        val nextId: String = capture(
+            "forget-restore-next",
+            "Rs.1358.00 debited from A/c XX2468 on 18-APR for UPI/412854-asha.test@okaxis."
+        )
+        val next = database.transactionInboxDao().findTransactionById(nextId)!!
+        assertEquals(counterpartyId, next.counterpartyId)
+        assertEquals("SAMPLE SHOP", next.merchantName)
+    }
+    @Test
+    fun splitMovesChosenIdentifiersToNewName(): Unit = runTest {
+        val transactionId: String = capture(
+            "split-1",
+            "Rs.1357.00 debited from A/c XX2468 on 15-APR for UPI/412855-asha.test@okaxis."
+        )
+        assertTrue(repository.editAndApprove(
+            TransactionCandidateUpdate(
+                transactionId = transactionId,
+                amountMinor = 135_700L,
+                merchantName = "SAMPLE SHOP",
+                type = TransactionType.DEBIT,
+                channel = TransactionChannel.UPI,
+                instrumentLastDigits = "2468",
+                accountId = null,
+                categoryId = "shopping"
+            )
+        ))
+        val originalId: String = database.transactionInboxDao().findTransactionById(transactionId)!!.counterpartyId!!
+        val identifiers: List<CounterpartyIdentifierEntity> =
+            database.counterpartyDao().listIdentifiers(originalId)
+        val vpaId: String = identifiers.first { row -> row.idType == "VPA" }.id
+        val aliasId: String = identifiers.first { row -> row.idType == "NAME_ALIAS" }.id
+        val splitId: String? = repository.splitCounterparty(originalId, listOf(vpaId), "Asha Test")
+        assertNotNull(splitId)
+        assertEquals("Asha Test", database.counterpartyDao().findCounterparty(splitId!!)!!.displayName)
+        assertEquals(splitId, database.counterpartyDao().findByIdentifier("VPA", "asha.test@okaxis")!!.id)
+        assertEquals(originalId, database.counterpartyDao().findByIdentifier("NAME_ALIAS", "sample shop")!!.id)
+        assertEquals(listOf(aliasId), database.counterpartyDao().listIdentifiers(originalId).map { it.id })
+        val splitNextId: String = capture(
+            "split-next",
+            "Rs.1358.00 debited from A/c XX2468 on 19-APR for UPI/412856-asha.test@okaxis."
+        )
+        val splitNext = database.transactionInboxDao().findTransactionById(splitNextId)!!
+        assertEquals(splitId, splitNext.counterpartyId)
+        assertEquals("Asha Test", splitNext.merchantName)
+        val undo: Boolean = repository.undoSplitCounterparty(originalId, splitId, listOf(vpaId))
+        assertTrue(undo)
+        assertEquals(originalId, database.counterpartyDao().findByIdentifier("VPA", "asha.test@okaxis")!!.id)
+        assertNotNull(database.counterpartyDao().findCounterparty(splitId))
+        val emptySplitId: String? = repository.splitCounterparty(originalId, listOf(vpaId), "Asha Test")
+        assertNotNull(emptySplitId)
+        assertTrue(repository.undoSplitCounterparty(originalId, emptySplitId!!, listOf(vpaId)))
+        assertNull(database.counterpartyDao().findCounterparty(emptySplitId))
+        val restoredNextId: String = capture(
+            "split-undo-next",
+            "Rs.1359.00 debited from A/c XX2468 on 20-APR for UPI/412861-asha.test@okaxis."
+        )
+        val restoredNext = database.transactionInboxDao().findTransactionById(restoredNextId)!!
+        assertEquals(originalId, restoredNext.counterpartyId)
+        assertEquals("SAMPLE SHOP", restoredNext.merchantName)
+    }
+    @Test
+    fun linkVpaFillsSeenAliasAndKeepsChosenMerchant(): Unit = runTest {
+        database.counterpartyDao().insertCounterparty(
+            CounterpartyEntity("cp-asha", "PERSON", "Asha Test", "dining", null, 1L, 1L, null)
+        )
+        val aliasPastId: String = capture(
+            "link-alias-past",
+            "Rs.1357.00 debited from A/c XX2468 on 16-APR for UPI/412857-asha.test@okaxis."
+        )
+        val aliasShortId: String = capture(
+            "link-alias-short",
+            "Rs.1358.00 debited from A/c XX2468 on 17-APR for UPI/412858-asha.test@okaxis."
+        )
+        val chosenId: String = capture(
+            "link-alias-chosen",
+            "Rs.1359.00 debited from A/c XX2468 on 18-APR for UPI/412859-asha.test@okaxis."
+        )
+        setMerchant(aliasPastId, "ASHA T asha")
+        setMerchant(aliasShortId, "ASHA T")
+        setMerchant(chosenId, "SAMPLE SHOP", reviewed = true)
+        val linked: Int = repository.linkVpa("cp-asha", "asha.test@okaxis")
+        val aliasPast = database.transactionInboxDao().findTransactionById(aliasPastId)!!
+        val aliasShort = database.transactionInboxDao().findTransactionById(aliasShortId)!!
+        val chosen = database.transactionInboxDao().findTransactionById(chosenId)!!
+        assertTrue(linked > 0)
+        assertEquals("cp-asha", aliasPast.counterpartyId)
+        assertEquals("Asha Test", aliasPast.merchantName)
+        assertEquals("Asha Test", aliasShort.merchantName)
+        assertEquals("cp-asha", chosen.counterpartyId)
+        assertEquals("SAMPLE SHOP", chosen.merchantName)
+        assertEquals(
+            "cp-asha",
+            database.counterpartyDao().findByIdentifier("NAME_ALIAS", "asha t asha")!!.id
+        )
+        assertEquals(
+            "cp-asha",
+            database.counterpartyDao().findByIdentifier("NAME_ALIAS", "asha t")!!.id
+        )
+        val nextId: String = capture(
+            "link-alias-next",
+            "Rs.1360.00 debited from A/c XX2468 on 19-APR for UPI/412860-asha.test@okaxis."
+        )
+        val next = database.transactionInboxDao().findTransactionById(nextId)!!
+        assertEquals("cp-asha", next.counterpartyId)
+        assertEquals("Asha Test", next.merchantName)
+    }
+    @Test
     fun refundBillPaymentAndCreditDoNotProposeOwnTransfer(): Unit = runTest {
         val refundId: String = capture("proposal-refund", "Rs.450.00 refunded to A/c XX2468 from Test Shop on 15-Apr.")
         val billId: String = capture("proposal-bill", "Rs.450.00 bill payment from A/c XX2468 to Test Shop on 15-Apr.")
@@ -283,6 +460,12 @@ class CounterpartyLearningTest {
             assertNull(row.transferCounterpartyAccountId)
             assertFalse(row.type == "TRANSFER")
         }
+    }
+    private fun setMerchant(transactionId: String, merchantName: String, reviewed: Boolean = false): Unit {
+        database.openHelper.writableDatabase.execSQL(
+            "UPDATE transactions SET merchantName = ?, isReviewed = ? WHERE id = ?",
+            arrayOf<Any>(merchantName, if (reviewed) 1 else 0, transactionId)
+        )
     }
     private suspend fun capture(sourceId: String, text: String): String {
         val input: TransactionAlertInput = TransactionAlertInput(

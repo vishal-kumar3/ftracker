@@ -6,7 +6,8 @@ Updated 2026-12-12: recorded the owner decisions for P0b (see spec "Decisions (2
 Updated 2026-12-12: recorded decision 5 (identifiers shown in full in the app; every export asks Masked or Full) and added P-X1.  
 Updated 2026-12-12: Figma P2, P3 and P5 updated to match the decisions; new frame P7 (export Masked or Full) linked.  
 Updated 2026-12-21: re-checked `main` after #59–#74. Ticked S5, S8, P-C5, and the P2 Title-Case leftover. Filled PR #59 on slices that still said “PR pending”. Next ordered slice is **P-U1**.  
-Updated 2026-12-21: P-U1 shipped on `develop`. Next ordered slice is **P-C3**.
+Updated 2026-12-21: P-U1 shipped on `develop`. Next ordered slice is **P-C3**.  
+Updated 2026-12-21: P-C3 shipped on `develop`. Next ordered slice is **P-C4**.
 Audience: implementing agents and Harsh  
 Sources: [`parser-accuracy-plan.md`](../features/parser-accuracy-plan.md), [`spending-insights.md`](../features/spending-insights.md) ("Missing or wrong"), [`feature-credit-utilization-awareness.md`](../features/feature-credit-utilization-awareness.md), open review findings on PRs #23 and #24, [`docs/canvases/`](../canvases/) audits. Each item below was re-checked in code on `main`.
 
@@ -114,8 +115,8 @@ Spec: [`parsing-identity-plan.md`](../features/parsing-identity-plan.md) (requir
 14. [x] **P-P1 · DB-backed account and merchant pickers: saved cards/accounts + custom cards; known merchants and counterparties; ordered by usage frequency, ties by most recent use; type-to-filter (decision 4, spec section F; Figma P2/P5 show the frequency-ordered DB options)** (M · Sonnet build) — PR #63 — depends on: P-A1, P-C2
 15. [x] **P-A2 · "Which account is this?" prompt in Inbox (Figma P2), also for vague card alerts with no unique identifier match; includes #50's account type picker; options from the P-P1 frequency-ordered account picker** (M · Sonnet build) — PR #63 — depends on: P-A1, P-P1
 16. [x] **P-A3 · Account identifiers screen + issuer alias (Figma P1)** (M · Sonnet build) — PR #63 — depends on: P-A1
-17. [ ] **P-C3 · Counterparty detail + "Link this UPI ID" sheet, merge/split/forget (Figma P3, P4); linking uses the P-P1 frequency-ordered merchant picker** (M · Opus plan first) — depends on: P-C2, P-P1  
-    Progress: P-C2b (#63) shipped repository merge/split/forget and the Inbox “Apply to N similar” toast. Still missing: the phone detail screen and “Link this UPI ID” sheet. The web Counterparties view is read-only (P-C5).
+17. [x] **P-C3 · Counterparty detail + "Link this UPI ID" sheet, merge/split/forget (Figma P3, P4); linking uses the P-P1 frequency-ordered merchant picker** (M · Opus plan first) — develop — depends on: P-C2, P-P1  
+    Settings → Counterparties, detail with identifiers in full, Merge/Split/Forget with undo, and the Inbox Link sheet. The web Counterparties view stays read-only (P-C5).
 18. [x] **P-N2 · Display Title Case with acronym keep-list (closes the P2 Title-Case item)** (S · Sonnet build) — PR #59
 19. [x] **P-E5 · Info alerts routing: refund initiated, payment failed, mandate, SIP, gift card** (M · Sonnet build) — PR #59
 20. [ ] **P-C4 · Learn identifiers from statement import (UTR, else amount + IST day + account)** (M · Opus plan first) — depends on: P-C2

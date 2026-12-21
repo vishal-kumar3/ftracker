@@ -26,6 +26,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.PagerSnapHelper
@@ -161,6 +162,7 @@ class NotificationsFragment : Fragment() {
             viewModel.onEvent(NotificationsEvent.ToggleSelection(alertId))
         },
         onWhichAccount = { item -> showWhichAccount(item) },
+        onPayee = { item -> openPayee(item) },
         onActionHaptic = { view ->
             HapticFeedbacks.performConfirm(view)
         }
@@ -228,6 +230,9 @@ class NotificationsFragment : Fragment() {
         }
         triage.setOnWhichAccountClick {
             viewModel.uiState.value.currentReviewItem?.let { item -> showWhichAccount(item) }
+        }
+        triage.setOnPayeeClick {
+            viewModel.uiState.value.currentReviewItem?.let { item -> openPayee(item) }
         }
         ViewCompat.setScreenReaderFocusable(triage, true)
         ViewCompat.addAccessibilityAction(triage, getString(R.string.action_approve)) { _, _ ->
@@ -1360,6 +1365,22 @@ class NotificationsFragment : Fragment() {
     private fun createExportFileName(prefix: String = "ftracker-ledger"): String {
         val today: LocalDate = LocalDate.now(ZoneId.of("Asia/Kolkata"))
         return "$prefix-$today.csv"
+    }
+
+    private fun openPayee(item: TransactionInboxItem): Unit {
+        val linkedId: String? = item.counterpartyId
+        if (!linkedId.isNullOrBlank()) {
+            findNavController().navigate(
+                R.id.action_global_counterpartyDetail,
+                androidx.core.os.bundleOf("counterpartyId" to linkedId)
+            )
+            return
+        }
+        val vpa: String? = item.payeeVpa?.takeIf { value -> value.isNotBlank() }
+            ?: item.payerVpa?.takeIf { value -> value.isNotBlank() }
+        if (!vpa.isNullOrBlank()) {
+            com.ftracker.mobile.feature.counterparties.presentation.LinkVpaSheet.show(this, vpa)
+        }
     }
 
     private fun showWhichAccount(item: TransactionInboxItem): Unit {

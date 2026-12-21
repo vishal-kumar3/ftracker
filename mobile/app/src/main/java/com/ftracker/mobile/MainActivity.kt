@@ -39,7 +39,16 @@ class MainActivity : AppCompatActivity() {
             binding.activityToast.dismiss()
             val checkedId: Int = when (destination.id) {
                 R.id.cardDetailFragment -> R.id.accountsFragment
-                R.id.budgetsFragment, R.id.rulesFragment -> R.id.settingsFragment
+                R.id.budgetsFragment, R.id.rulesFragment, R.id.counterpartiesFragment ->
+                    R.id.settingsFragment
+                R.id.counterpartyDetailFragment -> {
+                    val previousId: Int? = navController.previousBackStackEntry?.destination?.id
+                    if (previousId == R.id.notificationsFragment) {
+                        R.id.notificationsFragment
+                    } else {
+                        R.id.settingsFragment
+                    }
+                }
                 else -> destination.id
             }
             val menu = binding.bottomNavigation.menu

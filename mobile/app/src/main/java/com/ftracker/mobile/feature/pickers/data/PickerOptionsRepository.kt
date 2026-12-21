@@ -41,6 +41,35 @@ class PickerOptionsRepository(private val dao: PickerDao) {
         return merged.values.toList().sortedWith(PickerOrdering.byFrequencyThenRecent)
     }
 
+    suspend fun counterparties(): List<PickerOption> {
+        val options: List<PickerOption> = dao.listCounterparties().map { row ->
+            PickerOption(
+                id = row.id,
+                label = row.label.trim(),
+                subtitle = counterpartySubtitle(row.kind, row.vpaCount),
+                usageCount = row.usageCount,
+                lastUsedAt = row.lastUsedAt
+            )
+        }
+        return options.sortedWith(PickerOrdering.byFrequencyThenRecent)
+    }
+
+    private fun counterpartySubtitle(kind: String, vpaCount: Int): String {
+        val kindLabel: String = when (kind) {
+            "PERSON" -> "Person"
+            "MERCHANT" -> "Merchant"
+            "ISSUER" -> "Issuer"
+            "BILLER" -> "Biller"
+            "WALLET" -> "Wallet"
+            else -> kind.lowercase().replaceFirstChar { ch -> ch.uppercaseChar() }
+        }
+        if (vpaCount <= 0) {
+            return kindLabel
+        }
+        val vpaLabel: String = if (vpaCount == 1) "1 UPI ID" else "$vpaCount UPI IDs"
+        return "$kindLabel · $vpaLabel"
+    }
+
     private fun maxOfNullable(first: Long?, second: Long?): Long? =
         when {
             first == null -> second

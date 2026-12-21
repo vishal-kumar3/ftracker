@@ -58,12 +58,15 @@ class TriageCardView @JvmOverloads constructor(
     private var onDiscardDuplicateClick: (() -> Unit)? = null
     private var onAddMerchantClick: (() -> Unit)? = null
     private var onWhichAccountClick: (() -> Unit)? = null
+    private var onPayeeClick: (() -> Unit)? = null
 
     init {
         binding.triageKeepBoth.setOnClickListener { onKeepBothClick?.invoke() }
         binding.triageDiscardDuplicate.setOnClickListener { onDiscardDuplicateClick?.invoke() }
         binding.triageUnknown.setOnClickListener { onAddMerchantClick?.invoke() }
         binding.triageAccountPrompt.setOnClickListener { onWhichAccountClick?.invoke() }
+        binding.triageMerchant.setOnClickListener { onPayeeClick?.invoke() }
+        binding.triageIdentifier.setOnClickListener { onPayeeClick?.invoke() }
         binding.triageAlertToggle.setOnClickListener {
             isAlertExpanded = !isAlertExpanded
             applyAlert()
@@ -93,6 +96,17 @@ class TriageCardView @JvmOverloads constructor(
     }
     fun setOnWhichAccountClick(listener: (() -> Unit)?): Unit {
         onWhichAccountClick = listener
+    }
+    fun setOnPayeeClick(listener: (() -> Unit)?): Unit {
+        onPayeeClick = listener
+        val canTap: Boolean = listener != null
+        binding.triageMerchant.isClickable = canTap
+        binding.triageMerchant.isFocusable = canTap
+        binding.triageIdentifier.isClickable = canTap
+        binding.triageIdentifier.isFocusable = canTap
+        val minTap: Int = resources.getDimensionPixelSize(R.dimen.min_touch_target)
+        binding.triageMerchant.minHeight = if (canTap) minTap else 0
+        binding.triageIdentifier.minHeight = if (canTap) minTap else 0
     }
     fun setAccountPromptVisible(isVisible: Boolean): Unit {
         binding.triageAccountPrompt.isVisible = isVisible

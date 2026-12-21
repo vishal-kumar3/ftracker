@@ -20,6 +20,20 @@ interface TransactionInboxRepository {
     suspend fun countSimilarToCounterparty(counterpartyId: String): Int = 0
     suspend fun applyCounterpartyToSimilar(counterpartyId: String): Int = 0
     suspend fun counterpartyIdForTransaction(transactionId: String): String? = null
+    suspend fun linkVpa(counterpartyId: String, vpa: String): Int = 0
+    suspend fun linkVpa(counterpartyId: String, vpa: String, applyToPast: Boolean): Int =
+        linkVpa(counterpartyId, vpa)
+    suspend fun restoreCounterpartyIdentifier(identifierId: String): Boolean = false
+    suspend fun splitCounterparty(
+        counterpartyId: String,
+        identifierIds: List<String>,
+        newName: String
+    ): String? = null
+    suspend fun undoSplitCounterparty(
+        originalId: String,
+        splitId: String,
+        identifierIds: List<String>
+    ): Boolean = false
     suspend fun createManual(create: ManualTransactionCreate): TransactionSyncItem
     suspend fun unapprove(transactionId: String): Boolean
     suspend fun reject(transactionId: String): Boolean

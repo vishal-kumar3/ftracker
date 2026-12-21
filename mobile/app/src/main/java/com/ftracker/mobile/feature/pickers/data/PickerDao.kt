@@ -20,6 +20,15 @@ data class MerchantPickerRow(
     val source: String
 )
 
+data class CounterpartyPickerRow(
+    val id: String,
+    val label: String,
+    val kind: String,
+    val usageCount: Int,
+    val lastUsedAt: Long?,
+    val vpaCount: Int
+)
+
 @Dao
 interface PickerDao {
     @Query("""
@@ -50,4 +59,19 @@ interface PickerDao {
           AND c.displayName IS NOT NULL AND TRIM(c.displayName) != ''
     """)
     suspend fun listMerchants(): List<MerchantPickerRow>
+
+    @Query("""
+        SELECT c.id AS id, TRIM(c.displayName) AS label, c.kind AS kind,
+               COUNT(t.id) AS usageCount, MAX(t.occurredAtEpochMs) AS lastUsedAt,
+               (SELECT COUNT(*) FROM counterparty_identifiers i
+                WHERE i.counterpartyId = c.id AND i.deletedAtEpochMs IS NULL
+                  AND i.idType = 'VPA') AS vpaCount
+        FROM counterparties c
+        LEFT JOIN transactions t ON t.counterpartyId = c.id
+          AND t.isReviewed = 1 AND t.deletedAtEpochMs IS NULL
+        WHERE c.deletedAtEpochMs IS NULL AND c.kind != 'OWN_ACCOUNT'
+          AND c.displayName IS NOT NULL AND TRIM(c.displayName) != ''
+        GROUP BY c.id
+    """)
+    suspend fun listCounterparties(): List<CounterpartyPickerRow>
 }

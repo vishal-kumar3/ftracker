@@ -1,11 +1,13 @@
 package com.ftracker.mobile.feature.transactions.data
 
+import com.ftracker.mobile.core.database.FtrackerDatabase
 import com.ftracker.mobile.core.transactions.CounterpartyIdentifiers
 import com.ftracker.mobile.core.transactions.IdentifierKey
 import com.ftracker.mobile.feature.transactions.data.local.CounterpartyDao
 import com.ftracker.mobile.feature.transactions.data.local.CounterpartyEntity
 import com.ftracker.mobile.feature.transactions.data.local.CounterpartyIdentifierEntity
 import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
+import com.ftracker.mobile.feature.transactions.data.local.TransactionFactDao
 import com.ftracker.mobile.feature.transactions.data.local.TransactionInboxDao
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 import androidx.room.RoomDatabase
@@ -19,10 +21,17 @@ data class MergeUndo(
     val transactionIds: List<String>
 )
 
+data class SplitUndo(
+    val originalId: String,
+    val splitId: String,
+    val identifierIds: List<String>
+)
+
 class CounterpartyLearner(
     private val dao: CounterpartyDao,
     private val transactionDao: TransactionInboxDao,
-    private val database: RoomDatabase? = null
+    private val database: RoomDatabase? = null,
+    private val factDao: TransactionFactDao? = (database as? FtrackerDatabase)?.transactionFactDao()
 ) {
     suspend fun ensureOwnAccount(account: AccountEntity, now: Long): String {
         val label: String = AccountLabel(account)
@@ -113,14 +122,27 @@ class CounterpartyLearner(
         }
         if (database != null) database.withTransaction { run() } else run()
     }
-    suspend fun split(counterpartyId: String, identifierIds: List<String>, newName: String, now: Long): String {
-        val id: String = UUID.randomUUID().toString()
-        val run: suspend () -> String = {
+    suspend fun split(counterpartyId: String, identifierIds: List<String>, newName: String, now: Long): String? {
+        val name: String = newName.trim()
+        if (name.isEmpty() || identifierIds.isEmpty()) {
+            return null
+        }
+        val run: suspend () -> String? = run@{
+            val source: CounterpartyEntity = dao.findCounterparty(counterpartyId) ?: return@run null
+            if (source.kind == "OWN_ACCOUNT") {
+                return@run null
+            }
+            val owned: Set<String> = dao.listIdentifiers(counterpartyId).map { it.id }.toSet()
+            val moving: List<String> = identifierIds.filter { id -> id in owned }
+            if (moving.isEmpty()) {
+                return@run null
+            }
+            val id: String = UUID.randomUUID().toString()
             dao.insertCounterparty(
                 CounterpartyEntity(
                     id = id,
                     kind = "MERCHANT",
-                    displayName = newName,
+                    displayName = name,
                     defaultCategoryId = null,
                     ownAccountId = null,
                     createdAtEpochMs = now,
@@ -128,13 +150,163 @@ class CounterpartyLearner(
                     deletedAtEpochMs = null
                 )
             )
-            dao.moveSome(identifierIds, id, now)
+            dao.moveSome(moving, id, now)
             id
+        }
+        return if (database != null) database.withTransaction { run() } else run()
+    }
+    suspend fun undoSplit(undo: SplitUndo, now: Long): Boolean {
+        val run: suspend () -> Boolean = run@{
+            dao.findCounterparty(undo.originalId) ?: return@run false
+            dao.moveSome(undo.identifierIds, undo.originalId, now)
+            val remainingIds: List<CounterpartyIdentifierEntity> = dao.listIdentifiers(undo.splitId)
+            val remainingTxns: List<TransactionEntity> = transactionDao.listByCounterparty(undo.splitId)
+            if (remainingIds.isEmpty() && remainingTxns.isEmpty()) {
+                dao.softDelete(undo.splitId, now)
+            }
+            true
         }
         return if (database != null) database.withTransaction { run() } else run()
     }
     suspend fun forget(identifierId: String, now: Long): Int =
         dao.forgetIdentifier(identifierId, now)
+    suspend fun restoreIdentifier(identifierId: String, now: Long): Boolean {
+        val identifier: CounterpartyIdentifierEntity = dao.findIdentifier(identifierId) ?: return false
+        if (identifier.deletedAtEpochMs == null) {
+            return true
+        }
+        return dao.restoreIdentifier(identifierId, now) > 0
+    }
+    suspend fun linkVpa(
+        counterpartyId: String,
+        vpa: String,
+        now: Long,
+        applyToPast: Boolean = true
+    ): Int {
+        val normalized: String = CounterpartyIdentifiers.canonicalVpa(vpa)
+        if (normalized.isEmpty() || !normalized.contains("@")) {
+            return 0
+        }
+        val run: suspend () -> Int = run@{
+            val counterparty: CounterpartyEntity = dao.findCounterparty(counterpartyId) ?: return@run 0
+            if (counterparty.kind == "OWN_ACCOUNT") {
+                return@run 0
+            }
+            val existing: CounterpartyIdentifierEntity? =
+                dao.findIdentifierAnyState(CounterpartyIdentifiers.VPA, normalized)
+            if (existing != null) {
+                dao.restoreAndRepointIdentifier(existing.id, counterparty.id, "USER", now)
+            } else {
+                dao.insertIdentifier(
+                    CounterpartyIdentifierEntity(
+                        id = UUID.randomUUID().toString(),
+                        counterpartyId = counterparty.id,
+                        idType = CounterpartyIdentifiers.VPA,
+                        normalizedValue = normalized,
+                        source = "USER",
+                        confidence = 1.0,
+                        lastSeenAtEpochMs = now,
+                        createdAtEpochMs = now,
+                        updatedAtEpochMs = now,
+                        deletedAtEpochMs = null
+                    )
+                )
+            }
+            val past: List<TransactionEntity> = transactionDao.listByVpa(normalized)
+            val seenAliases: List<String> = seenAlertAliases(past, normalized)
+            for (alias: String in seenAliases) {
+                upsertNameAlias(counterparty.id, alias, now)
+            }
+            if (!applyToPast) {
+                return@run 0
+            }
+            var linked: Int = 0
+            for (row: TransactionEntity in past) {
+                val fillName: Boolean = CounterpartyIdentifiers.shouldFillLinkedMerchant(
+                    row.merchantName,
+                    normalized,
+                    seenAliases
+                )
+                val merchantName: String? = if (fillName) counterparty.displayName else row.merchantName
+                if (transactionDao.fillLinkedCounterparty(
+                        row.id,
+                        counterparty.id,
+                        merchantName,
+                        counterparty.defaultCategoryId,
+                        now
+                    ) > 0
+                ) {
+                    linked += 1
+                }
+            }
+            linked
+        }
+        return if (database != null) database.withTransaction { run() } else run()
+    }
+    private suspend fun seenAlertAliases(rows: List<TransactionEntity>, vpa: String): List<String> {
+        val aliases: MutableList<String> = mutableListOf()
+        for (row: TransactionEntity in rows) {
+            val raw: String? = factDao?.findByAlertId(row.sourceAlertId)?.merchantRaw?.trim()
+            if (!raw.isNullOrBlank() && !CounterpartyIdentifiers.looksLikeVpaMerchant(raw, vpa)) {
+                aliases += raw
+            }
+            val merchant: String? = row.merchantName?.trim()
+            if (merchant.isNullOrBlank() || CounterpartyIdentifiers.looksLikeVpaMerchant(merchant, vpa)) {
+                continue
+            }
+            val matchesRaw: Boolean = raw != null && merchant.equals(raw, ignoreCase = true)
+            if (!row.isReviewed || matchesRaw) {
+                aliases += merchant
+            }
+        }
+        return aliases.distinct()
+    }
+    private suspend fun upsertNameAlias(counterpartyId: String, alias: String, now: Long): Unit {
+        val normalized: String = CounterpartyIdentifiers.normalizeName(alias)
+        if (normalized.length < 2) {
+            return
+        }
+        val existing: CounterpartyIdentifierEntity? =
+            dao.findIdentifierAnyState(CounterpartyIdentifiers.NAME_ALIAS, normalized)
+        if (existing != null) {
+            dao.restoreAndRepointIdentifier(existing.id, counterpartyId, "USER", now)
+            return
+        }
+        dao.insertIdentifier(
+            CounterpartyIdentifierEntity(
+                id = UUID.randomUUID().toString(),
+                counterpartyId = counterpartyId,
+                idType = CounterpartyIdentifiers.NAME_ALIAS,
+                normalizedValue = normalized,
+                source = "USER",
+                confidence = 1.0,
+                lastSeenAtEpochMs = now,
+                createdAtEpochMs = now,
+                updatedAtEpochMs = now,
+                deletedAtEpochMs = null
+            )
+        )
+    }
+    suspend fun createNamed(displayName: String, kind: String, now: Long): String? {
+        val name: String = displayName.trim()
+        if (name.isEmpty()) {
+            return null
+        }
+        val id: String = UUID.randomUUID().toString()
+        dao.insertCounterparty(
+            CounterpartyEntity(
+                id = id,
+                kind = kind,
+                displayName = name,
+                defaultCategoryId = null,
+                ownAccountId = null,
+                createdAtEpochMs = now,
+                updatedAtEpochMs = now,
+                deletedAtEpochMs = null
+            )
+        )
+        return id
+    }
     suspend fun resolve(keys: List<IdentifierKey>): CounterpartyEntity? {
         for (key in keys) {
             dao.findByIdentifier(key.idType, key.value)?.let { return it }

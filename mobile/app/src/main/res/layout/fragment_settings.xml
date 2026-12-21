@@ -150,6 +150,15 @@
                     app:listRowTitle="@string/rules_title"
                     app:listRowTrailing="chevron" />
 
+                <com.ftracker.mobile.core.ui.components.ListRowView
+                    android:id="@+id/openCounterpartiesButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:listRowIcon="@drawable/ic_receipt"
+                    app:listRowSubtitle="@string/settings_counterparties_row_body"
+                    app:listRowTitle="@string/counterparties_title"
+                    app:listRowTrailing="chevron" />
+
                 <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/autoFileFamiliarSwitch"
                     android:layout_width="match_parent"

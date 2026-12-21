@@ -21,6 +21,8 @@ interface TransactionFactDao {
         LIMIT :limit
     """)
     suspend fun idsMissingFacts(afterId: String, limit: Int): List<String>
+    @Query("SELECT * FROM transaction_facts WHERE sourceAlertId = :sourceAlertId LIMIT 1")
+    suspend fun findByAlertId(sourceAlertId: String): TransactionFactEntity?
     @androidx.room.Query("DELETE FROM transaction_facts")
     suspend fun deleteAll(): Unit
 }

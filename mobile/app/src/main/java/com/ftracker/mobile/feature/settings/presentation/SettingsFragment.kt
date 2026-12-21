@@ -114,6 +114,10 @@ class SettingsFragment : Fragment() {
             HapticFeedbacks.performClick(button)
             findNavController().navigate(R.id.action_settings_to_rules)
         }
+        viewBinding.openCounterpartiesButton.setOnClickListener { button ->
+            HapticFeedbacks.performClick(button)
+            findNavController().navigate(R.id.action_settings_to_counterparties)
+        }
         viewBinding.openNotificationAccessButton.setOnClickListener { button ->
             HapticFeedbacks.performClick(button)
             PermissionPrompts.showRationale(

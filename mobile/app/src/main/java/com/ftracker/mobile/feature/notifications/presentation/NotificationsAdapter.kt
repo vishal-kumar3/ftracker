@@ -24,6 +24,7 @@ class NotificationsAdapter(
     private val onDismiss: (String) -> Unit,
     private val onToggleSelection: (String) -> Unit,
     private val onWhichAccount: (TransactionInboxItem) -> Unit,
+    private val onPayee: (TransactionInboxItem) -> Unit = {},
     private val onActionHaptic: (View) -> Unit = { }
 ) : ListAdapter<TransactionInboxItem, NotificationsAdapter.NotificationViewHolder>(DiffCallback) {
     var isSelecting: Boolean = false
@@ -54,6 +55,7 @@ class NotificationsAdapter(
             onDismiss,
             onToggleSelection,
             onWhichAccount,
+            onPayee,
             onActionHaptic
         )
     }
@@ -70,6 +72,7 @@ class NotificationsAdapter(
         private val onDismiss: (String) -> Unit,
         private val onToggleSelection: (String) -> Unit,
         private val onWhichAccount: (TransactionInboxItem) -> Unit,
+        private val onPayee: (TransactionInboxItem) -> Unit,
         private val onActionHaptic: (View) -> Unit
     ) : RecyclerView.ViewHolder(binding.root) {
         fun bind(
@@ -148,6 +151,11 @@ class NotificationsAdapter(
             binding.whichAccountButton.setOnClickListener { button ->
                 onActionHaptic(button)
                 onWhichAccount(item)
+            }
+            binding.merchantText.minHeight = binding.root.resources.getDimensionPixelSize(R.dimen.min_touch_target)
+            binding.merchantText.setOnClickListener { button ->
+                onActionHaptic(button)
+                onPayee(item)
             }
             binding.statusChip.contentDescription = if (item.isPossibleDuplicate) {
                 binding.root.context.getString(

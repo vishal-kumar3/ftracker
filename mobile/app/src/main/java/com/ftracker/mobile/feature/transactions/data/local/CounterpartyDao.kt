@@ -50,8 +50,14 @@ interface CounterpartyDao {
     suspend fun restore(id: String, now: Long): Int
     @Query("SELECT * FROM counterparty_identifiers WHERE idType=:idType AND normalizedValue=:value LIMIT 1")
     suspend fun findIdentifierAnyState(idType: String, value: String): CounterpartyIdentifierEntity?
+    @Query("SELECT * FROM counterparty_identifiers WHERE id=:id LIMIT 1")
+    suspend fun findIdentifier(id: String): CounterpartyIdentifierEntity?
+    @Query("UPDATE counterparty_identifiers SET deletedAtEpochMs=NULL, updatedAtEpochMs=:now WHERE id=:id")
+    suspend fun restoreIdentifier(id: String, now: Long): Int
     @Query("UPDATE counterparty_identifiers SET counterpartyId=:counterpartyId, source=:source, deletedAtEpochMs=NULL, confidence=1.0, lastSeenAtEpochMs=:now, updatedAtEpochMs=:now WHERE id=:id")
     suspend fun restoreAndRepointIdentifier(id: String, counterpartyId: String, source: String, now: Long): Int
+    @Query("SELECT * FROM counterparties WHERE deletedAtEpochMs IS NULL ORDER BY displayName COLLATE NOCASE ASC")
+    suspend fun listLive(): List<CounterpartyEntity>
     @Query("UPDATE merchant_rules SET counterpartyId=:intoId, updatedAtEpochMs=:now WHERE counterpartyId=:fromId")
     suspend fun repointMerchantRules(fromId: String, intoId: String, now: Long): Int
     @Query("""

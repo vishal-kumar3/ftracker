@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="@dimen/screen_padding">
+
+    <TextView
+        android:id="@+id/linkVpaTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textAppearance="@style/TextAppearance.Ftracker.Title.L"
+        android:textColor="@color/c_text_primary" />
+
+    <TextView
+        android:id="@+id/linkVpaBody"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_8"
+        android:textAppearance="@style/TextAppearance.Ftracker.Body.M"
+        android:textColor="@color/c_text_secondary" />
+
+    <com.google.android.material.textfield.TextInputLayout
+        style="@style/Widget.Ftracker.TextInputLayout"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_12"
+        android:hint="@string/link_vpa_search_hint">
+
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/linkVpaSearch"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:contentDescription="@string/picker_search_content_description"
+            android:imeOptions="actionDone"
+            android:inputType="text"
+            android:minHeight="@dimen/min_touch_target" />
+    </com.google.android.material.textfield.TextInputLayout>
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/linkVpaOptions"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_12"
+        android:maxHeight="@dimen/picker_max_height"
+        app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager" />
+
+    <TextView
+        android:id="@+id/linkVpaNew"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="?attr/selectableItemBackground"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center_vertical"
+        android:minHeight="@dimen/min_touch_target"
+        android:paddingStart="@dimen/space_12"
+        android:paddingEnd="@dimen/space_12"
+        android:text="@string/link_vpa_new"
+        android:textAppearance="@style/TextAppearance.Ftracker.Body.M"
+        android:textColor="@color/c_text_primary" />
+
+    <com.google.android.material.checkbox.MaterialCheckBox
+        android:id="@+id/linkVpaApplyPast"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_8"
+        android:minHeight="@dimen/min_touch_target"
+        android:textColor="@color/c_accent_default" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/linkVpaConfirm"
+        style="@style/Widget.Ftracker.Button.Primary.M"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_12"
+        android:minHeight="@dimen/min_touch_target"
+        android:text="@string/link_vpa_link" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/linkVpaNotNow"
+        style="@style/Widget.Ftracker.Button.Secondary.M"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_8"
+        android:minHeight="@dimen/min_touch_target"
+        android:text="@string/link_vpa_not_now" />
+</LinearLayout>

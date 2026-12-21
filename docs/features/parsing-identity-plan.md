@@ -1,6 +1,6 @@
 # Parsing and identity mapping plan (Dec 2026)
 
-Status: implementation in progress · shipped through P-C5 on `main` @ `5328b61` (#74): P-R1 (#54), P-E1 (#55), P-R3 (#56), P-E2 (#57), P-E3 (#58), P-N1/P-E4/P-R2/P-N2/P-E5/P-C5/P-X1/U2b (#59), P-C1 (#60), P-A1 (#61), P-C2 (#62), P-C2b/P-A4/P-P1/P-A2/P-A3 (#63). P-U1 shipped on `develop`. Still open: P-C3 phone UI, P-C4, P-R4. Checked 2026-12-21.
+Status: implementation in progress · shipped through P-C5 on `main` @ `5328b61` (#74): P-R1 (#54), P-E1 (#55), P-R3 (#56), P-E2 (#57), P-E3 (#58), P-N1/P-E4/P-R2/P-N2/P-E5/P-C5/P-X1/U2b (#59), P-C1 (#60), P-A1 (#61), P-C2 (#62), P-C2b/P-A4/P-P1/P-A2/P-A3 (#63). P-U1 and P-C3 shipped on `develop`. Still open: P-C4, P-R4. Checked 2026-12-21.
 Audience: implementing agents and Harsh  
 Decisions: owner decisions of 2026-12-12 recorded in [Decisions (2026-12-12)](#decisions-2026-12-12) · supersedes: pending.md **S8** (folded in as P-C1 and P-C2) and the **S5** leftovers (folded in as P-E2 and P-E3). Builds on [`parser-accuracy-plan.md`](parser-accuracy-plan.md) section D (metadata proposal).  
 UI: Figma page **"Parsing & identity mapping — Dec 2026"** in the redesign file: https://www.figma.com/design/OCEPKwkGXRPi5mPAiamgTD/?node-id=2137-2196 (frame links in each area below).

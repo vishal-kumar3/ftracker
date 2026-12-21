@@ -28,6 +28,34 @@ interface TransactionInboxDao {
     suspend fun setCounterparty(id: String, counterpartyId: String, now: Long): Int
     @Query("SELECT * FROM transactions WHERE counterpartyId IS NULL AND merchantName IS NOT NULL AND isReviewed = 1 AND deletedAtEpochMs IS NULL")
     suspend fun listUnlinkedNamed(): List<TransactionEntity>
+    @Query("SELECT * FROM transactions WHERE counterpartyId = :counterpartyId AND deletedAtEpochMs IS NULL")
+    suspend fun listByCounterparty(counterpartyId: String): List<TransactionEntity>
+    @Query("""
+        SELECT t.* FROM transactions t
+        LEFT JOIN transaction_facts f ON f.sourceAlertId = t.sourceAlertId
+        WHERE t.deletedAtEpochMs IS NULL
+          AND (
+            LOWER(IFNULL(f.payeeVpa, '')) = :vpa
+            OR LOWER(IFNULL(f.payerVpa, '')) = :vpa
+            OR LOWER(IFNULL(t.merchantName, '')) = :vpa
+          )
+    """)
+    suspend fun listByVpa(vpa: String): List<TransactionEntity>
+    @Query("""
+        UPDATE transactions
+        SET counterpartyId = :counterpartyId,
+            merchantName = :merchantName,
+            categoryId = COALESCE(categoryId, :categoryId),
+            updatedAtEpochMs = MAX(updatedAtEpochMs + 1, :now)
+        WHERE id = :id
+    """)
+    suspend fun fillLinkedCounterparty(
+        id: String,
+        counterpartyId: String,
+        merchantName: String?,
+        categoryId: String?,
+        now: Long
+    ): Int
     @Query("""
         UPDATE transactions SET counterpartyId = :counterpartyId, categoryId = COALESCE(categoryId, :categoryId),
             updatedAtEpochMs = MAX(updatedAtEpochMs + 1, :now)

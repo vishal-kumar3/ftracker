@@ -142,6 +142,25 @@ class RoomTransactionInboxRepository(
         counterpartyLearner.applyToSimilar(counterpartyId, clock.millis())
     override suspend fun counterpartyIdForTransaction(transactionId: String): String? =
         dao.findTransactionById(transactionId)?.counterpartyId
+    override suspend fun linkVpa(counterpartyId: String, vpa: String): Int =
+        counterpartyLearner.linkVpa(counterpartyId, vpa, clock.millis(), applyToPast = true)
+    override suspend fun linkVpa(counterpartyId: String, vpa: String, applyToPast: Boolean): Int =
+        counterpartyLearner.linkVpa(counterpartyId, vpa, clock.millis(), applyToPast)
+    override suspend fun restoreCounterpartyIdentifier(identifierId: String): Boolean =
+        counterpartyLearner.restoreIdentifier(identifierId, clock.millis())
+    override suspend fun splitCounterparty(
+        counterpartyId: String,
+        identifierIds: List<String>,
+        newName: String
+    ): String? = counterpartyLearner.split(counterpartyId, identifierIds, newName, clock.millis())
+    override suspend fun undoSplitCounterparty(
+        originalId: String,
+        splitId: String,
+        identifierIds: List<String>
+    ): Boolean = counterpartyLearner.undoSplit(
+        com.ftracker.mobile.feature.transactions.data.SplitUndo(originalId, splitId, identifierIds),
+        clock.millis()
+    )
 
     override fun observeInbox(): Flow<List<TransactionInboxItem>> {
         return combine(
@@ -448,6 +467,28 @@ class RoomTransactionInboxRepository(
         return total
     }
 
+    private suspend fun filledMerchantName(
+        parsedMerchant: String?,
+        keys: List<com.ftracker.mobile.core.transactions.IdentifierKey>,
+        counterparty: CounterpartyEntity?
+    ): String? {
+        val vpa: String? = keys.firstOrNull { key ->
+            key.idType == CounterpartyIdentifiers.VPA
+        }?.value
+        if (counterparty != null && !vpa.isNullOrBlank()) {
+            val aliases: List<String> = counterpartyDao.listIdentifiers(counterparty.id)
+                .filter { identifier -> identifier.idType == CounterpartyIdentifiers.NAME_ALIAS }
+                .map { identifier -> identifier.normalizedValue } + listOfNotNull(parsedMerchant)
+            if (CounterpartyIdentifiers.shouldFillLinkedMerchant(parsedMerchant, vpa, aliases)) {
+                return counterparty.displayName
+            }
+        }
+        if (counterparty != null && CounterpartyIdentifiers.looksLikeVpaMerchant(parsedMerchant, vpa)) {
+            return counterparty.displayName
+        }
+        return parsedMerchant ?: counterparty?.displayName
+    }
+
     private fun buildTransactionFact(alert: CapturedAlertEntity, parsed: ParsedTransaction): TransactionFactEntity {
         val keys: List<com.ftracker.mobile.core.transactions.IdentifierKey> =
             CounterpartyIdentifiers.fromText(parsed.rawText, parsed.merchantName)
@@ -589,9 +630,9 @@ class RoomTransactionInboxRepository(
             isTimeUnknown = parsedTransaction.isTimeUnknown,
             occurredAtEpochMs = occurredAtEpochMs
         )
-        val counterparty: CounterpartyEntity? = counterpartyLearner.resolve(
+        val identifierKeys: List<com.ftracker.mobile.core.transactions.IdentifierKey> =
             CounterpartyIdentifiers.fromText(parsedTransaction.rawText, parsedTransaction.merchantName)
-        )
+        val counterparty: CounterpartyEntity? = counterpartyLearner.resolve(identifierKeys)
         val fact: TransactionFactEntity = buildTransactionFact(alert, parsedTransaction)
         val transferTargetId: String? = if (
             kind == CaptureKind.OTHER && parsedTransaction.type == TransactionType.DEBIT
@@ -604,6 +645,11 @@ class RoomTransactionInboxRepository(
             )
         } else null
         val transactionId: String = UUID.randomUUID().toString()
+        val merchantName: String? = filledMerchantName(
+            parsedTransaction.merchantName,
+            identifierKeys,
+            counterparty
+        )
         dao.insertTransaction(
             TransactionEntity(
                 id = transactionId,
@@ -615,7 +661,7 @@ class RoomTransactionInboxRepository(
                 channel = parsedTransaction.channel.name,
                 instrumentType = parsedTransaction.instrument.type.name,
                 instrumentLastDigits = parsedTransaction.instrument.lastDigits,
-                merchantName = parsedTransaction.merchantName ?: counterparty?.displayName,
+                merchantName = merchantName,
                 reference = parsedTransaction.reference,
                 availableBalanceMinor = parsedTransaction.availableBalanceMinor,
                 confidence = parsedTransaction.confidence,

@@ -27,6 +27,8 @@ import com.ftracker.mobile.feature.transactions.domain.CategoryUsageSource
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxRepository
 import com.ftracker.mobile.feature.transactions.data.CounterpartyLearner
 import com.ftracker.mobile.feature.pickers.data.PickerOptionsRepository
+import com.ftracker.mobile.feature.counterparties.data.RoomCounterpartyRepository
+import com.ftracker.mobile.feature.counterparties.domain.CounterpartyRepository
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -69,6 +71,9 @@ class FtrackerApplication : Application() {
     }
     val pickerOptionsRepository: PickerOptionsRepository by lazy {
         PickerOptionsRepository(database.pickerDao())
+    }
+    val counterpartyRepository: CounterpartyRepository by lazy {
+        RoomCounterpartyRepository(database = database, clock = Clock.systemUTC())
     }
     val syncSessionStore: SyncSessionStore by lazy {
         InMemorySyncSessionStore()

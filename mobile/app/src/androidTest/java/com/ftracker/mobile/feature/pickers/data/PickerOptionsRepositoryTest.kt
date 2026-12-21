@@ -47,4 +47,19 @@ class PickerOptionsRepositoryTest {
         val merchants = repository.merchants()
         assertEquals("Asha Test", merchants.firstOrNull { it.label.lowercase() == "asha test" }?.label)
     }
+    @Test
+    fun counterpartiesExcludeOwnAccountAndPreferFrequent(): Unit = runTest {
+        database.counterpartyDao().insertCounterparty(
+            CounterpartyEntity("cp-rare", "PERSON", "Asha Test", null, null, 1L, 1L, null)
+        )
+        database.counterpartyDao().insertCounterparty(
+            CounterpartyEntity("cp-own", "OWN_ACCOUNT", "HDFC ••2468", null, "acct", 1L, 1L, null)
+        )
+        database.counterpartyDao().insertCounterparty(
+            CounterpartyEntity("cp-often", "MERCHANT", "SAMPLE SHOP", null, null, 1L, 1L, null)
+        )
+        val options = repository.counterparties()
+        assertEquals(setOf("cp-rare", "cp-often"), options.mapNotNull { it.id }.toSet())
+        assertFalse(options.any { it.id == "cp-own" })
+    }
 }

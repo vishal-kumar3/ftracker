@@ -8,6 +8,10 @@
         android:id="@+id/action_global_cardDetail"
         app:destination="@id/cardDetailFragment" />
 
+    <action
+        android:id="@+id/action_global_counterpartyDetail"
+        app:destination="@id/counterpartyDetailFragment" />
+
     <fragment
         android:id="@+id/homeFragment"
         android:name="com.ftracker.mobile.feature.home.presentation.HomeFragment"
@@ -57,6 +61,27 @@
         <action
             android:id="@+id/action_settings_to_rules"
             app:destination="@id/rulesFragment" />
+        <action
+            android:id="@+id/action_settings_to_counterparties"
+            app:destination="@id/counterpartiesFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/counterpartiesFragment"
+        android:name="com.ftracker.mobile.feature.counterparties.presentation.CounterpartiesFragment"
+        android:label="@string/counterparties_title">
+        <action
+            android:id="@+id/action_counterparties_to_detail"
+            app:destination="@id/counterpartyDetailFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/counterpartyDetailFragment"
+        android:name="com.ftracker.mobile.feature.counterparties.presentation.CounterpartyDetailFragment"
+        android:label="@string/counterparty_detail_title">
+        <argument
+            android:name="counterpartyId"
+            app:argType="string" />
     </fragment>
 
     <fragment

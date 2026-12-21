@@ -1,6 +1,7 @@
 package com.ftracker.mobile.core.transactions
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -65,5 +66,56 @@ class CounterpartyIdentifiersTest {
             null
         )
         assertTrue(actual.isEmpty())
+    }
+    @Test
+    fun stripsUpiReferencePrefixFromVpa(): Unit {
+        val actual: List<IdentifierKey> = CounterpartyIdentifiers.fromText(
+            "Rs.1357.00 debited from A/c XX2468 on 15-APR for UPI/412851-asha.test@okaxis.",
+            "SAMPLE SHOP"
+        )
+        assertEquals(
+            listOf(
+                IdentifierKey(CounterpartyIdentifiers.VPA, "asha.test@okaxis"),
+                IdentifierKey(CounterpartyIdentifiers.NAME_ALIAS, "sample shop")
+            ),
+            actual
+        )
+    }
+    @Test
+    fun vpaFragmentCountsAsMissingMerchant(): Unit {
+        assertTrue(CounterpartyIdentifiers.looksLikeVpaMerchant("asha", "asha.test@okaxis"))
+        assertTrue(CounterpartyIdentifiers.looksLikeVpaMerchant("asha.test@okaxis", "asha.test@okaxis"))
+        assertFalse(CounterpartyIdentifiers.looksLikeVpaMerchant("SAMPLE SHOP", "asha.test@okaxis"))
+    }
+    @Test
+    fun fillsBlankVpaAndSeenAliasWithoutOverwritingChosenMerchant(): Unit {
+        val aliases: List<String> = listOf("ASHA T asha", "ASHA T")
+        assertTrue(
+            CounterpartyIdentifiers.shouldFillLinkedMerchant(null, "asha.test@okaxis", aliases)
+        )
+        assertTrue(
+            CounterpartyIdentifiers.shouldFillLinkedMerchant(
+                "asha.test@okaxis",
+                "asha.test@okaxis",
+                aliases
+            )
+        )
+        assertTrue(
+            CounterpartyIdentifiers.shouldFillLinkedMerchant(
+                "ASHA T asha",
+                "asha.test@okaxis",
+                aliases
+            )
+        )
+        assertTrue(
+            CounterpartyIdentifiers.shouldFillLinkedMerchant("ASHA T", "asha.test@okaxis", aliases)
+        )
+        assertFalse(
+            CounterpartyIdentifiers.shouldFillLinkedMerchant(
+                "SAMPLE SHOP",
+                "asha.test@okaxis",
+                aliases
+            )
+        )
     }
 }
