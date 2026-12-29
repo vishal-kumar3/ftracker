@@ -1,10 +1,16 @@
 package com.ftracker.mobile.feature.home.presentation
 
-import android.content.res.ColorStateList
 import android.os.Bundle
+import android.view.Gravity
 import android.view.LayoutInflater
+import android.view.Menu
+import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.PopupMenu
+import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
@@ -22,15 +28,13 @@ import com.ftracker.mobile.core.notifications.CaptureHeartbeat
 import com.ftracker.mobile.core.ui.HapticFeedbacks
 import com.ftracker.mobile.core.ui.MoneyFormats
 import com.ftracker.mobile.core.ui.PermissionPrompts
-import com.ftracker.mobile.core.ui.components.EmptyStateKind
-import com.ftracker.mobile.core.ui.components.EmptyStateModel
+import com.ftracker.mobile.core.ui.components.BudgetBarModel
+import com.ftracker.mobile.core.ui.components.BudgetBarView
 import com.ftracker.mobile.core.ui.components.ListRowModel
 import com.ftracker.mobile.core.ui.components.ListRowTrailing
 import com.ftracker.mobile.core.ui.components.ListRowView
-import com.ftracker.mobile.core.ui.components.StatusTone
 import com.ftracker.mobile.core.ui.components.ToastModel
 import com.ftracker.mobile.core.ui.components.ToastType
-import com.ftracker.mobile.core.ui.components.bindStatus
 import com.ftracker.mobile.core.ui.toastTypeFor
 import com.ftracker.mobile.databinding.DialogSpendPeriodBinding
 import com.ftracker.mobile.databinding.FragmentMonthBinding
@@ -57,26 +61,44 @@ import com.ftracker.mobile.feature.insights.domain.SpendLabelText
 import com.ftracker.mobile.feature.insights.domain.SpendLabels
 import com.ftracker.mobile.feature.insights.domain.SpendPeriod
 import com.ftracker.mobile.feature.insights.domain.SpendScope
+import com.ftracker.mobile.feature.insights.domain.BridgeLine
+import com.ftracker.mobile.feature.budgets.domain.CategoryBudgetRow
 import com.ftracker.mobile.feature.transactions.domain.LedgerCategories
 import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.datepicker.MaterialDatePicker
 import java.time.Instant
+import java.time.temporal.ChronoUnit
 import java.time.ZoneOffset
+import java.time.YearMonth
 import java.util.Locale
 import com.google.android.material.chip.Chip
-import com.google.android.material.progressindicator.LinearProgressIndicator
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Job
 import java.text.DateFormat
 import java.text.NumberFormat
 import java.time.LocalDate
 import java.util.Currency
 import java.util.Date
 
+private enum class MonthSection {
+    WHAT_CHANGED, BUDGETS, ADDS_UP
+}
+
+private data class BridgeDisplayLine(
+    val line: BridgeLine,
+    val labelRes: Int,
+    val amountMinor: Long,
+    val sign: String,
+    val isStrong: Boolean
+)
+
 class MonthFragment : Fragment() {
     private var binding: FragmentMonthBinding? = null
     private val viewModel: HomeViewModel by viewModels()
     private var hasOfferedListenerTrust: Boolean = false
-    private var isComparisonExpanded: Boolean = false
+    private var isComparisonExpanded: Boolean = true
+    private var section: MonthSection = MonthSection.WHAT_CHANGED
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -90,32 +112,29 @@ class MonthFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?): Unit {
         super.onViewCreated(view, savedInstanceState)
         val viewBinding: FragmentMonthBinding = binding!!
-        viewBinding.privacyPill.bindStatus(StatusTone.NEUTRAL, getString(R.string.home_on_this_phone))
-        viewBinding.firstRunEmpty.bind(
-            EmptyStateModel(
-                kind = EmptyStateKind.CAPTURE_OFF,
-                title = getString(R.string.home_welcome_title),
-                body = getString(R.string.home_welcome_body),
-                actionLabel = getString(R.string.home_enable_capture)
-            )
-        )
-        viewBinding.captureRow.setOnClickListener { row: View ->
-            if (!viewModel.uiState.value.isListenerEnabled) {
-                HapticFeedbacks.performConfirm(row)
-                showListenerTrustDialog()
-            }
-        }
-        viewBinding.duesRow.setOnClickListener { row: View ->
-            HapticFeedbacks.performConfirm(row)
-            viewModel.onEvent(HomeEvent.OpenAccounts)
-        }
-        viewBinding.openInboxButton.setOnClickListener { button: View ->
-            HapticFeedbacks.performConfirm(button)
-            viewModel.onEvent(HomeEvent.OpenInbox)
-        }
-        viewBinding.ledgerSearchToggle.setOnClickListener { button: View ->
+        viewBinding.monthBackButton.setOnClickListener { button: View ->
             HapticFeedbacks.performClick(button)
-            findNavController().navigate(R.id.action_global_spends)
+            findNavController().navigate(R.id.action_global_home)
+        }
+        viewBinding.monthMoreButton.setOnClickListener { button: View -> showMoreActions(button) }
+        viewBinding.monthScopePicker.setOnClickListener { button: View ->
+            HapticFeedbacks.performClick(button)
+            showSpendSheet(viewModel.uiState.value.spendChoice)
+        }
+        viewBinding.monthWhatChangedTab.setOnClickListener { button: View ->
+            HapticFeedbacks.performClick(button)
+            section = MonthSection.WHAT_CHANGED
+            renderSection(viewBinding)
+        }
+        viewBinding.monthBudgetsTab.setOnClickListener { button: View ->
+            HapticFeedbacks.performClick(button)
+            section = MonthSection.BUDGETS
+            renderSection(viewBinding)
+        }
+        viewBinding.monthAddsUpTab.setOnClickListener { button: View ->
+            HapticFeedbacks.performClick(button)
+            section = MonthSection.ADDS_UP
+            renderSection(viewBinding)
         }
         ViewCompat.setScreenReaderFocusable(viewBinding.periodSpendCard, true)
         val openBridge: (View) -> Unit = { target: View ->
@@ -124,7 +143,6 @@ class MonthFragment : Fragment() {
                 state.bridge?.let { bridge -> showBridgeSheet(bridge, state) }
             }
         }
-        viewBinding.heroBridgeButton.setOnClickListener(openBridge)
         viewBinding.periodSpendAmount.setOnClickListener(openBridge)
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -155,18 +173,18 @@ class MonthFragment : Fragment() {
 
     private fun render(state: HomeUiState): Unit {
         val viewBinding: FragmentMonthBinding = binding ?: return
-        val isFirstRun: Boolean = false
-        viewBinding.firstRunGroup.isVisible = false
-        renderHero(viewBinding, state, isFirstRun)
-        renderNeeds(viewBinding, state, isFirstRun)
-        renderComparison(viewBinding, state, isFirstRun)
-        renderInsights(viewBinding, state, isFirstRun)
-        renderCardCycles(viewBinding, state, isFirstRun)
+        renderHero(viewBinding, state)
+        renderComparison(viewBinding, state)
+        renderInsights(viewBinding, state)
+        renderCardCycles(viewBinding, state)
+        renderBudgets(viewBinding, state)
+        renderBridge(viewBinding, state)
+        renderSection(viewBinding)
         (activity as? MainActivity)?.updateInboxBadge(state.pendingCount)
         markTrustSeenWhenAlreadyGranted(state)
     }
 
-    private fun renderHero(viewBinding: FragmentMonthBinding, state: HomeUiState, isFirstRun: Boolean): Unit {
+    private fun renderHero(viewBinding: FragmentMonthBinding, state: HomeUiState): Unit {
         val today: LocalDate = SpendPeriod.istDate(state.nowEpochMs)
         val period: SpendPeriod? = state.resolvedChoice?.period
         val isOpen: Boolean = period == null || HomeUiModels.isHeroOpen(period, today)
@@ -181,19 +199,42 @@ class MonthFragment : Fragment() {
                 isOpen = isOpen
             )
         }
-        viewBinding.periodSpendCard.isVisible = hero != null && !isFirstRun
+        viewBinding.periodSpendCard.isVisible = hero != null
         if (hero == null) {
             return
         }
-        viewBinding.periodSpendLabel.text = if (hero.isOpen) {
-            getString(R.string.home_hero_eyebrow, hero.monthLabel, hero.dayOfMonth, hero.daysInMonth)
-        } else if (HomeUiModels.closedEyebrowIsLabelOnly(period)) {
-            hero.monthLabel
+        val monthLabel: String = period?.let { choice ->
+            if (choice is SpendPeriod.CalendarMonth) {
+                YearMonth.of(choice.year, choice.month).month.getDisplayName(
+                    java.time.format.TextStyle.FULL,
+                    Locale.getDefault()
+                )
+            } else {
+                SpendLabels.period(
+                    choice,
+                    today,
+                    Locale.getDefault(),
+                    ResSpendLabelText(resources),
+                    state.scopeName
+                )
+            }
+        } ?: hero.monthLabel
+        val elapsedDays: Int = if (period != null && hero.isOpen) {
+            (ChronoUnit.DAYS.between(period.startDate, today) + 1L).toInt().coerceIn(1, period.dayCount)
         } else {
-            resources.getQuantityString(
-                R.plurals.home_hero_eyebrow_closed, hero.daysInMonth, hero.monthLabel, hero.daysInMonth
-            )
+            period?.dayCount ?: hero.daysInMonth
         }
+        viewBinding.monthPeriodTitle.text = monthLabel
+        viewBinding.monthPeriodDay.text = getString(
+            R.string.month_period_day,
+            elapsedDays,
+            period?.dayCount ?: hero.daysInMonth
+        )
+        viewBinding.monthScopePicker.text = getString(
+            if (hero.isOpen) R.string.month_scope_picker else R.string.month_scope_picker_full,
+            monthLabel,
+            state.scopeName ?: getString(R.string.month_scope_all)
+        )
         viewBinding.periodSpendAmount.bind(hero.amount)
         val budget: HomeBudgetPace? = hero.budget
         val comparisonMinor: Long? = hero.comparisonMinor
@@ -210,30 +251,18 @@ class MonthFragment : Fragment() {
             budget != null -> getString(R.string.home_hero_of_budget, money(budget.capMinor))
             hero.comparison == PeriodSpendComparison.AVAILABLE && comparisonMinor != null ->
                 getString(HomeUiModels.availableStringRes(state.spendChoice.scope), money(comparisonMinor))
-            else -> getString(R.string.home_hero_spent)
+            else -> ""
         }
-        viewBinding.heroBudgetGroup.isVisible = budget != null
-        viewBinding.heroSafeGroup.isVisible = budget?.perDayMinor != null
-        if (budget != null) {
-            renderBudgetPace(viewBinding, budget, hero.isOpen)
-        }
-        viewBinding.heroCountedNote.text = if (state.pendingCount > 0) {
-            resources.getQuantityString(R.plurals.home_counted_note, state.pendingCount, state.pendingCount)
-        } else {
-            getString(R.string.home_counted_note_clear)
-        }
+        viewBinding.periodSpendComparison.isVisible = viewBinding.periodSpendComparison.text.isNotBlank()
         viewBinding.periodSpendCard.contentDescription = listOfNotNull(
-            viewBinding.periodSpendLabel.text?.toString(),
+            monthLabel,
+            viewBinding.monthPeriodDay.text?.toString(),
             viewBinding.periodSpendAmount.contentDescription?.toString(),
             viewBinding.periodSpendComparison.text?.toString(),
-            viewBinding.heroPaceChip.text?.toString()?.takeIf { budget != null },
-            viewBinding.heroSafeValue.text?.toString()?.takeIf { budget?.perDayMinor != null }
-                ?.let { value: String -> getString(R.string.home_safe_to_spend) + " " + value },
-            viewBinding.heroCountedNote.text?.toString()
         ).joinToString(". ")
     }
 
-    private fun renderInsights(viewBinding: FragmentMonthBinding, state: HomeUiState, isFirstRun: Boolean): Unit {
+    private fun renderInsights(viewBinding: FragmentMonthBinding, state: HomeUiState): Unit {
         val result: SpendComparisonResult? = state.comparison
         val resolved: ResolvedSpendChoice? = state.resolvedChoice
         val bridge: SpendBridge? = state.bridge
@@ -242,8 +271,7 @@ class MonthFragment : Fragment() {
         } else {
             state.insights
         }
-        viewBinding.insightCard.isVisible = !isFirstRun && insights.isNotEmpty() &&
-            result != null && resolved != null && bridge != null
+        viewBinding.insightCard.isVisible = insights.isNotEmpty() && result != null && resolved != null && bridge != null
         viewBinding.insightList.removeAllViews()
         if (!viewBinding.insightCard.isVisible || result == null || resolved == null || bridge == null) {
             return
@@ -260,10 +288,11 @@ class MonthFragment : Fragment() {
         val dateFormat: java.text.DateFormat = java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).apply {
             timeZone = java.util.TimeZone.getTimeZone("Asia/Kolkata")
         }
-        for (insight: Insight in insights) {
+        for ((index: Int, insight: Insight) in insights.withIndex()) {
             val row: ItemInsightBinding = ItemInsightBinding.inflate(layoutInflater, viewBinding.insightList, false)
             row.insightTitle.text = insightTitle(insight, against, state, dateFormat)
             row.insightDetail.text = insightDetail(insight, against, dateFormat, resolved.period)
+            row.insightDivider.isVisible = index < insights.lastIndex
             ViewCompat.replaceAccessibilityAction(
                 row.root, AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_CLICK,
                 getString(
@@ -409,10 +438,10 @@ class MonthFragment : Fragment() {
         }
     }
 
-    private fun renderComparison(viewBinding: FragmentMonthBinding, state: HomeUiState, isFirstRun: Boolean): Unit {
+    private fun renderComparison(viewBinding: FragmentMonthBinding, state: HomeUiState): Unit {
         val result: SpendComparisonResult? = state.comparison
         val resolved: ResolvedSpendChoice? = state.resolvedChoice
-        viewBinding.comparisonCard.isVisible = !isFirstRun && result != null && resolved != null
+        viewBinding.comparisonCard.isVisible = result != null && resolved != null
         if (result == null || resolved == null) {
             return
         }
@@ -442,19 +471,19 @@ class MonthFragment : Fragment() {
             )
         }
         val hasCauses: Boolean = result.topCategoryCauses.isNotEmpty() || result.topMerchantCauses.isNotEmpty()
-        fillCauses(viewBinding.comparisonCategoryCauses, result.topCategoryCauses) { key: String? ->
+        fillCauses(viewBinding.comparisonCategoryCauses, allCategoryCauses(result)) { key: String? ->
             categoryCauseLabel(key, state)
         }
         fillCauses(viewBinding.comparisonMerchantCauses, result.topMerchantCauses) { key: String ->
             merchantCauseLabel(key)
         }
-        viewBinding.comparisonCausesTitle.isVisible = result.topCategoryCauses.isNotEmpty()
+        viewBinding.comparisonCausesTitle.isVisible = result.current.byCategory.isNotEmpty() ||
+            result.comparison.byCategory.isNotEmpty()
         viewBinding.comparisonMerchantTitle.isVisible = result.topMerchantCauses.isNotEmpty()
+        viewBinding.comparisonCausesTitle.setText(R.string.month_change_by_category)
         if (!hasCauses) {
             viewBinding.comparisonCausesTitle.isVisible = true
             viewBinding.comparisonCausesTitle.setText(R.string.home_compare_no_causes)
-        } else {
-            viewBinding.comparisonCausesTitle.setText(R.string.home_compare_causes_category)
         }
         viewBinding.comparisonChangeButton.setOnClickListener { button: View ->
             HapticFeedbacks.performClick(button)
@@ -473,8 +502,18 @@ class MonthFragment : Fragment() {
         viewBinding.comparisonCard.setOnClickListener(toggleCauses)
     }
 
-    private fun renderCardCycles(viewBinding: FragmentMonthBinding, state: HomeUiState, isFirstRun: Boolean): Unit {
-        val show: Boolean = !isFirstRun && (state.cardCycles.isNotEmpty() || state.cyclelessCards.isNotEmpty())
+    private fun allCategoryCauses(result: SpendComparisonResult): List<CauseDelta<String?>> {
+        val keys: Set<String?> = result.current.byCategory.keys + result.comparison.byCategory.keys
+        return keys.map { key: String? ->
+            val currentMinor: Long = result.current.byCategory[key] ?: 0L
+            val comparisonMinor: Long = result.comparison.byCategory[key] ?: 0L
+            CauseDelta(key, currentMinor, comparisonMinor, currentMinor - comparisonMinor)
+        }.filter { cause: CauseDelta<String?> -> cause.deltaMinor != 0L }
+            .sortedByDescending { cause: CauseDelta<String?> -> kotlin.math.abs(cause.deltaMinor) }
+    }
+
+    private fun renderCardCycles(viewBinding: FragmentMonthBinding, state: HomeUiState): Unit {
+        val show: Boolean = state.cardCycles.isNotEmpty() || state.cyclelessCards.isNotEmpty()
         viewBinding.cardCyclesGroup.isVisible = show
         val list: ViewGroup = viewBinding.cardCyclesList
         list.removeAllViews()
@@ -535,11 +574,31 @@ class MonthFragment : Fragment() {
 
     private fun <K> fillCauses(container: ViewGroup, causes: List<CauseDelta<K>>, labelOf: (K) -> String): Unit {
         container.removeAllViews()
+        val maxDelta: Long = causes.maxOfOrNull { cause: CauseDelta<K> -> kotlin.math.abs(cause.deltaMinor) } ?: 0L
         for (cause: CauseDelta<K> in causes) {
             val row: ItemComparisonCauseBinding = ItemComparisonCauseBinding.inflate(layoutInflater, container, false)
             row.causeLabel.text = labelOf(cause.key)
+            row.causeCurrent.text = money(cause.currentMinor)
             val text: CauseDeltaText = HomeUiModels.causeDeltaText(cause.deltaMinor)
             row.causeDelta.text = getString(text.stringRes, money(text.absMinor))
+            row.causeChart.doOnLayout { chart: View ->
+                val halfWidth: Int = chart.width / 2
+                val barWidth: Int = if (maxDelta == 0L) 0 else
+                    (halfWidth.toDouble() * kotlin.math.abs(cause.deltaMinor).toDouble() / maxDelta).toInt()
+                val params: FrameLayout.LayoutParams = FrameLayout.LayoutParams(
+                    barWidth,
+                    resources.getDimensionPixelSize(R.dimen.comp_bar),
+                    Gravity.TOP or Gravity.START
+                )
+                params.marginStart = if (cause.deltaMinor >= 0L) halfWidth else halfWidth - barWidth
+                row.causeBar.layoutParams = params
+                row.causeBar.setBackgroundColor(
+                    ContextCompat.getColor(
+                        requireContext(),
+                        if (cause.deltaMinor >= 0L) R.color.c_accent_default else R.color.c_text_tertiary
+                    )
+                )
+            }
             container.addView(row.root)
         }
     }
@@ -590,7 +649,17 @@ class MonthFragment : Fragment() {
         }
         refresh = { bindSpendSheet(sheetBinding, choice, ::apply) }
         refresh()
+        val stateJob: Job = viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.uiState.collect { state -> bindComparisonButton(sheetBinding, state) }
+            }
+        }
+        sheet.setOnDismissListener { stateJob.cancel() }
         sheetBinding.spendSheetClose.setOnClickListener { sheet.dismiss() }
+        sheetBinding.spendSheetShowButton.setOnClickListener { button: View ->
+            HapticFeedbacks.performConfirm(button)
+            sheet.dismiss()
+        }
         sheet.show()
     }
 
@@ -698,6 +767,17 @@ class MonthFragment : Fragment() {
         addChoiceChip(daysGroup, getString(R.string.home_compare_days_full), !choice.sameDayToDate) {
             onChange(choice.copy(sameDayToDate = false))
         }
+        bindComparisonButton(sheetBinding, state)
+    }
+
+    private fun bindComparisonButton(sheetBinding: DialogSpendPeriodBinding, state: HomeUiState): Unit {
+        sheetBinding.spendSheetShowButton.text = state.comparison?.let { result ->
+            getString(
+                R.string.month_compare_show,
+                money(result.current.netMinor),
+                money(result.comparison.netMinor)
+            )
+        } ?: getString(R.string.home_compare_change)
     }
 
     private fun addChoiceChip(
@@ -726,135 +806,276 @@ class MonthFragment : Fragment() {
         picker.show(parentFragmentManager, "home_spend_range")
     }
 
-    private fun renderBudgetPace(viewBinding: FragmentMonthBinding, budget: HomeBudgetPace, isOpen: Boolean): Unit {
-        val track: LinearProgressIndicator = viewBinding.heroBudgetTrack
-        track.setIndicatorColor(
-            ContextCompat.getColor(
-                requireContext(),
-                if (budget.status == HomePaceStatus.OVER) R.color.c_hero_over else R.color.c_brand_marigold
+    private fun renderBudgets(viewBinding: FragmentMonthBinding, state: HomeUiState): Unit {
+        val isCombined: Boolean = state.spendChoice.scope == SpendScope.Combined
+        val budgetRows: Map<String, CategoryBudgetRow> = state.categoryBudgets.associateBy { row -> row.categoryId }
+        val comparison: SpendComparisonResult? = state.comparison
+        val currentSpend: Map<String?, Long> = comparison?.current?.byCategory.orEmpty()
+        val totalCapMinor: Long = state.categoryBudgets.sumOf { row -> row.amountMinor }
+        val totalSpentMinor: Long = comparison?.current?.netMinor ?: state.periodSpend?.spendMinor ?: 0L
+        viewBinding.monthBudgetAllAccountsNote.isVisible = !isCombined
+        viewBinding.monthBudgetSummaryCard.isVisible = isCombined && totalCapMinor > 0L
+        viewBinding.monthBudgetPaceHint.isVisible = isCombined && totalCapMinor > 0L &&
+            state.resolvedChoice?.period == SpendPeriod.currentMonth(state.nowEpochMs)
+        if (totalCapMinor > 0L) {
+            val overMinor: Long = (totalSpentMinor - totalCapMinor).coerceAtLeast(0L)
+            val oneOff: String = state.bridge?.rows?.get(BridgeLine.ONE_OFF)?.firstOrNull()?.merchantName
+                ?: getString(R.string.home_bridge_one_off)
+            viewBinding.monthBudgetSpent.text = money(totalSpentMinor)
+            viewBinding.monthBudgetCap.text = getString(
+                R.string.component_budget_cap,
+                money(totalCapMinor)
             )
-        )
-        track.trackColor = ContextCompat.getColor(requireContext(), R.color.c_hero_track)
-        track.setProgressCompat(budget.fillPercent, android.animation.ValueAnimator.areAnimatorsEnabled())
-        viewBinding.heroBudgetStart.text = money(0L)
-        viewBinding.heroBudgetCap.text = money(budget.capMinor)
-        track.doOnLayout { laidOut: View ->
-            val fromStart: Float = budget.paceFraction * laidOut.width
-            val marker: View = viewBinding.heroPaceMarker
-            val signed: Float = if (laidOut.layoutDirection == View.LAYOUT_DIRECTION_RTL) -fromStart else fromStart
-            marker.translationX = signed - marker.width / 2f
-        }
-        val iconAndLabel: Pair<Int, String> = when (budget.status) {
-            HomePaceStatus.ON_TRACK -> R.drawable.ic_sparkles to when (HomeUiModels.onTrackChip(isOpen)) {
-                OnTrackChip.UNDER_TODAYS_PACE ->
-                    getString(R.string.home_pace_on_track, wholeRupees(budget.underPaceMinor))
-                OnTrackChip.CLOSED_UNDER_BUDGET ->
-                    getString(R.string.home_hero_closed_under_budget, wholeRupees(budget.remainingMinor))
-            }
-            HomePaceStatus.AHEAD -> R.drawable.ic_clock to resources.getQuantityString(
-                R.plurals.home_pace_ahead,
-                budget.daysLeft,
-                wholeRupees(budget.remainingMinor),
-                budget.daysLeft
-            )
-            HomePaceStatus.OVER -> R.drawable.ic_triangle_alert to
-                getString(R.string.component_budget_over, wholeRupees(budget.overMinor))
-        }
-        val iconColor: Int = when (budget.status) {
-            HomePaceStatus.ON_TRACK -> R.color.c_brand_marigold
-            HomePaceStatus.AHEAD -> R.color.c_status_warning
-            HomePaceStatus.OVER -> R.color.c_hero_over
-        }
-        bindHeroPace(viewBinding.heroPaceChip, iconAndLabel.first, iconColor, iconAndLabel.second)
-        budget.perDayMinor?.let { perDay: Long ->
-            viewBinding.heroSafeValue.text = getString(R.string.home_per_day, wholeRupees(perDay))
-        }
-    }
-
-    private fun bindHeroPace(chip: Chip, iconRes: Int, iconColorRes: Int, label: String): Unit {
-        val onHero: Int = ContextCompat.getColor(requireContext(), R.color.c_text_on_hero)
-        chip.text = label
-        chip.setTextColor(onHero)
-        chip.setChipIconResource(iconRes)
-        chip.chipIconTint = ColorStateList.valueOf(ContextCompat.getColor(requireContext(), iconColorRes))
-        chip.chipBackgroundColor = ColorStateList.valueOf(
-            ContextCompat.getColor(requireContext(), R.color.c_hero_pill_bg)
-        )
-        chip.chipStrokeWidth = 0f
-    }
-
-    private fun renderNeeds(viewBinding: FragmentMonthBinding, state: HomeUiState, isFirstRun: Boolean): Unit {
-        val rows: List<HomeNeedsRow> = if (isFirstRun || state.periodSpend == null) {
-            emptyList()
-        } else {
-            HomeAttention.needsRows(state)
-        }
-        val showNeeds: Boolean = HomeAttention.showsNeeds(state)
-        viewBinding.needsHeader.isVisible = showNeeds
-        viewBinding.needsCard.isVisible = showNeeds
-        viewBinding.allClearBanner.isVisible = HomeAttention.showsAllClear(state)
-        viewBinding.needsCount.text = NumberFormat.getIntegerInstance().format(rows.size)
-        viewBinding.needsTitle.contentDescription = getString(
-            R.string.home_needs_a11y,
-            rows.size,
-            getString(
-                HomeAttention.resolveHeadlineRes(state.isListenerEnabled, state.pendingCount, state.dueAttentionCount)
-            )
-        )
-        val isCaptureOff: Boolean = HomeNeedsRow.CAPTURE_OFF in rows
-        val isPaused: Boolean = HomeNeedsRow.CAPTURE_PAUSED in rows
-        viewBinding.captureRow.isVisible = isCaptureOff || isPaused
-        if (isCaptureOff || isPaused) {
-            viewBinding.captureRow.bind(
-                ListRowModel(
-                    title = getString(if (isCaptureOff) R.string.home_capture_off else R.string.home_capture_paused),
-                    subtitle = getString(
-                        if (isCaptureOff) R.string.home_capture_off_detail else R.string.home_capture_paused_detail
-                    ),
-                    iconRes = R.drawable.ic_bell,
-                    trailing = if (isCaptureOff) ListRowTrailing.CHEVRON else ListRowTrailing.VALUE
+            viewBinding.monthBudgetProgress.setIndicatorColor(
+                ContextCompat.getColor(
+                    requireContext(),
+                    if (overMinor > 0L) R.color.c_status_overdue else R.color.c_text_primary
                 )
             )
-            viewBinding.captureRow.isClickable = isCaptureOff
+            viewBinding.monthBudgetProgress.setProgressCompat(
+                com.ftracker.mobile.core.ui.components.BudgetProgress.of(totalSpentMinor, totalCapMinor).percent,
+                android.animation.ValueAnimator.areAnimatorsEnabled()
+            )
+            val oneOffMinor: Long = state.bridge?.oneOffMinor ?: 0L
+            viewBinding.monthBudgetSummary.text = if (overMinor > 0L && oneOffMinor > 0L) {
+                val everydayMinor: Long = (totalSpentMinor - oneOffMinor).coerceAtLeast(0L)
+                getString(R.string.month_budget_over_summary, money(overMinor), oneOff, money(everydayMinor))
+            } else if (overMinor > 0L) {
+                getString(R.string.component_budget_over, money(overMinor))
+            } else {
+                getString(R.string.month_budget_within_summary, money(totalCapMinor - totalSpentMinor))
+            }
         }
-        viewBinding.pendingCard.isVisible = HomeNeedsRow.INBOX in rows
-        viewBinding.pendingCountText.text = resources.getQuantityString(
-            R.plurals.home_needs_inbox_title,
-            state.pendingCount,
-            state.pendingCount
+        val budgetContainer: LinearLayout = viewBinding.monthBudgetRows
+        budgetContainer.removeAllViews()
+        val currentMonth: SpendPeriod = SpendPeriod.currentMonth(state.nowEpochMs)
+        val paceFraction: Float? = currentMonth.takeIf { period -> state.resolvedChoice?.period == period }
+            ?.let { period -> SpendPeriod.istDate(state.nowEpochMs).dayOfMonth.toFloat() / period.dayCount }
+        val categoriesWithBudgets = state.categories.filter { category ->
+            budgetRows[category.id]?.amountMinor?.let { cap -> cap > 0L } == true
+        }.sortedBy { category -> category.position }
+        viewBinding.monthBudgetSectionTitle.text = getString(
+            if (categoriesWithBudgets.isEmpty()) R.string.month_budget_unset_title else R.string.month_budget_section_title
         )
-        viewBinding.duesRow.isVisible = HomeNeedsRow.DUES in rows
-        if (HomeNeedsRow.DUES in rows) {
-            viewBinding.duesRow.bind(dueRowModel(state))
+        viewBinding.monthBudgetSectionTitle.isVisible = isCombined
+        viewBinding.monthBudgetListCard.isVisible = isCombined && categoriesWithBudgets.isNotEmpty()
+        for ((index: Int, category) in categoriesWithBudgets.withIndex()) {
+            val budget: CategoryBudgetRow = budgetRows.getValue(category.id)
+            val row: BudgetBarView = BudgetBarView(requireContext())
+            val rowPadding: Int = resources.getDimensionPixelSize(R.dimen.space_16)
+            row.setPadding(0, rowPadding, 0, rowPadding)
+            row.setBackgroundColor(android.graphics.Color.TRANSPARENT)
+            row.bind(
+                BudgetBarModel(
+                    categoryId = category.id,
+                    label = category.displayLabel,
+                    spentMinor = currentSpend[category.id] ?: 0L,
+                    capMinor = budget.amountMinor,
+                    paceFraction = paceFraction,
+                    footnote = null,
+                    emoji = category.emoji
+                )
+            )
+            budgetContainer.addView(row, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ))
+            if (index < categoriesWithBudgets.lastIndex) {
+                budgetContainer.addView(divider())
+            }
+        }
+        val unbudgetedContainer: LinearLayout = viewBinding.monthUnbudgetedRows
+        unbudgetedContainer.removeAllViews()
+        val unbudgeted: List<Pair<String?, Long>> = currentSpend.entries
+            .filter { (categoryId, amountMinor) ->
+                (categoryId?.let { id -> budgetRows[id]?.amountMinor } ?: 0L) <= 0L && amountMinor > 0L
+            }
+            .sortedByDescending { entry -> entry.value }
+            .map { entry -> entry.key to entry.value }
+        val nonBudgetRows: MutableList<Triple<String, Int, String>> = unbudgeted.map { (categoryId, amountMinor) ->
+            Triple(
+                categoryCauseLabel(categoryId, state),
+                com.ftracker.mobile.core.ui.components.CategoryVisuals.forId(categoryId).iconRes,
+                money(amountMinor)
+            )
+        }.toMutableList()
+        comparison?.current?.refundMinor?.takeIf { amount -> amount > 0L }?.let { amount ->
+            nonBudgetRows.add(Triple(getString(R.string.home_bridge_refund), R.drawable.ic_rotate_ccw, "−${money(amount)}"))
+        }
+        comparison?.current?.cashbackMinor?.takeIf { amount -> amount > 0L }?.let { amount ->
+            nonBudgetRows.add(Triple(getString(R.string.home_bridge_cashback), R.drawable.ic_arrow_down_left, "−${money(amount)}"))
+        }
+        comparison?.current?.splitPaybackMinor?.takeIf { amount -> amount > 0L }?.let { amount ->
+            nonBudgetRows.add(Triple(getString(R.string.home_bridge_split_payback), R.drawable.ic_arrow_down_left, "−${money(amount)}"))
+        }
+        viewBinding.monthUnbudgetedCard.isVisible = isCombined && nonBudgetRows.isNotEmpty()
+        viewBinding.monthUnbudgetedTitle.isVisible = isCombined && nonBudgetRows.isNotEmpty()
+        for ((index: Int, rowData: Triple<String, Int, String>) in nonBudgetRows.withIndex()) {
+            val row: ListRowView = ListRowView(requireContext())
+            row.bind(
+                ListRowModel(
+                    title = rowData.first,
+                    subtitle = null,
+                    iconRes = rowData.second,
+                    trailing = ListRowTrailing.VALUE,
+                    value = rowData.third
+                )
+            )
+            row.isClickable = false
+            row.isFocusable = false
+            unbudgetedContainer.addView(row)
+            if (index < nonBudgetRows.lastIndex) {
+                unbudgetedContainer.addView(divider())
+            }
+        }
+        viewBinding.monthBudgetEditButton.setOnClickListener { button: View ->
+            HapticFeedbacks.performClick(button)
+            findNavController().navigate(R.id.action_global_budgets)
         }
     }
 
-    private fun dueRowModel(state: HomeUiState): ListRowModel {
-        val attention: String? = state.dueAttentionCount.takeIf { count: Int -> count > 0 }?.let { count: Int ->
-            resources.getQuantityString(R.plurals.home_dues_attention_count, count, count)
+    private fun divider(): View {
+        val line: View = View(requireContext())
+        line.setBackgroundColor(ContextCompat.getColor(requireContext(), R.color.c_border_subtle))
+        val margin: Int = resources.getDimensionPixelSize(R.dimen.space_16)
+        line.layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            resources.getDimensionPixelSize(R.dimen.comp_stroke)
+        ).apply {
+            marginStart = margin
+            marginEnd = margin
         }
-        val nextDue: HomeNextDue = state.nextDue ?: return ListRowModel(
-            title = attention.orEmpty(),
-            subtitle = getString(R.string.home_open_accounts),
-            iconRes = R.drawable.ic_clock,
-            trailing = ListRowTrailing.CHEVRON
+        return line
+    }
+
+    private fun renderBridge(viewBinding: FragmentMonthBinding, state: HomeUiState): Unit {
+        val bridge: SpendBridge? = state.bridge
+        viewBinding.monthBridgeContent.isVisible = bridge != null
+        if (bridge == null) {
+            return
+        }
+        val periodName: String = state.resolvedChoice?.let { resolved ->
+            SpendLabels.period(
+                resolved.period,
+                SpendPeriod.istDate(state.nowEpochMs),
+                Locale.getDefault(),
+                ResSpendLabelText(resources),
+                state.scopeName
+            )
+        } ?: getString(R.string.month_title)
+        viewBinding.monthBridgeTitle.text = getString(R.string.month_bridge_headline, periodName)
+        viewBinding.monthBridgeLines.removeAllViews()
+        for (line: BridgeDisplayLine in bridgeDisplayLines(bridge)) {
+            val label: String = getString(line.labelRes)
+            val amount: String = line.sign + money(line.amountMinor)
+            val row: LinearLayout = LinearLayout(requireContext()).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                minimumHeight = resources.getDimensionPixelSize(R.dimen.size_touch_min)
+                isClickable = true
+                isFocusable = true
+                contentDescription = "$label, $amount"
+                val ripple: android.util.TypedValue = android.util.TypedValue()
+                requireContext().theme.resolveAttribute(android.R.attr.selectableItemBackground, ripple, true)
+                setBackgroundResource(ripple.resourceId)
+            }
+            val labelView: TextView = TextView(requireContext()).apply {
+                setTextAppearance(
+                    if (line.isStrong) R.style.TextAppearance_Ftracker_Label_L else R.style.TextAppearance_Ftracker_Body_M
+                )
+                text = label
+            }
+            val amountView: TextView = TextView(requireContext()).apply {
+                setTextAppearance(
+                    if (line.isStrong) R.style.TextAppearance_Ftracker_Label_L else R.style.TextAppearance_Ftracker_Body_M
+                )
+                text = amount
+            }
+            row.addView(labelView, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            row.addView(amountView)
+            row.setOnClickListener { target: View ->
+                HapticFeedbacks.performClick(target)
+                SpendBridgeSheet.showRows(
+                    this,
+                    label,
+                    bridge,
+                    bridge.rows.getValue(line.line),
+                    { id: String, note: String?, tags: List<String> ->
+                        viewModel.onEvent(HomeEvent.SetTags(id, note, tags))
+                    }
+                )
+            }
+            viewBinding.monthBridgeLines.addView(row)
+        }
+        val switch: MaterialSwitch = viewBinding.monthBridgeInvestmentsSwitch
+        switch.setOnCheckedChangeListener(null)
+        switch.isChecked = state.spendChoice.hideInvestments
+        switch.contentDescription = getString(R.string.month_bridge_switch_description)
+        switch.setOnCheckedChangeListener { _, hide: Boolean ->
+            viewModel.onEvent(HomeEvent.SetSpendChoice(state.spendChoice.copy(hideInvestments = hide)))
+        }
+        viewBinding.monthBridgeInvestmentHint.text = getString(
+            if (bridge.investmentMinor == 0L) R.string.month_bridge_no_investments else R.string.home_bridge_hide_investments_hint
         )
-        val amount: String = MoneyFormats.formatAbsolute(nextDue.outstandingMinor, nextDue.currencyCode)
-        val date: String = DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(nextDue.dueDateEpochMs))
-        val subtitle: String = getString(
-            if (nextDue.isOverdue) R.string.home_due_overdue_subtitle else R.string.home_due_subtitle,
-            amount,
-            date
-        )
-        return ListRowModel(
-            title = getString(
-                if (nextDue.isOverdue) R.string.home_due_overdue_title else R.string.home_due_title,
-                nextDue.accountDisplayName
-            ),
-            subtitle = listOfNotNull(subtitle, attention?.takeIf { state.dueAttentionCount > 1 }).joinToString(" · "),
-            iconRes = if (nextDue.isOverdue) R.drawable.ic_triangle_alert else R.drawable.ic_clock,
-            trailing = ListRowTrailing.CHEVRON
-        )
+    }
+
+    private fun bridgeDisplayLines(bridge: SpendBridge): List<BridgeDisplayLine> = listOfNotNull(
+        BridgeDisplayLine(BridgeLine.MONEY_OUT, R.string.home_bridge_money_out, bridge.moneyOutMinor, "", false),
+        BridgeDisplayLine(BridgeLine.OWN_TRANSFER, R.string.home_bridge_own_transfer, bridge.ownTransferMinor, "−", false)
+            .takeIf { bridge.ownTransferMinor > 0L },
+        BridgeDisplayLine(BridgeLine.BILL_PAYMENT, R.string.home_bridge_bill_payment, bridge.billPaymentMinor, "−", false)
+            .takeIf { bridge.billPaymentMinor > 0L },
+        BridgeDisplayLine(
+            BridgeLine.INVESTMENT,
+            if (bridge.investmentsHidden) R.string.home_bridge_investment_hidden else R.string.home_bridge_investment,
+            bridge.investmentMinor,
+            if (bridge.investmentsHidden) "−" else "",
+            false
+        ).takeIf { bridge.investmentMinor > 0L },
+        BridgeDisplayLine(BridgeLine.GROSS, R.string.home_bridge_gross, bridge.grossMinor, "=", true),
+        BridgeDisplayLine(BridgeLine.REFUND, R.string.home_bridge_refund, bridge.refundMinor, "−", false)
+            .takeIf { bridge.refundMinor > 0L },
+        BridgeDisplayLine(BridgeLine.CASHBACK, R.string.home_bridge_cashback, bridge.cashbackMinor, "−", false)
+            .takeIf { bridge.cashbackMinor > 0L },
+        BridgeDisplayLine(BridgeLine.SPLIT_PAYBACK, R.string.home_bridge_split_payback, bridge.splitPaybackMinor, "−", false)
+            .takeIf { bridge.splitPaybackMinor > 0L },
+        BridgeDisplayLine(BridgeLine.NET, R.string.home_bridge_net, bridge.netMinor, "=", true),
+        BridgeDisplayLine(BridgeLine.ONE_OFF, R.string.home_bridge_one_off, bridge.oneOffMinor, "", false)
+            .takeIf { bridge.oneOffMinor > 0L },
+        BridgeDisplayLine(BridgeLine.EVERYDAY, R.string.home_bridge_everyday, bridge.everydayMinor, "=", true)
+    )
+
+    private fun renderSection(viewBinding: FragmentMonthBinding): Unit {
+        val selectedTabId: Int = when (section) {
+            MonthSection.WHAT_CHANGED -> R.id.monthWhatChangedTab
+            MonthSection.BUDGETS -> R.id.monthBudgetsTab
+            MonthSection.ADDS_UP -> R.id.monthAddsUpTab
+        }
+        viewBinding.monthTabs.check(selectedTabId)
+        viewBinding.whatChangedPanel.isVisible = section == MonthSection.WHAT_CHANGED
+        viewBinding.budgetsPanel.isVisible = section == MonthSection.BUDGETS
+        viewBinding.addsUpPanel.isVisible = section == MonthSection.ADDS_UP
+    }
+
+    private fun showMoreActions(anchor: View): Unit {
+        val state: HomeUiState = viewModel.uiState.value
+        val menu: PopupMenu = PopupMenu(requireContext(), anchor)
+        menu.menu.add(Menu.NONE, 1, 1, getString(R.string.month_menu_search))
+        menu.menu.add(Menu.NONE, 2, 2, getString(R.string.month_menu_inbox))
+        menu.menu.add(Menu.NONE, 3, 3, getString(R.string.month_menu_accounts))
+        if (!state.isListenerEnabled) {
+            menu.menu.add(Menu.NONE, 4, 4, getString(R.string.month_menu_capture))
+        }
+        menu.setOnMenuItemClickListener { item: MenuItem ->
+            when (item.itemId) {
+                1 -> findNavController().navigate(R.id.action_global_spends)
+                2 -> viewModel.onEvent(HomeEvent.OpenInbox)
+                3 -> viewModel.onEvent(HomeEvent.OpenAccounts)
+                4 -> showListenerTrustDialog()
+            }
+            true
+        }
+        menu.show()
     }
 
     private fun money(amountMinor: Long): String = MoneyFormats.formatAbsolute(amountMinor, "INR")

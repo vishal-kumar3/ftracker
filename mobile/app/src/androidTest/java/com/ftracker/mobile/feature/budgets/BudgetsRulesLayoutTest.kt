@@ -16,8 +16,20 @@ class BudgetsRulesLayoutTest {
     fun budgetsScreen_exposesRowsAndSave(): Unit {
         val view: View = inflate(R.layout.fragment_budgets)
         assertNotNull(view.findViewById(R.id.budgetsToolbar))
+        assertNotNull(view.findViewById(R.id.budgetTotalText))
         assertNotNull(view.findViewById(R.id.budgetRows))
         assertNotNull(view.findViewById(R.id.saveBudgetsButton))
+    }
+
+    @Test
+    fun monthScreenExposesSectionsAndBudgetActions(): Unit {
+        val view: View = inflate(R.layout.fragment_month)
+        assertNotNull(view.findViewById(R.id.monthScopePicker))
+        assertNotNull(view.findViewById(R.id.monthWhatChangedTab))
+        assertNotNull(view.findViewById(R.id.monthBudgetsTab))
+        assertNotNull(view.findViewById(R.id.monthAddsUpTab))
+        assertNotNull(view.findViewById(R.id.monthBudgetRows))
+        assertNotNull(view.findViewById(R.id.monthBridgeLines))
     }
 
     @Test

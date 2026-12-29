@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="month_title">Month</string>
+    <string name="month_more_symbol">⋯</string>
+    <string name="month_back_home">Back to Home</string>
+    <string name="month_more_actions">More month actions</string>
+    <string name="month_period_day">Day %1$d of %2$d</string>
+    <string name="month_scope_picker">%1$s so far, %2$s</string>
+    <string name="month_scope_picker_full">%1$s, %2$s</string>
+    <string name="month_scope_all">all accounts</string>
+    <string name="month_tab_what_changed">What changed</string>
+    <string name="month_tab_budgets">Budgets</string>
+    <string name="month_tab_adds_up">Adds up</string>
+    <string name="month_change_by_category">Change by category</string>
+    <string name="month_worth_a_look">Worth a look</string>
+    <string name="month_budget_section_title">With a budget</string>
+    <string name="month_budget_pace_hint">The mark shows where today falls in the month</string>
+    <string name="month_budget_unset_title">No budget set</string>
+    <string name="month_budget_over_summary">Over by %1$s. Without %2$s you would be at %3$s.</string>
+    <string name="month_budget_within_summary">You have %1$s left in your monthly budgets.</string>
+    <string name="month_scope_budget_note">Budgets are for all accounts. Switch to all accounts to view them.</string>
+    <string name="month_edit_budgets">Edit budgets</string>
+    <string name="month_bridge_headline">How %1$s adds up</string>
+    <string name="month_bridge_instruction">Tap a line to see its transactions.</string>
+    <string name="month_bridge_hide_investments">Leave investments out of spend</string>
+    <string name="month_bridge_no_investments">No investments this month, so nothing changes now.</string>
+    <string name="month_bridge_counts_note">Only approved spends count. Reward points are an estimate and never lower your spend.</string>
+    <string name="month_bridge_switch_description">Leave investments out of spend</string>
+    <string name="month_compare_show">Show %1$s against %2$s</string>
+    <string name="month_compare_sheet_subtitle">Pick a period and what to hold it against.</string>
+    <string name="month_menu_search">Search spends</string>
+    <string name="month_menu_inbox">Open Inbox</string>
+    <string name="month_menu_accounts">Open Accounts</string>
+    <string name="month_menu_capture">Turn on capture</string>
+    <string name="month_budget_title">Budgets</string>
+    <string name="month_budget_total">%1$s a month in total</string>
+    <string name="month_budget_instructions">“Usually” is your average for the last 3 months. Leave a budget empty to skip it.</string>
+    <string name="month_budget_usually">Usually %1$s</string>
+    <string name="month_budget_no_budget">No budget</string>
+    <string name="month_budget_save">Save budgets</string>
+    <string name="month_currency_prefix">₹</string>
+    <string name="month_unbudgeted_row_a11y">%1$s, %2$s spent with no budget</string>
+</resources>

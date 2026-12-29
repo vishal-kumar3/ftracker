@@ -12,6 +12,7 @@ import com.ftracker.mobile.feature.insights.domain.SpendChoice
 import com.ftracker.mobile.feature.insights.domain.SpendComparisonResult
 import com.ftracker.mobile.feature.transactions.domain.LedgerCategory
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
+import com.ftracker.mobile.feature.budgets.domain.CategoryBudgetRow
 
 data class HomeNextDue(
     val accountDisplayName: String,
@@ -34,6 +35,7 @@ data class HomeUiState(
     val mostUrgentAccountId: String? = null,
     val accountSpendMinor: Map<String, Long> = emptyMap(),
     val categories: List<LedgerCategory> = emptyList(),
+    val categoryBudgets: List<CategoryBudgetRow> = emptyList(),
     val periodSpend: PeriodSpendSummary? = null,
     val nowEpochMs: Long = 0L,
     val spendChoice: SpendChoice = SpendChoice(),

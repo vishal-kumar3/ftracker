@@ -97,7 +97,9 @@ export default function RealUserUxAudit() {
       <Callout tone="info" title="Phone-only daily use still has sharp edges">
         Accounts Mark paid has toast Undo, Add sits in the Cards header, and
         card detail has a back chevron plus statement min/paid. Statement import
-        and prior months still live on the dashboard.
+        and older-ledger browsing still live on the dashboard. S12 adds Month
+        tabs for comparisons, budgets, and the spend bridge; this code change
+        has not been validated on a device.
       </Callout>
 
       <H2>Session facts</H2>
@@ -172,7 +174,7 @@ export default function RealUserUxAudit() {
             "What’s my spend this period?",
             "7/10",
             "Opened Home; searched KIRANA; tapped the kirana row and saved Groceries",
-            "Hero ₹75. This month lists the reviewed kirana debit. Search miss shows an empty state. Recategorize stuck Groceries on the row. Settings → Budgets / Merchant rules edit Room. Prior months still need the dashboard. ADB 20 Dec UI pass: Needs you first, comparison causes collapsed, Add a spend / tap-to-edit open a sheet.",
+            "Hero ₹75. This month lists the reviewed kirana debit. Search miss shows an empty state. Recategorize stuck Groceries on the row. Settings → Budgets / Merchant rules edit Room. That run had no prior-month ledger browse. S12 code adds Month tabs for period comparisons, budgets, and Adds up; not device-validated. ADB 20 Dec UI pass: Needs you first, comparison causes collapsed, Add a spend / tap-to-edit open a sheet.",
           ],
           [
             "When is the card due / how much available?",
@@ -198,7 +200,7 @@ export default function RealUserUxAudit() {
           title="Statement import and prior-month ledger still need the dashboard"
           screen="Phone vs dashboard"
           expected="Import a PDF and browse older months without a laptop."
-          got="Settings can set Groceries caps and merchant rules. PDF import is still #/import on the SPA. Home This month is current calendar month only."
+          got="PDF import is still #/import on the SPA. Month now has comparison periods and budget setup in code, but no older-month ledger browse; S12 has not had a device UI pass."
           why="PDF bytes stay in the browser by design. A phone-only user still needs Sync Mode for statements and history."
         />
         <WorstIssue
@@ -265,7 +267,7 @@ export default function RealUserUxAudit() {
             "Shipped",
             "Home",
             "This month is a searchable reviewed ledger",
-            "HomeLedgerItems.forCurrentMonth; search merchant/category; tap → editAndApprove. ADB 14 Aug: KIRANA match/miss, Groceries on E2EKIRANAm. Prior months still dashboard.",
+            "HomeLedgerItems.forCurrentMonth; search merchant/category; tap → editAndApprove. ADB 14 Aug: KIRANA match/miss, Groceries on E2EKIRANAm. S12 adds comparison periods, not prior-month ledger browsing.",
           ],
           [
             "Low",
@@ -370,7 +372,7 @@ export default function RealUserUxAudit() {
             "Gap",
             "Phone vs dashboard",
             "Statement import and prior-month ledger still live only on the dashboard",
-            "PDF import is #/import on the SPA. Home This month is current calendar month only. Caps and merchant rules are Settings screens.",
+            "PDF import is #/import on the SPA; older-ledger browsing is still unavailable on phone. S12 adds Month comparisons, budgets, and Adds up in code (not device-validated). Budget caps and merchant rules remain reachable in Settings.",
           ],
           [
             "Low",
@@ -613,7 +615,7 @@ export default function RealUserUxAudit() {
           ],
           [
             "Statement PDF import, budgets, merchant rules",
-            "No phone UI. Dashboard-only. Home budget comparison never appeared (no caps set).",
+            "Historical walkthrough before S12: budgets / merchant rules were in Settings, and no budget comparison appeared (no caps set). S12 later adds the Month budget editor; not device-tested.",
           ],
           [
             "CSV SAF picker, Clear inbox confirm-complete, bulk select",
