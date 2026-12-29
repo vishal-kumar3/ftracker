@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/accountCard"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:layout_marginHorizontal="@dimen/space_8"
+    android:clickable="true"
+    android:focusable="true"
+    app:cardBackgroundColor="@color/c_surface_raised"
+    app:cardCornerRadius="@dimen/comp_radius_card"
+    app:cardElevation="0dp"
+    app:strokeWidth="0dp">
+
+    <FrameLayout
+        android:id="@+id/cardArt"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/art_card_ink">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="top"
+            android:orientation="vertical"
+            android:padding="@dimen/space_16">
+
+            <TextView
+                android:id="@+id/accountName"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="2"
+                android:textAppearance="@style/TextAppearance.Ftracker.Title.S"
+                android:textColor="@color/c_text_on_hero" />
+
+            <TextView
+                android:id="@+id/accountKind"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_4"
+                android:textAppearance="@style/TextAppearance.Ftracker.Caption"
+                android:textColor="@color/c_text_on_hero_muted" />
+
+            <Space
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
+
+            <ImageView
+                android:id="@+id/accountKindIcon"
+                android:layout_width="@dimen/home_deck_chip_size"
+                android:layout_height="@dimen/home_deck_chip_size"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_v3_smartphone"
+                app:tint="@color/c_text_on_hero" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_12"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/accountDigits"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:textAppearance="@style/TextAppearance.Ftracker.Body.S"
+                    android:textColor="@color/c_text_on_hero" />
+
+                <TextView
+                    android:id="@+id/accountBank"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textAppearance="@style/TextAppearance.Ftracker.Body.S"
+                    android:textColor="@color/c_text_on_hero" />
+            </LinearLayout>
+        </LinearLayout>
+    </FrameLayout>
+</com.google.android.material.card.MaterialCardView>

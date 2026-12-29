@@ -52,7 +52,39 @@ data class HomeHeroModel(
 /** A cause delta as a string resource (carries the sign) plus the absolute amount to format into it. */
 data class CauseDeltaText(val stringRes: Int, val absMinor: Long)
 
+enum class HomeDeckPageType { MONTH, ACCOUNT, ADD_ACCOUNT }
+
+data class HomeDeckPage(
+    val key: String,
+    val type: HomeDeckPageType,
+    val accountId: String? = null
+)
+
+data class HomeDeckAccount(
+    val id: String,
+    val isApproved: Boolean,
+    val isArchived: Boolean,
+    val kind: String = "BANK"
+)
+
 object HomeUiModels {
+    fun deckPages(accounts: List<HomeDeckAccount>): List<HomeDeckPage> {
+        return listOf(HomeDeckPage("month", HomeDeckPageType.MONTH)) +
+            accounts.filter { account ->
+                account.isApproved && !account.isArchived && account.kind in setOf("CREDIT_CARD", "BANK")
+            }
+                .map { account -> HomeDeckPage("account:${account.id}", HomeDeckPageType.ACCOUNT, account.id) } +
+            HomeDeckPage("add", HomeDeckPageType.ADD_ACCOUNT)
+    }
+
+    fun initialDeckPageIndex(pages: List<HomeDeckPage>, mostUrgentAccountId: String?): Int {
+        if (mostUrgentAccountId.isNullOrBlank()) {
+            return 0
+        }
+        return pages.indexOfFirst { page -> page.accountId == mostUrgentAccountId }
+            .takeIf { index -> index >= 0 } ?: 0
+    }
+
     /** Hero line for a credit figure: one card says "on this card", Combined keeps "across cards". */
     fun availableStringRes(scope: SpendScope): Int =
         if (scope is SpendScope.Account) R.string.home_period_spend_vs_available_card else R.string.home_period_spend_vs_available

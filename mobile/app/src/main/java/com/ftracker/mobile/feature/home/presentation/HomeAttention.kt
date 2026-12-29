@@ -40,6 +40,7 @@ object HomeAttention {
             state.pendingCount == 0 &&
             state.nextDue == null &&
             state.dueAttentionCount == 0 &&
+            state.accounts.none { account -> account.isApproved && !account.isArchived } &&
             state.ledgerItems.isEmpty() &&
             state.ledgerQuery.isBlank()
     }

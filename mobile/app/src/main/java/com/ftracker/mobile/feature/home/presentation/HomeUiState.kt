@@ -1,6 +1,7 @@
 package com.ftracker.mobile.feature.home.presentation
 
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
+import com.ftracker.mobile.feature.accounts.domain.DueTimelineItem
 import com.ftracker.mobile.feature.home.domain.PeriodSpendSummary
 import com.ftracker.mobile.feature.insights.domain.CardCycleRow
 import com.ftracker.mobile.feature.insights.domain.ResolvedSpendChoice
@@ -29,6 +30,9 @@ data class HomeUiState(
     val ledgerQuery: String = "",
     val ledgerItems: List<TransactionInboxItem> = emptyList(),
     val accounts: List<AccountEntity> = emptyList(),
+    val dueTimelineItems: List<DueTimelineItem> = emptyList(),
+    val mostUrgentAccountId: String? = null,
+    val accountSpendMinor: Map<String, Long> = emptyMap(),
     val categories: List<LedgerCategory> = emptyList(),
     val periodSpend: PeriodSpendSummary? = null,
     val nowEpochMs: Long = 0L,

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="home_deck_card_height">264dp</dimen>
+    <dimen name="home_deck_peek">64dp</dimen>
+    <dimen name="home_deck_chip_size">32dp</dimen>
+    <dimen name="home_capture_slash_width">20dp</dimen>
+    <dimen name="home_capture_slash_height">2dp</dimen>
+</resources>
