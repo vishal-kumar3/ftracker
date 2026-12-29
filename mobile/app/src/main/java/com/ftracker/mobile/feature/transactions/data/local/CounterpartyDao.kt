@@ -32,6 +32,12 @@ interface CounterpartyDao {
     suspend fun findByIdentifier(idType: String, value: String): CounterpartyEntity?
     @Query("UPDATE counterparties SET defaultCategoryId = :categoryId, updatedAtEpochMs = MAX(updatedAtEpochMs + 1, :now) WHERE id = :id")
     suspend fun setDefaultCategory(id: String, categoryId: String, now: Long): Int
+    @Query("""
+        UPDATE counterparties
+        SET displayName = :displayName, updatedAtEpochMs = MAX(updatedAtEpochMs + 1, :now)
+        WHERE id = :id AND deletedAtEpochMs IS NULL
+    """)
+    suspend fun renameCounterparty(id: String, displayName: String, now: Long): Int
     @Query("SELECT * FROM counterparties WHERE ownAccountId = :accountId AND kind = 'OWN_ACCOUNT' AND deletedAtEpochMs IS NULL LIMIT 1")
     suspend fun findByOwnAccount(accountId: String): CounterpartyEntity?
     @Query("SELECT * FROM counterparties WHERE ownAccountId = :accountId AND kind = 'OWN_ACCOUNT' LIMIT 1")
