@@ -8,6 +8,8 @@ import com.ftracker.mobile.feature.transactions.domain.CategoryUsage
 import com.ftracker.mobile.feature.transactions.domain.CategoryUsageRanking
 import com.ftracker.mobile.feature.transactions.domain.LedgerCategory
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
+import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
+import com.ftracker.mobile.feature.budgets.domain.CategoryBudgetRow
 
 data class NotificationsUiState(
     val isListenerEnabled: Boolean = false,
@@ -17,13 +19,15 @@ data class NotificationsUiState(
     val reviewQueue: List<TransactionInboxItem> = emptyList(),
     val accounts: List<AccountEntity> = emptyList(),
     val categories: List<LedgerCategory> = emptyList(),
+    val transactions: List<TransactionEntity> = emptyList(),
+    val categoryBudgets: List<CategoryBudgetRow> = emptyList(),
     val isExporting: Boolean = false,
     val isImporting: Boolean = false,
     val isCompactView: Boolean = false,
-    val isFilterRowVisible: Boolean = false,
     val filter: InboxListFilter = InboxListFilter(),
     val selectedAlertIds: Set<String> = emptySet(),
     val pendingCategoryByTransactionId: Map<String, String> = emptyMap(),
+    val confirmedMerchantTransactionIds: Set<String> = emptySet(),
     val merchantRules: List<MerchantRuleRow> = emptyList(),
     val categoryUsage: List<CategoryUsage> = emptyList()
 ) {

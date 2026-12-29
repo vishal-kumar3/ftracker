@@ -79,5 +79,14 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/content_spacing" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/filterClearButton"
+            style="@style/Widget.Ftracker.Button.Secondary.M"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/section_spacing"
+            android:text="@string/inbox_filter_clear"
+            android:visibility="gone" />
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

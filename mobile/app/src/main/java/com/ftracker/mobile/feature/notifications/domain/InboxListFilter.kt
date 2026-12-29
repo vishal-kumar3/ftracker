@@ -9,7 +9,10 @@ import java.time.ZonedDateTime
 enum class InboxParseStatus {
     ALL,
     SUPPORTED,
-    UNSUPPORTED
+    UNSUPPORTED,
+    READY,
+    NOT_SURE,
+    UNREAD
 }
 
 sealed interface InboxDateFilter {
@@ -61,6 +64,15 @@ object InboxFilteredItems {
             InboxParseStatus.ALL -> true
             InboxParseStatus.SUPPORTED -> item.hasParsedTransaction
             InboxParseStatus.UNSUPPORTED -> !item.hasParsedTransaction
+            InboxParseStatus.READY -> item.hasParsedTransaction &&
+                !item.isPossibleDuplicate &&
+                (item.confidence ?: 1.0) >= READY_CONFIDENCE &&
+                !item.merchantName.isNullOrBlank()
+            InboxParseStatus.NOT_SURE -> item.hasParsedTransaction &&
+                (item.isPossibleDuplicate ||
+                    (item.confidence ?: 1.0) < READY_CONFIDENCE ||
+                    item.merchantName.isNullOrBlank())
+            InboxParseStatus.UNREAD -> !item.hasParsedTransaction
         }
     }
 
@@ -110,4 +122,6 @@ object InboxFilteredItems {
         val start: ZonedDateTime = date.atStartOfDay(zone)
         return start.toInstant().toEpochMilli()
     }
+
+    private const val READY_CONFIDENCE: Double = 0.70
 }

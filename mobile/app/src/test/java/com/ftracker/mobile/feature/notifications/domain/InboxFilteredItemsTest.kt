@@ -102,6 +102,41 @@ class InboxFilteredItemsTest {
     }
 
     @Test
+    fun apply_readyNotSureAndUnreadSplitReviewStates(): Unit {
+        val ready = sampleItem(
+            alertId = "ready",
+            hasParsedTransaction = true,
+            postedAtEpochMs = todayEpochMs
+        ).copy(merchantName = "Sample Cafe", confidence = 0.9)
+        val uncertain = sampleItem(
+            alertId = "uncertain",
+            hasParsedTransaction = true,
+            postedAtEpochMs = todayEpochMs
+        ).copy(merchantName = "Sample Cafe", confidence = 0.5)
+        val unread = sampleItem(
+            alertId = "unread",
+            hasParsedTransaction = false,
+            postedAtEpochMs = todayEpochMs
+        )
+        val duplicate = ready.copy(
+            alertId = "duplicate",
+            transactionId = "tx-duplicate",
+            isPossibleDuplicate = true
+        )
+        val all = listOf(ready, uncertain, duplicate, unread)
+        fun ids(status: InboxParseStatus): List<String> = InboxFilteredItems.apply(
+            items = all,
+            filter = InboxListFilter(parseStatus = status),
+            nowEpochMs = nowEpochMs,
+            zone = zone
+        ).map(TransactionInboxItem::alertId)
+
+        assertEquals(listOf("ready"), ids(InboxParseStatus.READY))
+        assertEquals(listOf("uncertain", "duplicate"), ids(InboxParseStatus.NOT_SURE))
+        assertEquals(listOf("unread"), ids(InboxParseStatus.UNREAD))
+    }
+
+    @Test
     fun apply_namedAccountKeepsThatAccount(): Unit {
         val hdfc: TransactionInboxItem = sampleItem(
             alertId = "hdfc",

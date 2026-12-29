@@ -59,6 +59,41 @@ class InboxUiModelsTest {
     }
 
     @Test
+    fun nameConfirmation_isRequiredForUnclearMerchantUntilConfirmed(): Unit {
+        val uncertain = item(confidence = 0.60)
+        assertTrue(InboxUiModels.needsNameConfirmation(uncertain, state(emptyList())))
+        assertFalse(
+            InboxUiModels.needsNameConfirmation(
+                item(confidence = 0.95),
+                state(emptyList())
+            )
+        )
+        assertFalse(
+            InboxUiModels.needsNameConfirmation(
+                uncertain,
+                state(emptyList()).copy(confirmedMerchantTransactionIds = setOf("t"))
+            )
+        )
+        assertTrue(InboxUiModels.needsNameConfirmation(item(merchant = null), state(emptyList())))
+    }
+
+    @Test
+    fun approveButtonNamesCategoryOrRequestsOne(): Unit {
+        assertEquals(
+            text.get(R.string.inbox_s8_approve_as, "Dining"),
+            InboxUiModels.approveButtonText("Dining", needsCategory = false, text)
+        )
+        assertEquals(
+            text.get(R.string.inbox_s8_pick_category),
+            InboxUiModels.approveButtonText(null, needsCategory = true, text)
+        )
+        assertEquals(
+            text.get(R.string.action_approve),
+            InboxUiModels.approveButtonText(null, needsCategory = false, text)
+        )
+    }
+
+    @Test
     fun triage_highConfidenceHidesChipAndWhy(): Unit {
         val highNinety: TransactionInboxItem = item(
             confidence = 0.90,

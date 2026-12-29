@@ -26,6 +26,8 @@ class NotificationsAdapter(
     private val onToggleSelection: (String) -> Unit,
     private val onWhichAccount: (TransactionInboxItem) -> Unit,
     private val onPayee: (TransactionInboxItem) -> Unit = {},
+    private val onNotDuplicate: (String) -> Unit = {},
+    private val onSameAsDuplicate: (String) -> Unit = {},
     private val onActionHaptic: (View) -> Unit = { }
 ) : ListAdapter<TransactionInboxItem, NotificationsAdapter.NotificationViewHolder>(DiffCallback) {
     var isSelecting: Boolean = false
@@ -58,6 +60,8 @@ class NotificationsAdapter(
             onToggleSelection,
             onWhichAccount,
             onPayee,
+            onNotDuplicate,
+            onSameAsDuplicate,
             onActionHaptic
         )
     }
@@ -76,6 +80,8 @@ class NotificationsAdapter(
         private val onToggleSelection: (String) -> Unit,
         private val onWhichAccount: (TransactionInboxItem) -> Unit,
         private val onPayee: (TransactionInboxItem) -> Unit,
+        private val onNotDuplicate: (String) -> Unit,
+        private val onSameAsDuplicate: (String) -> Unit,
         private val onActionHaptic: (View) -> Unit
     ) : RecyclerView.ViewHolder(binding.root) {
         fun bind(
@@ -140,14 +146,26 @@ class NotificationsAdapter(
             }
             binding.selectCheckBox.isVisible = isSelecting
             binding.selectCheckBox.isChecked = item.alertId in selectedAlertIds
-            binding.actionsRow.isVisible = !isSelecting
+            binding.selectCheckBox.setOnClickListener {
+                onToggleSelection(item.alertId)
+            }
+            binding.actionsRow.isVisible = !isSelecting && !item.isPossibleDuplicate
+            binding.duplicateActionsRow.isVisible = !isSelecting && item.isPossibleDuplicate
             binding.rawToggle.isVisible = !isSelecting
             val canReview: Boolean = item.transactionId != null && !item.isReviewed
-            binding.approveButton.isVisible = canReview
-            binding.editButton.isVisible = canReview
-            binding.rejectButton.isVisible = canReview
             binding.dismissButton.isVisible = !canReview
             binding.teachButton.isVisible = !canReview && !item.hasParsedTransaction
+            binding.approveButton.isVisible = canReview && !item.isPossibleDuplicate
+            binding.editButton.isVisible = canReview && !item.isPossibleDuplicate
+            binding.rejectButton.isVisible = canReview && !item.isPossibleDuplicate
+            binding.twoSpendsButton.setOnClickListener { button ->
+                onActionHaptic(button)
+                item.transactionId?.let(onNotDuplicate)
+            }
+            binding.sameSpendButton.setOnClickListener { button ->
+                onActionHaptic(button)
+                item.transactionId?.let(onSameAsDuplicate)
+            }
             val needsAccount: Boolean =
                 canReview && item.accountId == null &&
                     item.instrumentType == "CARD" && !item.instrumentLastDigits.isNullOrBlank()
@@ -215,9 +233,20 @@ class NotificationsAdapter(
                 DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT)
             }
             val time: String = dateFormat.format(Date(item.occurredAtEpochMs))
-            val channel: String? = item.channel
-                ?.takeIf { value -> value != TransactionChannel.UNKNOWN }
-                ?.name
+            val channel: String? = item.channel?.let { value ->
+                binding.root.context.getString(
+                    when (value) {
+                        TransactionChannel.UPI -> R.string.inbox_channel_upi
+                        TransactionChannel.IMPS -> R.string.inbox_channel_imps
+                        TransactionChannel.NEFT -> R.string.inbox_channel_neft
+                        TransactionChannel.RTGS -> R.string.inbox_channel_rtgs
+                        TransactionChannel.ATM -> R.string.inbox_channel_atm
+                        TransactionChannel.POS, TransactionChannel.CARD -> R.string.inbox_channel_card
+                        TransactionChannel.ONLINE -> R.string.inbox_channel_online
+                        TransactionChannel.WALLET, TransactionChannel.UNKNOWN -> return@let null
+                    }
+                )
+            }
             val digits: String? = item.instrumentLastDigits
             return listOfNotNull(
                 time,
