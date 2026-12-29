@@ -225,6 +225,7 @@ class HomeViewModel(
                             dueAttentionCount = result.dueAttentionCount,
                             nextDue = result.nextDue,
                             accounts = result.accounts,
+                            categoryBudgets = result.budgets,
                             dueTimelineItems = result.dueTimelineItems,
                             mostUrgentAccountId = result.mostUrgentAccountId,
                             accountSpendMinor = result.accountSpendMinor,

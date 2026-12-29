@@ -1,31 +1,88 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:gravity="center_vertical"
-    android:orientation="horizontal"
-    android:paddingTop="@dimen/content_spacing"
-    android:paddingBottom="@dimen/content_spacing">
+    android:orientation="vertical">
 
-    <TextView
-        android:id="@+id/budgetCategoryText"
-        android:layout_width="0dp"
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:textAppearance="?attr/textAppearanceBodyLarge"
-        android:textColor="?attr/colorOnSurface" />
+        android:gravity="center_vertical"
+        android:minHeight="@dimen/size_touch_min"
+        android:orientation="horizontal"
+        android:paddingTop="@dimen/space_8"
+        android:paddingBottom="@dimen/space_8">
 
-    <com.google.android.material.textfield.TextInputLayout
-        style="@style/Widget.Ftracker.TextInputLayout"
-        android:layout_width="140dp"
-        android:layout_height="wrap_content"
-        android:hint="@string/budgets_amount_hint">
+        <FrameLayout
+            android:id="@+id/budgetCategoryTile"
+            android:layout_width="@dimen/comp_tile_sm"
+            android:layout_height="@dimen/comp_tile_sm"
+            android:background="@drawable/bg_component_tile">
 
-        <com.google.android.material.textfield.TextInputEditText
-            android:id="@+id/budgetAmountInput"
-            android:layout_width="match_parent"
+            <ImageView
+                android:id="@+id/budgetCategoryIcon"
+                android:layout_width="@dimen/comp_icon_md"
+                android:layout_height="@dimen/comp_icon_md"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no" />
+
+            <TextView
+                android:id="@+id/budgetCategoryEmoji"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:textAppearance="@style/TextAppearance.Ftracker.Title.S"
+                android:textColor="@color/c_text_primary"
+                android:visibility="gone" />
+        </FrameLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:inputType="numberDecimal"
-            android:minHeight="@dimen/min_touch_target" />
-    </com.google.android.material.textfield.TextInputLayout>
+            android:layout_marginStart="@dimen/space_12"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/budgetCategoryText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textAppearance="@style/TextAppearance.Ftracker.Body.L"
+                android:textColor="@color/c_text_primary" />
+
+            <TextView
+                android:id="@+id/budgetUsuallyText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textAppearance="@style/TextAppearance.Ftracker.Caption"
+                android:textColor="@color/c_text_secondary"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.Ftracker.TextInputLayout"
+            android:layout_width="@dimen/size_month_budget_input"
+            android:layout_height="wrap_content"
+            android:hint="@string/month_budget_no_budget"
+            app:prefixText="@string/month_currency_prefix">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/budgetAmountInput"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="numberDecimal"
+                android:minHeight="@dimen/size_touch_min"
+                android:selectAllOnFocus="true"
+                android:textAlignment="viewEnd" />
+        </com.google.android.material.textfield.TextInputLayout>
+    </LinearLayout>
+
+    <com.google.android.material.divider.MaterialDivider
+        android:id="@+id/budgetDivider"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        app:dividerColor="@color/c_border_subtle"
+        app:dividerThickness="@dimen/comp_stroke" />
 </LinearLayout>
