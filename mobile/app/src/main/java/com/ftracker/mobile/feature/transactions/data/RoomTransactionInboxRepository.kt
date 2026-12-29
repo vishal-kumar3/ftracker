@@ -66,6 +66,7 @@ import com.ftracker.mobile.feature.transactions.domain.StatementLineMatcher
 import com.ftracker.mobile.feature.transactions.domain.SyncMutationResult
 import com.ftracker.mobile.feature.transactions.domain.TransactionCandidateUpdate
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
+import com.ftracker.mobile.feature.transactions.domain.TransactionOccurrenceDate
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxRepository
 import com.ftracker.mobile.feature.transactions.domain.UnmatchedTeachAlert
 import com.ftracker.mobile.feature.transactions.domain.FamiliarSpendAutoApprove
@@ -920,6 +921,20 @@ class RoomTransactionInboxRepository(
 
     override suspend fun editAndApprove(update: TransactionCandidateUpdate): Boolean {
         val existing: TransactionEntity? = dao.findTransactionById(update.transactionId)
+        val nowEpochMs: Long = clock.millis()
+        if (update.occurredAtEpochMs?.let { occurredAtEpochMs ->
+                TransactionOccurrenceDate.isAfterToday(occurredAtEpochMs, nowEpochMs)
+            } == true
+        ) {
+            return false
+        }
+        val updatedAtEpochMs: Long = existing?.updatedAtEpochMs?.let { previousUpdatedAtEpochMs ->
+            if (previousUpdatedAtEpochMs == Long.MAX_VALUE) {
+                previousUpdatedAtEpochMs
+            } else {
+                maxOf(nowEpochMs, previousUpdatedAtEpochMs + 1L)
+            }
+        } ?: nowEpochMs
         val wasUpdated: Boolean = dao.editAndApprove(
             id = update.transactionId,
             amountMinor = update.amountMinor,
@@ -931,11 +946,12 @@ class RoomTransactionInboxRepository(
             transferCounterpartyAccountId = update.transferCounterpartyAccountId,
             note = update.note?.trim()?.ifBlank { null },
             tagsJson = TransactionTags.encode(update.tags),
-            updatedAt = clock.millis(),
+            updatedAt = updatedAtEpochMs,
             categoryId = categoryForApprove(
                 existingCategoryId = update.categoryId ?: existing?.categoryId,
                 merchantName = update.merchantName
-            )
+            ),
+            occurredAtEpochMs = update.occurredAtEpochMs
         ) > 0
         if (wasUpdated) {
             val accountId: String? = update.accountId

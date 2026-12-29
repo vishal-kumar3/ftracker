@@ -1,6 +1,7 @@
 package com.ftracker.mobile.feature.transactions.presentation
 
 import android.annotation.SuppressLint
+import android.app.DatePickerDialog
 import android.content.Context
 import android.view.MotionEvent
 import android.view.SoundEffectConstants
@@ -41,6 +42,7 @@ import com.ftracker.mobile.feature.transactions.domain.LedgerCategory
 import com.ftracker.mobile.feature.transactions.domain.ManualTransactionCreate
 import com.ftracker.mobile.feature.transactions.domain.TransactionCandidateUpdate
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
+import com.ftracker.mobile.feature.transactions.domain.TransactionOccurrenceDate
 import com.ftracker.mobile.feature.transactions.domain.TransactionTags
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
@@ -50,6 +52,7 @@ import kotlinx.coroutines.launch
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.Instant
+import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -144,6 +147,7 @@ object EditTransactionDialog {
         val initialTags: List<String> = item?.tags.orEmpty()
         val wasOneOff: Boolean = MoneyKindTags.ONE_OFF in initialTags
         var selectedKind: EditTransactionKind = detectKind(item)
+        var selectedOccurredAtEpochMs: Long? = null
         var rememberDigits: Boolean = false
         lateinit var sheet: BottomSheetDialog
         if (item == null || item.sourcePackage.isBlank()) {
@@ -291,11 +295,59 @@ object EditTransactionDialog {
         }
         dialogBinding.accountRow.setOnClickListener { openAccountPicker() }
         dialogBinding.dateRow.setOnClickListener {
-            MaterialAlertDialogBuilder(context)
-                .setTitle(R.string.addedit_row_date)
-                .setMessage(R.string.addedit_date_readonly)
-                .setPositiveButton(R.string.addedit_close, null)
-                .show()
+            val dateItem: TransactionInboxItem = item ?: return@setOnClickListener
+            val currentEpochMs: Long = selectedOccurredAtEpochMs ?: dateItem.occurredAtEpochMs
+            val currentDate: LocalDate = Instant.ofEpochMilli(currentEpochMs)
+                .atZone(SpendPeriod.IST)
+                .toLocalDate()
+            val nowEpochMs: Long = System.currentTimeMillis()
+            val today: LocalDate = Instant.ofEpochMilli(nowEpochMs)
+                .atZone(SpendPeriod.IST)
+                .toLocalDate()
+            val datePicker: DatePickerDialog = DatePickerDialog(
+                context,
+                { _, year, month, day ->
+                    val pickedDate: LocalDate = LocalDate.of(year, month + 1, day)
+                    val originalDate: LocalDate = Instant.ofEpochMilli(dateItem.occurredAtEpochMs)
+                        .atZone(SpendPeriod.IST)
+                        .toLocalDate()
+                    val pickedEpochMs: Long = if (pickedDate == originalDate) {
+                        dateItem.occurredAtEpochMs
+                    } else {
+                        TransactionOccurrenceDate.withDate(
+                            occurredAtEpochMs = currentEpochMs,
+                            selectedDate = pickedDate,
+                            isTimeUnknown = dateItem.isTimeUnknown
+                        )
+                    }
+                    if (TransactionOccurrenceDate.isAfterToday(pickedEpochMs, System.currentTimeMillis())) {
+                        MaterialAlertDialogBuilder(context)
+                            .setMessage(R.string.addedit_date_future_error)
+                            .setPositiveButton(R.string.addedit_close, null)
+                            .show()
+                    } else {
+                        selectedOccurredAtEpochMs = pickedEpochMs.takeIf { epochMs ->
+                            epochMs != dateItem.occurredAtEpochMs
+                        }
+                        dialogBinding.dateRow.bind(
+                            ListRowModel(
+                                context.getString(R.string.addedit_row_date),
+                                formatDate(pickedEpochMs, dateItem.isTimeUnknown),
+                                R.drawable.ic_v3_calendar,
+                                com.ftracker.mobile.core.ui.components.ListRowTrailing.CHEVRON
+                            )
+                        )
+                    }
+                },
+                currentDate.year,
+                currentDate.monthValue - 1,
+                currentDate.dayOfMonth
+            )
+            datePicker.datePicker.maxDate = today.plusDays(1)
+                .atStartOfDay(SpendPeriod.IST)
+                .toInstant()
+                .toEpochMilli() - 1L
+            datePicker.show()
         }
         dialogBinding.noteRow.setOnClickListener {
             showTextEditor(
@@ -427,6 +479,7 @@ object EditTransactionDialog {
                 categoryId = categoryId,
                 accountId = accountId,
                 transferCounterpartyAccountId = if (isCreate) null else counterpartyId,
+                occurredAtEpochMs = selectedOccurredAtEpochMs,
                 dialogBinding = dialogBinding
             )
             if (update != null) {
@@ -939,6 +992,7 @@ object EditTransactionDialog {
         categoryId: String?,
         accountId: String?,
         transferCounterpartyAccountId: String?,
+        occurredAtEpochMs: Long?,
         dialogBinding: DialogEditTransactionBinding
     ): TransactionCandidateUpdate? {
         dialogBinding.amountInput.error = null
@@ -987,7 +1041,8 @@ object EditTransactionDialog {
             transferCounterpartyAccountId = transferCounterpartyAccountId,
             note = note,
             tags = TransactionTags.normalize(rawTags),
-            categoryId = categoryId
+            categoryId = categoryId,
+            occurredAtEpochMs = occurredAtEpochMs
         )
     }
 

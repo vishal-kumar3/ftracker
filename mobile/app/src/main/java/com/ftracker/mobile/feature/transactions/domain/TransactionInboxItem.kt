@@ -14,7 +14,8 @@ data class TransactionCandidateUpdate(
     val transferCounterpartyAccountId: String? = null,
     val note: String? = null,
     val tags: List<String> = emptyList(),
-    val categoryId: String? = null
+    val categoryId: String? = null,
+    val occurredAtEpochMs: Long? = null
 )
 
 data class ManualTransactionCreate(

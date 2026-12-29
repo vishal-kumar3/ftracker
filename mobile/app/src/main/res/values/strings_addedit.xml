@@ -91,7 +91,7 @@
     <string name="addedit_remember_digits">Remember for these digits</string>
     <string name="addedit_account_use">Use %1$s</string>
     <string name="addedit_merchant_page_title">Merchant page</string>
-    <string name="addedit_date_readonly">The original transaction date is kept.</string>
+    <string name="addedit_date_future_error">Choose today or an earlier date.</string>
     <string name="addedit_type_hint">Transaction type</string>
     <string name="addedit_channel_hint">Channel</string>
     <string name="addedit_instrument_hint">Card or account digits</string>

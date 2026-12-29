@@ -346,6 +346,7 @@ interface TransactionInboxDao {
             transferCounterpartyAccountId = :transferCounterpartyAccountId,
             note = :note,
             tagsJson = :tagsJson,
+            occurredAtEpochMs = COALESCE(:occurredAtEpochMs, occurredAtEpochMs),
             isReviewed = 1,
             categoryId = COALESCE(:categoryId, categoryId),
             possibleDuplicateOfId = NULL,
@@ -365,7 +366,8 @@ interface TransactionInboxDao {
         note: String?,
         tagsJson: String?,
         updatedAt: Long,
-        categoryId: String?
+        categoryId: String?,
+        occurredAtEpochMs: Long?
     ): Int
 
     @Query(
