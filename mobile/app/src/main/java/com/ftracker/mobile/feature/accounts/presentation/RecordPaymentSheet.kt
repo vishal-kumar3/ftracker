@@ -434,7 +434,7 @@ class RecordPaymentSheet : BottomSheetDialogFragment() {
 
     private enum class PaymentChoice { FULL, OTHER }
 
-    private companion object {
+    companion object {
         private const val ARG_STATEMENT_ID: String = "statement_id"
         private const val TAG_PREFIX: String = "record-payment:"
         private val IST: ZoneId = ZoneId.of("Asia/Kolkata")
