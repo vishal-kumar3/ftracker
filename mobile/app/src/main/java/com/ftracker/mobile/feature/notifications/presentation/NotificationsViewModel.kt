@@ -13,6 +13,7 @@ import com.ftracker.mobile.core.notifications.CaptureHeartbeat
 import com.ftracker.mobile.core.ui.MoneyFormats
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 import com.ftracker.mobile.feature.accounts.domain.AccountRepository
+import com.ftracker.mobile.feature.budgets.domain.CategoryBudgetRow
 import com.ftracker.mobile.feature.notifications.InboxPreferences
 import com.ftracker.mobile.feature.notifications.domain.CategoryLabelMatch
 import com.ftracker.mobile.feature.notifications.domain.InboxCreditLimitCopy
@@ -27,6 +28,7 @@ import com.ftracker.mobile.feature.transactions.domain.CategoryUsageSource
 import com.ftracker.mobile.feature.transactions.domain.LedgerCategory
 import com.ftracker.mobile.feature.transactions.domain.StatementLineMatcher
 import com.ftracker.mobile.feature.transactions.domain.TransactionCandidateUpdate
+import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxRepository
 import kotlinx.coroutines.Dispatchers
@@ -36,6 +38,8 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -56,7 +60,9 @@ class NotificationsViewModel internal constructor(
     private val readListenerStatus: () -> ListenerStatus,
     private val openOutput: (Uri) -> OutputStream?,
     private val openInput: (Uri) -> java.io.InputStream? = { null },
-    private val nowEpochMs: () -> Long = System::currentTimeMillis
+    private val nowEpochMs: () -> Long = System::currentTimeMillis,
+    private val observeTransactions: () -> Flow<List<TransactionEntity>> = { flowOf(emptyList()) },
+    private val observeCategoryBudgets: () -> Flow<List<CategoryBudgetRow>> = { flowOf(emptyList()) }
 ) : ViewModel() {
     constructor(application: Application) : this(
         repository = (application as FtrackerApplication).transactionInboxRepository,
@@ -81,7 +87,9 @@ class NotificationsViewModel internal constructor(
             )
         },
         openOutput = { uri: Uri -> application.contentResolver.openOutputStream(uri) },
-        openInput = { uri: Uri -> application.contentResolver.openInputStream(uri) }
+        openInput = { uri: Uri -> application.contentResolver.openInputStream(uri) },
+        observeTransactions = { application.accountRepository.observeActiveTransactions() },
+        observeCategoryBudgets = { application.categoryBudgetStore.observeBudgets() }
     )
 
     data class ListenerStatus(val isEnabled: Boolean, val isCaptureLikelyAlive: Boolean)
@@ -127,6 +135,16 @@ class NotificationsViewModel internal constructor(
                 mutableUiState.update { currentState ->
                     currentState.copy(categories = categories)
                 }
+            }
+        }
+        viewModelScope.launch {
+            observeTransactions().collect { transactions ->
+                mutableUiState.update { currentState -> currentState.copy(transactions = transactions) }
+            }
+        }
+        viewModelScope.launch {
+            observeCategoryBudgets().collect { budgets ->
+                mutableUiState.update { currentState -> currentState.copy(categoryBudgets = budgets) }
             }
         }
     }
@@ -227,6 +245,25 @@ class NotificationsViewModel internal constructor(
                     mutableEffects.emit(NotificationsEffect.ShowMessage(R.string.notification_action_failed))
                 }
             }
+            is NotificationsEvent.RejectMany -> viewModelScope.launch {
+                val rejected: MutableList<String> = mutableListOf()
+                for (transactionId: String in event.transactionIds) {
+                    if (repository.reject(transactionId)) {
+                        rejected.add(transactionId)
+                    }
+                }
+                if (rejected.isNotEmpty()) {
+                    mutableEffects.emit(
+                        NotificationsEffect.OfferUndo(
+                            messageResId = R.string.inbox_s8_discarded_many,
+                            undo = InboxUndo.RejectMany(rejected),
+                            message = readString(R.string.inbox_s8_discarded_many, listOf(rejected.size))
+                        )
+                    )
+                } else {
+                    mutableEffects.emit(NotificationsEffect.ShowMessage(R.string.notification_action_failed))
+                }
+            }
             is NotificationsEvent.NotDuplicate -> viewModelScope.launch {
                 val twinId: String? = repository.markNotDuplicate(event.transactionId)
                 if (twinId != null) {
@@ -276,6 +313,15 @@ class NotificationsViewModel internal constructor(
                         restoredAny
                     }
                     is InboxUndo.Reject -> repository.unreject(undo.transactionId)
+                    is InboxUndo.RejectMany -> {
+                        var restoredAny: Boolean = false
+                        for (transactionId in undo.transactionIds) {
+                            if (repository.unreject(transactionId)) {
+                                restoredAny = true
+                            }
+                        }
+                        restoredAny
+                    }
                     is InboxUndo.Dismiss -> repository.undismiss(undo.alertId)
                     is InboxUndo.NotDuplicate -> repository.restorePossibleDuplicate(undo.transactionId, undo.duplicateOfId)
                 }
@@ -285,6 +331,19 @@ class NotificationsViewModel internal constructor(
             }
             NotificationsEvent.ClearInbox -> viewModelScope.launch {
                 repository.clearInbox()
+            }
+            NotificationsEvent.ReparseUnmatched -> viewModelScope.launch {
+                val reparsed: Int = repository.reparseUnmatchedAlerts()
+                if (reparsed == 0) {
+                    mutableEffects.emit(NotificationsEffect.ShowMessage(R.string.inbox_s8_reparsed_none))
+                } else {
+                    mutableEffects.emit(
+                        NotificationsEffect.ShowQuantityMessage(
+                            messageResId = R.plurals.inbox_s8_reparsed,
+                            quantity = reparsed
+                        )
+                    )
+                }
             }
             is NotificationsEvent.ExportCsv -> exportCsv(
                 uri = event.uri,
@@ -301,9 +360,6 @@ class NotificationsViewModel internal constructor(
                 mutableUiState.update { currentState ->
                     currentState.copy(isCompactView = isCompact, selectedAlertIds = emptySet())
                 }
-            }
-            NotificationsEvent.ToggleFilterRow -> mutableUiState.update { currentState ->
-                currentState.copy(isFilterRowVisible = !currentState.isFilterRowVisible)
             }
             is NotificationsEvent.SetParseStatus -> updateFilter { filter ->
                 filter.copy(parseStatus = event.status)
@@ -325,7 +381,18 @@ class NotificationsViewModel internal constructor(
                 }
                 currentState.copy(pendingCategoryByTransactionId = next)
             }
+            is NotificationsEvent.ConfirmMerchant -> mutableUiState.update { currentState ->
+                currentState.copy(
+                    confirmedMerchantTransactionIds =
+                        currentState.confirmedMerchantTransactionIds + event.transactionId
+                )
+            }
             is NotificationsEvent.ToggleSelection -> mutableUiState.update { currentState ->
+                val item: TransactionInboxItem? =
+                    currentState.visibleItems.firstOrNull { candidate -> candidate.alertId == event.alertId }
+                if (item?.hasParsedTransaction != true || item.isPossibleDuplicate) {
+                    return@update currentState
+                }
                 val next: MutableSet<String> = currentState.selectedAlertIds.toMutableSet()
                 if (!next.add(event.alertId)) {
                     next.remove(event.alertId)
@@ -334,7 +401,10 @@ class NotificationsViewModel internal constructor(
             }
             NotificationsEvent.SelectAllVisible -> mutableUiState.update { currentState ->
                 currentState.copy(
-                    selectedAlertIds = currentState.visibleItems.map { item -> item.alertId }.toSet()
+                    selectedAlertIds = currentState.visibleItems
+                        .filter { item -> item.hasParsedTransaction && !item.isPossibleDuplicate }
+                        .map { item -> item.alertId }
+                        .toSet()
                 )
             }
             NotificationsEvent.ClearSelection -> mutableUiState.update { currentState ->
@@ -444,6 +514,7 @@ class NotificationsViewModel internal constructor(
             )
             return
         }
+
         if (repository.approve(transactionId, resolved)) {
             mutableEffects.emit(
                 NotificationsEffect.OfferUndo(
@@ -474,12 +545,18 @@ class NotificationsViewModel internal constructor(
         }
         val deferred: List<String>? = fileAfterLimitIds
         fileAfterLimitIds = null
+        val duplicateOfId: String? = if (event.edit == null && waiting?.isPossibleDuplicate == true) {
+            repository.markNotDuplicate(event.transactionId)
+        } else {
+            null
+        }
         val approved: Boolean = if (event.edit != null) {
             repository.editAndApprove(event.edit)
         } else {
             repository.approve(event.transactionId, event.categoryId)
         }
         if (!approved) {
+            duplicateOfId?.let { twinId: String -> repository.restorePossibleDuplicate(event.transactionId, twinId) }
             fileAfterLimitIds = deferred
             mutableEffects.emit(
                 NotificationsEffect.CreditLimitFailed(R.string.inbox_credit_limit_saved_not_filed)

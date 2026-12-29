@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="inbox_s8_options_title">Inbox</string>
+    <string name="inbox_s8_options">Inbox options</string>
+    <string name="inbox_s8_close">Close</string>
+    <string name="inbox_s8_list_view">See as a list</string>
+    <string name="inbox_s8_card_view">See as cards</string>
+    <string name="inbox_s8_auto_file_title">Auto-approve familiar spends</string>
+    <string name="inbox_s8_auto_file_detail">Same merchant and category as before. Never duplicates or transfers.</string>
+    <string name="inbox_s8_listener_settings">Notification settings</string>
+    <string name="inbox_s8_reparse">Check alerts again</string>
+    <string name="inbox_s8_export">Export CSV</string>
+    <string name="inbox_s8_import">Import CSV</string>
+    <string name="inbox_s8_clear">Clear Inbox</string>
+    <string name="inbox_s8_clear_detail">Discards all %1$d unreviewed alerts. This cannot be undone.</string>
+    <string name="inbox_s8_clear_title">Discard all %1$d?</string>
+    <string name="inbox_s8_clear_message">These %1$d alerts will be discarded. Approved spends stay. This cannot be undone.</string>
+    <string name="inbox_s8_discard_all">Discard all %1$d</string>
+    <string name="inbox_s8_all_caught_up">All caught up</string>
+    <string name="inbox_s8_empty_body">New bank alerts stay here until you review them. Your ledger stays on this phone.</string>
+    <string name="inbox_s8_auto_file_prompt_title">Auto-approve familiar spends?</string>
+    <string name="inbox_s8_auto_file_prompt_body">%1$s went to %2$s %3$d times. Possible duplicates still come here.</string>
+    <string name="inbox_s8_not_now">Not now</string>
+    <string name="inbox_s8_approve_for_me">Approve for me</string>
+    <string name="inbox_s8_approve_as">Approve as %1$s</string>
+    <string name="inbox_s8_pick_category">Pick a category</string>
+    <string name="inbox_s8_name_question">Did we read the name right?</string>
+    <string name="inbox_s8_name_guess">%1$s is a guess (%2$s sure).</string>
+    <string name="inbox_s8_name_unknown">The bank did not include a clear name.</string>
+    <string name="inbox_s8_name_yes">Yes, %1$s</string>
+    <string name="inbox_s8_fix_name">Fix the name</string>
+    <string name="inbox_s8_month_becomes">%1$s becomes %2$s</string>
+    <string name="inbox_s8_two_spends">Two spends</string>
+    <string name="inbox_s8_same_spend">Same spend</string>
+    <string name="inbox_s8_discarded_many">Discarded %1$d alerts</string>
+    <string name="inbox_s8_reparsed_none">No new alerts to check.</string>
+    <string name="inbox_s8_discard_selected">Discard selected</string>
+    <string name="inbox_s8_discard_selected_title">Discard %1$d selected alerts?</string>
+    <string name="inbox_s8_discard_selected_body">They will not reach your totals. You can undo this.</string>
+    <string name="inbox_s8_discard_selected_action">Discard selected</string>
+    <string name="inbox_s8_filter_all">All · %1$d</string>
+    <string name="inbox_s8_filter_ready">Ready · %1$d</string>
+    <string name="inbox_s8_filter_not_sure">Not sure · %1$d</string>
+    <string name="inbox_s8_filter_unread">Unread · %1$d</string>
+    <string name="inbox_s8_filter_parse_all">All</string>
+    <string name="inbox_s8_filter_parse_ready">Ready</string>
+    <string name="inbox_s8_filter_parse_not_sure">Not sure</string>
+    <string name="inbox_s8_filter_parse_unread">Unread</string>
+    <string name="inbox_s8_empty_unread_title">No unread alerts</string>
+    <string name="inbox_s8_empty_unread_body">New alerts that need a closer look will appear here.</string>
+    <string name="inbox_s8_empty_filter_title">Nothing here yet</string>
+    <string name="inbox_s8_empty_filter_body">Try another Inbox filter.</string>
+    <string name="inbox_s8_preview_month_label">%1$s spend</string>
+    <string name="inbox_s8_preview_budget_label">%1$s budget</string>
+    <string name="inbox_s8_preview_budget_amount">%1$s of %2$s</string>
+    <string name="inbox_s8_preview_budget_remaining">%1$s left</string>
+    <plurals name="inbox_s8_reparsed">
+        <item quantity="one">Checked %d alert again.</item>
+        <item quantity="other">Checked %d alerts again.</item>
+    </plurals>
+    <plurals name="inbox_s8_category_streak">
+        <item quantity="one">You chose %1$s for %2$s %3$d time before.</item>
+        <item quantity="other">You chose %1$s for %2$s %3$d times before.</item>
+    </plurals>
+</resources>

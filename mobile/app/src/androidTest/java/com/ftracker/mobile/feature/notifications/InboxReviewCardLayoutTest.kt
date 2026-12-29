@@ -62,8 +62,33 @@ class InboxReviewCardLayoutTest {
         assertNotNull(view.findViewById(R.id.reviewCardScroll))
         assertNotNull(view.findViewById(R.id.reviewFiledText))
         assertNotNull(view.findViewById(R.id.statusChip))
+        assertNotNull(view.findViewById(R.id.reviewNotSure))
+        assertNotNull(view.findViewById(R.id.reviewNameConfirmButton))
+        assertNotNull(view.findViewById(R.id.reviewNameFixButton))
+        assertNotNull(view.findViewById(R.id.approvalPreviewCard))
+        assertNotNull(view.findViewById(R.id.approvalBudgetProgress))
         assertNull(view.findViewById(R.id.lastDigitsInput))
         assertNull(view.findViewById(R.id.metaText))
+    }
+
+    @Test
+    fun optionsSheet_exposesViewAutoFileAndExistingInboxActions(): Unit {
+        val view: View = inflate(R.layout.sheet_inbox_options)
+        assertNotNull(view.findViewById(R.id.optionsViewButton))
+        assertNotNull(view.findViewById(R.id.optionsAutoFileSwitch))
+        assertNotNull(view.findViewById(R.id.optionsListenerButton))
+        assertNotNull(view.findViewById(R.id.optionsReparseButton))
+        assertNotNull(view.findViewById(R.id.optionsExportButton))
+        assertNotNull(view.findViewById(R.id.optionsImportButton))
+        assertNotNull(view.findViewById(R.id.optionsClearButton))
+    }
+
+    @Test
+    fun compactDuplicateRow_exposesBothDecisions(): Unit {
+        val view: View = inflate(R.layout.item_notification)
+        assertNotNull(view.findViewById(R.id.duplicateActionsRow))
+        assertNotNull(view.findViewById(R.id.twoSpendsButton))
+        assertNotNull(view.findViewById(R.id.sameSpendButton))
     }
 
     @Test
@@ -73,6 +98,7 @@ class InboxReviewCardLayoutTest {
         assertNotNull(view.findViewById(R.id.filterDateChipGroup))
         assertNotNull(view.findViewById(R.id.filterAccountChipGroup))
         assertNotNull(view.findViewById(R.id.filterCloseButton))
+        assertNotNull(view.findViewById(R.id.filterClearButton))
     }
 
     @Test

@@ -467,8 +467,8 @@ export default function RealUserUxAudit() {
             "Low",
             "Shipped",
             "Inbox",
-            "“N left” includes the current card; filters unexplained",
-            "U3 (PR #42): “N left” counts cards after the one on screen, a one-line hint sits under the quick chips, and Today / This month (and the empty See {month} label) use IST. Unit-tested; not checked on a device.",
+            "“N left” counts cards after the current card; quick filters identify review readiness",
+            "U3 (PR #42) fixed the count and IST windows. S8 adds All / Ready / Not sure / Unread counts, parse/date/account filters with Clear, and bulk discard with Undo. Unit tests and Android-test compilation pass; not checked on a device.",
           ],
           [
             "Low",

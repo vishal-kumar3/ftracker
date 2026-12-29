@@ -15,6 +15,9 @@ import com.ftracker.mobile.core.ui.components.CategoryKeyState
 import com.ftracker.mobile.core.ui.components.TriageCardModel
 import com.ftracker.mobile.core.ui.components.TriageKind
 import com.ftracker.mobile.feature.budgets.domain.BudgetableCategories
+import com.ftracker.mobile.feature.transactions.domain.ApprovalPreview
+import com.ftracker.mobile.feature.transactions.domain.categoryStreak
+import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
 import com.ftracker.mobile.feature.transactions.domain.LedgerCategory
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
 
@@ -295,4 +298,50 @@ object InboxUiModels {
         val total: Int = maxOf(previous?.total ?: 0, remaining)
         return InboxProgress(total = total, filed = total - remaining)
     }
+
+    fun approvalPreview(
+        item: TransactionInboxItem,
+        categoryId: String?,
+        state: NotificationsUiState,
+        nowEpochMs: Long
+    ): ApprovalPreview? {
+        val transactionId: String = item.transactionId ?: return null
+        val candidate: TransactionEntity = state.transactions.firstOrNull { row -> row.id == transactionId }
+            ?: return null
+        return ApprovalPreview.calculate(
+            transactions = state.transactions,
+            candidate = candidate,
+            categoryId = categoryId,
+            categoryBudgets = state.categoryBudgets,
+            nowEpochMs = nowEpochMs
+        )
+    }
+
+    fun categoryStreak(item: TransactionInboxItem, categoryId: String?, state: NotificationsUiState): Int {
+        val merchant: String = item.merchantName?.takeIf { value -> value.isNotBlank() } ?: return 0
+        val id: String = categoryId ?: return 0
+        return categoryStreak(state.transactions, merchant, id)
+    }
+
+    fun needsNameConfirmation(item: TransactionInboxItem, state: NotificationsUiState): Boolean {
+        val transactionId: String = item.transactionId ?: return false
+        if (transactionId in state.confirmedMerchantTransactionIds) {
+            return false
+        }
+        return item.merchantName.isNullOrBlank() || (item.confidence ?: 1.0) < NAME_CONFIRMATION_CONFIDENCE
+    }
+
+    fun approveButtonText(
+        categoryLabel: String?,
+        needsCategory: Boolean,
+        text: InboxText
+    ): String {
+        return when {
+            !categoryLabel.isNullOrBlank() -> text.get(R.string.inbox_s8_approve_as, categoryLabel)
+            needsCategory -> text.get(R.string.inbox_s8_pick_category)
+            else -> text.get(R.string.action_approve)
+        }
+    }
+
+    private const val NAME_CONFIRMATION_CONFIDENCE: Double = 0.70
 }
