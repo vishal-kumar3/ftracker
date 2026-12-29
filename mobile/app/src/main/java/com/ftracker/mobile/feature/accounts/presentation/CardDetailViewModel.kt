@@ -15,11 +15,19 @@ import com.ftracker.mobile.R
 import com.ftracker.mobile.feature.accounts.domain.AccountMetrics
 import com.ftracker.mobile.feature.accounts.domain.AccountRepository
 import com.ftracker.mobile.feature.accounts.domain.AccountStatementDay
+import com.ftracker.mobile.feature.accounts.domain.CardMergeResult
+import com.ftracker.mobile.feature.accounts.domain.CardPayment
 import com.ftracker.mobile.feature.accounts.domain.CardRewards
 import com.ftracker.mobile.feature.accounts.domain.RewardsSummary
+import com.ftracker.mobile.feature.accounts.domain.StatementPaymentAllocation
+import com.ftracker.mobile.feature.accounts.domain.StatementSlot
 import com.ftracker.mobile.feature.accounts.domain.StatementSummaries
 import com.ftracker.mobile.feature.accounts.data.local.StatementSummaryEntity
+import com.ftracker.mobile.feature.insights.domain.SpendBreakdown
+import com.ftracker.mobile.feature.insights.domain.SpendFilter
 import com.ftracker.mobile.feature.insights.domain.SpendPeriod
+import com.ftracker.mobile.feature.insights.domain.SpendScope
+import com.ftracker.mobile.feature.transactions.domain.TransactionTags
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -39,8 +47,14 @@ class CardDetailViewModel(
     private val transactionRepository: TransactionInboxRepository =
         (application as FtrackerApplication).transactionInboxRepository
     private val categoryStore: CategoryStore = (application as FtrackerApplication).categoryStore
-    private var allActivity: List<TransactionEntity> = emptyList()
+    private var accounts: List<com.ftracker.mobile.feature.accounts.data.local.AccountEntity> = emptyList()
+    private var statements: List<com.ftracker.mobile.feature.accounts.data.local.CardStatementEntity> = emptyList()
+    private var transactions: List<TransactionEntity> = emptyList()
+    private var rewardEntries: List<com.ftracker.mobile.feature.accounts.data.local.RewardEntryEntity> = emptyList()
+    private var summaries: List<StatementSummaryEntity> = emptyList()
     private var activityLimit: Int = ACTIVITY_PAGE
+    private var selectedBillKey: String? = null
+    private var hasLoadedSource: Boolean = false
     private val mutableUiState: MutableStateFlow<CardDetailUiState> =
         MutableStateFlow(CardDetailUiState())
     val uiState: StateFlow<CardDetailUiState> = mutableUiState.asStateFlow()
@@ -56,73 +70,15 @@ class CardDetailViewModel(
                 accountRepository.observeRewardEntries(),
                 accountRepository.observeStatementSummaries()
             ) { accounts, statements, transactions, rewardEntries, summaries ->
-                val account = accounts.firstOrNull { row -> row.id == accountId }
-                val metrics = account?.let { row ->
-                    AccountMetrics.forAccount(row, statements, transactions)
-                }
-                allActivity = transactions
-                    .filter { row -> row.accountId == accountId }
-                    .sortedByDescending { row -> row.occurredAtEpochMs }
-                val activity = allActivity.take(activityLimit)
-                val accountStatements = statements
-                    .filter { row ->
-                        row.accountId == accountId && row.deletedAtEpochMs == null
-                    }
-                    .sortedByDescending { row -> row.dueDateEpochMs }
-                val estimatedRewardsMtdMinor: Long = if (account == null) {
-                    0L
-                } else {
-                    AccountMetrics.estimateRewardsMtd(
-                        account = account,
-                        transactions = transactions,
-                        nowEpochMs = System.currentTimeMillis()
-                    )
-                }
-                val nowEpochMs: Long = System.currentTimeMillis()
-                // Approved cards only: the web shows the block on the same set.
-                val isCard: Boolean = account?.kind == "CREDIT_CARD" && account.isApproved
-                val statementDay: Int? = if (account != null && isCard) {
-                    AccountStatementDay.resolve(account, statements)
-                } else {
-                    null
-                }
-                val cycle: SpendPeriod.CardCycle? = statementDay?.let { day: Int ->
-                    SpendPeriod.currentCycle(day, nowEpochMs)
-                }
-                val period: SpendPeriod = cycle ?: SpendPeriod.currentMonth(nowEpochMs)
-                val rewards: CardRewards? = if (account != null && isCard) {
-                    RewardsSummary.forCard(
-                        account, rewardEntries, transactions, period.startEpochMs, period.endEpochMs, nowEpochMs
-                    )
-                } else {
-                    null
-                }
-                val lastStatement: StatementSummaryEntity? = if (account != null && isCard) {
-                    StatementSummaries.latestFor(account.id, summaries)
-                } else {
-                    null
-                }
-                CardDetailUiState(
-                    isReady = true,
-                    account = account,
-                    metrics = metrics,
-                    activity = activity,
-                    hasMoreActivity = allActivity.size > activity.size,
-                    categories = mutableUiState.value.categories,
-                    accounts = accounts,
-                    statements = accountStatements,
-                    estimatedRewardsMtdMinor = estimatedRewardsMtdMinor,
-                    rewards = rewards,
-                    rewardsCycle = cycle,
-                    rewardEntries = rewardEntries.filter { row -> row.accountId == accountId }
-                        .take(REWARD_ENTRY_LIMIT),
-                    lastStatement = lastStatement,
-                    lastStatementCost = lastStatement?.let { row: StatementSummaryEntity ->
-                        StatementSummaries.costOf(row, account?.pointValueMilliRupees)
-                    }
-                )
+                Source(accounts, statements, transactions, rewardEntries, summaries)
             }.collect { state ->
-                mutableUiState.value = state
+                accounts = state.accounts
+                statements = state.statements
+                transactions = state.transactions
+                rewardEntries = state.rewardEntries
+                summaries = state.summaries
+                hasLoadedSource = true
+                rebuildUiState()
             }
         }
         viewModelScope.launch {
@@ -132,8 +88,23 @@ class CardDetailViewModel(
         }
     }
 
+    fun selectBillOption(key: String): Unit {
+        selectedBillKey = key
+        activityLimit = ACTIVITY_PAGE
+        rebuildUiState()
+    }
+
     fun onEvent(event: AccountsEvent): Unit {
         when (event) {
+            is AccountsEvent.MergeCard -> viewModelScope.launch {
+                mutableEffects.emit(
+                    when (val result = accountRepository.mergeCard(event.source, event.target)) {
+                        CardMergeResult.Merged -> AccountsEffect.ShowMessage(R.string.card_merge_done)
+                        CardMergeResult.Ineligible -> AccountsEffect.ShowMessage(R.string.card_merge_unavailable)
+                        is CardMergeResult.Overlap -> AccountsEffect.MergeConflict(result.periodEndEpochMs)
+                    }
+                )
+            }
             is AccountsEvent.SaveAccount -> viewModelScope.launch {
                 val applied: Boolean = accountRepository.updateAccount(
                     accountId = event.accountId,
@@ -155,7 +126,6 @@ class CardDetailViewModel(
             }
             is AccountsEvent.MarkStatementPaid -> viewModelScope.launch {
                 accountRepository.markStatementPaid(event.statementId)
-                mutableEffects.emit(AccountsEffect.StatementMarkedPaid(event.statementId))
             }
             is AccountsEvent.ReopenStatement -> viewModelScope.launch {
                 accountRepository.reopenStatement(event.statementId)
@@ -218,18 +188,192 @@ class CardDetailViewModel(
             }
             AccountsEvent.LoadMoreActivity -> {
                 activityLimit += ACTIVITY_PAGE
-                val activity: List<TransactionEntity> = allActivity.take(activityLimit)
-                mutableUiState.update { current ->
-                    current.copy(activity = activity, hasMoreActivity = allActivity.size > activity.size)
-                }
+                rebuildUiState()
             }
             else -> Unit
         }
     }
+
+    private fun rebuildUiState(): Unit {
+        val nowEpochMs: Long = System.currentTimeMillis()
+        val account = accounts.firstOrNull { row -> row.id == accountId }
+        val metrics = account?.let { row -> AccountMetrics.forAccount(row, statements, transactions) }
+        val accountStatements = statements
+            .filter { row -> row.accountId == accountId && row.deletedAtEpochMs == null }
+            .sortedByDescending { row -> row.dueDateEpochMs }
+        val isCard: Boolean = account?.kind == "CREDIT_CARD" && account.isApproved
+        val billOptions: List<CardDetailBillOption> = if (account != null && account.kind == "CREDIT_CARD") {
+            CardDetailBillCycles.options(account, statements, nowEpochMs)
+        } else {
+            emptyList()
+        }
+        val defaultBillKey: String? = CardDetailBillCycles.defaultKey(billOptions, statements)
+        val billKey: String? = selectedBillKey?.takeIf { key ->
+            billOptions.any { option -> option.key == key }
+        } ?: defaultBillKey
+        selectedBillKey = billKey
+        val cardPaymentRows: List<TransactionEntity> = if (account == null) {
+            emptyList()
+        } else {
+            transactions.filter { row ->
+                row.deletedAtEpochMs == null && row.isReviewed && row.possibleDuplicateOfId == null &&
+                    (
+                        row.type == "TRANSFER" &&
+                            (row.transferCounterpartyAccountId ?: row.accountId) == account.id ||
+                            row.type == "CREDIT" && row.accountId == account.id &&
+                            TransactionTags.decode(row.tagsJson).any { tag ->
+                                tag == "repayment" || tag == "bill_payment"
+                            }
+                    )
+            }
+        }
+        val links = StatementPaymentAllocation.allocate(
+            statements = accountStatements.map { statement ->
+                StatementSlot(
+                    id = statement.id,
+                    effectiveDateEpochMs = statement.statementDateEpochMs ?: statement.createdAtEpochMs,
+                    dueDateEpochMs = statement.dueDateEpochMs,
+                    totalDueMinor = statement.totalDueMinor
+                )
+            },
+            payments = cardPaymentRows.map { row ->
+                CardPayment(row.id, row.occurredAtEpochMs, row.amountMinor)
+            }
+        )
+        val transactionsById: Map<String, TransactionEntity> = cardPaymentRows.associateBy { row -> row.id }
+        val paymentHistoryByStatement: Map<String, List<TransactionEntity>> = links.groupBy { link ->
+            link.statementId
+        }.mapValues { (_, rows) ->
+            rows.mapNotNull { link -> transactionsById[link.transactionId] }
+                .sortedByDescending { row -> row.occurredAtEpochMs }
+        }
+        val selectedBill: CardDetailBillSelection? = billOptions
+            .firstOrNull { option -> option.key == billKey }
+            ?.let { option -> buildBillSelection(option, account, paymentHistoryByStatement) }
+        val sinceLastBill: CardDetailBillSelection? = billOptions
+            .firstOrNull { option -> option.isSinceLastBill }
+            ?.let { option -> buildBillSelection(option, account, paymentHistoryByStatement) }
+        val currentMonth: SpendPeriod = SpendPeriod.currentMonth(nowEpochMs)
+        val bankBreakdown: SpendBreakdown? = if (account != null && account.kind != "CREDIT_CARD") {
+            breakdownFor(account.id, currentMonth)
+        } else {
+            null
+        }
+        val accountIdsByKind: Map<String, String> = accounts
+            .filter { row -> row.deletedAtEpochMs == null && !row.isArchived }
+            .associate { row -> row.id to row.kind }
+        val monthRows: List<TransactionEntity> = transactions.filter { row ->
+            row.accountId == accountId && row.isReviewed && row.deletedAtEpochMs == null &&
+                row.possibleDuplicateOfId == null && row.occurredAtEpochMs >= currentMonth.startEpochMs &&
+                row.occurredAtEpochMs < currentMonth.endEpochMs
+        }
+        val bankRows: List<TransactionEntity> = monthRows.sortedByDescending { row -> row.occurredAtEpochMs }
+        val rewardsCycle: SpendPeriod.CardCycle? = if (account != null && isCard) {
+            AccountStatementDay.resolve(account, statements)?.let { day -> SpendPeriod.currentCycle(day, nowEpochMs) }
+        } else {
+            null
+        }
+        val rewardPeriod: SpendPeriod = rewardsCycle ?: currentMonth
+        val rewards: CardRewards? = if (account != null && isCard) {
+            RewardsSummary.forCard(
+                account, rewardEntries, transactions, rewardPeriod.startEpochMs, rewardPeriod.endEpochMs, nowEpochMs
+            )
+        } else {
+            null
+        }
+        val latestStatement: StatementSummaryEntity? = if (account != null && isCard) {
+            StatementSummaries.latestFor(account.id, summaries)
+        } else {
+            null
+        }
+        val displayedActivity: List<TransactionEntity> = if (account?.kind == "CREDIT_CARD") {
+            selectedBill?.activity ?: emptyList()
+        } else {
+            bankRows
+        }
+        mutableUiState.value = CardDetailUiState(
+            isReady = hasLoadedSource,
+            account = account,
+            metrics = metrics,
+            activity = displayedActivity.take(activityLimit),
+            hasMoreActivity = displayedActivity.size > activityLimit,
+            categories = mutableUiState.value.categories,
+            accounts = accounts,
+            statements = accountStatements,
+            billOptions = billOptions,
+            selectedBill = selectedBill,
+            sinceLastBill = sinceLastBill,
+            bankSpendMinor = bankBreakdown?.netMinor ?: 0L,
+            bankMoneyInMinor = monthRows.filter { row -> row.type == "CREDIT" }.sumOf { row -> row.amountMinor },
+            bankCardBillsMinor = monthRows.filter { row ->
+                row.type == "TRANSFER" && accountIdsByKind[row.transferCounterpartyAccountId] == "CREDIT_CARD"
+            }.sumOf { row -> row.amountMinor },
+            bankOtherTransfersMinor = monthRows.filter { row ->
+                row.type == "TRANSFER" && accountIdsByKind[row.transferCounterpartyAccountId] == "BANK"
+            }.sumOf { row -> row.amountMinor },
+            bankCategoryTotals = bankBreakdown?.byCategory ?: emptyMap(),
+            rewards = rewards,
+            rewardsCycle = rewardsCycle,
+            rewardEntries = rewardEntries.filter { row -> row.accountId == accountId && row.deletedAtEpochMs == null }
+                .sortedByDescending { row -> row.occurredAtEpochMs }
+                .take(REWARD_ENTRY_LIMIT),
+            lastStatement = latestStatement,
+            lastStatementCost = latestStatement?.let { row ->
+                StatementSummaries.costOf(row, account?.pointValueMilliRupees)
+            }
+        )
+    }
+
+    private fun buildBillSelection(
+        option: CardDetailBillOption,
+        account: com.ftracker.mobile.feature.accounts.data.local.AccountEntity?,
+        paymentHistoryByStatement: Map<String, List<TransactionEntity>>
+    ): CardDetailBillSelection {
+        val breakdown: SpendBreakdown = if (account == null) {
+            SpendBreakdown(0L, 0L, 0L, 0L, emptyMap(), emptyMap())
+        } else {
+            breakdownFor(account.id, option.period)
+        }
+        val statement: com.ftracker.mobile.feature.accounts.data.local.CardStatementEntity? = option.statement
+        val amountMinor: Long = statement?.let { row ->
+            (row.totalDueMinor - row.paidMinor).coerceAtLeast(0L)
+        } ?: breakdown.netMinor
+        return CardDetailBillSelection(
+            option = option,
+            breakdown = breakdown,
+            activity = account?.let { row -> activityFor(row.id, option.period) } ?: emptyList(),
+            paymentHistory = statement?.let { row -> paymentHistoryByStatement[row.id] }.orEmpty(),
+            amountMinor = amountMinor
+        )
+    }
+
+    private fun breakdownFor(accountId: String, period: SpendPeriod): SpendBreakdown =
+        SpendBreakdown.compute(
+            rows = transactions,
+            accounts = accounts,
+            scope = SpendScope.Account(accountId),
+            startMs = period.startEpochMs,
+            endMs = period.endEpochMs
+        )
+
+    private fun activityFor(accountId: String, period: SpendPeriod): List<TransactionEntity> =
+        transactions.filter { row ->
+            row.accountId == accountId && row.isReviewed && row.deletedAtEpochMs == null &&
+                row.possibleDuplicateOfId == null && row.occurredAtEpochMs >= period.startEpochMs &&
+                row.occurredAtEpochMs < period.endEpochMs && SpendFilter.kindOf(row) != SpendFilter.Kind.NONE
+        }.sortedByDescending { row -> row.occurredAtEpochMs }
 
     companion object {
         const val ARG_ACCOUNT_ID: String = "accountId"
         private const val ACTIVITY_PAGE: Int = 50
         private const val REWARD_ENTRY_LIMIT: Int = 20
     }
+
+    private data class Source(
+        val accounts: List<com.ftracker.mobile.feature.accounts.data.local.AccountEntity>,
+        val statements: List<com.ftracker.mobile.feature.accounts.data.local.CardStatementEntity>,
+        val transactions: List<TransactionEntity>,
+        val rewardEntries: List<com.ftracker.mobile.feature.accounts.data.local.RewardEntryEntity>,
+        val summaries: List<StatementSummaryEntity>
+    )
 }
