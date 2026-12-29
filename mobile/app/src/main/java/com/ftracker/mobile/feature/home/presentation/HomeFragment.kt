@@ -457,14 +457,7 @@ class HomeFragment : Fragment() {
     }
 
     private fun showRecordPayment(statementId: String): Unit {
-        // ponytail: S4's helper is private; keep its argument contract until the shared entry point is public.
-        val tag: String = "record-payment:$statementId"
-        if (parentFragmentManager.findFragmentByTag(tag) != null) {
-            return
-        }
-        val sheet: RecordPaymentSheet = RecordPaymentSheet()
-        sheet.arguments = Bundle().apply { putString("statement_id", statementId) }
-        sheet.show(parentFragmentManager, tag)
+        RecordPaymentSheet.show(parentFragmentManager, statementId)
     }
 
     private fun showBillsSheet(): Unit {
