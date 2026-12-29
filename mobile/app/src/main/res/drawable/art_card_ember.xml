@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/card_ember" />
+        </shape>
+    </item>
+    <item android:alpha="0.18">
+        <shape android:shape="rectangle">
+            <gradient
+                android:centerX="0.34"
+                android:centerY="0.26"
+                android:endColor="@android:color/transparent"
+                android:gradientRadius="@dimen/comp_card_glow_radius"
+                android:startColor="@color/card_on"
+                android:type="radial" />
+        </shape>
+    </item>
+    <item android:drawable="@drawable/art_card_ember_contours" />
+</layer-list>

@@ -2,7 +2,9 @@ package com.ftracker.mobile.core.ui.components
 
 import android.content.Context
 import android.content.res.Configuration
+import android.view.LayoutInflater
 import android.view.View
+import android.widget.FrameLayout
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.appcompat.view.ContextThemeWrapper
 import androidx.lifecycle.Lifecycle
@@ -11,6 +13,8 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.ftracker.mobile.R
+import com.ftracker.mobile.databinding.SheetRecordPaymentBinding
+import com.ftracker.mobile.databinding.SheetThingsToNoteBinding
 import com.ftracker.mobile.gallery.ComponentGalleryActivity
 import com.ftracker.mobile.gallery.GallerySamples
 import org.junit.Assert.assertEquals
@@ -29,7 +33,20 @@ class ComponentGalleryTest {
                     (360 * context.resources.displayMetrics.density).toInt(),
                     View.MeasureSpec.EXACTLY
                 )
-                GallerySamples.buildAll(context).forEach { (name: String, view: View) ->
+                val views: List<Pair<String, View>> = GallerySamples.buildAll(context) + listOf(
+                    "Record payment" to SheetRecordPaymentBinding.inflate(
+                        LayoutInflater.from(context),
+                        FrameLayout(context),
+                        false
+                    ).root,
+                    "Things to note" to SheetThingsToNoteBinding.inflate(
+                        LayoutInflater.from(context),
+                        FrameLayout(context),
+                        false
+                    ).root,
+                    "Numpad" to NumpadView(context)
+                )
+                views.forEach { (name: String, view: View) ->
                     view.measure(widthSpec, View.MeasureSpec.UNSPECIFIED)
                     assertTrue("$name night=$isNight", view.measuredHeight > 0)
                 }

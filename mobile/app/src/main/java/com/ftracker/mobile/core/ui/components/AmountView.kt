@@ -1,5 +1,8 @@
 package com.ftracker.mobile.core.ui.components
 
+import android.animation.ValueAnimator
+import android.animation.ValueAnimator.areAnimatorsEnabled
+import android.animation.ValueAnimator.ofInt
 import android.content.Context
 import android.graphics.Paint
 import android.util.AttributeSet
@@ -14,6 +17,7 @@ import com.ftracker.mobile.R
 import com.ftracker.mobile.core.transactions.TransactionType
 import com.ftracker.mobile.core.ui.MoneyFormats
 import com.ftracker.mobile.databinding.ComponentAmountBinding
+import java.math.BigInteger
 import java.util.Locale
 
 enum class AmountTone { DEBIT, CREDIT, NEUTRAL, OVERDUE, ON_HERO }
@@ -37,6 +41,9 @@ class AmountView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null
 ) : LinearLayout(context, attrs) {
+    private var boundModel: AmountModel? = null
+    private var displayedAmountMinor: Long? = null
+    private var amountAnimator: ValueAnimator? = null
     private val binding: ComponentAmountBinding = ComponentAmountBinding.inflate(
         LayoutInflater.from(context),
         this
@@ -57,8 +64,32 @@ class AmountView @JvmOverloads constructor(
     }
 
     fun bind(model: AmountModel): Unit {
+        val previous: AmountModel? = boundModel
+        boundModel = model
+        amountAnimator?.cancel()
+        if (previous != null && previous.amountMinor != model.amountMinor && areAnimatorsEnabled()) {
+            val startAmountMinor: Long = displayedAmountMinor ?: previous.amountMinor
+            val animator: ValueAnimator = ofInt(0, AMOUNT_ROLL_STEPS)
+            animator.duration = AMOUNT_ROLL_DURATION_MS
+            animator.addUpdateListener { valueAnimator: ValueAnimator ->
+                val progress: Int = valueAnimator.animatedValue as Int
+                render(
+                    model,
+                    interpolateAmount(startAmountMinor, model.amountMinor, progress),
+                    model.amountMinor
+                )
+            }
+            amountAnimator = animator
+            animator.start()
+        } else {
+            render(model, model.amountMinor, model.amountMinor)
+        }
+    }
+
+    private fun render(model: AmountModel, amountMinor: Long, accessibilityAmountMinor: Long): Unit {
+        displayedAmountMinor = amountMinor
         val locale: Locale = Locale.getDefault()
-        val absoluteMinor: Long = kotlin.math.abs(model.amountMinor)
+        val absoluteMinor: Long = kotlin.math.abs(amountMinor)
         val type: TransactionType? = if (!model.isSigned) {
             null
         } else {
@@ -102,19 +133,45 @@ class AmountView @JvmOverloads constructor(
                 view.paintFlags and Paint.STRIKE_THRU_TEXT_FLAG.inv()
             }
         }
-        val absolute: String = MoneyFormats.formatAbsolute(absoluteMinor, model.currencyCode, locale)
+        val accessibleAmount: String = MoneyFormats.formatAbsolute(
+            kotlin.math.abs(accessibilityAmountMinor),
+            model.currencyCode,
+            locale
+        )
         contentDescription = context.getString(
             when (model.tone) {
                 AmountTone.CREDIT -> R.string.component_amount_credit
                 AmountTone.NEUTRAL -> R.string.component_amount_neutral
                 else -> R.string.component_amount_debit
             },
-            absolute
+            accessibleAmount
         )
     }
 
     private fun applySize(): Unit {
         TextViewCompat.setTextAppearance(binding.amountWhole, size.wholeStyle)
         TextViewCompat.setTextAppearance(binding.amountCents, size.centsStyle)
+    }
+
+    override fun onDetachedFromWindow(): Unit {
+        amountAnimator?.cancel()
+        boundModel?.let { model: AmountModel -> render(model, model.amountMinor, model.amountMinor) }
+        super.onDetachedFromWindow()
+    }
+
+    private fun interpolateAmount(start: Long, end: Long, progress: Int): Long {
+        val scale: BigInteger = BigInteger.valueOf(AMOUNT_ROLL_STEPS.toLong())
+        val startWeight: BigInteger = BigInteger.valueOf((AMOUNT_ROLL_STEPS - progress).toLong())
+        val endWeight: BigInteger = BigInteger.valueOf(progress.toLong())
+        return BigInteger.valueOf(start)
+            .multiply(startWeight)
+            .add(BigInteger.valueOf(end).multiply(endWeight))
+            .divide(scale)
+            .toLong()
+    }
+
+    private companion object {
+        const val AMOUNT_ROLL_DURATION_MS: Long = 450L
+        const val AMOUNT_ROLL_STEPS: Int = 1000
     }
 }

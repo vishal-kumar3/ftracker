@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="220dp"
+    android:height="350dp"
+    android:viewportWidth="220"
+    android:viewportHeight="350">
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M38,65 C57,36 152,32 178,67 C204,102 179,154 139,168 C97,182 48,162 31,196 C12,235 50,282 95,274 C140,266 189,241 208,278 C222,306 192,336 157,345 M49,77 C67,55 141,52 162,78 C183,105 165,143 133,154 C96,167 57,154 43,190 C29,225 60,263 96,257 C137,250 180,225 197,282 M61,89 C77,73 131,71 147,90 C163,111 151,133 126,143 C94,156 67,146 55,185 C44,214 70,243 98,239 C132,233 169,213 185,283 M74,101 C88,91 121,90 132,103 C144,119 137,126 119,133 C95,142 76,140 68,180 C61,205 79,224 100,221 C128,216 159,200 173,284"
+        android:strokeColor="@color/card_on"
+        android:strokeLineCap="round"
+        android:strokeWidth="0.8"
+        android:strokeAlpha="0.25" />
+</vector>

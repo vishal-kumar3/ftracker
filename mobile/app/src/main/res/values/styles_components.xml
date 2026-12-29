@@ -183,7 +183,8 @@
     <style name="Widget.Ftracker.Chip.Category" parent="Widget.Ftracker.Chip.Pill" />
     <style name="Widget.Ftracker.Chip.Filter" parent="Widget.Material3.Chip.Filter">
         <item name="checkedIconVisible">false</item>
-        <item name="chipMinHeight">@dimen/space_32</item>
+        <item name="ensureMinTouchTargetSize">true</item>
+        <item name="chipMinHeight">@dimen/comp_filter_chip_height</item>
         <item name="chipCornerRadius">@dimen/radius_md</item>
         <item name="chipBackgroundColor">@color/component_filter_chip_bg</item>
         <item name="chipStrokeColor">@color/component_filter_chip_stroke</item>
@@ -294,5 +295,24 @@
         <item name="android:textAppearance">@style/TextAppearance.Ftracker.Label.M</item>
         <item name="android:textAllCaps">false</item>
         <item name="shapeAppearance">@style/ShapeAppearance.Material3.Corner.Full</item>
+    </style>
+    <style name="ShapeAppearance.Ftracker.NumpadKey" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">@dimen/radius_tile</item>
+    </style>
+    <style name="Widget.Ftracker.NumpadKey" parent="Widget.Material3.Button">
+        <item name="android:minHeight">@dimen/size_touch_min</item>
+        <item name="android:insetTop">@dimen/comp_numpad_inset</item>
+        <item name="android:insetBottom">@dimen/comp_numpad_inset</item>
+        <item name="android:paddingStart">@dimen/space_8</item>
+        <item name="android:paddingEnd">@dimen/space_8</item>
+        <item name="android:textAppearance">@style/TextAppearance.Ftracker.Title.L</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:stateListAnimator">@null</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.Ftracker.NumpadKey</item>
+        <item name="backgroundTint">@color/c_surface_sunken</item>
+        <item name="android:textColor">@color/c_text_primary</item>
+        <item name="iconTint">@color/c_text_primary</item>
+        <item name="iconSize">@dimen/comp_icon_lg</item>
     </style>
 </resources>

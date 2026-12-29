@@ -31,6 +31,10 @@
     <dimen name="comp_countdown_height">3dp</dimen>
     <dimen name="comp_handle_width">36dp</dimen>
     <dimen name="comp_handle_height">@dimen/space_4</dimen>
+    <dimen name="comp_filter_chip_height">40dp</dimen>
+    <dimen name="comp_numpad_key_height">52dp</dimen>
+    <dimen name="comp_numpad_inset">0dp</dimen>
+    <dimen name="comp_card_glow_radius">260dp</dimen>
     <dimen name="comp_ring_outer">112dp</dimen>
     <dimen name="comp_ring_inner">72dp</dimen>
     <dimen name="comp_empty_body_max_width">280dp</dimen>
