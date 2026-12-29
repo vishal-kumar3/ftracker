@@ -25,11 +25,11 @@ Semantic colours alias primitives, exactly like Figma. Android swaps them with `
 | Text styles | 20 | `TextAppearance.Ftracker.*` in `values/styles.xml` | `.text-*` in `app.css` |
 | Elevation | 3 (web) | none (see Unmapped) | `--elevation-1..3` |
 
-Fonts are bundled for offline use: IBM Plex Sans (400, 500, 600) and Instrument Serif (regular, italic), under SIL OFL. Android has `res/font/*.ttf` and `assets/licenses/`; web has `web/public/fonts/*.woff2` and licenses. Plex covers the rupee sign (U+20B9).
+Fonts are bundled for offline use. Android uses Geist (400, 500, 600) in `res/font/geist_*.ttf` (`geist.xml`), under SIL OFL in `assets/licenses/OFL-Geist.txt`. Geist has no italic, so `Display.Italic` is Medium upright. Web still bundles IBM Plex Sans and Instrument Serif in `web/public/fonts/*.woff2` with their licenses.
 
 ## Type
 
-Display uses Instrument Serif. Money, Title, Body, Label, Eyebrow and Caption use IBM Plex Sans. Money, Title, Body and Label sizes are `.L`, `.M`, `.S` (Money also has `.Hero` and `.Cents`).
+Display, Money, Title, Body, Label, Eyebrow and Caption all use Geist (Android). Money, Title, Body and Label sizes are `.L`, `.M`, `.S` (Money also has `.Hero` and `.Cents`).
 
 Material 3 type roles are mapped in `Theme.Ftracker.Base`, so layouts use `?attr/textAppearance*` and Material widgets (buttons, chips, text fields) pick up the new type through the theme.
 
@@ -172,7 +172,7 @@ Figma has no equivalent, or there is no platform form:
 - Budget row 140dp: no token.
 - `colorOnSecondary` (uses `p_ink_950`) and `colorPrimaryInverse` (`role_primary_inverse`): Material roles with no Figma token.
 - Colour literals: none remain outside `colors.xml` / `app.css`. The old `brand_*`, `finance_*` colours and the `Color.parseColor` / hex gate in Kotlin, drawables, colour selectors, `styles.xml` and layouts are all empty.
-- Component radii 12 / 16 / 24 and sizes 14 / 18 / 22 / 28 / 36 / 44 / 52 / 56 / 72 / 80 / 112 are `comp_*` dimens in `dimens_components.xml`. That file is the only place those literals live. Figma components drift from the radius variables (6/10/14/20/28). Weighted children use a literal `0dp` width so lint does not flag `InefficientWeight`.
+- Radius tokens 18 (`radius_tile`), 24 (`radius_group`), 32 (`radius_xl`, sheets) and `radius_full` (buttons). Component radii 12 / 16 and sizes 14 / 18 / 22 / 28 / 36 / 44 / 52 / 56 / 72 / 80 / 112 are `comp_*` dimens in `dimens_components.xml`. Figma components drift from the radius variables (6/10/14/20/28). Weighted children use a literal `0dp` width so lint does not flag `InefficientWeight`.
 - Elevation 2 / 3 shadows (triage card, toast): flat surfaces. The triage card uses a `c_border_subtle` stroke. The toast uses the inverse surface, compact 4dp vertical padding, a 48dp Undo/Retry action, and a countdown hairline on undo. Swipe horizontally or down, or tap the message, to dismiss. One toast at a time; error toasts stay until dismiss or Retry.
 - Uncategorised chip dashed border: solid 1dp `c_border_strong`. `MaterialShapeDrawable` cannot dash. The tag icon and the label carry the meaning.
 - Switch 46×28: MaterialSwitch stays 52×32. Only the colours are restyled (`Widget.Ftracker.Switch`).

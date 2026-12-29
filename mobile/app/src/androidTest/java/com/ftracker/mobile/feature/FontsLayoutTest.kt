@@ -17,7 +17,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class FontsLayoutTest {
     @Test
-    fun homeTitle_usesSerifNotThemeBodyFont(): Unit {
+    fun homeTitle_usesGeistSemibold(): Unit {
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
             val ctx: ContextThemeWrapper = ContextThemeWrapper(
                 ApplicationProvider.getApplicationContext(),
@@ -30,23 +30,23 @@ class FontsLayoutTest {
                 textSize = 100f
                 letterSpacing = 0f
             }.measureText(SAMPLE)
-            val serifW: Float = Paint().apply {
-                typeface = ResourcesCompat.getFont(ctx, R.font.instrument_serif_regular)
+            val semiboldW: Float = Paint().apply {
+                typeface = ResourcesCompat.getFont(ctx, R.font.geist_semibold)
                 textSize = 100f
             }.measureText(SAMPLE)
-            val plexW: Float = Paint().apply {
-                typeface = ResourcesCompat.getFont(ctx, R.font.ibm_plex_sans_regular)
+            val regularW: Float = Paint().apply {
+                typeface = ResourcesCompat.getFont(ctx, R.font.geist_regular)
                 textSize = 100f
             }.measureText(SAMPLE)
-            assertEquals(serifW, titleW, 0.5f)
-            assertNotEquals(plexW, titleW, 0.5f)
+            assertEquals(semiboldW, titleW, 0.5f)
+            assertNotEquals(regularW, titleW, 0.5f)
             val switchView: TextView = inflater.inflate(R.layout.fragment_settings, null)
                 .findViewById(R.id.dueRemindersSwitch)
             val switchW: Float = Paint(switchView.paint).apply {
                 textSize = 100f
                 letterSpacing = 0f
             }.measureText(SAMPLE)
-            assertEquals(plexW, switchW, 0.5f)
+            assertEquals(regularW, switchW, 0.5f)
         }
     }
 

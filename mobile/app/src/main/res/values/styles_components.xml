@@ -2,11 +2,11 @@
 <resources>
     <style name="ShapeAppearance.Ftracker.Control.L" parent="">
         <item name="cornerFamily">rounded</item>
-        <item name="cornerSize">@dimen/comp_radius_control_l</item>
+        <item name="cornerSize">@dimen/radius_full</item>
     </style>
     <style name="ShapeAppearance.Ftracker.Control.M" parent="">
         <item name="cornerFamily">rounded</item>
-        <item name="cornerSize">@dimen/comp_radius_control_m</item>
+        <item name="cornerSize">@dimen/radius_full</item>
     </style>
 
     <style name="Widget.Ftracker.Button.Primary.L" parent="Widget.Material3.Button">
@@ -184,7 +184,7 @@
     <style name="Widget.Ftracker.Chip.Filter" parent="Widget.Material3.Chip.Filter">
         <item name="checkedIconVisible">false</item>
         <item name="chipMinHeight">@dimen/space_32</item>
-        <item name="chipCornerRadius">@dimen/radius_full</item>
+        <item name="chipCornerRadius">@dimen/radius_md</item>
         <item name="chipBackgroundColor">@color/component_filter_chip_bg</item>
         <item name="chipStrokeColor">@color/component_filter_chip_stroke</item>
         <item name="chipStrokeWidth">@dimen/comp_stroke</item>
