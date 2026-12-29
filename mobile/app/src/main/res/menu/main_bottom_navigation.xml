@@ -9,11 +9,7 @@
         android:icon="@drawable/ic_nav_inbox"
         android:title="@string/nav_inbox" />
     <item
-        android:id="@+id/accountsFragment"
-        android:icon="@drawable/ic_nav_accounts"
-        android:title="@string/nav_accounts" />
-    <item
-        android:id="@+id/settingsFragment"
-        android:icon="@drawable/ic_nav_settings"
-        android:title="@string/nav_settings" />
+        android:id="@+id/spendsFragment"
+        android:icon="@drawable/ic_nav_spends"
+        android:title="@string/nav_spends" />
 </menu>
