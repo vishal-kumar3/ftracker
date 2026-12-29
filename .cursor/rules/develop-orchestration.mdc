@@ -11,4 +11,5 @@ Use when working remaining `docs/planning/pending.md` slices as a batch.
 - Never commit or push `main`.
 - One slice per branch. Squash into `develop` only after tests, device check, and an independent review.
 - Follow `.grok/skills/orchestrate-pending/SKILL.md`.
+- After P0/P1/P0b, work P2 in `pending.md` order. Split a bundled P2 line before implementing. Skip sample-blocked P2 items until Harsh provides redacted samples.
 - Keep `CHANGELOG.md` in the same squash as the slice docs.

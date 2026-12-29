@@ -16,7 +16,53 @@ import {
 } from "./spendComparison";
 
 /** Overview's own persisted choice (never synced from the phone). Mirrors the phone's SpendChoice. */
-export type ScopeChoice = { kind: "combined" } | { kind: "account"; accountId: string };
+export type ScopeChoice =
+  | { kind: "combined" }
+  | { kind: "account"; accountId: string }
+  | { kind: "selected"; accountIds: string[] };
+
+/** 0 ids → combined, 1 → account, 2+ → selected with sorted unique ids. */
+export function ofIds(ids: readonly string[]): ScopeChoice {
+  const unique: string[] = [...new Set(ids.filter((id) => id !== ""))].sort();
+  if (unique.length === 0) {
+    return { kind: "combined" };
+  }
+  if (unique.length === 1) {
+    return { kind: "account", accountId: unique[0] };
+  }
+  return { kind: "selected", accountIds: unique };
+}
+
+/** Toggle one account id. Unchecking the last remaining id keeps that one-account set. */
+export function nextIdsAfterToggle(pickedIds: readonly string[], id: string, checked: boolean): string[] {
+  if (!checked) {
+    if (pickedIds.length <= 1) {
+      return [...pickedIds];
+    }
+    return pickedIds.filter((picked: string) => picked !== id);
+  }
+  return pickedIds.includes(id) ? [...pickedIds] : [...pickedIds, id];
+}
+
+export function scopeIds(scope: ScopeChoice): readonly string[] {
+  if (scope.kind === "account") {
+    return [scope.accountId];
+  }
+  if (scope.kind === "selected") {
+    return scope.accountIds;
+  }
+  return [];
+}
+
+export function scopeLabel(scope: ScopeChoice, accountName: string | null): string | null {
+  if (scope.kind === "selected") {
+    return `${scope.accountIds.length} accounts`;
+  }
+  if (scope.kind === "account") {
+    return accountName;
+  }
+  return null;
+}
 
 export type PeriodChoice =
   | { kind: "this_month" }
@@ -118,6 +164,27 @@ export function effectiveSpendChoice(
   statements: readonly SyncStatement[]
 ): { choice: SpendChoice; account: SyncAccount | null; statementDay: number | null } {
   const scope: ScopeChoice = choice.scope;
+  if (scope.kind === "selected") {
+    const liveIds: string[] = scope.accountIds.filter((id) =>
+      accounts.some((a) => a.id === id && a.deletedAtEpochMs === null && a.isApproved && !a.isArchived)
+    );
+    const collapsed: ScopeChoice = ofIds(liveIds);
+    if (collapsed.kind === "combined") {
+      return {
+        choice: { ...choice, scope: collapsed, period: { kind: "this_month" } },
+        account: null,
+        statementDay: null,
+      };
+    }
+    if (collapsed.kind === "account") {
+      return effectiveSpendChoice({ ...choice, scope: collapsed }, accounts, statements);
+    }
+    return {
+      choice: sanitizeSpendChoice({ ...choice, scope: collapsed }, true, null),
+      account: null,
+      statementDay: null,
+    };
+  }
   const account: SyncAccount | null =
     scope.kind === "account"
       ? (accounts.find(
@@ -147,7 +214,13 @@ export function scopeRows(
   rows: readonly SyncTransaction[],
   scope: ScopeChoice
 ): readonly SyncTransaction[] {
-  return scope.kind === "combined" ? rows : rows.filter((r) => r.accountId === scope.accountId);
+  if (scope.kind === "combined") {
+    return rows;
+  }
+  if (scope.kind === "account") {
+    return rows.filter((r) => r.accountId === scope.accountId);
+  }
+  return rows.filter((r) => r.accountId !== null && scope.accountIds.includes(r.accountId));
 }
 
 export function isPeriodOpen(period: SpendPeriod, nowMs: number): boolean {
@@ -178,7 +251,7 @@ export function parseStoredSpendChoice(raw: string | null): SpendChoice {
   }
   try {
     const parsed = JSON.parse(raw) as {
-      scope?: { kind?: string; accountId?: unknown };
+      scope?: { kind?: string; accountId?: unknown; accountIds?: unknown };
       period?: { kind?: string; start?: unknown; end?: unknown };
       comparison?: { kind?: string; start?: unknown; end?: unknown };
       sameDayToDate?: unknown;
@@ -187,10 +260,17 @@ export function parseStoredSpendChoice(raw: string | null): SpendChoice {
     const sr = parsed.scope;
     const pr = parsed.period;
     const cr = parsed.comparison;
+    const selectedIds: string[] =
+      sr?.kind === "selected" && Array.isArray(sr.accountIds)
+        ? sr.accountIds.filter((id): id is string => typeof id === "string" && id !== "")
+        : [];
+    const fromSelected: ScopeChoice = ofIds(selectedIds);
     const scope: ScopeChoice =
-      sr?.kind === "account" && typeof sr.accountId === "string" && sr.accountId !== ""
-        ? { kind: "account", accountId: sr.accountId }
-        : { kind: "combined" };
+      fromSelected.kind !== "combined"
+        ? fromSelected
+        : sr?.kind === "account" && typeof sr.accountId === "string" && sr.accountId !== ""
+          ? { kind: "account", accountId: sr.accountId }
+          : { kind: "combined" };
     let period: PeriodChoice = { kind: "this_month" };
     if (
       pr?.kind === "last_month" ||

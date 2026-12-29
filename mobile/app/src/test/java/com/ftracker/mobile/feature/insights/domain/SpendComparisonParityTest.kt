@@ -35,7 +35,7 @@ class SpendComparisonParityTest {
         val statements: List<CardStatementEntity> =
             root.getValue("statements").jsonArray.map { s -> toStatement(s.jsonObject) }
         val scenarios: JsonArray = root.getValue("scenarios").jsonArray
-        assertEquals(26, scenarios.size)
+        assertEquals(28, scenarios.size)
         for (element: JsonElement in scenarios) {
             val scenario: JsonObject = element.jsonObject
             val name: String = scenario.getValue("name").jsonPrimitive.content
@@ -139,7 +139,7 @@ class SpendComparisonParityTest {
         val insights: JsonObject = root.getValue("insights").jsonObject
         val baseRows: List<TransactionEntity> = insights.getValue("rows").jsonArray.map { row -> toEntity(row.jsonObject) }
         val scenarios: JsonArray = insights.getValue("scenarios").jsonArray
-        assertEquals(14, scenarios.size)
+        assertEquals(16, scenarios.size)
         for (element: JsonElement in scenarios) {
             val sc: JsonObject = element.jsonObject
             val tagOverrides: JsonObject? = sc["tags"]?.jsonObject
@@ -163,8 +163,14 @@ class SpendComparisonParityTest {
                 SpendPeriod.CalendarMonth(sc.int("year"), sc.int("month"))
             }
             val now: Long = sc.long("nowMs")
-            val scope: SpendScope = sc["scopeAccountId"]?.jsonPrimitive?.content
-                ?.let { id: String -> SpendScope.Account(id) } ?: SpendScope.Combined
+            val selectedIds: List<String> =
+                sc["scopeAccountIds"]?.jsonArray?.map { id -> id.jsonPrimitive.content } ?: emptyList()
+            val scope: SpendScope = if (selectedIds.size >= 2) {
+                SpendScope.ofIds(selectedIds)
+            } else {
+                sc["scopeAccountId"]?.jsonPrimitive?.content
+                    ?.let { id: String -> SpendScope.Account(id) } ?: SpendScope.Combined
+            }
             val accounts: List<AccountEntity> = sc["accounts"]?.jsonArray?.map { a -> toAccount(a.jsonObject) } ?: emptyList()
             val statements: List<CardStatementEntity> =
                 sc["statements"]?.jsonArray?.map { x -> toStatement(x.jsonObject) } ?: emptyList()
@@ -222,11 +228,15 @@ class SpendComparisonParityTest {
         val c: JsonObject = o.getValue("comparison").jsonObject
         val s: JsonObject? = o["scope"]?.jsonObject
         fun str(x: JsonObject, k: String): String? = x[k]?.jsonPrimitive?.contentOrNull
+        val selectedIds: String? = s?.takeIf { str(it, "kind") == "selected" }
+            ?.get("accountIds")?.jsonArray?.joinToString(",") { id -> id.jsonPrimitive.content }
         return SpendChoice.fromStored(
             str(p, "kind"), str(p, "start"), str(p, "end"),
             str(c, "kind"), str(c, "start"), str(c, "end"),
             o.getValue("sameDayToDate").jsonPrimitive.booleanOrNull,
-            s?.takeIf { str(it, "kind") == "account" }?.let { str(it, "accountId") }
+            s?.takeIf { str(it, "kind") == "account" }?.let { str(it, "accountId") },
+            hideInvestments = null,
+            scopeAccountIds = selectedIds
         )
     }
 

@@ -134,7 +134,13 @@ class HomeViewModel(
                     hideInvestments = active.hideInvestments
                 )
                 val labelDate = SpendPeriod.istDate(base.nowEpochMs)
-                val scopeName: String? = effective.account?.displayName
+                val scopeName: String? = when (val scope: SpendScope = active.scope) {
+                    is SpendScope.Account -> effective.account?.displayName
+                    is SpendScope.Selected -> getApplication<Application>().getString(
+                        R.string.home_compare_scope_selected, scope.accountIds.size
+                    )
+                    SpendScope.Combined -> null
+                }
                 val periodSpend = PeriodSpend.forPeriod(
                     transactions = base.transactions,
                     accounts = base.allAccounts,

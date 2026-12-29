@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { effectiveSpendChoice, resolveSpendChoice, periodLabel, scopeRows, type SpendChoice } from "../analytics/spendChoice";
+  import { effectiveSpendChoice, resolveSpendChoice, periodLabel, scopeLabel, scopeRows, type SpendChoice } from "../analytics/spendChoice";
   import { applyMoneyKindCorrection, computeBridge, type BridgeLine } from "../analytics/spendBridge";
   import { INVESTMENT, ONE_OFF, OWN_TRANSFER, SPLIT_PAYBACK, istDayStartMs } from "../analytics/aggregates";
   import { formatDateOnly, formatInrMajor } from "../format/money";
@@ -20,7 +20,7 @@
   const eff = $derived(effectiveSpendChoice(choice, accounts, statements));
   const active = $derived(eff.choice);
   const resolved = $derived(resolveSpendChoice(active, nowMs, eff.statementDay));
-  const label = $derived(periodLabel(resolved.period, nowMs, eff.account?.displayName ?? null));
+  const label = $derived(periodLabel(resolved.period, nowMs, scopeLabel(active.scope, eff.account?.displayName ?? null)));
   const startMs = $derived(isoStart(resolved.period.startDate));
   const endMs = $derived(isoStart(resolved.period.endDateExclusive));
   const bridge = $derived(

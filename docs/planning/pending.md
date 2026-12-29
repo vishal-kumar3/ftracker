@@ -9,7 +9,9 @@ Updated 2026-12-21: re-checked `main` after #59–#74. Ticked S5, S8, P-C5, and 
 Updated 2026-12-21: P-U1 shipped on `develop`. Next ordered slice is **P-C3**.  
 Updated 2026-12-21: P-C3 shipped on `develop`. Next ordered slice is **P-C4**.  
 Updated 2026-12-21: P-C4 shipped on `develop`. Next ordered slice is **P-R4**.  
-Updated 2026-12-22: P-R4 shipped on `develop`. Remaining pending items are P2.
+Updated 2026-12-22: P-R4 shipped on `develop`. Remaining pending items are P2.  
+Updated 2026-12-22: split the bundled P2 insights line into ordered slices. Sample-blocked items stay unchecked until redacted samples exist. Next ordered slice is **P2-I1**.  
+Updated 2026-12-22: P2-I1 shipped on `develop`. Next ordered slice is **P2-I2**.
 Audience: implementing agents and Harsh  
 Sources: [`parser-accuracy-plan.md`](../features/parser-accuracy-plan.md), [`spending-insights.md`](../features/spending-insights.md) ("Missing or wrong"), [`feature-credit-utilization-awareness.md`](../features/feature-credit-utilization-awareness.md), open review findings on PRs #23 and #24, [`docs/canvases/`](../canvases/) audits. Each item below was re-checked in code on `main`.
 
@@ -167,13 +169,27 @@ Order note (decision 5): P-X1 is new and appended at 23 so earlier numbers stay 
 
 ## P2 · Deferred (pick only when Harsh asks or P0/P1 are done)
 
+P0/P1/P0b are done, so these are in scope. Work the first unchecked slice. Sample-blocked items wait for redacted samples from Harsh.
+
 - [x] Title-Case merchant names (parser plan A leftover) — closed by P-N2 (#59): display-only Title Case; stored merchant keys stay unchanged.
-- [ ] Insights "Missing or wrong": several-cards scope; "Split with friends" action; parser proposing own-transfer / investment / split-payback kinds; history of statement costs and a combined cost line; HDFC annual/late fee and other slice fee lines (need redacted samples); link cashback to the purchase.
-- [ ] Refund ↔ original debit linking and reverse reconciliation (notification rows with no statement line).
+- [x] **P2-I1 · Selected-set (several cards) insights scope (Opus · plan first)** — develop — depends on: insights slices 1–3  
+  Home and web Overview can scope insights to two or more approved accounts. Combined still includes cash and unapproved-account rows; Selected keeps only those accounts and drops cash. Default period is calendar month (no mixed card cycles). Phone chips are multi-select; web has Several accounts checkboxes. Choice persists locally, not synced. Combined and one-account stay as they were.
+- [ ] **P2-I2 · "Split with friends" insight action (Sonnet · build)** — depends on: P2-I1  
+  Spec: spending-insights "Missing or wrong". From a spend row, mark a later credit as a split payback for that purchase (or tick the existing `split_payback` kind) with undo. No auto-link of paybacks yet.
+- [ ] **P2-I3 · Parser proposes own-transfer / investment / split-payback (Opus · plan first)** — depends on: P-A4  
+  Spec: spending-insights "Missing or wrong". The parser may propose those kinds; the user still confirms. Do not auto-file a proposed kind as spend exclusion without review unless an existing auto-approve rule already covers it.
+- [ ] **P2-I4 · Statement cost history and combined cost line (Sonnet · build)** — depends on: 6b-2  
+  Spec: spending-insights "Missing or wrong". Show more than the latest statement's cost, and a combined (all cards) cost line. A re-import still overwrites that statement's summary.
+- [ ] **P2-I5 · Link cashback to the purchase that earned it (Opus · plan first)** — depends on: P2-I2  
+  Spec: spending-insights "Missing or wrong". Flag only; never auto-merge. User can confirm or undo the link.
+- [ ] HDFC annual/late fee and other slice fee lines — blocked: need redacted samples from Harsh first.
+- [ ] **P2-R1 · Refund ↔ original debit linking and reverse reconciliation (Opus · plan first)**  
+  Notification rows with no statement line. Flag only; never auto-merge.
 - [ ] More statement PDF formats (M3) and more issuers' notification formats; both need redacted samples from Harsh first.
-- [ ] Encrypted backup / restore (M4).
+- [ ] **P2-B1 · Encrypted backup / restore (M4) (Opus · plan first)**  
+  Keep `allowBackup=false`. CSV remains the unencrypted portability path.
 - [x] CSV restore of a Ftracker ledger export (merge, skip existing ids) — PR #71.
-- [ ] Statement import and older-month browsing without the web dashboard.
-- [ ] Due-reminder reliability under Doze (exact alarm or WorkManager).
-- [ ] Per-category reward rate editor; move CSV export out of the Inbox overflow.
+- [ ] **P2-P1 · Statement import and older-month browsing without the web dashboard (Opus · plan first)**
+- [ ] **P2-D1 · Due-reminder reliability under Doze (exact alarm or WorkManager) (Sonnet · build)**
+- [ ] **P2-E1 · Per-category reward rate editor; move CSV export out of the Inbox overflow (Sonnet · build)**
 - [x] Display formatting without `Double` in `MoneyFormats` (cosmetic; storage is already `Long` paise).

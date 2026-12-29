@@ -83,6 +83,14 @@ object PeriodSpend {
         if (scope is SpendScope.Account) {
             return forAccount(transactions, statements, spendMinor, label, scopeAccount)
         }
+        if (scope is SpendScope.Selected) {
+            return PeriodSpendSummary(
+                spendMinor = spendMinor,
+                comparisonMinor = null,
+                comparison = PeriodSpendComparison.NONE,
+                monthLabel = label
+            )
+        }
         val isProrated: Boolean = period !is SpendPeriod.CalendarMonth && monthlyBudgetMinor > 0L
         // ponytail: a "month" for proration is a flat 30 days; swap for per-month lengths if that drifts.
         val cap: Long = if (isProrated) monthlyBudgetMinor * period.dayCount / PRORATE_DAYS else monthlyBudgetMinor

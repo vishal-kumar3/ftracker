@@ -53,7 +53,8 @@
                 android:id="@+id/spendScopeChips"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/content_spacing" />
+                android:layout_marginTop="@dimen/content_spacing"
+                android:contentDescription="@string/home_compare_scope_chips" />
         </LinearLayout>
 
         <TextView

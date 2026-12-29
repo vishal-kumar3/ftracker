@@ -311,6 +311,27 @@ class PeriodSpendTest {
         assertEquals(110_000_00L, available.comparisonMinor)
     }
 
+    @Test
+    fun selectedScopeHasNoBudgetOrAvailableComparison(): Unit {
+        val rows: List<TransactionEntity> = twoCardRows(1_784_000_000_000L)
+        val accounts: List<AccountEntity> = listOf(account(id = "acc-1"), account(id = "acc-2"))
+        val month: SpendPeriod = SpendPeriod.CalendarMonth(2026, 7)
+        val selected: PeriodSpendSummary = PeriodSpend.forPeriod(
+            rows, accounts, emptyList(), 6_000_00L, 300_00L, month, "July",
+            SpendScope.Selected(listOf("acc-1", "acc-2"))
+        )
+        assertEquals(PeriodSpendComparison.NONE, selected.comparison)
+        assertNull(selected.comparisonMinor)
+        assertNull(selected.remainingMinor)
+        assertNull(selected.proratedDays)
+        val noBudget: PeriodSpendSummary = PeriodSpend.forPeriod(
+            rows, accounts, emptyList(), 6_000_00L, 0L, month, "July",
+            SpendScope.Selected(listOf("acc-1", "acc-2"))
+        )
+        assertEquals(PeriodSpendComparison.NONE, noBudget.comparison)
+        assertNull(noBudget.comparisonMinor)
+    }
+
     private fun ist(y: Int, m: Int, d: Int, h: Int, min: Int): Long =
         LocalDate.of(y, m, d).atTime(h, min).atZone(SpendPeriod.IST).toInstant().toEpochMilli()
 }

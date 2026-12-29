@@ -4,6 +4,7 @@
     effectiveSpendChoice,
     periodLabel,
     resolveSpendChoice,
+    scopeLabel,
     scopeRows,
     type SpendChoice,
   } from "../analytics/spendChoice";
@@ -35,7 +36,7 @@
   const active = $derived(eff.choice);
   const resolved = $derived(resolveSpendChoice(active, nowMs, eff.statementDay));
   const scoped = $derived(scopeRows(rows, active.scope));
-  const label = $derived(periodLabel(resolved.period, nowMs, eff.account?.displayName ?? null));
+  const label = $derived(periodLabel(resolved.period, nowMs, scopeLabel(active.scope, eff.account?.displayName ?? null)));
   const result = $derived(
     compareSpend(scoped, resolved.period, resolved.basis, nowMs, active.sameDayToDate, active.hideInvestments)
   );
@@ -48,6 +49,7 @@
       statements,
       accounts,
       scopeAccountId: active.scope.kind === "account" ? active.scope.accountId : null,
+      scopeAccountIds: active.scope.kind === "selected" ? active.scope.accountIds : null,
       comparisonPeriods: resolved.basis.kind === "single" ? [resolved.basis.period] : resolved.basis.periods,
     })
   );

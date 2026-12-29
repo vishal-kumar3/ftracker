@@ -76,8 +76,10 @@
         <item quantity="other">the average of the last %d periods</item>
     </plurals>
     <string name="home_recent_title">This month</string>
-    <string name="home_compare_scope_label">Account</string>
+    <string name="home_compare_scope_label">Accounts</string>
+    <string name="home_compare_scope_chips">Select one or more accounts</string>
     <string name="home_compare_scope_combined">All accounts</string>
+    <string name="home_compare_scope_selected">%1$d accounts</string>
     <string name="home_compare_period_this_cycle">This cycle</string>
     <string name="home_compare_period_last_cycle">Last cycle</string>
     <string name="spend_label_cycle">cycle %1$s</string>

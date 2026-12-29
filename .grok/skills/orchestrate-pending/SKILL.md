@@ -4,7 +4,8 @@ description: >
   Orchestrate Ftracker pending.md slices onto a local develop branch with
   plan, test, implement, review, and fix subagents. Use when the user asks
   to work remaining pending items, run a develop integration branch, squash
-  slices after review, or orchestrate subagents for P-U1, P-C3, P-C4, or P-R4.
+  slices after review, or orchestrate subagents for P-U1, P-C3, P-C4, P-R4,
+  or P2.
 ---
 
 # Orchestrate pending slices
@@ -21,7 +22,7 @@ Parent agent coordinates. Subagents do the slice work. Never commit or push `mai
 
 ## Slice loop
 
-Work the first unchecked slice in `docs/planning/pending.md`. Skip P2 unless asked.
+Work the first unchecked slice in `docs/planning/pending.md`. After P0/P1/P0b are done, P2 is in scope. If a P2 line bundles several jobs, split it into one-slice checkboxes first. Skip a P2 item that says it needs redacted samples from Harsh until those samples exist.
 
 For each slice, in order:
 
@@ -37,7 +38,7 @@ For each slice, in order:
 
 ## Subagent contract
 
-- Model: latest Grok medium unless the slice is Room/sync/parser-learning, then latest Grok high.
+- Model: latest Grok medium unless the slice is Room/sync/parser-learning or spend-parity money math, then latest Grok high.
 - Give each subagent the slice id, branch name, spec paths, Figma node, device serial, and "do not push main".
 - Subagents may spawn their own plan/test/review helpers.
 - Parent judges whether the slice is actually done before squash.

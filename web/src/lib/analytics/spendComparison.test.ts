@@ -1,4 +1,6 @@
+import { render } from "svelte/server";
 import { describe, expect, it } from "vitest";
+import ComparisonCard from "../components/ComparisonCard.svelte";
 import fixture from "./spendComparison.fixture.json";
 import type { SyncAccount, SyncStatement, SyncTransaction } from "../api/types";
 import { istDayStartMs } from "./aggregates";
@@ -16,6 +18,8 @@ import {
   comparisonLabel,
   DEFAULT_SPEND_CHOICE,
   effectiveSpendChoice,
+  nextIdsAfterToggle,
+  ofIds,
   parseStoredSpendChoice,
   periodLabel,
   resolveSpendChoice,
@@ -76,7 +80,7 @@ const strip = (b: SpendBreakdown) => ({
 // The Kotlin SpendComparisonParityTest reads this same fixture, so phone and web agree by construction.
 describe("phone/web comparison parity (shared fixture, runs under any TZ)", () => {
   it("has every scenario the Kotlin parity test counts", () => {
-    expect(fixture.scenarios).toHaveLength(26);
+    expect(fixture.scenarios).toHaveLength(28);
   });
 
   for (const scenario of fixture.scenarios) {
@@ -207,6 +211,33 @@ describe("stored choice", () => {
     };
     expect(parseStoredSpendChoice(JSON.stringify(saved))).toEqual(saved);
   });
+
+  it("keeps one-account scope when the last selected id is unchecked", () => {
+    expect(nextIdsAfterToggle(["acct-c"], "acct-c", false)).toEqual(["acct-c"]);
+    expect(ofIds(nextIdsAfterToggle(["acct-c"], "acct-c", false))).toEqual({ kind: "account", accountId: "acct-c" });
+    expect(nextIdsAfterToggle(["acct-c"], "acct-m", true)).toEqual(["acct-c", "acct-m"]);
+    expect(ofIds(nextIdsAfterToggle(["acct-c"], "acct-m", true))).toEqual({
+      kind: "selected",
+      accountIds: ["acct-c", "acct-m"],
+    });
+    expect(nextIdsAfterToggle([], "acct-c", true)).toEqual(["acct-c"]);
+    expect(nextIdsAfterToggle(["acct-c", "acct-m"], "acct-m", false)).toEqual(["acct-c"]);
+  });
+
+  it("ticks the account of a one-account scope so no stale box survives a scope change", () => {
+    const { body } = render(ComparisonCard, {
+      props: {
+        rows,
+        accounts,
+        statements,
+        choice: { ...DEFAULT_SPEND_CHOICE, scope: { kind: "account", accountId: accounts[0].id } },
+        catalog: [],
+        nowMs: istDayStartMs(2026, 9, 20),
+        onChange: () => {},
+      },
+    });
+    expect(body.match(/<input type="checkbox"[^>]*\schecked/g)).toHaveLength(1);
+  });
 });
 
 describe("comparisonHeadlineLabel", () => {
@@ -334,6 +365,67 @@ describe("card cycles", () => {
     expect(parseStoredSpendChoice(JSON.stringify({ ...saved, scope: { kind: "account", accountId: 7 } })).scope).toEqual({
       kind: "combined",
     });
+  });
+
+  it("parses a selected set, scopes those rows, and keeps the old account shape", () => {
+    const parsed = parseStoredSpendChoice(
+      JSON.stringify({
+        scope: { kind: "selected", accountIds: ["acct-m", "acct-c", "acct-m"] },
+        period: { kind: "this_cycle" },
+        comparison: { kind: "previous" },
+        sameDayToDate: true,
+        hideInvestments: false,
+      })
+    );
+    expect(parsed.scope).toEqual({ kind: "selected", accountIds: ["acct-c", "acct-m"] });
+    expect(parseStoredSpendChoice(JSON.stringify({ scope: { kind: "account", accountId: "acct-c" } })).scope).toEqual({
+      kind: "account",
+      accountId: "acct-c",
+    });
+    const cash: SyncTransaction = { ...rows[0], id: "cash-1", accountId: null, merchantName: "SAMPLE SHOP" };
+    const selectedRows = scopeRows([...rows, cash], { kind: "selected", accountIds: ["acct-c", "acct-m"] });
+    expect(selectedRows.every((r) => r.accountId === "acct-c" || r.accountId === "acct-m")).toBe(true);
+    expect(selectedRows.some((r) => r.id === "cash-1")).toBe(false);
+    expect(scopeRows([...rows, cash], { kind: "combined" }).some((r) => r.id === "cash-1")).toBe(true);
+    const now = Date.parse("2030-03-15T12:00:00+05:30");
+    expect(resolveSpendChoice(parsed, now, 4).period).toEqual(calendarMonth(2030, 3));
+    expect(
+      sanitizeSpendChoice({ ...parsed, period: { kind: "this_cycle" } }, true, 4).period
+    ).toEqual({ kind: "this_month" });
+    expect(sanitizeSpendChoice({ ...parsed, period: { kind: "this_cycle" } }, true, 4).scope).toEqual(parsed.scope);
+    expect(withScope(DEFAULT_SPEND_CHOICE, { kind: "selected", accountIds: ["acct-c", "acct-m"] }, 4)).toMatchObject({
+      scope: { kind: "selected", accountIds: ["acct-c", "acct-m"] },
+      period: { kind: "this_month" },
+    });
+  });
+
+  it("drops gone selected ids and falls back when fewer than two remain", () => {
+    const stored: SpendChoice = {
+      ...DEFAULT_SPEND_CHOICE,
+      scope: { kind: "selected", accountIds: ["acct-c", "acct-m", "gone"] },
+      period: { kind: "this_cycle" },
+    };
+    const twoLeft = effectiveSpendChoice(stored, accounts, statements);
+    expect(twoLeft.choice.scope).toEqual({ kind: "selected", accountIds: ["acct-c", "acct-m"] });
+    expect(twoLeft.choice.period).toEqual({ kind: "this_month" });
+    expect(twoLeft.account).toBeNull();
+    expect(twoLeft.statementDay).toBeNull();
+    const oneLeftAccounts: SyncAccount[] = accounts.map((a) =>
+      a.id === "acct-m" ? { ...a, isApproved: false } : a
+    );
+    const oneLeft = effectiveSpendChoice(stored, oneLeftAccounts, statements);
+    expect(oneLeft.choice.scope).toEqual({ kind: "account", accountId: "acct-c" });
+    expect(oneLeft.account?.id).toBe("acct-c");
+    const noneLeftAccounts: SyncAccount[] = accounts.map((a) =>
+      a.id === "acct-c" || a.id === "acct-m" ? { ...a, isArchived: true } : a
+    );
+    const noneLeft = effectiveSpendChoice(
+      { ...stored, period: { kind: "last_30" } },
+      noneLeftAccounts,
+      statements
+    );
+    expect(noneLeft.choice).toEqual(DEFAULT_SPEND_CHOICE);
+    expect(noneLeft.account).toBeNull();
   });
 
   it("labels cycles like the phone", () => {
@@ -492,7 +584,7 @@ describe("insight strip (shared fixture, phone parity)", () => {
   });
 
   it("has every scenario the Kotlin parity test counts", () => {
-    expect(fixture.insights.scenarios).toHaveLength(14);
+    expect(fixture.insights.scenarios).toHaveLength(16);
   });
 
   type InsightScenario = {
@@ -503,6 +595,7 @@ describe("insight strip (shared fixture, phone parity)", () => {
     custom?: [string, string];
     rolling?: [number, string];
     scopeAccountId?: string;
+    scopeAccountIds?: string[];
     budgets?: { categoryId: string; amountMinor: number }[];
     accounts?: SyncAccount[];
     statements?: SyncStatement[];
@@ -520,9 +613,16 @@ describe("insight strip (shared fixture, phone parity)", () => {
         : sc.custom
           ? customRange(sc.custom[0], sc.custom[1])
           : calendarMonth(sc.year!, sc.month!);
-      const scopeAccountId: string | null = sc.scopeAccountId ?? null;
+      const selectedIds: string[] | null =
+        sc.scopeAccountIds && sc.scopeAccountIds.length >= 2 ? sc.scopeAccountIds : null;
+      const scopeAccountId: string | null = selectedIds === null ? (sc.scopeAccountId ?? null) : null;
       const tagged = [...insightRows, ...(sc.extraRows ?? [])].map((r) => (sc.tags?.[r.id] ? { ...r, tags: sc.tags[r.id] } : r));
-      const scoped = scopeAccountId === null ? tagged : tagged.filter((r) => r.accountId === scopeAccountId);
+      const scoped =
+        selectedIds !== null
+          ? tagged.filter((r) => r.accountId !== null && selectedIds.includes(r.accountId))
+          : scopeAccountId === null
+            ? tagged
+            : tagged.filter((r) => r.accountId === scopeAccountId);
       const result = compareSpend(scoped, period, { kind: "single", period: previousEquivalent(period) }, sc.nowMs);
       const [sy, sm, sd] = period.startDate.split("-").map(Number);
       const [ey, em, ed] = period.endDateExclusive.split("-").map(Number);
@@ -532,6 +632,7 @@ describe("insight strip (shared fixture, phone parity)", () => {
         accounts: sc.accounts,
         statements: sc.statements,
         scopeAccountId,
+        scopeAccountIds: selectedIds,
       }).map((i) => ({
         kind: i.kind.toUpperCase(),
         merchantKey: i.merchantKey,
@@ -548,4 +649,42 @@ describe("insight strip (shared fixture, phone parity)", () => {
       expect(actual).toEqual(sc.expected);
     });
   }
+
+  it("keeps budget pace Combined-only and filters card due to the selected ids", () => {
+    const sc = (fixture.insights.scenarios as unknown as InsightScenario[]).find((s) =>
+      s.name.startsWith("open May with budgets")
+    )!;
+    const period = calendarMonth(2031, 5);
+    const tagged = insightRows;
+    const result = compareSpend(tagged, period, { kind: "single", period: previousEquivalent(period) }, sc.nowMs);
+    const [sy, sm, sd] = period.startDate.split("-").map(Number);
+    const [ey, em, ed] = period.endDateExclusive.split("-").map(Number);
+    const bridge = computeBridge(tagged, istDayStartMs(sy, sm - 1, sd), istDayStartMs(ey, em - 1, ed));
+    const combined = pickInsights(tagged, period, result, bridge, sc.nowMs, false, {
+      budgets: sc.budgets,
+      accounts: sc.accounts,
+      statements: sc.statements,
+      scopeAccountId: null,
+    });
+    expect(combined.some((i) => i.kind === "budget_pace")).toBe(true);
+    expect(combined.find((i) => i.kind === "card_due")?.subjectId).toBe("acct-c");
+    const both = pickInsights(tagged, period, result, bridge, sc.nowMs, false, {
+      budgets: sc.budgets,
+      accounts: sc.accounts,
+      statements: sc.statements,
+      scopeAccountId: null,
+      scopeAccountIds: ["acct-b", "acct-c"],
+    });
+    expect(both.some((i) => i.kind === "budget_pace")).toBe(false);
+    expect(both.find((i) => i.kind === "card_due")).toMatchObject({ subjectId: "acct-c", count: 2, isOverdue: true });
+    const filtered = pickInsights(tagged, period, result, bridge, sc.nowMs, false, {
+      budgets: sc.budgets,
+      accounts: sc.accounts,
+      statements: sc.statements,
+      scopeAccountId: null,
+      scopeAccountIds: ["acct-b", "acct-e"],
+    });
+    expect(filtered.some((i) => i.kind === "budget_pace")).toBe(false);
+    expect(filtered.find((i) => i.kind === "card_due")).toMatchObject({ subjectId: "acct-b", count: 1 });
+  });
 });

@@ -3,12 +3,17 @@
     comparisonLabel,
     effectiveSpendChoice,
     isPeriodOpen,
+    nextIdsAfterToggle,
+    ofIds,
     periodLabel,
     resolveSpendChoice,
+    scopeIds,
+    scopeLabel,
     scopeRows,
     withScope,
     type ComparisonChoice,
     type PeriodChoice,
+    type ScopeChoice,
     type SpendChoice,
   } from "../analytics/spendChoice";
   import { cardCycleRows, cardsWithoutStatementDay, statementDayOf } from "../analytics/cardCycles";
@@ -33,7 +38,8 @@
   // The stored choice made safe for today's accounts (gone card → all accounts; no statement day → this month).
   const eff = $derived(effectiveSpendChoice(choice, accounts, statements));
   const active = $derived(eff.choice);
-  const scopeName = $derived(eff.account?.displayName ?? null);
+  const scopeName: string | null = $derived(scopeLabel(active.scope, eff.account?.displayName ?? null));
+  const pickedIds: readonly string[] = $derived(scopeIds(active.scope));
   const resolved = $derived(resolveSpendChoice(active, nowMs, eff.statementDay));
   const result = $derived(
     compareSpend(scopeRows(rows, active.scope), resolved.period, resolved.basis, nowMs, active.sameDayToDate, active.hideInvestments)
@@ -55,11 +61,27 @@
   }
 
   function setScope(id: string): void {
+    if (id === "__selected") {
+      return;
+    }
     onChange(
       id === ""
         ? withScope(active, { kind: "combined" }, null)
         : withScope(active, { kind: "account", accountId: id }, dayOf(id))
     );
+  }
+
+  function toggleAccount(id: string, checked: boolean, input: HTMLInputElement): void {
+    const nextIds: string[] = nextIdsAfterToggle(pickedIds, id, checked);
+    const next: ScopeChoice = ofIds(nextIds);
+    const sameAccount: boolean =
+      next.kind === "account" && active.scope.kind === "account" && next.accountId === active.scope.accountId;
+    const sameCombined: boolean = next.kind === "combined" && active.scope.kind === "combined";
+    if (sameAccount || sameCombined) {
+      input.checked = pickedIds.includes(id);
+      return;
+    }
+    onChange(withScope(active, next, next.kind === "account" ? dayOf(next.accountId) : null));
   }
 
   function statusLabel(status: string): string {
@@ -181,15 +203,35 @@
         Account
         <select
           class="control"
-          value={active.scope.kind === "account" ? active.scope.accountId : ""}
+          value={active.scope.kind === "account"
+            ? active.scope.accountId
+            : active.scope.kind === "selected"
+              ? "__selected"
+              : ""}
           onchange={(e) => setScope(e.currentTarget.value)}
         >
           <option value="">All accounts</option>
+          {#if active.scope.kind === "selected"}
+            <option value="__selected">{active.scope.accountIds.length} accounts</option>
+          {/if}
           {#each scopeAccounts as account (account.id)}
             <option value={account.id}>{account.displayName}</option>
           {/each}
         </select>
       </label>
+      <fieldset class="several">
+        <legend>Several accounts</legend>
+        {#each scopeAccounts as account (account.id)}
+          <label>
+            <input
+              type="checkbox"
+              checked={pickedIds.includes(account.id)}
+              onchange={(e) => toggleAccount(account.id, e.currentTarget.checked, e.currentTarget)}
+            />
+            {account.displayName}
+          </label>
+        {/each}
+      </fieldset>
     {/if}
     <label class="field">
       Period
@@ -325,5 +367,29 @@
     flex-wrap: wrap;
     gap: var(--space);
     margin-top: calc(var(--space) * 2);
+  }
+
+  .several {
+    flex-basis: 100%;
+    border: 0;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: calc(var(--space) * 0.5);
+  }
+
+  .several legend {
+    color: var(--c-text-secondary);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .several label {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    gap: var(--space);
   }
 </style>

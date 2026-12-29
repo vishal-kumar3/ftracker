@@ -1,12 +1,14 @@
 package com.ftracker.mobile.feature.insights.domain
 
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
+import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -153,5 +155,134 @@ class SpendChoiceTest {
         assertEquals(PeriodChoice.ThisCycle, base.withScope(SpendScope.Account("acct-c"), 4).period)
         assertEquals(PeriodChoice.ThisMonth, base.withScope(SpendScope.Account("acct-b"), null).period)
         assertEquals(PeriodChoice.ThisMonth, base.withScope(SpendScope.Combined, null).period)
+        assertEquals(
+            PeriodChoice.ThisMonth,
+            base.withScope(SpendScope.Selected(listOf("acct-c", "acct-m")), 4).period
+        )
+        assertEquals(
+            SpendScope.Selected(listOf("acct-c", "acct-m")),
+            base.withScope(SpendScope.Selected(listOf("acct-c", "acct-m")), 4).scope
+        )
     }
+
+    @Test
+    fun selectedScopeIncludesOnlyThoseAccountsAndDropsCash(): Unit {
+        val selected: SpendScope = SpendScope.Selected(listOf("card", "bank"))
+        val cardRow: TransactionEntity = txn("card-row", "card")
+        val bankRow: TransactionEntity = txn("bank-row", "bank")
+        val cashRow: TransactionEntity = txn("cash-row", null)
+        val otherRow: TransactionEntity = txn("other-row", "gone")
+        assertTrue(selected.includes(cardRow, emptyList()))
+        assertTrue(selected.includes(bankRow, emptyList()))
+        assertFalse(selected.includes(cashRow, emptyList()))
+        assertFalse(selected.includes(otherRow, emptyList()))
+        assertTrue(SpendScope.Combined.includes(cashRow, emptyList()))
+        assertTrue(SpendScope.Account("card").includes(cardRow, emptyList()))
+        assertFalse(SpendScope.Account("card").includes(cashRow, emptyList()))
+    }
+
+    @Test
+    fun ofIdsCollapsesToCombinedAccountOrSortedSelected(): Unit {
+        assertEquals(SpendScope.Combined, SpendScope.ofIds(emptyList()))
+        assertEquals(SpendScope.Account("acct-c"), SpendScope.ofIds(listOf("acct-c")))
+        assertEquals(
+            SpendScope.Selected(listOf("acct-c", "acct-m")),
+            SpendScope.ofIds(listOf("acct-m", "acct-c", "acct-m"))
+        )
+    }
+
+    @Test
+    fun tappingTheOnlySelectedAccountKeepsOneAccountScope(): Unit {
+        assertEquals(listOf("acct-c"), SpendScope.nextIdsAfterToggle(listOf("acct-c"), "acct-c"))
+        assertEquals(listOf("acct-c"), SpendScope.nextIdsAfterToggle(listOf("acct-c", "acct-m"), "acct-m"))
+        assertEquals(listOf("acct-c", "acct-m"), SpendScope.nextIdsAfterToggle(listOf("acct-c"), "acct-m"))
+        assertEquals(listOf("acct-c"), SpendScope.nextIdsAfterToggle(emptyList(), "acct-c"))
+    }
+
+    @Test
+    fun storedSelectedIdsRoundTripAndOldAccountIdStillWorks(): Unit {
+        val selected: SpendChoice = SpendChoice.fromStored(
+            "this_month", null, null, "previous", null, null, true,
+            scopeAccountId = null, hideInvestments = null, scopeAccountIds = "acct-m,acct-c"
+        )
+        assertEquals(SpendScope.Selected(listOf("acct-c", "acct-m")), selected.scope)
+        assertEquals(
+            SpendScope.Account("acct-c"),
+            SpendChoice.fromStored(
+                "this_cycle", null, null, "previous", null, null, true, scopeAccountId = "acct-c"
+            ).scope
+        )
+        assertEquals(SpendScope.Combined, SpendChoice.fromStored(null, null, null, null, null, null, null).scope)
+        assertEquals(
+            SpendScope.Combined,
+            SpendChoice.fromStored(
+                null, null, null, null, null, null, null, scopeAccountIds = " "
+            ).scope
+        )
+    }
+
+    @Test
+    fun selectedNeverResolvesACycle(): Unit {
+        val stored: SpendChoice = SpendChoice.fromStored(
+            "this_cycle", null, null, "previous", null, null, true,
+            scopeAccountIds = "acct-m,acct-c"
+        )
+        assertEquals(SpendScope.Selected(listOf("acct-c", "acct-m")), stored.scope)
+        assertEquals(SpendPeriod.CalendarMonth(2026, 4), stored.resolve(april2, 4).period)
+        assertEquals(
+            SpendPeriod.CalendarMonth(2026, 4),
+            stored.copy(period = PeriodChoice.LastCycle).resolve(april2, 4).period
+        )
+    }
+
+    @Test
+    fun selectedEffectiveDropsGoneArchivedAndUnapprovedIds(): Unit {
+        fun card(
+            id: String,
+            isArchived: Boolean = false,
+            isApproved: Boolean = true,
+            deletedAtEpochMs: Long? = null
+        ): AccountEntity = AccountEntity(
+            id = id, displayName = "HDFC ••••1234", kind = "CREDIT_CARD", bankCode = "HDFC", lastDigits = "1234",
+            currencyCode = "INR", creditLimitMinor = 10_000_000L, rewardBaseBps = null, rewardCategoryJson = null,
+            colorHex = null, isArchived = isArchived, isApproved = isApproved, createdAtEpochMs = 1L,
+            updatedAtEpochMs = 1L, deletedAtEpochMs = deletedAtEpochMs, statementDay = 4
+        )
+        val liveC: AccountEntity = card("acct-c")
+        val liveM: AccountEntity = card("acct-m")
+        val stored: SpendChoice = SpendChoice(
+            period = PeriodChoice.ThisCycle,
+            scope = SpendScope.Selected(listOf("acct-c", "acct-m", "gone"))
+        )
+        val twoLeft: EffectiveSpendChoice = stored.effective(
+            listOf(liveC, liveM, card("gone", deletedAtEpochMs = 1L), card("acct-x", isArchived = true)),
+            emptyList()
+        )
+        assertEquals(SpendScope.Selected(listOf("acct-c", "acct-m")), twoLeft.choice.scope)
+        assertEquals(PeriodChoice.ThisMonth, twoLeft.choice.period)
+        assertNull(twoLeft.account)
+        assertNull(twoLeft.statementDay)
+        val oneLeft: EffectiveSpendChoice = stored.effective(
+            listOf(liveC, card("acct-m", isApproved = false)),
+            emptyList()
+        )
+        assertEquals(SpendScope.Account("acct-c"), oneLeft.choice.scope)
+        assertEquals(liveC, oneLeft.account)
+        val noneLeft: EffectiveSpendChoice = stored.copy(period = PeriodChoice.Last30Days).effective(
+            listOf(card("acct-c", isArchived = true), card("acct-m", isApproved = false)),
+            emptyList()
+        )
+        assertEquals(SpendChoice(), noneLeft.choice)
+        assertNull(noneLeft.account)
+        assertNull(noneLeft.statementDay)
+    }
+
+    private fun txn(id: String, accountId: String?): TransactionEntity = TransactionEntity(
+        id = id, sourceAlertId = "alert-$id", sourceBankCode = "HDFC", type = "DEBIT",
+        amountMinor = 100_00L, currencyCode = "INR", channel = "UPI", instrumentType = "CREDIT_CARD",
+        instrumentLastDigits = "1234", merchantName = "SAMPLE SHOP", reference = null,
+        availableBalanceMinor = null, confidence = 1.0, occurredAtEpochMs = 1L, createdAtEpochMs = 1L,
+        updatedAtEpochMs = 1L, deletedAtEpochMs = null, isReviewed = true, possibleDuplicateOfId = null,
+        categoryId = null, accountId = accountId, transferCounterpartyAccountId = null
+    )
 }

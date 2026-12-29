@@ -189,7 +189,13 @@ object InsightStrip {
         }.map { a -> a.id }.toSet()
         val open: List<Pair<CardStatementEntity, DueGroupId>> = statements
             .filter { s -> s.deletedAtEpochMs == null && s.accountId in known && s.totalDueMinor - s.paidMinor > 0L }
-            .filter { s -> scope !is SpendScope.Account || s.accountId == scope.accountId }
+            .filter { s ->
+                when (scope) {
+                    SpendScope.Combined -> true
+                    is SpendScope.Account -> s.accountId == scope.accountId
+                    is SpendScope.Selected -> s.accountId in scope.accountIds
+                }
+            }
             .map { s -> s to DueTimeline.classify(s.status, s.dueDateEpochMs, nowEpochMs) }
             .filter { (_, group: DueGroupId) -> group == DueGroupId.OVERDUE || group == DueGroupId.DUE_SOON }
         val (first: CardStatementEntity, group: DueGroupId) = open.sortedWith(

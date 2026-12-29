@@ -43,6 +43,8 @@ export type InsightContext = {
   statements?: readonly SyncStatement[];
   accounts?: readonly SyncAccount[];
   scopeAccountId?: string | null;
+  /** Two or more ids hide budget pace and keep card due inside the set. */
+  scopeAccountIds?: readonly string[] | null;
   /** The comparison basis periods (one, or several for an average). Default: the previous equivalent. */
   comparisonPeriods?: readonly SpendPeriod[];
 };
@@ -113,12 +115,21 @@ export function pickInsights(
   if (oneOff) out.push(oneOff);
   const isOpen: boolean = today >= period.startDate && today < period.endDateExclusive;
   const scopeAccountId: string | null = context.scopeAccountId ?? null;
-  if (isOpen && scopeAccountId === null && period.kind !== "rolling") {
+  const scopeAccountIds: readonly string[] | null =
+    context.scopeAccountIds && context.scopeAccountIds.length >= 2 ? context.scopeAccountIds : null;
+  const isCombined: boolean = scopeAccountId === null && scopeAccountIds === null;
+  if (isOpen && isCombined && period.kind !== "rolling") {
     const pace: Insight | null = pickBudgetPace(inWindow, context.budgets ?? [], period, today);
     if (pace) out.push(pace);
   }
   if (isOpen) {
-    const due: Insight | null = pickCardDue(context.statements ?? [], context.accounts ?? [], scopeAccountId, nowMs);
+    const due: Insight | null = pickCardDue(
+      context.statements ?? [],
+      context.accounts ?? [],
+      scopeAccountId,
+      scopeAccountIds,
+      nowMs
+    );
     if (due) out.push(due);
   }
   out.push(...pickNewHabits(inWindow, spends, context.comparisonPeriods ?? [previousEquivalent(period)]));
@@ -218,6 +229,7 @@ function pickCardDue(
   statements: readonly SyncStatement[],
   accounts: readonly SyncAccount[],
   scopeAccountId: string | null,
+  scopeAccountIds: readonly string[] | null,
   nowMs: number
 ): Insight | null {
   const known = new Set(
@@ -228,7 +240,11 @@ function pickCardDue(
   const rank = { overdue: 0, due_soon: 1 } as const;
   const open = statements
     .filter((s) => s.deletedAtEpochMs === null && known.has(s.accountId) && s.totalDueMinor - s.paidMinor > 0)
-    .filter((s) => scopeAccountId === null || s.accountId === scopeAccountId)
+    .filter((s) =>
+      scopeAccountIds !== null
+        ? scopeAccountIds.includes(s.accountId)
+        : scopeAccountId === null || s.accountId === scopeAccountId
+    )
     .map((s) => ({ s, group: classifyDueGroup(s.status, s.dueDateEpochMs, nowMs) }))
     .filter((x): x is { s: SyncStatement; group: "overdue" | "due_soon" } => x.group === "overdue" || x.group === "due_soon");
   open.sort(

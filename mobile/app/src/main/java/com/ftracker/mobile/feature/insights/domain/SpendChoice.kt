@@ -84,6 +84,26 @@ data class SpendChoice(
 
     /** Only a live, approved, unarchived account can be scoped (the pickers' list); anything else falls back. */
     fun effective(accounts: List<AccountEntity>, statements: List<CardStatementEntity>): EffectiveSpendChoice {
+        val selected: SpendScope.Selected? = scope as? SpendScope.Selected
+        if (selected != null) {
+            val liveIds: List<String> = selected.accountIds.filter { id: String ->
+                accounts.any { row: AccountEntity ->
+                    row.id == id && row.deletedAtEpochMs == null && row.isApproved && !row.isArchived
+                }
+            }
+            val collapsed: SpendScope = SpendScope.ofIds(liveIds)
+            if (collapsed is SpendScope.Combined) {
+                return EffectiveSpendChoice(copy(scope = SpendScope.Combined, period = PeriodChoice.ThisMonth), null, null)
+            }
+            if (collapsed is SpendScope.Account) {
+                return copy(scope = collapsed).effective(accounts, statements)
+            }
+            return EffectiveSpendChoice(
+                copy(scope = collapsed).sanitize(accountExists = true, statementDay = null),
+                null,
+                null
+            )
+        }
         val account: AccountEntity? = (scope as? SpendScope.Account)?.let { s: SpendScope.Account ->
             accounts.firstOrNull { row: AccountEntity ->
                 row.id == s.accountId && row.deletedAtEpochMs == null && row.isApproved && !row.isArchived
@@ -117,7 +137,8 @@ data class SpendChoice(
             comparisonEnd: String?,
             sameDayToDate: Boolean?,
             scopeAccountId: String? = null,
-            hideInvestments: Boolean? = null
+            hideInvestments: Boolean? = null,
+            scopeAccountIds: String? = null
         ): SpendChoice {
             val periodChoice: PeriodChoice = when (period) {
                 "last_month" -> PeriodChoice.LastMonth
@@ -133,9 +154,19 @@ data class SpendChoice(
                 "custom" -> range(comparisonStart, comparisonEnd)?.let { ComparisonChoice.Custom(it.first, it.second) }
                 else -> null
             } ?: ComparisonChoice.Previous
-            val scope: SpendScope = scopeAccountId?.takeIf { id: String -> id.isNotBlank() }
-                ?.let { id: String -> SpendScope.Account(id) }
-                ?: SpendScope.Combined
+            val selectedIds: List<String> = scopeAccountIds
+                ?.split(',')
+                ?.map { id: String -> id.trim() }
+                ?.filter { id: String -> id.isNotEmpty() }
+                ?: emptyList()
+            val fromSelected: SpendScope = SpendScope.ofIds(selectedIds)
+            val scope: SpendScope = if (fromSelected !is SpendScope.Combined) {
+                fromSelected
+            } else {
+                scopeAccountId?.takeIf { id: String -> id.isNotBlank() }
+                    ?.let { id: String -> SpendScope.Account(id) }
+                    ?: SpendScope.Combined
+            }
             return SpendChoice(periodChoice, comparisonChoice, sameDayToDate ?: true, scope, hideInvestments ?: false)
         }
 

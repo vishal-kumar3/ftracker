@@ -29,6 +29,10 @@ class SpendComparisonTest {
         // Combined = every row SpendFilter keeps, like Home; the "gone" account row counts too.
         assertEquals(1_174_00L, SpendBreakdown.compute(rows, accounts, SpendScope.Combined, s, e).netMinor)
         assertEquals(100_00L, SpendBreakdown.compute(rows, accounts, SpendScope.Account("card"), s, e).netMinor)
+        assertEquals(
+            150_00L,
+            SpendBreakdown.compute(rows, accounts, SpendScope.Selected(listOf("card", "bank")), s, e).netMinor
+        )
     }
 
     @Test

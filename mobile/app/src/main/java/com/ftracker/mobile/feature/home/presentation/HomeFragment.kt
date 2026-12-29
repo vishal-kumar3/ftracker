@@ -655,12 +655,23 @@ class HomeFragment : Fragment() {
                 onChange(choice.withScope(SpendScope.Combined, null))
             }
         }
+        val selectedIds: List<String> = when (val scope: SpendScope = choice.scope) {
+            SpendScope.Combined -> emptyList()
+            is SpendScope.Account -> listOf(scope.accountId)
+            is SpendScope.Selected -> scope.accountIds
+        }
         for (account in state.scopeAccounts) {
-            val scope: SpendScope = SpendScope.Account(account.id)
-            addChoiceChip(scopeGroup, account.displayName, choice.scope == scope) {
-                if (choice.scope != scope) {
-                    onChange(choice.withScope(scope, state.statementDays[account.id]))
+            addChoiceChip(scopeGroup, account.displayName, account.id in selectedIds) {
+                val nextIds: List<String> = SpendScope.nextIdsAfterToggle(selectedIds, account.id)
+                if (nextIds == selectedIds) {
+                    onChange(choice)
+                    return@addChoiceChip
                 }
+                val next: SpendScope = SpendScope.ofIds(nextIds)
+                val day: Int? = (next as? SpendScope.Account)?.let { s: SpendScope.Account ->
+                    state.statementDays[s.accountId]
+                }
+                onChange(choice.withScope(next, day))
             }
         }
         val cycleDay: Int? = (choice.scope as? SpendScope.Account)?.let { s: SpendScope.Account ->
