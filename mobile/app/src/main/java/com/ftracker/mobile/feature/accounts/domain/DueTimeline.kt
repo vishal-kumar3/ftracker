@@ -108,4 +108,21 @@ object DueTimeline {
     fun nextOpenItem(groups: List<DueTimelineGroup>): DueTimelineItem? {
         return groups.firstOrNull { group -> group.id != DueGroupId.PAID }?.items?.firstOrNull()
     }
+
+    fun mostUrgentAccountId(statements: List<CardStatementEntity>, nowEpochMs: Long): String? {
+        return statements.asSequence()
+            .filter { statement ->
+                statement.deletedAtEpochMs == null &&
+                    statement.status != "PAID" &&
+                    statement.paidMinor < statement.totalDueMinor
+            }
+            .minWithOrNull(
+                compareBy<CardStatementEntity> { statement ->
+                    classify(statement.status, statement.dueDateEpochMs, nowEpochMs).ordinal
+                }.thenBy { statement -> statement.dueDateEpochMs }
+                    .thenBy { statement -> statement.accountId }
+                    .thenBy { statement -> statement.id }
+            )
+            ?.accountId
+    }
 }

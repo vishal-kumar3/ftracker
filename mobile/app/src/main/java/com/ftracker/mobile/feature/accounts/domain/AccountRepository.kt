@@ -80,7 +80,8 @@ data class AccountCreateRequest(
     val creditLimitMinor: Long? = null,
     val rewardBaseBps: Int? = null,
     val isApproved: Boolean = true,
-    val statementDay: Int? = null
+    val statementDay: Int? = null,
+    val colorHex: String? = null
 )
 
 data class StatementPaymentUpdate(
@@ -123,6 +124,32 @@ interface AccountRepository {
         isApproved: Boolean,
         statementDay: Int? = AccountStatementDay.UNCHANGED
     ): Boolean
+    suspend fun updateAccount(
+        accountId: String,
+        displayName: String,
+        kind: String? = null,
+        bankCode: String? = null,
+        lastDigits: String? = null,
+        creditLimitMinor: Long?,
+        rewardBaseBps: Int?,
+        isArchived: Boolean,
+        isApproved: Boolean,
+        statementDay: Int? = AccountStatementDay.UNCHANGED,
+        colorHex: String? = null
+    ): Boolean = updateAccount(
+        accountId = accountId,
+        displayName = displayName,
+        kind = kind,
+        bankCode = bankCode,
+        lastDigits = lastDigits,
+        creditLimitMinor = creditLimitMinor,
+        rewardBaseBps = rewardBaseBps,
+        isArchived = isArchived,
+        isApproved = isApproved,
+        statementDay = statementDay
+    )
+    suspend fun recordStatementPayment(statementId: String, amountMinor: Long): StatementPaymentUpdate? = null
+    suspend fun restoreStatementPayment(previous: StatementPaymentUpdate): Unit = Unit
     suspend fun updateAccountIfNewer(update: AccountMetadataUpdate): SyncMutationResult
     suspend fun mergeCard(source: String, target: String): CardMergeResult
     suspend fun rejectAccount(accountId: String): Unit

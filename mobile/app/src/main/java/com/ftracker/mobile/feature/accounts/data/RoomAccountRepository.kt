@@ -176,7 +176,7 @@ class RoomAccountRepository(
                 creditLimitMinor = request.creditLimitMinor,
                 rewardBaseBps = request.rewardBaseBps,
                 rewardCategoryJson = null,
-                colorHex = null,
+                colorHex = request.colorHex,
                 isArchived = false,
                 isApproved = request.isApproved,
                 createdAtEpochMs = nowEpochMs,
@@ -205,6 +205,32 @@ class RoomAccountRepository(
         isArchived: Boolean,
         isApproved: Boolean,
         statementDay: Int?
+    ): Boolean = updateAccount(
+        accountId = accountId,
+        displayName = displayName,
+        kind = kind,
+        bankCode = bankCode,
+        lastDigits = lastDigits,
+        creditLimitMinor = creditLimitMinor,
+        rewardBaseBps = rewardBaseBps,
+        isArchived = isArchived,
+        isApproved = isApproved,
+        statementDay = statementDay,
+        colorHex = null
+    )
+
+    override suspend fun updateAccount(
+        accountId: String,
+        displayName: String,
+        kind: String?,
+        bankCode: String?,
+        lastDigits: String?,
+        creditLimitMinor: Long?,
+        rewardBaseBps: Int?,
+        isArchived: Boolean,
+        isApproved: Boolean,
+        statementDay: Int?,
+        colorHex: String?
     ): Boolean {
         require(displayName.isNotBlank()) { "displayName must not be blank" }
         val existing: AccountEntity = dao.findAccountById(accountId) ?: return false
@@ -247,7 +273,7 @@ class RoomAccountRepository(
             creditLimitMinor = creditLimitMinor,
             rewardBaseBps = rewardBaseBps,
             rewardCategoryJson = existing.rewardCategoryJson,
-            colorHex = existing.colorHex,
+            colorHex = colorHex ?: existing.colorHex,
             statementDay = AccountStatementDay.applyEdit(statementDay, existing.statementDay, nextKind),
             isArchived = isArchived,
             isApproved = isApproved,
@@ -456,6 +482,61 @@ class RoomAccountRepository(
             status = "PAID",
             updatedAt = clock.millis()
         )
+    }
+
+    override suspend fun recordStatementPayment(
+        statementId: String,
+        amountMinor: Long
+    ): StatementPaymentUpdate? = database.withTransaction {
+        if (amountMinor <= 0L) {
+            return@withTransaction null
+        }
+        val existing: CardStatementEntity = dao.findStatementById(statementId)
+            ?: return@withTransaction null
+        if (existing.deletedAtEpochMs != null || existing.paidMinor >= existing.totalDueMinor) {
+            return@withTransaction null
+        }
+        val previous: StatementPaymentUpdate = StatementPaymentUpdate(
+            statementId = statementId,
+            paidMinor = existing.paidMinor,
+            status = existing.status,
+            updatedAtEpochMs = existing.updatedAtEpochMs
+        )
+        val sum: Long = if (existing.paidMinor > Long.MAX_VALUE - amountMinor) {
+            Long.MAX_VALUE
+        } else {
+            existing.paidMinor + amountMinor
+        }
+        val paidMinor: Long = minOf(existing.totalDueMinor, sum)
+        val nowEpochMs: Long = clock.millis()
+        val updatedAtEpochMs: Long = maxOf(nowEpochMs, existing.updatedAtEpochMs + 1L)
+        val status: String = StatementPaymentAllocation.statusFor(
+            paidMinor = paidMinor,
+            totalDueMinor = existing.totalDueMinor,
+            dueDateEpochMs = existing.dueDateEpochMs,
+            nowEpochMs = nowEpochMs
+        )
+        // ponytail: later detected repayments do not add to this hand-paid amount; replace this override model only with an explicit persisted source.
+        if (dao.updateStatementPayment(statementId, paidMinor, status, updatedAtEpochMs) == 0) {
+            return@withTransaction null
+        }
+        previous
+    }
+
+    override suspend fun restoreStatementPayment(previous: StatementPaymentUpdate): Unit {
+        val existing: CardStatementEntity = dao.findStatementById(previous.statementId)
+            ?: return
+        if (existing.deletedAtEpochMs != null) {
+            return
+        }
+        val updatedAtEpochMs: Long = maxOf(clock.millis(), existing.updatedAtEpochMs + 1L)
+        dao.updateStatementPayment(
+            id = previous.statementId,
+            paidMinor = previous.paidMinor,
+            status = previous.status,
+            updatedAt = updatedAtEpochMs
+        )
+        statementPaymentLinker.reallocateCard(existing.accountId)
     }
 
     override suspend fun reopenStatement(statementId: String): Unit {
