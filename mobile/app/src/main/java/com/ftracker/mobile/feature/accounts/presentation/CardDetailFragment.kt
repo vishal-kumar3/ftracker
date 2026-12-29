@@ -3,12 +3,10 @@ package com.ftracker.mobile.feature.accounts.presentation
 import com.ftracker.mobile.feature.transactions.presentation.LedgerItems
 import com.ftracker.mobile.feature.transactions.presentation.EditTransactionDialog
 import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
-import com.ftracker.mobile.feature.accounts.domain.AccountStatementDay
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ArrayAdapter
 import androidx.appcompat.app.AlertDialog
 import androidx.core.os.bundleOf
 import androidx.core.view.ViewCompat
@@ -23,7 +21,6 @@ import com.ftracker.mobile.R
 import com.ftracker.mobile.core.ui.HapticFeedbacks
 import com.ftracker.mobile.core.ui.MoneyFormats
 import com.ftracker.mobile.core.ui.showAnchoredSnackbar
-import com.ftracker.mobile.databinding.DialogEditAccountBinding
 import com.ftracker.mobile.databinding.DialogPointValueBinding
 import com.ftracker.mobile.databinding.DialogUtilizationTargetBinding
 import com.ftracker.mobile.feature.accounts.data.local.UtilizationTarget
@@ -32,7 +29,6 @@ import com.ftracker.mobile.databinding.FragmentCardDetailBinding
 import com.ftracker.mobile.databinding.ItemRewardEntryBinding
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 import com.ftracker.mobile.feature.accounts.data.local.RewardEntryEntity
-import com.ftracker.mobile.feature.accounts.domain.AccountApproval
 import com.ftracker.mobile.feature.accounts.domain.CardRewards
 import com.ftracker.mobile.feature.accounts.domain.RewardsSummary
 import com.ftracker.mobile.feature.accounts.domain.StatementCost
@@ -40,12 +36,7 @@ import com.ftracker.mobile.feature.accounts.data.local.StatementSummaryEntity
 import com.ftracker.mobile.feature.insights.domain.SpendLabels
 import com.ftracker.mobile.feature.insights.domain.SpendPeriod
 import com.google.android.material.datepicker.MaterialDatePicker
-import com.google.android.material.bottomsheet.BottomSheetBehavior
-import com.google.android.material.bottomsheet.BottomSheetDialog
-import com.google.android.material.chip.Chip
-import com.google.android.material.chip.ChipGroup
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import android.widget.Spinner
 import java.text.NumberFormat
 import java.time.Instant
 import java.time.LocalDate
@@ -92,7 +83,12 @@ class CardDetailFragment : Fragment() {
         viewBinding.editAccountButton.setOnClickListener { button ->
             HapticFeedbacks.performClick(button)
             val account: AccountEntity = viewModel.uiState.value.account ?: return@setOnClickListener
-            showEditDialog(account)
+            AccountSheets.showEditDialog(
+                fragment = this,
+                account = account,
+                onEvent = viewModel::onEvent,
+                includeStatementDay = true
+            )
         }
         viewBinding.accountIdentifiersButton.setOnClickListener { button ->
             HapticFeedbacks.performClick(button)
@@ -532,190 +528,7 @@ class CardDetailFragment : Fragment() {
         return parsed.multiply(BigDecimal("1000")).setScale(0, RoundingMode.UNNECESSARY).intValueExact()
     }
 
-    private fun showEditDialog(account: AccountEntity): Unit {
-        val kinds: List<KindOption> = listOf(
-            KindOption("CREDIT_CARD", getString(R.string.account_kind_credit_card)),
-            KindOption("DEBIT_CARD", getString(R.string.account_kind_debit_card)),
-            KindOption("BANK", getString(R.string.account_kind_bank))
-        )
-        val dialogBinding: DialogEditAccountBinding =
-            DialogEditAccountBinding.inflate(layoutInflater)
-        dialogBinding.displayNameInput.setText(account.displayName)
-        dialogBinding.bankCodeInput.setText(account.bankCode.orEmpty())
-        dialogBinding.lastDigitsInput.setText(account.lastDigits.orEmpty())
-        dialogBinding.kindSpinner.adapter = ArrayAdapter(
-            requireContext(),
-            android.R.layout.simple_spinner_dropdown_item,
-            kinds.map { option -> option.label }
-        )
-        val kindIndex: Int = kinds.indexOfFirst { option -> option.code == account.kind }
-            .coerceAtLeast(0)
-        dialogBinding.kindSpinner.setSelection(kindIndex)
-        dialogBinding.sheetHeader.bind(getString(R.string.edit_account_title))
-        dialogBinding.identityFacts.text = getString(
-            R.string.edit_account_identity,
-            account.bankCode.orEmpty(),
-            AccountCopy.kindLabel(requireContext(), account.kind),
-            account.lastDigits.orEmpty()
-        )
-        bindKindChips(dialogBinding.kindChipGroup, dialogBinding.kindSpinner, kinds, kindIndex) { kind: String ->
-            dialogBinding.creditLimitLayout.isVisible = kind == "CREDIT_CARD"
-            dialogBinding.statementDayLayout.isVisible = kind == "CREDIT_CARD"
-        }
-        dialogBinding.creditLimitInput.setText(
-            account.creditLimitMinor?.let { value ->
-                BigDecimal(value).divide(MINOR_UNIT_MULTIPLIER).toPlainString()
-            }.orEmpty()
-        )
-        dialogBinding.rewardBpsInput.setText(
-            account.rewardBaseBps?.let { bps ->
-                BigDecimal(bps).divide(BigDecimal("100")).toPlainString()
-            }.orEmpty()
-        )
-        dialogBinding.archivedSwitch.isChecked = account.isArchived
-        dialogBinding.statementDayInput.setText(account.statementDay?.toString().orEmpty())
-        dialogBinding.sheetActions.isVisible = true
-        val sheet: BottomSheetDialog = BottomSheetDialog(
-            requireContext(),
-            R.style.ThemeOverlay_Ftracker_BottomSheetDialog
-        )
-        sheet.setContentView(dialogBinding.root)
-        sheet.setOnShowListener {
-            val frame: View? = sheet.findViewById(com.google.android.material.R.id.design_bottom_sheet)
-            if (frame != null) {
-                BottomSheetBehavior.from(frame).apply {
-                    skipCollapsed = true
-                    state = BottomSheetBehavior.STATE_EXPANDED
-                }
-            }
-        }
-        dialogBinding.sheetHeader.setOnCloseClick { sheet.dismiss() }
-        dialogBinding.cancelButton.setOnClickListener { sheet.dismiss() }
-        dialogBinding.saveButton.setOnClickListener { button: View ->
-            val displayName: String =
-                dialogBinding.displayNameInput.text?.toString()?.trim().orEmpty()
-            if (displayName.isBlank()) {
-                dialogBinding.displayNameInput.error = getString(R.string.edit_account_name_error)
-                return@setOnClickListener
-            }
-            val bankCode: String =
-                dialogBinding.bankCodeInput.text?.toString()?.trim().orEmpty()
-            if (bankCode.isBlank()) {
-                dialogBinding.bankCodeInput.error = getString(R.string.add_account_bank_error)
-                return@setOnClickListener
-            }
-            val lastDigits: String =
-                dialogBinding.lastDigitsInput.text?.toString()?.trim().orEmpty()
-            if (!lastDigits.matches(LAST_DIGITS_PATTERN)) {
-                dialogBinding.lastDigitsInput.error = getString(R.string.add_account_digits_error)
-                return@setOnClickListener
-            }
-            val creditLimitMinor: Long? = parseOptionalAmountMinor(
-                dialogBinding.creditLimitInput.text?.toString().orEmpty()
-            )
-            val kind: String = kinds[dialogBinding.kindSpinner.selectedItemPosition].code
-            if (!AccountApproval.canApprove(kind, creditLimitMinor)) {
-                dialogBinding.creditLimitInput.error = getString(R.string.edit_credit_limit_required)
-                return@setOnClickListener
-            }
-            val rewardBpsText: String =
-                dialogBinding.rewardBpsInput.text?.toString()?.trim().orEmpty()
-            val rewardBaseBps: Int? = if (rewardBpsText.isBlank()) {
-                null
-            } else {
-                parseRewardPercentToBps(rewardBpsText)
-            }
-            if (rewardBpsText.isNotBlank() && rewardBaseBps == null) {
-                dialogBinding.rewardBpsInput.error = getString(R.string.edit_reward_bps_error)
-                return@setOnClickListener
-            }
-            val dayText: String = dialogBinding.statementDayInput.text?.toString()?.trim().orEmpty()
-            val statementDay: Int? = dayText.toIntOrNull()?.takeIf { day: Int -> day in AccountStatementDay.VALID }
-            if (dayText.isNotBlank() && statementDay == null) {
-                dialogBinding.statementDayLayout.error = getString(R.string.edit_statement_day_error)
-                return@setOnClickListener
-            }
-            viewModel.onEvent(
-                AccountsEvent.SaveAccount(
-                    accountId = account.id,
-                    displayName = displayName,
-                    kind = kind,
-                    bankCode = bankCode,
-                    lastDigits = lastDigits,
-                    creditLimitMinor = creditLimitMinor,
-                    rewardBaseBps = rewardBaseBps,
-                    isArchived = dialogBinding.archivedSwitch.isChecked,
-                    isApproved = account.isApproved,
-                    statementDay = statementDay
-                )
-            )
-            HapticFeedbacks.performConfirm(button)
-            sheet.dismiss()
-        }
-        sheet.show()
-    }
-
-    private fun bindKindChips(
-        group: ChipGroup,
-        spinner: Spinner,
-        kinds: List<KindOption>,
-        selectedIndex: Int,
-        onKind: (String) -> Unit
-    ): Unit {
-        group.removeAllViews()
-        spinner.setSelection(selectedIndex)
-        kinds.forEachIndexed { index: Int, option: KindOption ->
-            val chip: Chip = layoutInflater.inflate(R.layout.view_filter_chip, group, false) as Chip
-            chip.text = option.label
-            chip.isCheckable = true
-            chip.isChecked = index == selectedIndex
-            chip.setOnClickListener {
-                spinner.setSelection(index)
-                for (childIndex: Int in 0 until group.childCount) {
-                    (group.getChildAt(childIndex) as Chip).isChecked = childIndex == index
-                }
-                onKind(option.code)
-            }
-            group.addView(chip)
-        }
-        onKind(kinds[selectedIndex].code)
-    }
-
-    private fun parseOptionalAmountMinor(value: String): Long? {
-        val trimmed: String = value.trim()
-        if (trimmed.isBlank()) {
-            return null
-        }
-        val parsed: BigDecimal = trimmed.toBigDecimalOrNull() ?: return null
-        if (parsed < BigDecimal.ZERO || parsed.scale() > 2) {
-            return null
-        }
-        return parsed.multiply(MINOR_UNIT_MULTIPLIER)
-            .setScale(0, RoundingMode.UNNECESSARY)
-            .longValueExact()
-    }
-
-    private fun parseRewardPercentToBps(text: String): Int? {
-        val trimmed: String = text.trim()
-        if (trimmed.isBlank()) {
-            return null
-        }
-        val parsed: BigDecimal = trimmed.toBigDecimalOrNull() ?: return null
-        if (parsed < BigDecimal.ZERO) {
-            return null
-        }
-        return try {
-            parsed.multiply(BigDecimal("100")).setScale(0, RoundingMode.HALF_UP).intValueExact()
-        } catch (_: ArithmeticException) {
-            null
-        }
-    }
-
-    private data class KindOption(val code: String, val label: String)
-
     companion object {
-        private val LAST_DIGITS_PATTERN: Regex = Regex("^[0-9]{3,6}$")
-        private val MINOR_UNIT_MULTIPLIER: BigDecimal = BigDecimal("100")
         private const val MAX_REWARD_POINTS: Long = 100_000_000L
 
         fun args(accountId: String): Bundle {
