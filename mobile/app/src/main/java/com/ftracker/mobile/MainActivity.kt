@@ -2,8 +2,11 @@ package com.ftracker.mobile
 
 import android.content.Intent
 import android.os.Bundle
+import android.view.View
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.constraintlayout.widget.ConstraintLayout
+import androidx.core.view.updateLayoutParams
 import androidx.navigation.NavController
 import androidx.navigation.fragment.NavHostFragment
 import androidx.navigation.ui.NavigationUI
@@ -17,6 +20,8 @@ import com.google.android.material.bottomnavigation.BottomNavigationView
 
 class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
+    private val dockHiddenDestinations: Set<Int> =
+        setOf(R.id.addFragment, R.id.firstRunFragment, R.id.teachParserFragment)
 
     val bottomNavigation: BottomNavigationView
         get() = binding.bottomNavigation
@@ -27,7 +32,7 @@ class MainActivity : AppCompatActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
         binding.navHostFragment.applySystemBarInsets(applyBottom = false)
-        binding.bottomNavigation.applySystemBarInsets(applyTop = false)
+        binding.bottomDock.applySystemBarInsets(applyTop = false)
         val navHostFragment: NavHostFragment =
             supportFragmentManager.findFragmentById(binding.navHostFragment.id) as NavHostFragment
         val navController: NavController = navHostFragment.navController
@@ -35,19 +40,25 @@ class MainActivity : AppCompatActivity() {
             HapticFeedbacks.performClick(binding.bottomNavigation)
             NavigationUI.onNavDestinationSelected(menuItem, navController)
         }
+        binding.addButton.setOnClickListener {
+            HapticFeedbacks.performClick(binding.addButton)
+            navController.navigate(R.id.action_global_add)
+        }
         navController.addOnDestinationChangedListener { _, destination, _ ->
             binding.activityToast.dismiss()
+            setDockVisible(destination.id !in dockHiddenDestinations)
             val checkedId: Int = when (destination.id) {
-                R.id.cardDetailFragment -> R.id.accountsFragment
+                R.id.cardDetailFragment, R.id.accountIdentifiersFragment, R.id.accountsFragment,
+                R.id.settingsFragment, R.id.monthFragment -> R.id.homeFragment
                 R.id.teachParserFragment -> R.id.notificationsFragment
-                R.id.budgetsFragment, R.id.rulesFragment, R.id.counterpartiesFragment ->
-                    R.id.settingsFragment
+                R.id.budgetsFragment, R.id.rulesFragment, R.id.counterpartiesFragment,
+                R.id.categoriesFragment -> R.id.spendsFragment
                 R.id.counterpartyDetailFragment -> {
                     val previousId: Int? = navController.previousBackStackEntry?.destination?.id
                     if (previousId == R.id.notificationsFragment) {
                         R.id.notificationsFragment
                     } else {
-                        R.id.settingsFragment
+                        R.id.spendsFragment
                     }
                 }
                 else -> destination.id
@@ -88,6 +99,18 @@ class MainActivity : AppCompatActivity() {
         } else {
             badge.isVisible = false
             badge.clearNumber()
+        }
+    }
+
+    private fun setDockVisible(visible: Boolean): Unit {
+        binding.bottomDock.visibility = if (visible) View.VISIBLE else View.GONE
+        binding.navHostFragment.updateLayoutParams<ConstraintLayout.LayoutParams> {
+            bottomToTop = if (visible) binding.bottomDock.id else ConstraintLayout.LayoutParams.UNSET
+            bottomToBottom = if (visible) ConstraintLayout.LayoutParams.UNSET else ConstraintLayout.LayoutParams.PARENT_ID
+        }
+        binding.activityToast.updateLayoutParams<ConstraintLayout.LayoutParams> {
+            bottomToTop = if (visible) binding.bottomDock.id else ConstraintLayout.LayoutParams.UNSET
+            bottomToBottom = if (visible) ConstraintLayout.LayoutParams.UNSET else ConstraintLayout.LayoutParams.PARENT_ID
         }
     }
 

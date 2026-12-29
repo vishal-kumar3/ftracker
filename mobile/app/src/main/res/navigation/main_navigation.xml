@@ -5,12 +5,68 @@
     app:startDestination="@id/homeFragment">
 
     <action
+        android:id="@+id/action_global_home"
+        app:destination="@id/homeFragment" />
+
+    <action
+        android:id="@+id/action_global_notifications"
+        app:destination="@id/notificationsFragment" />
+
+    <action
+        android:id="@+id/action_global_teachParser"
+        app:destination="@id/teachParserFragment" />
+
+    <action
+        android:id="@+id/action_global_accounts"
+        app:destination="@id/accountsFragment" />
+
+    <action
         android:id="@+id/action_global_cardDetail"
         app:destination="@id/cardDetailFragment" />
 
     <action
+        android:id="@+id/action_global_accountIdentifiers"
+        app:destination="@id/accountIdentifiersFragment" />
+
+    <action
+        android:id="@+id/action_global_settings"
+        app:destination="@id/settingsFragment" />
+
+    <action
+        android:id="@+id/action_global_counterparties"
+        app:destination="@id/counterpartiesFragment" />
+
+    <action
         android:id="@+id/action_global_counterpartyDetail"
         app:destination="@id/counterpartyDetailFragment" />
+
+    <action
+        android:id="@+id/action_global_budgets"
+        app:destination="@id/budgetsFragment" />
+
+    <action
+        android:id="@+id/action_global_rules"
+        app:destination="@id/rulesFragment" />
+
+    <action
+        android:id="@+id/action_global_spends"
+        app:destination="@id/spendsFragment" />
+
+    <action
+        android:id="@+id/action_global_add"
+        app:destination="@id/addFragment" />
+
+    <action
+        android:id="@+id/action_global_month"
+        app:destination="@id/monthFragment" />
+
+    <action
+        android:id="@+id/action_global_categories"
+        app:destination="@id/categoriesFragment" />
+
+    <action
+        android:id="@+id/action_global_firstRun"
+        app:destination="@id/firstRunFragment" />
 
     <fragment
         android:id="@+id/homeFragment"
@@ -30,6 +86,36 @@
             android:name="alertId"
             app:argType="string" />
     </fragment>
+
+    <fragment
+        android:id="@+id/spendsFragment"
+        android:name="com.ftracker.mobile.feature.spends.presentation.SpendsFragment"
+        android:label="@string/nav_spends" />
+
+    <fragment
+        android:id="@+id/addFragment"
+        android:name="com.ftracker.mobile.feature.transactions.presentation.AddTransactionFragment"
+        android:label="@string/nav_add">
+        <argument
+            android:name="type"
+            app:argType="string"
+            app:nullable="true" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/monthFragment"
+        android:name="com.ftracker.mobile.feature.home.presentation.MonthFragment"
+        android:label="@string/nav_month" />
+
+    <fragment
+        android:id="@+id/categoriesFragment"
+        android:name="com.ftracker.mobile.feature.transactions.presentation.CategoriesFragment"
+        android:label="@string/nav_categories" />
+
+    <fragment
+        android:id="@+id/firstRunFragment"
+        android:name="com.ftracker.mobile.feature.onboarding.presentation.FirstRunFragment"
+        android:label="@string/nav_first_run" />
 
     <fragment
         android:id="@+id/accountsFragment"

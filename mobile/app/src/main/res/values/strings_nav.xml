@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_add">Add</string>
+    <string name="nav_spends">Spends</string>
+    <string name="nav_month">Month</string>
+    <string name="nav_categories">Categories</string>
+    <string name="nav_first_run">Welcome</string>
+    <string name="nav_stub_placeholder">Coming in a later update</string>
+</resources>
