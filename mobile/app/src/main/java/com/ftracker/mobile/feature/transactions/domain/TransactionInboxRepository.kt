@@ -4,12 +4,14 @@ import com.ftracker.mobile.core.transactions.TeachSpan
 import com.ftracker.mobile.core.transactions.TransactionAlertInput
 import com.ftracker.mobile.core.transactions.TransactionParseResult
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import java.io.Reader
 import java.io.Writer
 import com.ftracker.mobile.feature.transactions.domain.ExportPrivacy
 
 interface TransactionInboxRepository {
     fun observeInbox(): Flow<List<TransactionInboxItem>>
+    fun observeCaptureCounts(dayStartEpochMs: Long): Flow<CaptureCounts> = flowOf(CaptureCounts())
     suspend fun capture(input: TransactionAlertInput, result: TransactionParseResult): Unit
     suspend fun reparseUnmatchedAlerts(): Int
     suspend fun unmatchedAlertForTeach(alertId: String): UnmatchedTeachAlert? = null

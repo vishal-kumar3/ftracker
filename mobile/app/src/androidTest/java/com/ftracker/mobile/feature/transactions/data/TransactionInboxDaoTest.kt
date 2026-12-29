@@ -26,8 +26,11 @@ import com.ftracker.mobile.feature.rules.domain.InMemoryMerchantRuleStore
 import com.ftracker.mobile.feature.rules.domain.MerchantRuleRow
 import com.ftracker.mobile.feature.home.domain.PeriodSpend
 import com.ftracker.mobile.feature.transactions.data.local.CapturedAlertEntity
+import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
 import com.ftracker.mobile.feature.transactions.data.local.TransactionInboxDao
 import com.ftracker.mobile.feature.transactions.domain.TransactionCandidateUpdate
+import com.ftracker.mobile.feature.transactions.domain.TransactionSyncItem
+import com.ftracker.mobile.feature.transactions.domain.CaptureCounts
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
 import com.ftracker.mobile.feature.notifications.domain.InboxVisibleItems
 import com.ftracker.mobile.feature.transactions.domain.TransactionTags
@@ -85,6 +88,46 @@ class TransactionInboxDaoTest {
         repository.capture(input, result)
         assertEquals(1, database.transactionInboxDao().countAlerts())
         assertEquals(1, database.transactionInboxDao().countActiveTransactions())
+    }
+
+    @Test
+    fun captureCountsExcludeManualRowsAndOnlyCountActiveUnmatchedAsNotUnderstood(): Unit = runTest {
+        val dao: TransactionInboxDao = database.transactionInboxDao()
+        val dayStartEpochMs: Long = fixedClock.millis() - 86_400_000L
+        suspend fun insertAlert(
+            id: String,
+            sourcePackage: String,
+            firstSeenAtEpochMs: Long,
+            hasParsedTransaction: Boolean,
+            dismissedAtEpochMs: Long? = null
+        ): Unit {
+            dao.insertAlert(
+                CapturedAlertEntity(
+                    id = id,
+                    fingerprint = "fingerprint-$id",
+                    notificationKey = "key-$id",
+                    sourcePackage = sourcePackage,
+                    title = "Synthetic",
+                    text = "Synthetic fixture",
+                    normalizedText = "synthetic fixture",
+                    postedAtEpochMs = firstSeenAtEpochMs,
+                    firstSeenAtEpochMs = firstSeenAtEpochMs,
+                    lastSeenAtEpochMs = firstSeenAtEpochMs,
+                    parserVersion = 1,
+                    hasParsedTransaction = hasParsedTransaction,
+                    dismissedAtEpochMs = dismissedAtEpochMs
+                )
+            )
+        }
+        insertAlert("parsed", "bank.synthetic", dayStartEpochMs, true)
+        insertAlert("unparsed", "bank.synthetic", dayStartEpochMs + 1L, false)
+        insertAlert("dismissed", "bank.synthetic", dayStartEpochMs + 2L, false, dayStartEpochMs + 3L)
+        insertAlert("older", "bank.synthetic", dayStartEpochMs - 1L, false)
+        insertAlert("manual-parsed", "manual.entry", dayStartEpochMs, true)
+        insertAlert("manual-unparsed", "manual.entry", dayStartEpochMs, false)
+        val actual: CaptureCounts = repository.observeCaptureCounts(dayStartEpochMs).first()
+        assertEquals(3, actual.readCount)
+        assertEquals(1, actual.notUnderstoodCount)
     }
 
     @Test
@@ -1177,13 +1220,97 @@ class TransactionInboxDaoTest {
         assertEquals(12_000L, created.amountMinor)
         assertEquals("Kirana", created.merchantName)
         assertEquals("groceries", created.categoryId)
-        val row = database.transactionInboxDao().findTransactionById(created.id)
+        val row: TransactionEntity? = database.transactionInboxDao().findTransactionById(created.id)
         assertNotNull(row)
         assertTrue(row!!.isReviewed)
+        assertEquals("Manual spend", database.transactionInboxDao().findAlertById(row.sourceAlertId)?.title)
         assertEquals(1, database.transactionInboxDao().countActiveTransactions())
         val inbox: List<TransactionInboxItem> = repository.observeInbox().first()
         assertEquals(1, inbox.size)
         assertTrue(inbox[0].isReviewed)
+    }
+
+    @Test
+    fun manualCreditAndTransferUseEntryTitleAndKeepSpendFiltering(): Unit = runTest {
+        val refund: TransactionSyncItem = repository.createManual(
+            ManualTransactionCreate(
+                amountMinor = 100_00L,
+                merchantName = "Synthetic refund",
+                type = TransactionType.CREDIT,
+                channel = TransactionChannel.UNKNOWN,
+                instrumentLastDigits = null,
+                accountId = null,
+                categoryId = "dining",
+                note = null,
+                tags = listOf("refund")
+            )
+        )
+        val splitPayback: TransactionSyncItem = repository.createManual(
+            ManualTransactionCreate(
+                amountMinor = 200_00L,
+                merchantName = "Synthetic payback",
+                type = TransactionType.CREDIT,
+                channel = TransactionChannel.UNKNOWN,
+                instrumentLastDigits = null,
+                accountId = null,
+                categoryId = "dining",
+                note = null,
+                tags = listOf("split_payback")
+            )
+        )
+        val income: TransactionSyncItem = repository.createManual(
+            ManualTransactionCreate(
+                amountMinor = 700_00L,
+                merchantName = "Synthetic income",
+                type = TransactionType.CREDIT,
+                channel = TransactionChannel.UNKNOWN,
+                instrumentLastDigits = null,
+                accountId = null,
+                categoryId = null,
+                note = null
+            )
+        )
+        val transfer: TransactionSyncItem = repository.createManual(
+            ManualTransactionCreate(
+                amountMinor = 300_00L,
+                merchantName = "Synthetic transfer",
+                type = TransactionType.TRANSFER,
+                channel = TransactionChannel.UNKNOWN,
+                instrumentLastDigits = null,
+                accountId = null,
+                categoryId = null,
+                note = null,
+                tags = listOf("own_transfer")
+            )
+        )
+        for (created: TransactionSyncItem in listOf(refund, splitPayback, income, transfer)) {
+            val row: TransactionEntity = database.transactionInboxDao().findTransactionById(created.id)!!
+            assertEquals("Manual entry", database.transactionInboxDao().findAlertById(row.sourceAlertId)?.title)
+        }
+        val debit: TransactionSyncItem = repository.createManual(
+            ManualTransactionCreate(
+                amountMinor = 500_00L,
+                merchantName = "Synthetic spend",
+                type = TransactionType.DEBIT,
+                channel = TransactionChannel.UNKNOWN,
+                instrumentLastDigits = null,
+                accountId = null,
+                categoryId = "dining",
+                note = null
+            )
+        )
+        val rows: List<TransactionEntity> =
+            listOf(refund, splitPayback, income, transfer, debit).map { created ->
+                database.transactionInboxDao().findTransactionById(created.id)!!
+            }
+        val total: Long = PeriodSpend.forCurrentMonth(
+            transactions = rows,
+            accounts = emptyList(),
+            statements = emptyList(),
+            budgetTotalMinor = 0L,
+            nowEpochMs = fixedClock.millis()
+        ).spendMinor
+        assertEquals(200_00L, total)
     }
 
     @Test

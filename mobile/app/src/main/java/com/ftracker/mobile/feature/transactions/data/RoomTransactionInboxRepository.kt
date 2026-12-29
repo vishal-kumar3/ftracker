@@ -55,7 +55,9 @@ import com.ftracker.mobile.feature.transactions.domain.CategorySyncUpdate
 import com.ftracker.mobile.feature.transactions.domain.DeleteSyncUpdate
 import com.ftracker.mobile.feature.transactions.domain.CsvExportOptions
 import com.ftracker.mobile.feature.transactions.domain.CsvImportResult
+import com.ftracker.mobile.feature.transactions.domain.CaptureCounts
 import com.ftracker.mobile.feature.transactions.domain.ManualTransactionCreate
+import com.ftracker.mobile.feature.transactions.domain.ManualTransactionTitle
 import com.ftracker.mobile.feature.transactions.domain.StatementImportMiss
 import com.ftracker.mobile.feature.transactions.domain.StatementImportRequest
 import com.ftracker.mobile.feature.transactions.domain.StatementImportResult
@@ -100,6 +102,14 @@ class RoomTransactionInboxRepository(
     private val ruleStore: MerchantRuleStore? = null,
     private val isFamiliarAutoFileEnabled: () -> Boolean = { true }
 ) : TransactionInboxRepository {
+    override fun observeCaptureCounts(dayStartEpochMs: Long): Flow<CaptureCounts> =
+        combine(
+            dao.readSince(dayStartEpochMs),
+            dao.notUnderstoodSince(dayStartEpochMs)
+        ) { readCount: Int, notUnderstoodCount: Int ->
+            CaptureCounts(readCount, notUnderstoodCount)
+        }
+
     override suspend fun assignAccount(transactionId: String, accountId: String, rememberAlias: Boolean): Boolean {
         return database.withTransaction {
             val row: TransactionEntity = dao.findTransactionById(transactionId) ?: return@withTransaction false
@@ -957,7 +967,7 @@ class RoomTransactionInboxRepository(
                     fingerprint = fingerprint,
                     notificationKey = fingerprint,
                     sourcePackage = MANUAL_SOURCE_PACKAGE,
-                    title = "Manual spend",
+                    title = ManualTransactionTitle.forType(create.type),
                     text = description,
                     normalizedText = description,
                     postedAtEpochMs = occurredAtEpochMs,
