@@ -30,6 +30,7 @@ import com.ftracker.mobile.core.ui.PermissionPrompts
 import com.ftracker.mobile.core.ui.MoneyFormats
 import com.ftracker.mobile.core.ui.components.ListRowModel
 import com.ftracker.mobile.core.ui.components.ListRowTrailing
+import com.ftracker.mobile.core.ui.components.TornPaperDrawable
 import com.ftracker.mobile.core.ui.showAnchoredSnackbar
 import com.ftracker.mobile.databinding.DialogExportCsvBinding
 import com.ftracker.mobile.databinding.FragmentSettingsBinding
@@ -123,6 +124,10 @@ class SettingsFragment : Fragment() {
             HapticFeedbacks.performClick(it)
             showNotificationAccessSheet()
         }
+        viewBinding.turnCaptureOnButton.setOnClickListener {
+            HapticFeedbacks.performClick(it)
+            showNotificationAccessSheet()
+        }
         viewBinding.openBatterySettingsButton.setOnClickListener {
             HapticFeedbacks.performClick(it)
             showBatterySheet()
@@ -196,14 +201,24 @@ class SettingsFragment : Fragment() {
         viewBinding.captureStatusDetail.setText(statusDetailRes)
         val isHealthy: Boolean = state.isListenerEnabled && state.isCaptureLikelyAlive
         viewBinding.captureCard.setCardBackgroundColor(
-            requireContext().getColor(if (isHealthy) R.color.c_money_credit_subtle else R.color.c_status_warning_subtle)
+            requireContext().getColor(if (isHealthy) R.color.c_surface_raised else R.color.c_status_warning_subtle)
         )
         viewBinding.captureStatusIcon.setImageResource(
-            if (isHealthy) R.drawable.ic_circle_check else R.drawable.ic_triangle_alert
+            when {
+                isHealthy -> R.drawable.ic_check
+                !state.isListenerEnabled -> R.drawable.ic_screens_bell_off
+                else -> R.drawable.ic_triangle_alert
+            }
         )
         viewBinding.captureStatusIcon.imageTintList = requireContext().getColorStateList(
             if (isHealthy) R.color.c_money_credit else R.color.c_status_warning
         )
+        viewBinding.captureStatusIcon.background = if (isHealthy) {
+            requireContext().getDrawable(R.drawable.bg_screens_check_circle)
+        } else {
+            null
+        }
+        viewBinding.turnCaptureOnButton.isVisible = !state.isListenerEnabled
         viewBinding.openNotificationAccessButton.bind(
             ListRowModel(
                 title = getString(R.string.phone_notification_access),
@@ -214,7 +229,7 @@ class SettingsFragment : Fragment() {
                         R.string.phone_notification_access_off
                     }
                 ),
-                iconRes = R.drawable.ic_bell,
+                iconRes = if (state.isListenerEnabled) R.drawable.ic_bell else R.drawable.ic_screens_bell_off,
                 trailing = ListRowTrailing.CHEVRON
             )
         )
@@ -229,7 +244,8 @@ class SettingsFragment : Fragment() {
                     }
                 ),
                 iconRes = R.drawable.ic_settings,
-                trailing = ListRowTrailing.CHEVRON
+                trailing = if (state.isBatteryUnrestricted) ListRowTrailing.CHEVRON else ListRowTrailing.VALUE,
+                value = getString(R.string.screens_phone_fix)
             )
         )
         viewBinding.autoFileFamiliarSwitch.bind(
@@ -266,10 +282,9 @@ class SettingsFragment : Fragment() {
         viewBinding.appearanceRow.bind(
             ListRowModel(
                 title = getString(R.string.phone_appearance),
-                subtitle = null,
-                iconRes = R.drawable.ic_settings,
-                trailing = ListRowTrailing.VALUE,
-                value = getString(themeLabelRes(state.themePreference))
+                subtitle = getString(themeLabelRes(state.themePreference)),
+                iconRes = R.drawable.ic_screens_moon,
+                trailing = ListRowTrailing.CHEVRON
             )
         )
         viewBinding.errorText.isVisible = !state.errorMessage.isNullOrBlank()
@@ -483,6 +498,7 @@ class SettingsFragment : Fragment() {
         val (dialog: BottomSheetDialog, content: View) = createSheet(R.layout.sheet_phone_import_finished)
         val sheetBinding: SheetPhoneImportFinishedBinding =
             SheetPhoneImportFinishedBinding.bind(content)
+        sheetBinding.importReceipt.background = TornPaperDrawable(requireContext())
         sheetBinding.importAddedCount.text = result.insertedCount.toString()
         sheetBinding.importSkippedCount.text = result.skippedCount.toString()
         sheetBinding.seeSpendsButton.setOnClickListener {

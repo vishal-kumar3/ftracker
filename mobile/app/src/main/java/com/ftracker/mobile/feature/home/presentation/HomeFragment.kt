@@ -6,7 +6,6 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
@@ -37,11 +36,11 @@ import com.ftracker.mobile.feature.accounts.domain.DueTimelineItem
 import com.ftracker.mobile.feature.accounts.presentation.AccountSheets
 import com.ftracker.mobile.feature.accounts.presentation.AccountsEvent
 import com.ftracker.mobile.feature.accounts.presentation.AccountsViewModel
+import com.ftracker.mobile.feature.accounts.presentation.BillsSheet
 import com.ftracker.mobile.feature.accounts.presentation.CardDetailFragment
 import com.ftracker.mobile.feature.accounts.presentation.RecordPaymentSheet
 import com.ftracker.mobile.feature.home.domain.PeriodSpendComparison
 import com.ftracker.mobile.feature.insights.domain.SpendPeriod
-import com.google.android.material.bottomsheet.BottomSheetDialog
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.format.DateTimeFormatter
@@ -143,7 +142,7 @@ class HomeFragment : Fragment() {
         }
         viewBinding.billsRow.setOnClickListener { row: View ->
             HapticFeedbacks.performClick(row)
-            showBillsSheet()
+            BillsSheet.show(this)
         }
         viewBinding.pendingRow.setOnClickListener { row: View ->
             HapticFeedbacks.performClick(row)
@@ -470,107 +469,6 @@ class HomeFragment : Fragment() {
 
     private fun showRecordPayment(statementId: String): Unit {
         RecordPaymentSheet.show(parentFragmentManager, statementId)
-    }
-
-    private fun showBillsSheet(): Unit {
-        val items: List<DueTimelineItem> = latestState.dueTimelineItems
-            .filter { item -> item.outstandingMinor > 0L }
-        val dialog: BottomSheetDialog = BottomSheetDialog(requireContext(), R.style.ThemeOverlay_Ftracker_BottomSheetDialog)
-        val content: LinearLayout = LinearLayout(requireContext())
-        content.orientation = LinearLayout.VERTICAL
-        val padding: Int = resources.getDimensionPixelSize(R.dimen.space_20)
-        content.setPadding(padding, padding, padding, resources.getDimensionPixelSize(R.dimen.space_32))
-        val title: TextView = sheetText(getString(R.string.home_bills_sheet_title), R.style.TextAppearance_Ftracker_Title_M, R.color.c_text_primary)
-        ViewCompat.setAccessibilityHeading(title, true)
-        content.addView(title)
-        val dueTotal: Long = items.sumOf { item -> item.outstandingMinor }
-        val note: TextView = sheetText(
-            getString(R.string.home_bills_sheet_note, MoneyFormats.formatAbsolute(dueTotal, "INR")),
-            R.style.TextAppearance_Ftracker_Body_S,
-            R.color.c_text_secondary
-        )
-        content.addView(note, sheetParams(topMargin = resources.getDimensionPixelSize(R.dimen.space_8)))
-        val grouped: List<Pair<DueGroupId, List<DueTimelineItem>>> = listOf(
-            DueGroupId.OVERDUE,
-            DueGroupId.DUE_SOON,
-            DueGroupId.LATER
-        ).mapNotNull { groupId ->
-            val groupItems: List<DueTimelineItem> = items.filter { item -> item.group == groupId }
-            groupItems.takeIf { list -> list.isNotEmpty() }?.let { list -> groupId to list }
-        }
-        for ((groupId, groupItems) in grouped) {
-            val labelRes: Int = when (groupId) {
-                DueGroupId.OVERDUE -> R.string.home_bills_overdue
-                DueGroupId.DUE_SOON -> R.string.home_bills_due_soon
-                DueGroupId.LATER -> R.string.home_bills_later
-                DueGroupId.PAID -> continue
-            }
-            val heading: TextView = sheetText(getString(labelRes), R.style.TextAppearance_Ftracker_Title_S, R.color.c_text_primary)
-            ViewCompat.setAccessibilityHeading(heading, true)
-            content.addView(heading, sheetParams(topMargin = resources.getDimensionPixelSize(R.dimen.space_20)))
-            for (item in groupItems) {
-                content.addView(dueItemView(item, dialog))
-            }
-        }
-        if (items.isEmpty()) {
-            content.addView(
-                sheetText(getString(R.string.home_bills_empty), R.style.TextAppearance_Ftracker_Body_M, R.color.c_text_secondary),
-                sheetParams(topMargin = resources.getDimensionPixelSize(R.dimen.space_16))
-            )
-        }
-        val close: com.google.android.material.button.MaterialButton =
-            com.google.android.material.button.MaterialButton(requireContext(), null, com.google.android.material.R.attr.materialButtonOutlinedStyle)
-        close.text = getString(R.string.home_close_bills)
-        close.setOnClickListener { dialog.dismiss() }
-        content.addView(close, sheetParams(topMargin = resources.getDimensionPixelSize(R.dimen.space_16)))
-        val scroll: ScrollView = ScrollView(requireContext())
-        scroll.addView(content)
-        dialog.setContentView(scroll)
-        dialog.show()
-    }
-
-    private fun dueItemView(item: DueTimelineItem, dialog: BottomSheetDialog): View {
-        val row: LinearLayout = LinearLayout(requireContext())
-        row.orientation = LinearLayout.VERTICAL
-        row.isClickable = true
-        row.isFocusable = true
-        row.minimumHeight = resources.getDimensionPixelSize(R.dimen.size_touch_min)
-        row.setPadding(0, resources.getDimensionPixelSize(R.dimen.space_12), 0, resources.getDimensionPixelSize(R.dimen.space_12))
-        val accountName: String = item.account?.displayName.orEmpty()
-        val dueDate: String = formatDate(item.statement.dueDateEpochMs)
-        val title: TextView = sheetText(accountName, R.style.TextAppearance_Ftracker_Label_L, R.color.c_text_primary)
-        row.addView(title)
-        val subtitle: TextView = sheetText(
-            getString(
-                if (item.group == DueGroupId.OVERDUE) R.string.home_due_overdue_from_account else R.string.home_due_from_account,
-                MoneyFormats.formatAbsolute(item.outstandingMinor, item.account?.currencyCode ?: "INR"),
-                dueDate
-            ),
-            R.style.TextAppearance_Ftracker_Body_S,
-            R.color.c_text_secondary
-        )
-        row.addView(subtitle)
-        row.contentDescription = "$accountName, ${subtitle.text}"
-        row.setOnClickListener { view: View ->
-            HapticFeedbacks.performClick(view)
-            dialog.dismiss()
-            findNavController().navigate(R.id.action_global_accounts)
-        }
-        return row
-    }
-
-    private fun sheetText(text: String, appearance: Int, colorRes: Int): TextView {
-        return TextView(requireContext()).apply {
-            setTextAppearance(appearance)
-            setTextColor(ContextCompat.getColor(requireContext(), colorRes))
-            this.text = text
-        }
-    }
-
-    private fun sheetParams(topMargin: Int): LinearLayout.LayoutParams {
-        return LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-            this.topMargin = topMargin
-        }
     }
 
     private fun dueDateDetail(item: DueTimelineItem, nowEpochMs: Long): String {

@@ -24,7 +24,7 @@
                 android:id="@+id/backButton"
                 android:layout_width="@dimen/size_touch_min"
                 android:layout_height="@dimen/size_touch_min"
-                android:background="?attr/selectableItemBackgroundBorderless"
+                android:background="@drawable/bg_screens_round_button"
                 android:contentDescription="@string/phone_first_run_back"
                 android:src="@drawable/ic_v3_back"
                 app:tint="@color/c_text_primary" />
@@ -64,8 +64,8 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/space_16"
-            app:cardBackgroundColor="@color/c_money_credit_subtle"
-            app:cardCornerRadius="@dimen/radius_tile"
+            app:cardBackgroundColor="@color/c_surface_raised"
+            app:cardCornerRadius="@dimen/radius_group"
             app:cardElevation="0dp"
             app:strokeColor="@color/c_border_subtle"
             app:strokeWidth="@dimen/comp_stroke">
@@ -86,9 +86,10 @@
                         android:id="@+id/captureStatusIcon"
                         android:layout_width="@dimen/space_40"
                         android:layout_height="@dimen/space_40"
-                        android:background="@color/c_money_credit_subtle"
+                        android:background="@drawable/bg_screens_check_circle"
+                        android:importantForAccessibility="no"
                         android:padding="@dimen/space_8"
-                        android:src="@drawable/ic_circle_check"
+                        android:src="@drawable/ic_check"
                         app:tint="@color/c_money_credit" />
 
                     <LinearLayout
@@ -221,6 +222,15 @@
                         </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>
                 </LinearLayout>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/turnCaptureOnButton"
+                    style="@style/Widget.Ftracker.Button.Primary.M"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_12"
+                    android:text="@string/screens_phone_turn_capture_on"
+                    android:visibility="gone" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
@@ -242,49 +252,37 @@
             android:textAppearance="@style/TextAppearance.Ftracker.SectionTitle"
             android:textColor="@color/c_text_primary" />
 
-        <com.google.android.material.card.MaterialCardView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_8"
-            app:cardBackgroundColor="@color/c_surface_raised"
-            app:cardCornerRadius="@dimen/radius_group"
-            app:cardElevation="0dp"
-            app:strokeColor="@color/c_border_subtle"
-            app:strokeWidth="@dimen/comp_stroke">
+        <LinearLayout
+            style="@style/Widget.Screens.Group.Divided"
+            android:layout_marginTop="@dimen/space_8">
 
-            <LinearLayout
+            <com.ftracker.mobile.core.ui.components.ListRowView
+                android:id="@+id/openNotificationAccessButton"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical">
+                app:listRowIcon="@drawable/ic_bell"
+                app:listRowSubtitle="@string/phone_notification_access_off"
+                app:listRowTitle="@string/phone_notification_access"
+                app:listRowTrailing="chevron" />
 
-                <com.ftracker.mobile.core.ui.components.ListRowView
-                    android:id="@+id/openNotificationAccessButton"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    app:listRowIcon="@drawable/ic_bell"
-                    app:listRowSubtitle="@string/phone_notification_access_off"
-                    app:listRowTitle="@string/phone_notification_access"
-                    app:listRowTrailing="chevron" />
+            <com.ftracker.mobile.core.ui.components.ListRowView
+                android:id="@+id/openBatterySettingsButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:listRowIcon="@drawable/ic_settings"
+                app:listRowSubtitle="@string/phone_battery_limited"
+                app:listRowTitle="@string/phone_battery"
+                app:listRowTrailing="chevron" />
 
-                <com.ftracker.mobile.core.ui.components.ListRowView
-                    android:id="@+id/openBatterySettingsButton"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    app:listRowIcon="@drawable/ic_settings"
-                    app:listRowSubtitle="@string/phone_battery_limited"
-                    app:listRowTitle="@string/phone_battery"
-                    app:listRowTrailing="chevron" />
-
-                <com.ftracker.mobile.core.ui.components.ListRowView
-                    android:id="@+id/autoFileFamiliarSwitch"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    app:listRowIcon="@drawable/ic_sparkles"
-                    app:listRowSubtitle="@string/phone_auto_approve_detail"
-                    app:listRowTitle="@string/phone_auto_approve"
-                    app:listRowTrailing="switchToggle" />
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
+            <com.ftracker.mobile.core.ui.components.ListRowView
+                android:id="@+id/autoFileFamiliarSwitch"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:listRowIcon="@drawable/ic_sparkles"
+                app:listRowSubtitle="@string/phone_auto_approve_detail"
+                app:listRowTitle="@string/phone_auto_approve"
+                app:listRowTrailing="switchToggle" />
+        </LinearLayout>
 
         <TextView
             android:layout_width="match_parent"
@@ -294,15 +292,19 @@
             android:textAppearance="@style/TextAppearance.Ftracker.SectionTitle"
             android:textColor="@color/c_text_primary" />
 
-        <com.ftracker.mobile.core.ui.components.ListRowView
-            android:id="@+id/openLaptopButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_8"
-            app:listRowIcon="@drawable/ic_monitor_smartphone"
-            app:listRowSubtitle="@string/phone_laptop_off"
-            app:listRowTitle="@string/phone_open_laptop"
-            app:listRowTrailing="chevron" />
+        <LinearLayout
+            style="@style/Widget.Screens.Group"
+            android:layout_marginTop="@dimen/space_8">
+
+            <com.ftracker.mobile.core.ui.components.ListRowView
+                android:id="@+id/openLaptopButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:listRowIcon="@drawable/ic_monitor_smartphone"
+                app:listRowSubtitle="@string/phone_laptop_off"
+                app:listRowTitle="@string/phone_open_laptop"
+                app:listRowTrailing="chevron" />
+        </LinearLayout>
 
         <TextView
             android:layout_width="match_parent"
@@ -312,40 +314,28 @@
             android:textAppearance="@style/TextAppearance.Ftracker.SectionTitle"
             android:textColor="@color/c_text_primary" />
 
-        <com.google.android.material.card.MaterialCardView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_8"
-            app:cardBackgroundColor="@color/c_surface_raised"
-            app:cardCornerRadius="@dimen/radius_group"
-            app:cardElevation="0dp"
-            app:strokeColor="@color/c_border_subtle"
-            app:strokeWidth="@dimen/comp_stroke">
+        <LinearLayout
+            style="@style/Widget.Screens.Group.Divided"
+            android:layout_marginTop="@dimen/space_8">
 
-            <LinearLayout
+            <com.ftracker.mobile.core.ui.components.ListRowView
+                android:id="@+id/exportCsvButton"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical">
+                app:listRowIcon="@drawable/ic_screens_download"
+                app:listRowSubtitle="@string/phone_export_detail"
+                app:listRowTitle="@string/phone_export"
+                app:listRowTrailing="chevron" />
 
-                <com.ftracker.mobile.core.ui.components.ListRowView
-                    android:id="@+id/exportCsvButton"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    app:listRowIcon="@drawable/ic_file_text"
-                    app:listRowSubtitle="@string/phone_export_detail"
-                    app:listRowTitle="@string/phone_export"
-                    app:listRowTrailing="chevron" />
-
-                <com.ftracker.mobile.core.ui.components.ListRowView
-                    android:id="@+id/importCsvButton"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    app:listRowIcon="@drawable/ic_receipt"
-                    app:listRowSubtitle="@string/phone_import_detail"
-                    app:listRowTitle="@string/phone_import"
-                    app:listRowTrailing="chevron" />
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
+            <com.ftracker.mobile.core.ui.components.ListRowView
+                android:id="@+id/importCsvButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:listRowIcon="@drawable/ic_receipt"
+                app:listRowSubtitle="@string/phone_import_detail"
+                app:listRowTitle="@string/phone_import"
+                app:listRowTrailing="chevron" />
+        </LinearLayout>
 
         <TextView
             android:layout_width="match_parent"
@@ -355,40 +345,28 @@
             android:textAppearance="@style/TextAppearance.Ftracker.SectionTitle"
             android:textColor="@color/c_text_primary" />
 
-        <com.google.android.material.card.MaterialCardView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_8"
-            app:cardBackgroundColor="@color/c_surface_raised"
-            app:cardCornerRadius="@dimen/radius_group"
-            app:cardElevation="0dp"
-            app:strokeColor="@color/c_border_subtle"
-            app:strokeWidth="@dimen/comp_stroke">
+        <LinearLayout
+            style="@style/Widget.Screens.Group.Divided"
+            android:layout_marginTop="@dimen/space_8">
 
-            <LinearLayout
+            <com.ftracker.mobile.core.ui.components.ListRowView
+                android:id="@+id/dueRemindersRow"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical">
+                app:listRowIcon="@drawable/ic_v3_calendar"
+                app:listRowSubtitle="@string/phone_bill_reminders_detail"
+                app:listRowTitle="@string/phone_bill_reminders"
+                app:listRowTrailing="chevron" />
 
-                <com.ftracker.mobile.core.ui.components.ListRowView
-                    android:id="@+id/dueRemindersRow"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    app:listRowIcon="@drawable/ic_v3_calendar"
-                    app:listRowSubtitle="@string/phone_bill_reminders_detail"
-                    app:listRowTitle="@string/phone_bill_reminders"
-                    app:listRowTrailing="chevron" />
-
-                <com.ftracker.mobile.core.ui.components.ListRowView
-                    android:id="@+id/appearanceRow"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    app:listRowIcon="@drawable/ic_settings"
-                    app:listRowSubtitle="@string/settings_theme_system"
-                    app:listRowTitle="@string/phone_appearance"
-                    app:listRowTrailing="chevron" />
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
+            <com.ftracker.mobile.core.ui.components.ListRowView
+                android:id="@+id/appearanceRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:listRowIcon="@drawable/ic_screens_moon"
+                app:listRowSubtitle="@string/settings_theme_system"
+                app:listRowTitle="@string/phone_appearance"
+                app:listRowTrailing="chevron" />
+        </LinearLayout>
 
         <TextView
             android:id="@+id/errorText"
@@ -403,7 +381,8 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/space_16"
-            android:drawableStart="@drawable/ic_v3_info"
+            android:drawableStart="@drawable/ic_screens_lock"
+            android:drawableTint="@color/c_text_tertiary"
             android:drawablePadding="@dimen/space_8"
             android:gravity="center_vertical"
             android:text="@string/phone_privacy_footer"

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <style name="Widget.Screens.Segmented" parent="">
+        <item name="android:orientation">horizontal</item>
+        <item name="android:background">@drawable/bg_screens_segmented</item>
+        <item name="android:padding">@dimen/space_4</item>
+    </style>
+
+    <style name="Widget.Screens.Segment" parent="">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:minHeight">@dimen/size_touch_min</item>
+        <item name="android:button">@null</item>
+        <item name="android:gravity">center</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:background">@drawable/bg_screens_segment</item>
+        <item name="android:textAppearance">@style/TextAppearance.Ftracker.Label.M</item>
+        <item name="android:textColor">@color/c_text_primary</item>
+    </style>
+
+    <style name="Widget.Screens.PaperIconButton" parent="Widget.Ftracker.Button.Icon">
+        <item name="backgroundTint">@color/screens_ink</item>
+        <item name="iconTint">@color/screens_paper_top</item>
+        <item name="android:textColor">@color/screens_paper_top</item>
+    </style>
+
+    <style name="Widget.Screens.Group" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:background">@drawable/bg_screens_group</item>
+        <item name="android:clipToOutline" tools:targetApi="31">true</item>
+    </style>
+
+    <!-- A group of list rows with hairlines between them. -->
+    <style name="Widget.Screens.Group.Divided">
+        <item name="android:divider">@drawable/bg_screens_divider</item>
+        <item name="android:showDividers">middle</item>
+    </style>
+</resources>

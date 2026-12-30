@@ -12,64 +12,71 @@
         android:textAppearance="@style/TextAppearance.Ftracker.Title.L"
         android:textColor="@color/c_text_primary" />
 
-    <com.google.android.material.card.MaterialCardView
+    <LinearLayout
+        android:id="@+id/importReceipt"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/space_16"
-        app:cardBackgroundColor="@color/c_surface_inverse"
-        app:cardCornerRadius="@dimen/radius_group"
-        app:cardElevation="0dp"
-        app:strokeWidth="0dp"
-        xmlns:app="http://schemas.android.com/apk/res-auto">
+        android:orientation="vertical"
+        android:paddingHorizontal="@dimen/space_20"
+        android:paddingTop="@dimen/space_20"
+        android:paddingBottom="@dimen/space_32">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:padding="@dimen/space_20">
+            android:orientation="horizontal"
+            android:screenReaderFocusable="true">
 
             <TextView
-                android:layout_width="match_parent"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_weight="1"
                 android:text="@string/phone_import_added"
                 android:textAppearance="@style/TextAppearance.Ftracker.Body.M"
-                android:textColor="@color/c_text_inverse" />
+                android:textColor="@color/screens_ink" />
 
             <TextView
                 android:id="@+id/importAddedCount"
-                android:layout_width="match_parent"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_4"
                 android:text="@string/phone_count_zero"
-                android:textAppearance="@style/TextAppearance.Ftracker.Title.M"
-                android:textColor="@color/c_text_inverse" />
+                android:textAppearance="@style/TextAppearance.Ftracker.Label.L"
+                android:textColor="@color/screens_ink" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_12"
+            android:orientation="horizontal"
+            android:screenReaderFocusable="true">
 
             <TextView
-                android:layout_width="match_parent"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_16"
+                android:layout_weight="1"
                 android:text="@string/phone_import_skipped"
                 android:textAppearance="@style/TextAppearance.Ftracker.Body.M"
-                android:textColor="@color/c_text_inverse" />
+                android:textColor="@color/screens_ink" />
 
             <TextView
                 android:id="@+id/importSkippedCount"
-                android:layout_width="match_parent"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_4"
                 android:text="@string/phone_count_zero"
-                android:textAppearance="@style/TextAppearance.Ftracker.Title.M"
-                android:textColor="@color/c_text_inverse" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_16"
-                android:text="@string/phone_import_month_note"
-                android:textAppearance="@style/TextAppearance.Ftracker.Caption"
-                android:textColor="@color/c_text_secondary" />
+                android:textAppearance="@style/TextAppearance.Ftracker.Label.L"
+                android:textColor="@color/screens_ink" />
         </LinearLayout>
-    </com.google.android.material.card.MaterialCardView>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_16"
+            android:text="@string/phone_import_month_note"
+            android:textAppearance="@style/TextAppearance.Ftracker.Caption"
+            android:textColor="@color/screens_ink_soft" />
+    </LinearLayout>
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/seeSpendsButton"

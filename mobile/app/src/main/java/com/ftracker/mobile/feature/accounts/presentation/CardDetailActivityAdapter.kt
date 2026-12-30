@@ -5,6 +5,7 @@ import android.view.ViewGroup
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
+import com.ftracker.mobile.R
 import com.ftracker.mobile.core.transactions.TransactionType
 import com.ftracker.mobile.core.ui.components.TransactionKind
 import com.ftracker.mobile.core.ui.components.TransactionRowModel
@@ -15,7 +16,6 @@ import com.ftracker.mobile.feature.transactions.domain.LedgerCategories
 import com.ftracker.mobile.feature.transactions.domain.TransactionTags
 import com.ftracker.mobile.feature.insights.domain.SpendPeriod
 import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 
 class CardDetailActivityAdapter(
     private val onClick: (TransactionEntity) -> Unit,
@@ -52,9 +52,11 @@ class CardDetailActivityAdapter(
                 ?: row.categoryId?.let { id: String -> LedgerCategories.label(id) }
                 ?: binding.root.context.getString(HomeUiModels.kindTitleRes(type, tags, row.instrumentType))
             }
-            val whenLabel: String = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
-                .withLocale(binding.root.resources.configuration.locales[0])
-                .format(SpendPeriod.istDate(row.occurredAtEpochMs))
+            val whenLabel: String = DateTimeFormatter.ofPattern(
+                "d MMM",
+                binding.root.resources.configuration.locales[0]
+            ).format(SpendPeriod.istDate(row.occurredAtEpochMs))
+            val detail: String? = row.categoryId?.let { id: String -> LedgerCategories.label(id) } ?: row.channel
             val kind: TransactionKind = when (type) {
                 TransactionType.CREDIT -> TransactionKind.CREDIT
                 TransactionType.TRANSFER -> TransactionKind.TRANSFER
@@ -63,7 +65,9 @@ class CardDetailActivityAdapter(
             binding.recentRow.bind(
                 TransactionRowModel(
                     title = title,
-                    subtitle = listOfNotNull(row.channel, whenLabel).joinToString(" · "),
+                    subtitle = detail?.let { text: String ->
+                        binding.root.context.getString(R.string.card_detail_row_meta, whenLabel, text)
+                    } ?: whenLabel,
                     amountMinor = row.amountMinor,
                     kind = kind,
                     categoryId = row.categoryId

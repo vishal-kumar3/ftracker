@@ -27,6 +27,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
+            android:accessibilityHeading="true"
             android:text="@string/spends_organise_title"
             android:textAppearance="@style/TextAppearance.Ftracker.Title.M"
             android:textColor="?attr/colorOnSurface" />
@@ -39,6 +40,7 @@
             android:contentDescription="@string/spends_close_organise"
             android:focusable="true"
             android:gravity="center"
+            android:minWidth="@dimen/size_touch_min"
             android:text="@string/spends_close"
             android:textAppearance="@style/TextAppearance.Ftracker.Label.M"
             android:textColor="?attr/colorOnSurface" />
@@ -51,182 +53,62 @@
         android:textAppearance="@style/TextAppearance.Ftracker.Body.S"
         android:textColor="?attr/colorOnSurfaceVariant" />
 
-    <com.google.android.material.card.MaterialCardView
+    <LinearLayout
+        style="@style/Widget.Screens.Group.Divided"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/space_16"
-        app:cardBackgroundColor="@color/c_surface_sunken"
-        app:cardCornerRadius="@dimen/comp_radius_card"
-        app:cardElevation="0dp"
-        app:strokeWidth="0dp">
+        android:background="@drawable/bg_screens_sheet_group"
+        android:clipToOutline="true"
+        android:orientation="vertical">
 
-        <LinearLayout
+        <com.ftracker.mobile.core.ui.components.ListRowView
+            android:id="@+id/spendsOrganiseMerchants"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:paddingStart="@dimen/space_16"
-            android:paddingEnd="@dimen/space_16">
+            app:listRowIcon="@drawable/ic_screens_users"
+            app:listRowSubtitle="@string/spends_organise_merchants_subtitle"
+            app:listRowTitle="@string/spends_organise_merchants" />
 
-            <LinearLayout
-                android:id="@+id/spendsOrganiseMerchants"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:clickable="true"
-                android:focusable="true"
-                android:minHeight="@dimen/size_touch_min"
-                android:gravity="center_vertical"
-                android:orientation="vertical"
-                android:paddingTop="@dimen/space_8"
-                android:paddingBottom="@dimen/space_8">
+        <com.ftracker.mobile.core.ui.components.ListRowView
+            android:id="@+id/spendsOrganiseRules"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            app:listRowIcon="@drawable/ic_inbox_filters"
+            app:listRowSubtitle="@string/spends_organise_rules_subtitle"
+            app:listRowTitle="@string/spends_organise_rules" />
 
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/spends_organise_merchants"
-                    android:textAppearance="@style/TextAppearance.Ftracker.Label.L"
-                    android:textColor="?attr/colorOnSurface" />
+        <com.ftracker.mobile.core.ui.components.ListRowView
+            android:id="@+id/spendsOrganiseCategories"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            app:listRowIcon="@drawable/ic_tag"
+            app:listRowSubtitle="@string/spends_organise_categories_subtitle"
+            app:listRowTitle="@string/spends_organise_categories" />
 
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/spends_organise_merchants_subtitle"
-                    android:textAppearance="@style/TextAppearance.Ftracker.Caption"
-                    android:textColor="?attr/colorOnSurfaceVariant" />
-            </LinearLayout>
+        <com.ftracker.mobile.core.ui.components.ListRowView
+            android:id="@+id/spendsOrganiseBudgets"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            app:listRowIcon="@drawable/ic_wallet"
+            app:listRowSubtitle="@string/spends_organise_budgets_subtitle"
+            app:listRowTitle="@string/spends_organise_budgets" />
+    </LinearLayout>
 
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="@dimen/comp_stroke"
-                android:background="@color/c_border_subtle" />
-
-            <LinearLayout
-                android:id="@+id/spendsOrganiseRules"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:clickable="true"
-                android:focusable="true"
-                android:minHeight="@dimen/size_touch_min"
-                android:gravity="center_vertical"
-                android:orientation="vertical"
-                android:paddingTop="@dimen/space_8"
-                android:paddingBottom="@dimen/space_8">
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/spends_organise_rules"
-                    android:textAppearance="@style/TextAppearance.Ftracker.Label.L"
-                    android:textColor="?attr/colorOnSurface" />
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/spends_organise_rules_subtitle"
-                    android:textAppearance="@style/TextAppearance.Ftracker.Caption"
-                    android:textColor="?attr/colorOnSurfaceVariant" />
-            </LinearLayout>
-
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="@dimen/comp_stroke"
-                android:background="@color/c_border_subtle" />
-
-            <LinearLayout
-                android:id="@+id/spendsOrganiseCategories"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:clickable="true"
-                android:focusable="true"
-                android:minHeight="@dimen/size_touch_min"
-                android:gravity="center_vertical"
-                android:orientation="vertical"
-                android:paddingTop="@dimen/space_8"
-                android:paddingBottom="@dimen/space_8">
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/spends_organise_categories"
-                    android:textAppearance="@style/TextAppearance.Ftracker.Label.L"
-                    android:textColor="?attr/colorOnSurface" />
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/spends_organise_categories_subtitle"
-                    android:textAppearance="@style/TextAppearance.Ftracker.Caption"
-                    android:textColor="?attr/colorOnSurfaceVariant" />
-            </LinearLayout>
-
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="@dimen/comp_stroke"
-                android:background="@color/c_border_subtle" />
-
-            <LinearLayout
-                android:id="@+id/spendsOrganiseBudgets"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:clickable="true"
-                android:focusable="true"
-                android:minHeight="@dimen/size_touch_min"
-                android:gravity="center_vertical"
-                android:orientation="vertical"
-                android:paddingTop="@dimen/space_8"
-                android:paddingBottom="@dimen/space_8">
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/spends_organise_budgets"
-                    android:textAppearance="@style/TextAppearance.Ftracker.Label.L"
-                    android:textColor="?attr/colorOnSurface" />
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/spends_organise_budgets_subtitle"
-                    android:textAppearance="@style/TextAppearance.Ftracker.Caption"
-                    android:textColor="?attr/colorOnSurfaceVariant" />
-            </LinearLayout>
-        </LinearLayout>
-    </com.google.android.material.card.MaterialCardView>
-
-    <com.google.android.material.card.MaterialCardView
-        android:id="@+id/spendsOrganiseExport"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/space_12"
-        android:clickable="true"
-        android:focusable="true"
-        android:foreground="?attr/selectableItemBackground"
-        app:cardBackgroundColor="@color/c_surface_sunken"
-        app:cardCornerRadius="@dimen/comp_radius_card"
-        app:cardElevation="0dp"
-        app:strokeWidth="0dp">
+        android:background="@drawable/bg_screens_sheet_group"
+        android:clipToOutline="true"
+        android:orientation="vertical">
 
-        <LinearLayout
+        <com.ftracker.mobile.core.ui.components.ListRowView
+            android:id="@+id/spendsOrganiseExport"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:minHeight="@dimen/size_touch_min"
-            android:orientation="vertical"
-            android:padding="@dimen/space_16">
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/spends_export_title"
-                android:textAppearance="@style/TextAppearance.Ftracker.Label.L"
-                android:textColor="?attr/colorOnSurface" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_4"
-                android:text="@string/spends_export_subtitle"
-                android:textAppearance="@style/TextAppearance.Ftracker.Caption"
-                android:textColor="?attr/colorOnSurfaceVariant" />
-        </LinearLayout>
-    </com.google.android.material.card.MaterialCardView>
+            app:listRowIcon="@drawable/ic_screens_download"
+            app:listRowSubtitle="@string/spends_export_subtitle"
+            app:listRowTitle="@string/spends_export_title" />
+    </LinearLayout>
 </LinearLayout>

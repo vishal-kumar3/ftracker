@@ -39,7 +39,9 @@ import com.ftracker.mobile.core.ui.toastTypeFor
 import com.ftracker.mobile.databinding.DialogSpendPeriodBinding
 import com.ftracker.mobile.databinding.FragmentMonthBinding
 import com.ftracker.mobile.databinding.ItemComparisonCauseBinding
-import com.ftracker.mobile.databinding.ItemInsightBinding
+import com.ftracker.mobile.databinding.ItemScreensInsightBinding
+import com.ftracker.mobile.core.ui.components.CategoryVisuals
+import com.ftracker.mobile.core.ui.components.TornPaperDrawable
 import com.ftracker.mobile.feature.insights.domain.Insight
 import com.ftracker.mobile.feature.insights.domain.InsightKind
 import com.ftracker.mobile.feature.transactions.domain.TransactionTags
@@ -136,6 +138,7 @@ class MonthFragment : Fragment() {
             section = MonthSection.ADDS_UP
             renderSection(viewBinding)
         }
+        viewBinding.monthBridgeReceipt.background = TornPaperDrawable(requireContext())
         ViewCompat.setScreenReaderFocusable(viewBinding.periodSpendCard, true)
         val openBridge: (View) -> Unit = { target: View ->
             HapticFeedbacks.performClick(target)
@@ -288,11 +291,11 @@ class MonthFragment : Fragment() {
         val dateFormat: java.text.DateFormat = java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).apply {
             timeZone = java.util.TimeZone.getTimeZone("Asia/Kolkata")
         }
-        for ((index: Int, insight: Insight) in insights.withIndex()) {
-            val row: ItemInsightBinding = ItemInsightBinding.inflate(layoutInflater, viewBinding.insightList, false)
+        for (insight: Insight in insights) {
+            val row: ItemScreensInsightBinding = ItemScreensInsightBinding.inflate(layoutInflater, viewBinding.insightList, false)
             row.insightTitle.text = insightTitle(insight, against, state, dateFormat)
             row.insightDetail.text = insightDetail(insight, against, dateFormat, resolved.period)
-            row.insightDivider.isVisible = index < insights.lastIndex
+            row.insightIcon.setImageResource(insightIcon(insight.kind))
             ViewCompat.replaceAccessibilityAction(
                 row.root, AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_CLICK,
                 getString(
@@ -320,6 +323,15 @@ class MonthFragment : Fragment() {
             }
             viewBinding.insightList.addView(row.root)
         }
+    }
+
+    private fun insightIcon(kind: InsightKind): Int = when (kind) {
+        InsightKind.CHANGE -> R.drawable.ic_arrow_left_right
+        InsightKind.ONE_OFF -> R.drawable.ic_sparkles
+        InsightKind.BUDGET_PACE -> R.drawable.ic_target
+        InsightKind.CARD_DUE -> R.drawable.ic_v3_calendar
+        InsightKind.NEW_HABIT -> R.drawable.ic_tag
+        InsightKind.RECURRING -> R.drawable.ic_rotate_ccw
     }
 
     /** "Change category" on every listed row (with Undo), and "Not recurring" on a recurring insight. */
@@ -471,12 +483,15 @@ class MonthFragment : Fragment() {
             )
         }
         val hasCauses: Boolean = result.topCategoryCauses.isNotEmpty() || result.topMerchantCauses.isNotEmpty()
-        fillCauses(viewBinding.comparisonCategoryCauses, allCategoryCauses(result)) { key: String? ->
-            categoryCauseLabel(key, state)
-        }
+        fillCauses(
+            viewBinding.comparisonCategoryCauses,
+            allCategoryCauses(result),
+            { key: String? -> CategoryVisuals.forId(key).iconRes }
+        ) { key: String? -> categoryCauseLabel(key, state) }
         fillCauses(viewBinding.comparisonMerchantCauses, result.topMerchantCauses) { key: String ->
             merchantCauseLabel(key)
         }
+        viewBinding.comparisonCategoryCauses.isVisible = viewBinding.comparisonCategoryCauses.childCount > 0
         viewBinding.comparisonCausesTitle.isVisible = result.current.byCategory.isNotEmpty() ||
             result.comparison.byCategory.isNotEmpty()
         viewBinding.comparisonMerchantTitle.isVisible = result.topMerchantCauses.isNotEmpty()
@@ -572,12 +587,19 @@ class MonthFragment : Fragment() {
         )
     }
 
-    private fun <K> fillCauses(container: ViewGroup, causes: List<CauseDelta<K>>, labelOf: (K) -> String): Unit {
+    private fun <K> fillCauses(
+        container: ViewGroup,
+        causes: List<CauseDelta<K>>,
+        iconOf: ((K) -> Int)? = null,
+        labelOf: (K) -> String
+    ): Unit {
         container.removeAllViews()
         val maxDelta: Long = causes.maxOfOrNull { cause: CauseDelta<K> -> kotlin.math.abs(cause.deltaMinor) } ?: 0L
         for (cause: CauseDelta<K> in causes) {
             val row: ItemComparisonCauseBinding = ItemComparisonCauseBinding.inflate(layoutInflater, container, false)
             row.causeLabel.text = labelOf(cause.key)
+            row.causeIcon.isVisible = iconOf != null
+            iconOf?.let { icon -> row.causeIcon.setImageResource(icon(cause.key)) }
             row.causeCurrent.text = money(cause.currentMinor)
             val text: CauseDeltaText = HomeUiModels.causeDeltaText(cause.deltaMinor)
             row.causeDelta.text = getString(text.stringRes, money(text.absMinor))
@@ -965,7 +987,10 @@ class MonthFragment : Fragment() {
         } ?: getString(R.string.month_title)
         viewBinding.monthBridgeTitle.text = getString(R.string.month_bridge_headline, periodName)
         viewBinding.monthBridgeLines.removeAllViews()
+        val ink: Int = ContextCompat.getColor(requireContext(), R.color.screens_ink)
+        val softInk: Int = ContextCompat.getColor(requireContext(), R.color.screens_ink_soft)
         for (line: BridgeDisplayLine in bridgeDisplayLines(bridge)) {
+            val lineColor: Int = if (line.isStrong || line.line == BridgeLine.MONEY_OUT) ink else softInk
             val label: String = getString(line.labelRes)
             val amount: String = line.sign + money(line.amountMinor)
             val row: LinearLayout = LinearLayout(requireContext()).apply {
@@ -984,12 +1009,14 @@ class MonthFragment : Fragment() {
                     if (line.isStrong) R.style.TextAppearance_Ftracker_Label_L else R.style.TextAppearance_Ftracker_Body_M
                 )
                 text = label
+                setTextColor(lineColor)
             }
             val amountView: TextView = TextView(requireContext()).apply {
                 setTextAppearance(
                     if (line.isStrong) R.style.TextAppearance_Ftracker_Label_L else R.style.TextAppearance_Ftracker_Body_M
                 )
                 text = amount
+                setTextColor(lineColor)
             }
             row.addView(labelView, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             row.addView(amountView)

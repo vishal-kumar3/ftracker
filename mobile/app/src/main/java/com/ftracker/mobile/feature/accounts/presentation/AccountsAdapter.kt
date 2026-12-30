@@ -12,6 +12,7 @@ import com.ftracker.mobile.core.ui.HapticFeedbacks
 import com.ftracker.mobile.core.ui.MoneyFormats
 import com.ftracker.mobile.databinding.ItemAccountBinding
 import com.ftracker.mobile.feature.accounts.domain.AccountListItem
+import com.ftracker.mobile.feature.accounts.domain.CardLook
 import java.text.DateFormat
 import java.util.Date
 
@@ -41,6 +42,14 @@ class AccountsAdapter(
         fun bind(item: AccountListItem): Unit {
             val account = item.account
             val metrics = item.metrics
+            binding.accountSwatch.setImageResource(
+                when (CardLook.of(account.colorHex, account.id)) {
+                    CardLook.INK -> R.drawable.art_card_ink
+                    CardLook.PLUM -> R.drawable.art_card_plum
+                    CardLook.EMBER -> R.drawable.art_card_ember
+                    CardLook.TEAL -> R.drawable.art_card_teal
+                }
+            )
             binding.accountNameText.text = account.displayName
             binding.accountMetaText.text = AccountCopy.kindAndDigits(
                 binding.root.context,
