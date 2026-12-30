@@ -2,6 +2,8 @@ package com.ftracker.mobile.feature.pickers.data
 
 import com.ftracker.mobile.feature.pickers.domain.PickerOption
 import com.ftracker.mobile.feature.pickers.domain.PickerOrdering
+import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
+import kotlinx.coroutines.flow.Flow
 
 class PickerOptionsRepository(private val dao: PickerDao) {
     suspend fun accounts(): List<PickerOption> {
@@ -53,6 +55,11 @@ class PickerOptionsRepository(private val dao: PickerDao) {
         }
         return options.sortedWith(PickerOrdering.byFrequencyThenRecent)
     }
+
+    fun observeTransactionsForPeriod(startEpochMs: Long, endEpochMs: Long): Flow<List<TransactionEntity>> =
+        dao.observeTransactionsForPeriod(startEpochMs, endEpochMs)
+
+    suspend fun unlinkedVpas(): List<UnlinkedVpaPickerRow> = dao.listUnlinkedVpas()
 
     private fun counterpartySubtitle(kind: String, vpaCount: Int): String {
         val kindLabel: String = when (kind) {

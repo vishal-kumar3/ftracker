@@ -2,24 +2,40 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginTop="@dimen/space_8"
-    android:background="@drawable/bg_counterparty_chip_neutral"
-    android:minHeight="@dimen/min_touch_target"
-    android:orientation="vertical"
-    android:padding="@dimen/space_12">
+    android:gravity="center_vertical"
+    android:minHeight="@dimen/size_touch_min"
+    android:orientation="horizontal"
+    android:paddingTop="@dimen/space_4"
+    android:paddingBottom="@dimen/space_4">
 
-    <TextView
-        android:id="@+id/counterpartyIdentifierType"
-        android:layout_width="match_parent"
+    <LinearLayout
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:textAppearance="@style/TextAppearance.Ftracker.Label.S"
-        android:textColor="@color/c_text_tertiary" />
+        android:layout_weight="1"
+        android:orientation="vertical">
 
-    <TextView
-        android:id="@+id/counterpartyIdentifierValue"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/space_4"
-        android:textAppearance="@style/TextAppearance.Ftracker.Body.M"
-        android:textColor="@color/c_text_primary" />
+        <TextView
+            android:id="@+id/counterpartyIdentifierType"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.Ftracker.Label.S"
+            android:textColor="@color/c_text_secondary" />
+
+        <TextView
+            android:id="@+id/counterpartyIdentifierValue"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_4"
+            android:textAppearance="@style/TextAppearance.Ftracker.Body.M"
+            android:textColor="@color/c_text_primary" />
+    </LinearLayout>
+
+    <ImageButton
+        android:id="@+id/counterpartyIdentifierRemove"
+        android:layout_width="@dimen/size_touch_min"
+        android:layout_height="@dimen/size_touch_min"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/organise_counterparty_remove_identifier"
+        android:src="@drawable/ic_x"
+        android:tint="@color/c_text_secondary" />
 </LinearLayout>

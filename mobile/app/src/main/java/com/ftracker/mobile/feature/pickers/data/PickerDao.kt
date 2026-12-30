@@ -2,6 +2,8 @@ package com.ftracker.mobile.feature.pickers.data
 
 import androidx.room.Dao
 import androidx.room.Query
+import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
+import kotlinx.coroutines.flow.Flow
 
 data class AccountPickerRow(
     val id: String,
@@ -27,6 +29,13 @@ data class CounterpartyPickerRow(
     val usageCount: Int,
     val lastUsedAt: Long?,
     val vpaCount: Int
+)
+
+data class UnlinkedVpaPickerRow(
+    val vpa: String,
+    val alertCount: Int,
+    val lastSeenAt: Long,
+    val merchantName: String?
 )
 
 @Dao
@@ -74,4 +83,27 @@ interface PickerDao {
         GROUP BY c.id
     """)
     suspend fun listCounterparties(): List<CounterpartyPickerRow>
+
+    @Query("""
+        SELECT * FROM transactions
+        WHERE occurredAtEpochMs >= :startEpochMs AND occurredAtEpochMs < :endEpochMs
+    """)
+    fun observeTransactionsForPeriod(startEpochMs: Long, endEpochMs: Long): Flow<List<TransactionEntity>>
+
+    @Query("""
+        SELECT LOWER(TRIM(f.payeeVpa)) AS vpa, COUNT(t.id) AS alertCount,
+               MAX(t.occurredAtEpochMs) AS lastSeenAt, MAX(t.merchantName) AS merchantName
+        FROM transaction_facts f
+        INNER JOIN transactions t ON t.sourceAlertId = f.sourceAlertId
+        WHERE t.isReviewed = 0 AND t.deletedAtEpochMs IS NULL AND t.counterpartyId IS NULL
+          AND f.payeeVpa IS NOT NULL AND TRIM(f.payeeVpa) != ''
+          AND NOT EXISTS (
+              SELECT 1 FROM counterparty_identifiers i
+              WHERE i.idType = 'VPA' AND i.deletedAtEpochMs IS NULL
+                AND LOWER(TRIM(i.normalizedValue)) = LOWER(TRIM(f.payeeVpa))
+          )
+        GROUP BY LOWER(TRIM(f.payeeVpa))
+        ORDER BY alertCount DESC, lastSeenAt DESC
+    """)
+    suspend fun listUnlinkedVpas(): List<UnlinkedVpaPickerRow>
 }
