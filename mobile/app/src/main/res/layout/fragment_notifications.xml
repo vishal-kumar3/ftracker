@@ -18,7 +18,10 @@
         app:layout_constraintTop_toTopOf="parent"
         app:menu="@menu/menu_inbox"
         app:title="@string/notifications_title"
-        app:titleTextAppearance="@style/TextAppearance.Ftracker.Display.L" />
+        app:subtitleCentered="true"
+        app:subtitleTextAppearance="@style/TextAppearance.Ftracker.Caption"
+        app:subtitleTextColor="@color/c_text_secondary"
+        app:titleTextAppearance="@style/TextAppearance.Ftracker.Title.M" />
 
     <TextView
         android:id="@+id/listenerStatusText"
@@ -216,10 +219,28 @@
         android:paddingBottom="@dimen/section_spacing"
         android:visibility="gone"
         app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
-        app:layout_constraintBottom_toTopOf="@id/selectionActions"
+        app:layout_constraintBottom_toTopOf="@id/selectionNote"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/parserMissHintText" />
+
+    <TextView
+        android:id="@+id/selectionNote"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="@dimen/space_8"
+        android:background="@drawable/bg_component_field"
+        android:drawablePadding="@dimen/space_8"
+        android:padding="@dimen/space_12"
+        android:text="@string/inbox_s8_selection_note"
+        android:textAppearance="@style/TextAppearance.Ftracker.Body.S"
+        android:textColor="@color/c_text_secondary"
+        android:visibility="gone"
+        app:drawableStartCompat="@drawable/ic_v3_info"
+        app:drawableTint="@color/c_text_secondary"
+        app:layout_constraintBottom_toTopOf="@id/selectionActions"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent" />
 
     <LinearLayout
         android:id="@+id/selectionActions"

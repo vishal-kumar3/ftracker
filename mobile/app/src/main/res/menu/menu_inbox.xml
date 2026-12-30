@@ -2,11 +2,6 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
     <item
-        android:id="@+id/action_compact_view"
-        android:icon="@drawable/ic_inbox_compact"
-        android:title="@string/inbox_compact_view"
-        app:showAsAction="ifRoom" />
-    <item
         android:id="@+id/action_toggle_filters"
         android:icon="@drawable/ic_inbox_filters"
         android:title="@string/inbox_filters"

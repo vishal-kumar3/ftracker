@@ -9,7 +9,7 @@ import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.ftracker.mobile.R
-import com.ftracker.mobile.core.transactions.TransactionChannel
+import com.ftracker.mobile.core.transactions.TransactionType
 import com.ftracker.mobile.core.ui.MoneyFormats
 import com.ftracker.mobile.databinding.ItemNotificationBinding
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
@@ -34,6 +34,15 @@ class NotificationsAdapter(
         private set
     var selectedAlertIds: Set<String> = emptySet()
         private set
+
+    private var categoryLabels: Map<String, String> = emptyMap()
+
+    fun setCategoryLabels(labels: Map<String, String>): Unit {
+        if (categoryLabels != labels) {
+            categoryLabels = labels
+            notifyDataSetChanged()
+        }
+    }
 
     fun setSelectionState(isSelecting: Boolean, selectedAlertIds: Set<String>): Unit {
         val changed: Boolean = this.isSelecting != isSelecting || this.selectedAlertIds != selectedAlertIds
@@ -67,7 +76,7 @@ class NotificationsAdapter(
     }
 
     override fun onBindViewHolder(holder: NotificationViewHolder, position: Int): Unit {
-        holder.bind(getItem(position), isSelecting, selectedAlertIds)
+        holder.bind(getItem(position), isSelecting, selectedAlertIds, categoryLabels[getItem(position).alertId])
     }
 
     class NotificationViewHolder(
@@ -87,7 +96,8 @@ class NotificationsAdapter(
         fun bind(
             item: TransactionInboxItem,
             isSelecting: Boolean,
-            selectedAlertIds: Set<String>
+            selectedAlertIds: Set<String>,
+            categoryLabel: String?
         ): Unit {
             val merchant: String = item.merchantName?.takeIf { value -> value.isNotBlank() }
                 ?: item.title.ifBlank {
@@ -118,7 +128,7 @@ class NotificationsAdapter(
                     )
                 )
             }
-            binding.metaText.text = formatMeta(item)
+            binding.metaText.text = formatMeta(item, categoryLabel)
             binding.accountGuessText.text = formatAccountGuess(item)
             val isLowConfidence: Boolean = (item.confidence ?: 1.0) < LOW_CONFIDENCE_THRESHOLD
             binding.confidenceText.isVisible = isLowConfidence
@@ -126,6 +136,8 @@ class NotificationsAdapter(
                 binding.confidenceText.text = formatConfidence(item)
             }
             binding.statusChip.text = formatStatus(item)
+            binding.statusChip.isVisible = !item.hasParsedTransaction || item.isPossibleDuplicate ||
+                item.isReviewed || isLowConfidence
             binding.rawBodyText.text = InboxRawAlert.format(
                 item = item,
                 unknownFallback = binding.root.context.getString(R.string.accounts_digits_unknown),
@@ -226,35 +238,23 @@ class NotificationsAdapter(
             }
         }
 
-        private fun formatMeta(item: TransactionInboxItem): String {
-            val dateFormat: DateFormat = if (item.isTimeUnknown) {
-                DateFormat.getDateInstance(DateFormat.SHORT)
+        private fun formatMeta(item: TransactionInboxItem, categoryLabel: String?): String {
+            val context = binding.root.context
+            val time: String = if (item.isTimeUnknown) {
+                DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(item.occurredAtEpochMs))
             } else {
-                DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT)
+                InboxUiModels.timeLabel(item.occurredAtEpochMs, System.currentTimeMillis()) { id, args ->
+                    context.getString(id, *args)
+                }
             }
-            val time: String = dateFormat.format(Date(item.occurredAtEpochMs))
-            val channel: String? = item.channel?.let { value ->
-                binding.root.context.getString(
-                    when (value) {
-                        TransactionChannel.UPI -> R.string.inbox_channel_upi
-                        TransactionChannel.IMPS -> R.string.inbox_channel_imps
-                        TransactionChannel.NEFT -> R.string.inbox_channel_neft
-                        TransactionChannel.RTGS -> R.string.inbox_channel_rtgs
-                        TransactionChannel.ATM -> R.string.inbox_channel_atm
-                        TransactionChannel.POS, TransactionChannel.CARD -> R.string.inbox_channel_card
-                        TransactionChannel.ONLINE -> R.string.inbox_channel_online
-                        TransactionChannel.WALLET, TransactionChannel.UNKNOWN -> return@let null
-                    }
-                )
+            val category: String? = categoryLabel
+                ?: context.getString(R.string.inbox_s8_no_category)
+                    .takeIf { item.hasParsedTransaction && item.type == TransactionType.DEBIT }
+            return if (category == null) {
+                time
+            } else {
+                context.getString(R.string.inbox_s8_list_meta, category, time.replaceFirstChar { it.lowercase() })
             }
-            val digits: String? = item.instrumentLastDigits
-            return listOfNotNull(
-                time,
-                digits?.let { value ->
-                    binding.root.context.getString(R.string.accounts_digits_masked, value)
-                },
-                channel
-            ).joinToString(" · ")
         }
 
         private fun formatAccountGuess(item: TransactionInboxItem): String {

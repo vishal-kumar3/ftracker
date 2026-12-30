@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The review slip is cream in both themes; only the layers peeking under it follow the theme. -->
+    <color name="inbox_paper_start">#FFFAF0</color>
+    <color name="inbox_paper_center">#F8EFDF</color>
+    <color name="inbox_paper_end">#E6D5B8</color>
+    <color name="inbox_paper_highlight">#F9D99A</color>
+    <color name="inbox_paper_stack_near">#EADCC2</color>
+    <color name="inbox_paper_stack_far">#DCCBAE</color>
+</resources>
