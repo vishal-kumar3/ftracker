@@ -1,7 +1,15 @@
 package com.ftracker.mobile.feature.notifications.presentation
 
-import com.ftracker.mobile.core.ui.MoneyFormats
 import androidx.annotation.StringRes
+import com.ftracker.mobile.feature.insights.domain.SpendPeriod
+import java.time.Instant
+import java.time.ZoneId
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
+import java.util.Locale
+import java.util.concurrent.TimeUnit
+import kotlin.math.abs
 import com.ftracker.mobile.R
 import com.ftracker.mobile.core.transactions.ParseConfidenceBand
 import com.ftracker.mobile.core.transactions.ParseConfidenceReason
@@ -68,24 +76,15 @@ object InboxUiModels {
         }
         val typeLabel: String = text.get(
             when (item.type) {
-                TransactionType.CREDIT -> R.string.inbox_meta_money_in
-                TransactionType.TRANSFER -> R.string.inbox_meta_transfer
-                else -> R.string.inbox_meta_money_out
+                TransactionType.CREDIT -> R.string.inbox_s8_meta_in
+                TransactionType.TRANSFER -> R.string.inbox_s8_meta_transfer
+                else -> R.string.inbox_s8_meta_out
             }
         )
+        // Mid-sentence, so "Card" reads "card" while acronyms like UPI keep their capitals.
         val channel: String? = item.channel?.let { value: TransactionChannel -> channelLabelRes(value) }
             ?.let { resId: Int -> text.get(resId) }
-        val duplicateBody: String? = if (item.isPossibleDuplicate) {
-            text.get(
-                if (item.isDuplicateOfReviewed) {
-                    R.string.notification_possible_duplicate_hint
-                } else {
-                    R.string.notification_possible_duplicate_pending_hint
-                }
-            )
-        } else {
-            null
-        }
+            ?.let { label: String -> if (label.all { ch: Char -> ch.isUpperCase() }) label else label.lowercase() }
         val unknown: String = text.get(R.string.accounts_digits_unknown)
         val accountName: String? = item.accountDisplayName?.takeIf { name: String -> name.isNotBlank() }
         val accountLabel: String = if (accountName != null &&
@@ -94,7 +93,7 @@ object InboxUiModels {
         ) {
             accountName
         } else if (accountName != null) {
-            text.get(R.string.inbox_triage_account, accountName, digitsLabel)
+            text.get(R.string.inbox_s8_triage_account, accountName, digitsLabel)
         } else {
             digitsLabel
         }
@@ -105,10 +104,12 @@ object InboxUiModels {
             amount = AmountModel(amountMinor = item.amountMinor ?: 0L, tone = tone, isSigned = true),
             merchant = merchant.orEmpty(),
             isMerchantUnknown = merchant == null,
-            meta = listOfNotNull(typeLabel, channel).joinToString(" · "),
+            meta = if (channel == null) {
+                text.get(R.string.inbox_s8_meta_plain, typeLabel)
+            } else {
+                text.get(R.string.inbox_s8_meta_by, typeLabel, channel)
+            },
             kind = kind,
-            duplicateBody = duplicateBody,
-            duplicateSameAsLabel = duplicateSameAsLabel(item, text),
             creditPillText = if (kind == TriageKind.CREDIT) text.get(R.string.inbox_money_in_pill) else null,
             rawAlert = InboxRawAlert.body(item, unknown, text.get(R.string.notification_unparsed_detail)),
             alertSource = item.sourcePackage.ifBlank { null },
@@ -118,21 +119,39 @@ object InboxUiModels {
         )
     }
 
-    /** "Same as Test Cafe · ₹145.00" naming the flagged twin, or null (default "Discard this one") when unknown. */
-    fun duplicateSameAsLabel(item: TransactionInboxItem, text: InboxText): String? {
-        if (!item.isPossibleDuplicate) {
+    /** "12:07 am" with "Today"/"Yesterday", else "3 Jun, 12:07 am". Days are IST. */
+    fun timeLabel(occurredAtEpochMs: Long, nowEpochMs: Long, text: InboxText): String {
+        val zone: ZoneId = SpendPeriod.IST
+        val occurred: ZonedDateTime = Instant.ofEpochMilli(occurredAtEpochMs).atZone(zone)
+        val days: Long = ChronoUnit.DAYS.between(
+            occurred.toLocalDate(),
+            Instant.ofEpochMilli(nowEpochMs).atZone(zone).toLocalDate()
+        )
+        val time: String = occurred.format(DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault()))
+        return when (days) {
+            0L -> text.get(R.string.inbox_s8_today, time)
+            1L -> text.get(R.string.inbox_s8_yesterday, time)
+            else -> occurred.format(DateTimeFormatter.ofPattern("d MMM, h:mm a", Locale.getDefault()))
+        }
+    }
+
+    /** Parsed, unreviewed spends that are not in any total yet. */
+    fun uncountedMinor(items: List<TransactionInboxItem>): Long = items.asSequence()
+        .filter { item -> item.hasParsedTransaction && !item.isReviewed && item.type == TransactionType.DEBIT }
+        .sumOf { item -> item.amountMinor ?: 0L }
+
+    /** Whole minutes between a flagged row and its twin, or null when the twin time is unknown. */
+    fun minutesFromTwin(item: TransactionInboxItem): Long? {
+        val twin: Long = item.duplicateOfOccurredAtEpochMs ?: return null
+        if (item.isTimeUnknown) {
             return null
         }
-        val amount: String? = item.duplicateOfAmountMinor
-            ?.let { minor: Long -> MoneyFormats.formatAbsolute(minor, item.currencyCode ?: "INR") }
-        val parts: List<String> = listOfNotNull(item.duplicateOfMerchant?.takeIf { name -> name.isNotBlank() }, amount)
-        return if (parts.isEmpty()) null else text.get(R.string.inbox_duplicate_same_as, parts.joinToString(" · "))
+        return TimeUnit.MILLISECONDS.toMinutes(abs(item.occurredAtEpochMs - twin))
     }
 
     /**
-     * Tray keys in order: the suggestion pinned to slot 1, then usage rank. Selecting never reorders. The Inbox
-     * passes `slots = Int.MAX_VALUE` so every key is returned and [categoryPages] pages them; with a smaller
-     * `slots`, a pick that is not visible (from the More sheet) takes the last slot.
+     * Tray keys in order: the suggestion pinned to slot 1, then usage rank. Selecting never reorders. A pick
+     * that is not among the first [slots] (from the More sheet) takes the last one.
      */
     fun categoryKeys(item: TransactionInboxItem, state: NotificationsUiState, slots: Int): List<CategoryKeyModel> {
         val chosenId: String? = item.transactionId
@@ -164,16 +183,6 @@ object InboxUiModels {
                 emoji = category.emoji.takeUnless { category.isBuiltIn }
             )
         }
-    }
-
-    /**
-     * Splits tray keys into pages of [pageSize]. Page 1 holds `pageSize - 1` keys plus More (`null`, always
-     * last on page 1); the rest are chunked by [pageSize]. Zero keys still yield one page with only More.
-     */
-    fun categoryPages(keys: List<CategoryKeyModel>, pageSize: Int): List<List<CategoryKeyModel?>> {
-        val size: Int = pageSize.coerceAtLeast(1)
-        val first: List<CategoryKeyModel?> = keys.take(size - 1) + listOf<CategoryKeyModel?>(null)
-        return listOf(first) + keys.drop(size - 1).chunked(size)
     }
 
     private fun identifierLine(item: TransactionInboxItem, text: InboxText): String? {
@@ -315,6 +324,26 @@ object InboxUiModels {
             categoryBudgets = state.categoryBudgets,
             nowEpochMs = nowEpochMs
         )
+    }
+
+    /** How much approving [item] adds to (or, for a refund, takes from) that month's spend. */
+    fun monthSpendDeltaMinor(
+        item: TransactionInboxItem,
+        preview: ApprovalPreview,
+        state: NotificationsUiState,
+        nowEpochMs: Long
+    ): Long? {
+        val candidate: TransactionEntity = state.transactions.firstOrNull { row -> row.id == item.transactionId }
+            ?: return null
+        // A deleted candidate contributes nothing, which gives the month total without it.
+        val before: ApprovalPreview = ApprovalPreview.calculate(
+            transactions = state.transactions,
+            candidate = candidate.copy(deletedAtEpochMs = 1L),
+            categoryId = null,
+            categoryBudgets = emptyList(),
+            nowEpochMs = nowEpochMs
+        )
+        return preview.monthSpendAfterMinor - before.monthSpendAfterMinor
     }
 
     fun categoryStreak(item: TransactionInboxItem, categoryId: String?, state: NotificationsUiState): Int {

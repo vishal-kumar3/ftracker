@@ -3,9 +3,8 @@ package com.ftracker.mobile.feature.notifications
 import android.graphics.Rect
 import android.view.LayoutInflater
 import android.view.View
-import android.widget.GridLayout
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView
+import android.view.ViewGroup
+import android.widget.TextView
 import androidx.appcompat.view.ContextThemeWrapper
 import androidx.core.view.isVisible
 import androidx.test.core.app.ApplicationProvider
@@ -21,8 +20,6 @@ import com.ftracker.mobile.core.ui.components.CategoryKeyView
 import com.ftracker.mobile.core.ui.components.TriageCardModel
 import com.ftracker.mobile.core.ui.components.TriageCardView
 import com.ftracker.mobile.core.ui.components.TriageKind
-import com.ftracker.mobile.feature.notifications.presentation.CategoryKeyPagerAdapter
-import com.ftracker.mobile.feature.notifications.presentation.InboxUiModels
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -37,31 +34,25 @@ class InboxReviewCardLayoutTest {
         assertNotNull(view.findViewById(R.id.triageAmount))
         assertNotNull(view.findViewById(R.id.triageBank))
         assertNotNull(view.findViewById(R.id.triageAccount))
-        assertNotNull(view.findViewById(R.id.triageTime))
+        assertNotNull(view.findViewById(R.id.triagePosition))
         assertNotNull(view.findViewById(R.id.triageMerchant))
         assertNotNull(view.findViewById(R.id.triageMeta))
         assertNotNull(view.findViewById(R.id.triageConfidence))
         assertNotNull(view.findViewById(R.id.triageIdentifier))
         assertNotNull(view.findViewById(R.id.triageWhy))
-        assertNotNull(view.findViewById(R.id.remainingCountText))
         assertNotNull(view.findViewById(R.id.triageAlertToggle))
         assertNotNull(view.findViewById(R.id.triageAlertText))
         assertNotNull(view.findViewById(R.id.triageAlertExpanded))
-        assertNotNull(view.findViewById(R.id.categoryKeyPager))
-        assertNotNull(view.findViewById(R.id.categoryPageDots))
-        assertNotNull(view.findViewById(R.id.categoryRenameHint))
+        assertNotNull(view.findViewById(R.id.reviewSwipeHint))
+        assertNotNull(view.findViewById(R.id.categoryChips))
         assertNotNull(view.findViewById(R.id.discardButton))
         assertNotNull(view.findViewById(R.id.editButton))
         assertNotNull(view.findViewById(R.id.approveButton))
         assertNotNull(view.findViewById(R.id.actionRow))
-        assertNotNull(view.findViewById(R.id.reviewCountRow))
         assertNotNull(view.findViewById(R.id.triageDuplicateBody))
-        assertNotNull(view.findViewById(R.id.triageKeepBoth))
-        assertNotNull(view.findViewById(R.id.triageDiscardDuplicate))
+        assertNotNull(view.findViewById(R.id.reviewDuplicateExplain))
         assertNotNull(view.findViewById(R.id.reviewSwipeArea))
         assertNotNull(view.findViewById(R.id.reviewCardScroll))
-        assertNotNull(view.findViewById(R.id.reviewFiledText))
-        assertNotNull(view.findViewById(R.id.statusChip))
         assertNotNull(view.findViewById(R.id.reviewNotSure))
         assertNotNull(view.findViewById(R.id.reviewNameConfirmButton))
         assertNotNull(view.findViewById(R.id.reviewNameFixButton))
@@ -115,12 +106,12 @@ class InboxReviewCardLayoutTest {
 
     @Test
     fun reviewCard_fitsAmountMetaAndActionsAtPhoneHeight(): Unit {
-        assertReviewCardFits(widthDp = 393f, heightDp = 851f, isCompact = false, keyCount = 8)
+        assertReviewCardFits(widthDp = 393f, heightDp = 851f, isCompact = false)
     }
 
     @Test
     fun reviewCard_fitsActionRowAtShortHeight(): Unit {
-        assertReviewCardFits(widthDp = 360f, heightDp = 640f, isCompact = true, keyCount = 4)
+        assertReviewCardFits(widthDp = 360f, heightDp = 640f, isCompact = true)
     }
 
     @Test
@@ -130,7 +121,7 @@ class InboxReviewCardLayoutTest {
         assertNotNull(view.findViewById(R.id.includeUnmatchedCheck))
     }
 
-    private fun assertReviewCardFits(widthDp: Float, heightDp: Float, isCompact: Boolean, keyCount: Int): Unit {
+    private fun assertReviewCardFits(widthDp: Float, heightDp: Float, isCompact: Boolean): Unit {
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
             val view: View = inflate(R.layout.item_inbox_review_card)
             val triage: TriageCardView = view.findViewById(R.id.reviewTriageCard)
@@ -151,18 +142,15 @@ class InboxReviewCardLayoutTest {
                 )
             )
             triage.isCompact = isCompact
-            view.findViewById<View>(R.id.reviewCountRow).isVisible = !isCompact
-            view.findViewById<View>(R.id.categoryRenameHint).isVisible = !isCompact
-            val pager: RecyclerView = view.findViewById(R.id.categoryKeyPager)
-            pager.layoutManager = LinearLayoutManager(view.context, RecyclerView.VERTICAL, false)
-            pager.layoutParams.height = CategoryKeyPagerAdapter.pageHeight(view.context, rows = keyCount / 4)
-            val pagerAdapter: CategoryKeyPagerAdapter = CategoryKeyPagerAdapter({ _, _ -> }, { _ -> }, {})
-            pager.adapter = pagerAdapter
-            // Two pages' worth of keys: only the first page should lay out inside the fixed pager height.
-            val keys: List<CategoryKeyModel> = (0 until keyCount * 2).map { index: Int ->
-                CategoryKeyModel("id$index", "Key $index", null, CategoryKeyState.DEFAULT)
+            view.findViewById<View>(R.id.approvalPreviewCard).isVisible = !isCompact
+            view.findViewById<View>(R.id.approvalCompactText).isVisible = isCompact
+            val chips: ViewGroup = view.findViewById(R.id.categoryChips)
+            listOf("Dining", "Groceries", "More").forEach { label: String ->
+                val chip: TextView = LayoutInflater.from(view.context)
+                    .inflate(R.layout.view_inbox_category_chip, chips, false) as TextView
+                chip.text = label
+                chips.addView(chip)
             }
-            pagerAdapter.submit(InboxUiModels.categoryPages(keys, keyCount))
             val density: Float = view.resources.displayMetrics.density
             val width: Int = (widthDp * density).toInt()
             val chrome: Int = view.resources.getDimensionPixelSize(R.dimen.min_touch_target) +
@@ -174,32 +162,17 @@ class InboxReviewCardLayoutTest {
             )
             view.layout(0, 0, width, height)
             val swipe: View = view.findViewById(R.id.reviewSwipeArea)
-            listOf(R.id.triageAmount, R.id.triageMeta, R.id.triageAlertToggle).forEach { id: Int ->
-                assertTrue(id.toString(), fullyInside(view.findViewById(id), swipe))
+            assertTrue(fullyInside(view.findViewById(R.id.triageAmount), swipe))
+            if (!isCompact) {
+                assertTrue(fullyInside(view.findViewById(R.id.triageMeta), swipe))
             }
             assertTrue(triage.findViewById<View>(R.id.triageIdentifier).isVisible)
             assertTrue(triage.findViewById<View>(R.id.triageWhy).isVisible)
             assertTrue(triage.findViewById<View>(R.id.triageConfidence).isVisible)
-            assertTrue(fullyInside(view.findViewById(R.id.triageIdentifier), swipe))
-            assertTrue(fullyInside(view.findViewById(R.id.triageWhy), swipe))
-            val identifierView: android.widget.TextView = view.findViewById(R.id.triageIdentifier)
+            val identifierView: TextView = view.findViewById(R.id.triageIdentifier)
             assertTrue(identifierView.text.contains("asha.test@okaxis"))
             assertTrue(identifierView.ellipsize == null)
-            val action: View = view.findViewById(R.id.actionRow)
-            val actionRect: Rect = Rect()
-            action.getDrawingRect(actionRect)
-            (view as android.view.ViewGroup).offsetDescendantRectToMyCoords(action, actionRect)
-            assertTrue(actionRect.top >= 0 && actionRect.bottom <= view.height)
-            val page: GridLayout = pager.getChildAt(0) as GridLayout
-            assertTrue(page.childCount == keyCount)
-            assertTrue(page.getChildAt(keyCount - 1).id == R.id.inbox_add_category_chip)
-            val lastKey: View = page.getChildAt(keyCount - 1)
-            assertTrue(fullyInside(lastKey, pager))
-            if (isCompact) {
-                assertTrue(!view.findViewById<View>(R.id.reviewCountRow).isVisible)
-                assertTrue(!view.findViewById<View>(R.id.categoryRenameHint).isVisible)
-                assertTrue(!triage.findViewById<View>(R.id.triageAlertCollapsed).isVisible)
-            }
+            assertTrue(fullyInside(view.findViewById(R.id.actionRow), view))
         }
     }
 

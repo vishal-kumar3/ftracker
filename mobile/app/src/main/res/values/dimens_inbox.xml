@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="inbox_notch_size">20dp</dimen>
+    <dimen name="inbox_notch_offset">-10dp</dimen>
+    <dimen name="inbox_dash_width">6dp</dimen>
+    <dimen name="inbox_dash_gap">4dp</dimen>
+    <dimen name="inbox_budget_bar_height">6dp</dimen>
+    <dimen name="inbox_chip_height">40dp</dimen>
+    <integer name="inbox_category_chips">2</integer>
+</resources>

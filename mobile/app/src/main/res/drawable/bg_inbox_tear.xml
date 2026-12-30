@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="line">
+    <stroke
+        android:width="@dimen/comp_stroke"
+        android:color="@color/c_border_strong"
+        android:dashGap="@dimen/inbox_dash_gap"
+        android:dashWidth="@dimen/inbox_dash_width" />
+</shape>
