@@ -45,6 +45,16 @@ object HomeAttention {
             state.ledgerQuery.isBlank()
     }
 
+    /** Capture is on and nothing has arrived yet. */
+    fun isWaitingForFirstAlert(state: HomeUiState): Boolean {
+        return state.periodSpend != null &&
+            !state.hasTransactions &&
+            state.isListenerEnabled &&
+            state.isCaptureLikelyAlive &&
+            state.pendingCount == 0 &&
+            state.dueTimelineItems.isEmpty()
+    }
+
     fun showsAllClear(state: HomeUiState): Boolean {
         return state.periodSpend != null && !isFirstRun(state) && needsRows(state).isEmpty()
     }

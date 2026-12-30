@@ -44,6 +44,7 @@ import java.nio.charset.StandardCharsets
 class FirstRunFragment : Fragment() {
     private var binding: FragmentFirstRunBinding? = null
     private var didRequestAccess: Boolean = false
+    private var isShowingCards: Boolean = false
     private var accountRows: Map<String, AccountRowViews> = emptyMap()
     private var renderedAccountIds: List<String> = emptyList()
     private val viewModel: FirstRunViewModel by viewModels()
@@ -66,6 +67,14 @@ class FirstRunFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?): Unit {
         super.onViewCreated(view, savedInstanceState)
         val viewBinding: FragmentFirstRunBinding = binding!!
+        if (savedInstanceState != null) {
+            didRequestAccess = savedInstanceState.getBoolean(KEY_DID_REQUEST_ACCESS)
+            isShowingCards = savedInstanceState.getBoolean(KEY_SHOWING_CARDS)
+        }
+        // The view is rebuilt on rotation and on the way back from "Add another card".
+        if (isShowingCards) {
+            showCards()
+        }
         viewBinding.welcomeGetStartedButton.setOnClickListener {
             HapticFeedbacks.performConfirm(it)
             showNotificationAccessSheet()
@@ -142,6 +151,12 @@ class FirstRunFragment : Fragment() {
                 }
             }
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle): Unit {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(KEY_DID_REQUEST_ACCESS, didRequestAccess)
+        outState.putBoolean(KEY_SHOWING_CARDS, isShowingCards)
     }
 
     override fun onDestroyView(): Unit {
@@ -245,11 +260,13 @@ class FirstRunFragment : Fragment() {
     }
 
     private fun showCards(): Unit {
+        isShowingCards = true
         binding?.welcomePage?.isVisible = false
         binding?.cardsPage?.isVisible = true
     }
 
     private fun showWelcome(): Unit {
+        isShowingCards = false
         binding?.welcomePage?.isVisible = true
         binding?.cardsPage?.isVisible = false
     }
@@ -336,7 +353,10 @@ class FirstRunFragment : Fragment() {
         sheetBinding.importSkippedCount.text = skipped.toString()
         sheetBinding.seeSpendsButton.setOnClickListener {
             dialog.dismiss()
-            findNavController().navigate(R.id.action_global_spends)
+            // Leave first run behind so Back from Spends goes Home, not to the welcome page.
+            val navController = findNavController()
+            navigateHome()
+            navController.navigate(R.id.action_global_spends)
         }
         dialog.setContentView(content)
         dialog.setOnShowListener { dialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED }
@@ -348,4 +368,9 @@ class FirstRunFragment : Fragment() {
         val limitInput: TextInputEditText?,
         val limitLayout: TextInputLayout?
     )
+
+    private companion object {
+        const val KEY_DID_REQUEST_ACCESS: String = "did_request_access"
+        const val KEY_SHOWING_CARDS: String = "showing_cards"
+    }
 }

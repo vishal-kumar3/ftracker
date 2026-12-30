@@ -102,14 +102,18 @@ class RoomTransactionInboxRepository(
     private val csvLedgerParser: CsvLedgerParser = CsvLedgerParser(),
     private val onStatementCaptured: ((CardStatementEntity) -> Unit)? = null,
     private val ruleStore: MerchantRuleStore? = null,
-    private val isFamiliarAutoFileEnabled: () -> Boolean = { true }
+    private val isFamiliarAutoFileEnabled: () -> Boolean = { true },
+    private val onUserApproved: (String) -> Unit = {}
 ) : TransactionInboxRepository {
+    override fun observeRemovedCount(sinceEpochMs: Long): Flow<Int> = dao.removedSince(sinceEpochMs)
+
     override fun observeCaptureCounts(dayStartEpochMs: Long): Flow<CaptureCounts> =
         combine(
             dao.readSince(dayStartEpochMs),
-            dao.notUnderstoodSince(dayStartEpochMs)
-        ) { readCount: Int, notUnderstoodCount: Int ->
-            CaptureCounts(readCount, notUnderstoodCount)
+            dao.notUnderstoodSince(dayStartEpochMs),
+            dao.lastAlertSince(dayStartEpochMs)
+        ) { readCount: Int, notUnderstoodCount: Int, lastAlertAtEpochMs: Long? ->
+            CaptureCounts(readCount, notUnderstoodCount, lastAlertAtEpochMs)
         }
 
     override suspend fun assignAccount(transactionId: String, accountId: String, rememberAlias: Boolean): Boolean {
@@ -868,6 +872,7 @@ class RoomTransactionInboxRepository(
 
     override suspend fun approve(transactionId: String, categoryId: String?): Boolean {
         val approved: Boolean = approveRow(transactionId, categoryId)
+        if (approved) onUserApproved(transactionId)
         if (approved && categoryId != null) learnCounterparty(transactionId, categoryId)
         return approved
     }
@@ -969,6 +974,7 @@ class RoomTransactionInboxRepository(
             approveAccountIfAllowed(accountId)
             relinkCardPayments(existing, dao.findTransactionById(update.transactionId))
             learnCounterparty(update.transactionId, update.categoryId)
+            if (existing?.isReviewed == false) onUserApproved(update.transactionId)
         }
         return wasUpdated
     }

@@ -12,6 +12,8 @@ import com.ftracker.mobile.feature.transactions.domain.ExportPrivacy
 interface TransactionInboxRepository {
     fun observeInbox(): Flow<List<TransactionInboxItem>>
     fun observeCaptureCounts(dayStartEpochMs: Long): Flow<CaptureCounts> = flowOf(CaptureCounts())
+    /** Alerts the user removed from Inbox since [sinceEpochMs]. */
+    fun observeRemovedCount(sinceEpochMs: Long): Flow<Int> = flowOf(0)
     suspend fun capture(input: TransactionAlertInput, result: TransactionParseResult): Unit
     suspend fun reparseUnmatchedAlerts(): Int
     suspend fun unmatchedAlertForTeach(alertId: String): UnmatchedTeachAlert? = null

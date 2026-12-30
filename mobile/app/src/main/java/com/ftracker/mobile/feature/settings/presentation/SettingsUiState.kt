@@ -20,5 +20,6 @@ data class SettingsUiState(
     val readTodayCount: Int = 0,
     val notUnderstoodTodayCount: Int = 0,
     val toCheckCount: Int = 0,
+    val lastAlertAtEpochMs: Long? = null,
     val upcomingDueItems: List<DueTimelineItem> = emptyList()
 )
