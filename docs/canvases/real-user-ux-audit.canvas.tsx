@@ -174,13 +174,13 @@ export default function RealUserUxAudit() {
             "What’s my spend this period?",
             "7/10",
             "Opened Home; searched KIRANA; tapped the kirana row and saved Groceries",
-            "Hero ₹75. This month lists the reviewed kirana debit. Search miss shows an empty state. Recategorize stuck Groceries on the row. Settings → Budgets / Merchant rules edit Room. That run had no prior-month ledger browse. S12 code adds Month tabs for period comparisons, budgets, and Adds up; not device-validated. ADB 20 Dec UI pass: Needs you first, comparison causes collapsed, Add a spend / tap-to-edit open a sheet.",
+            "Hero ₹75. This month lists the reviewed kirana debit. Search miss shows an empty state. Recategorize stuck Groceries on the row. Settings → Budgets / Merchant rules edit Room. Rules now use a list + add/edit sheet; the editor counts matching unreviewed Inbox items with MerchantRuleMatcher (layout compiled, not device-validated). That run had no prior-month ledger browse. S12 code adds Month tabs for period comparisons, budgets, and Adds up; not device-validated. ADB 20 Dec UI pass: Needs you first, comparison causes collapsed, Add a spend / tap-to-edit open a sheet.",
           ],
           [
             "When is the card due / how much available?",
             "8/10",
             "Accounts + HDFC ••••0384 detail + Mark paid",
-            "ADB 14 Aug: list Mark paid → Statement marked paid + Undo paid. Header Add visible, no FAB. Card detail Cancel chevron; cashback row is Cashback; statements show min/paid. Credit cards require a typed limit.",
+            "ADB 14 Aug: list Mark paid → Statement marked paid + Undo paid. Header Add visible, no FAB. Card detail Cancel chevron; cashback row is Cashback; statements show min/paid. Credit cards require a typed limit. Card-detail MarkStatementPaid now emits the same Undo effect as the due list.",
           ],
           [
             "Export / dashboard on laptop",
@@ -365,7 +365,7 @@ export default function RealUserUxAudit() {
             "Shipped",
             "Settings",
             "Budgets and merchant rules can be set on the phone",
-            "Settings → Budgets / Merchant rules. replaceBudgets / replaceRules. isBudgetable excludes income/transfer/refund/cashback/repayment. Layout inflate: BudgetsRulesLayoutTest.",
+            "Settings → Budgets / Merchant rules. replaceBudgets / replaceRules. isBudgetable excludes income/transfer/refund/cashback/repayment. Rules use the Organise list/editor frames and count matching unreviewed Inbox items with MerchantRuleMatcher. BudgetsRulesLayoutTest compiles; not device-validated.",
           ],
           [
             "Medium",
@@ -428,7 +428,7 @@ export default function RealUserUxAudit() {
             "Shipped",
             "Accounts list Mark paid",
             "Mark paid on the due list has toast Undo",
-            "ADB 20 Dec synthetic SBI ••••6402: Statement marked paid + Undo paid. Swipe dismissed the toast. Paid-group Undo paid button kept.",
+            "ADB 20 Dec synthetic SBI ••••6402: Statement marked paid + Undo paid. Swipe dismissed the toast. Paid-group Undo paid button kept. Card-detail ViewModel now handles UndoMarkPaid and emits StatementMarkedPaid; code-tested, not device-validated.",
           ],
           [
             "Low",
@@ -615,7 +615,7 @@ export default function RealUserUxAudit() {
           ],
           [
             "Statement PDF import, budgets, merchant rules",
-            "Historical walkthrough before S12: budgets / merchant rules were in Settings, and no budget comparison appeared (no caps set). S12 later adds the Month budget editor; not device-tested.",
+            "Historical walkthrough before S12: budgets / merchant rules were in Settings, and no budget comparison appeared (no caps set). S12 later adds the Month budget editor; not device-tested. S15 rules list/editor now compiles with Inbox match counts, not device-tested.",
           ],
           [
             "CSV SAF picker, Clear inbox confirm-complete, bulk select",

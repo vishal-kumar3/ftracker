@@ -91,7 +91,17 @@
         <item quantity="other">Matches %1$d spends waiting in Inbox</item>
     </plurals>
     <string name="organise_rule_matches_note">%1$s. Approved spends do not change.</string>
+    <string name="organise_rule_matches_help">Approved spends do not change.</string>
+    <string name="organise_rule_row_format">“%1$s” → %2$s</string>
+    <string name="organise_rule_edit_content_description">Edit rule for %1$s, suggests %2$s</string>
+    <plurals name="organise_rule_month_spends">
+        <item quantity="one">%1$d spend in %2$s</item>
+        <item quantity="other">%1$d spends in %2$s</item>
+    </plurals>
     <string name="organise_rule_invalid">Enter the name to match.</string>
+    <string name="organise_rule_more_categories">More</string>
+    <string name="organise_rule_save">Save rule</string>
+    <string name="organise_sheet_close">Close</string>
     <string name="organise_rule_saved">Rule saved</string>
     <string name="organise_rule_deleted">Rule deleted</string>
     <string name="organise_rule_delete">Delete rule</string>
