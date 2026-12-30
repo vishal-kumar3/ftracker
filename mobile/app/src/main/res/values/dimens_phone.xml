@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="phone_section_gap">24dp</dimen>
+    <dimen name="phone_row_gap">8dp</dimen>
+    <dimen name="phone_sheet_horizontal">24dp</dimen>
+    <dimen name="phone_first_run_art_width">320dp</dimen>
+    <dimen name="phone_first_run_art_height">320dp</dimen>
+    <dimen name="phone_first_run_card_width">160dp</dimen>
+    <dimen name="phone_first_run_card_height">240dp</dimen>
+    <dimen name="phone_sheet_max_height">720dp</dimen>
+</resources>

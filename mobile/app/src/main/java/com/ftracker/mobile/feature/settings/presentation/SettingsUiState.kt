@@ -1,5 +1,6 @@
 package com.ftracker.mobile.feature.settings.presentation
 
+import com.ftracker.mobile.feature.accounts.domain.DueTimelineItem
 import com.ftracker.mobile.feature.settings.ThemePreference
 
 data class SettingsUiState(
@@ -12,5 +13,12 @@ data class SettingsUiState(
     val errorMessage: String? = null,
     val areDueRemindersEnabled: Boolean = false,
     val isFamiliarAutoFileEnabled: Boolean = true,
-    val themePreference: ThemePreference = ThemePreference.SYSTEM
+    val themePreference: ThemePreference = ThemePreference.SYSTEM,
+    val isListenerEnabled: Boolean = false,
+    val isCaptureLikelyAlive: Boolean = false,
+    val isBatteryUnrestricted: Boolean = false,
+    val readTodayCount: Int = 0,
+    val notUnderstoodTodayCount: Int = 0,
+    val toCheckCount: Int = 0,
+    val upcomingDueItems: List<DueTimelineItem> = emptyList()
 )

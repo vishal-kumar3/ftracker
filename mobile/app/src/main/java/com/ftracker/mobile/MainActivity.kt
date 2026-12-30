@@ -7,16 +7,23 @@ import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.view.updateLayoutParams
+import androidx.core.app.NotificationManagerCompat
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavController
 import androidx.navigation.fragment.NavHostFragment
 import androidx.navigation.ui.NavigationUI
+import com.ftracker.mobile.feature.onboarding.FirstRunGate
+import com.ftracker.mobile.feature.onboarding.FirstRunPreferences
 import com.ftracker.mobile.core.ui.HapticFeedbacks
 import com.ftracker.mobile.core.ui.applySystemBarInsets
 import com.ftracker.mobile.core.ui.components.ToastModel
 import com.ftracker.mobile.databinding.ActivityMainBinding
 import com.ftracker.mobile.feature.accounts.presentation.CardDetailFragment
 import com.ftracker.mobile.feature.accounts.reminders.StatementDueScheduler
+import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
 import com.google.android.material.bottomnavigation.BottomNavigationView
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
@@ -74,6 +81,7 @@ class MainActivity : AppCompatActivity() {
         }
         if (savedInstanceState == null) {
             openCardFromIntent(intent)
+            maybeOpenFirstRun(navController)
         }
     }
 
@@ -125,5 +133,32 @@ class MainActivity : AppCompatActivity() {
             R.id.action_global_cardDetail,
             CardDetailFragment.args(accountId)
         )
+    }
+
+    private fun maybeOpenFirstRun(navController: NavController): Unit {
+        val preferences: FirstRunPreferences = FirstRunPreferences(applicationContext)
+        if (preferences.hasBeenSeen()) {
+            return
+        }
+        val isListenerEnabled: Boolean = NotificationManagerCompat
+            .getEnabledListenerPackages(applicationContext)
+            .contains(packageName)
+        lifecycleScope.launch {
+            val application: FtrackerApplication = application as FtrackerApplication
+            val transactions: List<TransactionEntity> =
+                application.accountRepository.observeActiveTransactions().first()
+            val hasLedgerRows: Boolean = transactions.any { transaction ->
+                transaction.deletedAtEpochMs == null && transaction.isReviewed
+            }
+            val shouldShow: Boolean = FirstRunGate.shouldShow(
+                hasNotificationAccess = isListenerEnabled,
+                hasLedgerRows = hasLedgerRows,
+                hasBeenSeen = preferences.hasBeenSeen()
+            )
+            preferences.markSeen()
+            if (shouldShow && navController.currentDestination?.id == R.id.homeFragment) {
+                navController.navigate(R.id.action_global_firstRun)
+            }
+        }
     }
 }

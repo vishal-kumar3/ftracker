@@ -3,6 +3,7 @@ package com.ftracker.mobile.feature.settings.presentation
 import com.ftracker.mobile.feature.settings.ThemePreference
 
 sealed interface SettingsEvent {
+    data object RefreshCaptureStatus : SettingsEvent
     data object StartSync : SettingsEvent
     data object StopSync : SettingsEvent
     data object CopyAddress : SettingsEvent
