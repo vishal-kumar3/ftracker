@@ -570,9 +570,10 @@ object EditTransactionDialog {
         val none: String = context.getString(R.string.addedit_row_note_empty)
         val accountName: String = account?.displayName ?: context.getString(R.string.addedit_cash)
         val accountDetail: String = account?.let { row ->
-            listOf(row.displayName, maskedAccount(row))
+            val name: String = row.displayName.filterNot(Char::isWhitespace)
+            // Default names like "Account ••••1234" already carry the digits.
+            listOf(row.displayName, maskedAccount(row).takeUnless { name.contains(it.filterNot(Char::isWhitespace)) }.orEmpty())
                 .filter { part -> part.isNotBlank() }
-                .distinctBy { part -> part.filterNot(Char::isWhitespace) }
                 .joinToString(", ")
         } ?: accountName
         bindCard(context, binding, item, account, kind, occurredAtEpochMs)
