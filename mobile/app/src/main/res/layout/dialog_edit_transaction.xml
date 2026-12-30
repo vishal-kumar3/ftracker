@@ -136,12 +136,12 @@
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/merchantInput"
                         android:layout_width="0dp"
-                        android:layout_height="@dimen/size_touch_min"
+                        android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:background="@null"
                         android:hint="@string/addedit_merchant_empty"
                         android:inputType="textCapSentences"
-                        android:maxLines="1"
+                        android:minHeight="@dimen/size_touch_min"
                         android:textAppearance="@style/TextAppearance.Ftracker.Title.M"
                         android:textColor="@color/card_on_ink"
                         android:textColorHint="@color/card_on_ink_muted" />
@@ -178,6 +178,7 @@
                         android:layout_weight="1"
                         android:accessibilityLiveRegion="polite"
                         android:background="@null"
+                        android:digits="0123456789.,"
                         android:inputType="numberDecimal"
                         android:maxLines="1"
                         android:minHeight="@dimen/size_touch_min"

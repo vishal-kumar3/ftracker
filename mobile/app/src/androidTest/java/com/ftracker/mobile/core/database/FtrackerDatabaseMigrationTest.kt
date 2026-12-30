@@ -542,6 +542,61 @@ class FtrackerDatabaseMigrationTest {
 
     @Test
     @Throws(IOException::class)
+    fun migrate25To26KeepsPartPaymentsAsHandRecordsAndDefaultsOptIns(): Unit {
+        val name: String = "migration-test-v25-hand-payments"
+        helper.createDatabase(name, 25).apply {
+            execSQL(
+                """
+                INSERT INTO accounts (id, displayName, kind, currencyCode, isArchived, isApproved, createdAtEpochMs,
+                    updatedAtEpochMs, utilizationTargetPercent)
+                VALUES ('acc-1', 'Test card', 'CREDIT_CARD', 'INR', 0, 1, 1, 1, 30)
+                """.trimIndent()
+            )
+            execSQL(
+                """
+                INSERT INTO counterparties (id, kind, displayName, createdAtEpochMs, updatedAtEpochMs)
+                VALUES ('cp-1', 'MERCHANT', 'Test Cafe', 1, 1)
+                """.trimIndent()
+            )
+            execSQL(
+                """
+                INSERT INTO card_statements (id, accountId, totalDueMinor, dueDateEpochMs, paidMinor, status,
+                    createdAtEpochMs, updatedAtEpochMs)
+                VALUES ('st-part', 'acc-1', 10000, 100, 2500, 'PARTIAL', 1, 7),
+                    ('st-paid', 'acc-1', 10000, 100, 10000, 'PAID', 1, 7)
+                """.trimIndent()
+            )
+            // Another bill's detected repayment must never be matched to st-part's hand record.
+            execSQL("INSERT INTO statement_payments (statementId, transactionId, amountMinor) VALUES ('st-paid', 'txn-a', 10000)")
+            close()
+        }
+        helper.runMigrationsAndValidate(name, 26, true, FtrackerDatabase.MIGRATION_25_26).use { db ->
+            db.query("SELECT excludedTransactionIds FROM statement_hand_payments").use { cursor ->
+                assert(cursor.moveToFirst())
+                assert(cursor.getString(0) == "txn-a")
+            }
+            db.query("SELECT statementId, amountMinor, recordedAtEpochMs, matchedMinor FROM statement_hand_payments")
+                .use { cursor ->
+                    assert(cursor.count == 1)
+                    assert(cursor.moveToFirst())
+                    assert(cursor.getString(0) == "st-part")
+                    assert(cursor.getLong(1) == 2_500L)
+                    assert(cursor.getLong(2) == 7L)
+                    assert(cursor.getLong(3) == 0L)
+                }
+            db.query("SELECT isOwnAccount FROM accounts").use { cursor ->
+                assert(cursor.moveToFirst())
+                assert(cursor.getInt(0) == 1)
+            }
+            db.query("SELECT isAutoApproveAllowed FROM counterparties").use { cursor ->
+                assert(cursor.moveToFirst())
+                assert(cursor.getInt(0) == 1)
+            }
+        }
+    }
+
+    @Test
+    @Throws(IOException::class)
     fun migrate23To24AddsCounterpartyIdToMerchantRules(): Unit {
         val name: String = "migration-test-v23-counterparty-rule"
         helper.createDatabase(name, 23).apply {

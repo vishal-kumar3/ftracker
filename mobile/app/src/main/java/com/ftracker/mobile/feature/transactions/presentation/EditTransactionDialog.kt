@@ -26,6 +26,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.os.bundleOf
 import androidx.core.view.isVisible
 import androidx.core.widget.NestedScrollView
+import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
@@ -50,6 +51,7 @@ import com.ftracker.mobile.feature.pickers.domain.PickerOption
 import com.ftracker.mobile.feature.pickers.presentation.OptionPickerDialog
 import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
 import com.ftracker.mobile.feature.transactions.domain.ApprovalPreview
+import com.ftracker.mobile.feature.transactions.domain.BankMessage
 import com.ftracker.mobile.feature.transactions.domain.LedgerCategories
 import com.ftracker.mobile.feature.transactions.domain.LedgerCategory
 import com.ftracker.mobile.feature.transactions.domain.ManualTransactionCreate
@@ -150,9 +152,9 @@ object EditTransactionDialog {
     ): Unit {
         val context: Context = fragment.requireContext()
         val dialogBinding: DialogEditTransactionBinding = DialogEditTransactionBinding.inflate(fragment.layoutInflater)
-        val activeAccounts: List<AccountEntity> = accounts.filter { account ->
+        val activeAccounts: MutableList<AccountEntity> = accounts.filter { account ->
             account.deletedAtEpochMs == null && !account.isArchived
-        }
+        }.toMutableList()
         val typeLabels: List<String> = listOf(
             context.getString(R.string.type_debit),
             context.getString(R.string.type_credit),
@@ -170,11 +172,18 @@ object EditTransactionDialog {
         var rememberDigits: Boolean = false
         lateinit var sheet: BottomSheetDialog
         var merchantPageId: String? = item?.counterpartyId
-        if (item != null && item.sourcePackage.isNotBlank()) {
-            dialogBinding.notificationContentText.text = listOf(item.title, item.text)
+        // Home, Spends and card detail pass ledger rows without the alert, so it is loaded below.
+        var shownItem: TransactionInboxItem? = if (item?.sourcePackage == MANUAL_SOURCE_PACKAGE) {
+            item.copy(sourcePackage = "")
+        } else {
+            item
+        }
+        val bindMessage: (String, String) -> Unit = { title, message ->
+            dialogBinding.notificationContentText.text = listOf(title, message)
                 .filter { text -> text.isNotBlank() }
                 .joinToString("\n")
         }
+        shownItem?.takeIf { row -> row.sourcePackage.isNotBlank() }?.let { row -> bindMessage(row.title, row.text) }
         if (isCreate) {
             dialogBinding.transferCounterpartyTitle.isVisible = false
             dialogBinding.transferCounterpartySpinner.isVisible = false
@@ -184,8 +193,21 @@ object EditTransactionDialog {
             dialogBinding.backButton.setImageResource(R.drawable.ic_v3_back)
         }
         dialogBinding.amountInput.setText(
-            item?.amountMinor?.let { amount -> BigDecimal(amount).divide(MINOR_UNIT_MULTIPLIER).toPlainString() }.orEmpty()
+            AddEditFormats.groupAmount(
+                item?.amountMinor?.let { amount -> BigDecimal(amount).divide(MINOR_UNIT_MULTIPLIER).toPlainString() }.orEmpty()
+            )
         )
+        dialogBinding.amountInput.doAfterTextChanged { editable ->
+            val current: String = editable?.toString().orEmpty()
+            val grouped: String = AddEditFormats.groupAmount(current)
+            if (editable != null && grouped != current) {
+                val cursor: Int = dialogBinding.amountInput.selectionStart.coerceAtLeast(0)
+                val charsBefore: Int = current.take(cursor).count { char -> char != ',' }
+                editable.replace(0, editable.length, grouped)
+                dialogBinding.amountInput.setSelection(AddEditFormats.cursorAfter(editable.toString(), charsBefore))
+            }
+        }
+        wrapLongText(dialogBinding.merchantInput)
         dialogBinding.merchantInput.setText(item?.merchantName.orEmpty())
         dialogBinding.typeInput.setText(
             item?.type?.let { type -> formatTypeLabel(context, type) }
@@ -199,7 +221,9 @@ object EditTransactionDialog {
         )
         dialogBinding.instrumentInput.setText(item?.instrumentLastDigits.orEmpty())
         dialogBinding.noteInput.setText(item?.note.orEmpty())
-        dialogBinding.tagsInput.setText(item?.tags.orEmpty().joinToString(", "))
+        // Internal tags stay out of the field and are saved back with whatever the user typed.
+        var internalTags: List<String> = initialTags.filter(TransactionTags::isInternal)
+        dialogBinding.tagsInput.setText(initialTags.filterNot(TransactionTags::isInternal).joinToString(", "))
         val catalogIds: List<String> = if (categories.isEmpty()) {
             LedgerCategories.IDS
         } else {
@@ -225,8 +249,8 @@ object EditTransactionDialog {
             categoryIds,
             categories.ifEmpty { LedgerCategories.IDS.map { id -> fallbackCategory(id) } }
         )
-        val accountLabels: List<String> = listOf(context.getString(R.string.addedit_account_none)) +
-            activeAccounts.map { account -> account.displayName }
+        val accountLabels: MutableList<String> = (listOf(context.getString(R.string.addedit_account_none)) +
+            activeAccounts.map { account -> account.displayName }).toMutableList()
         val accountAdapter: ArrayAdapter<String> = ArrayAdapter(
             context,
             android.R.layout.simple_spinner_dropdown_item,
@@ -241,19 +265,30 @@ object EditTransactionDialog {
             bindRows(
                 context,
                 dialogBinding,
-                item,
+                shownItem,
                 activeAccounts.getOrNull(dialogBinding.accountSpinner.selectedItemPosition - 1),
                 selectedKind,
                 selectedOccurredAtEpochMs ?: item?.occurredAtEpochMs,
                 merchantPageId
             )
         }
-        val openAccountPicker: () -> Unit = {
+        lateinit var openAccountPicker: () -> Unit
+        val addAccount: () -> Unit = {
+            addAccountFromSheet(fragment) { account ->
+                activeAccounts.add(account)
+                accountAdapter.add(account.displayName)
+                dialogBinding.accountSpinner.setSelection(activeAccounts.size)
+                refresh()
+                openAccountPicker()
+            }
+        }
+        openAccountPicker = {
             showAccountPicker(
                 fragment,
-                item,
+                shownItem,
                 activeAccounts,
                 selectedAccountIndex = dialogBinding.accountSpinner.selectedItemPosition,
+                onAddNew = addAccount,
                 onUse = { accountId, shouldRemember ->
                     val index: Int = activeAccounts.indexOfFirst { account -> account.id == accountId }
                         .let { found -> if (found >= 0) found + 1 else 0 }
@@ -299,6 +334,17 @@ object EditTransactionDialog {
                 refresh()
             }
         }
+        if (item != null && item.sourcePackage.isBlank()) {
+            fragment.viewLifecycleOwner.lifecycleScope.launch {
+                val app: FtrackerApplication =
+                    fragment.activity?.application as? FtrackerApplication ?: return@launch
+                val message: BankMessage =
+                    app.transactionInboxRepository.bankMessage(item.alertId) ?: return@launch
+                shownItem = item.copy(sourcePackage = message.sourcePackage, title = message.title, text = message.text)
+                bindMessage(message.title, message.text)
+                refresh()
+            }
+        }
         if (item != null && !item.isReviewed) {
             showStreakReason(fragment, dialogBinding, item, categories)
         }
@@ -308,11 +354,12 @@ object EditTransactionDialog {
                     selectedKind = newKind
                     val mapped: TransactionMoneyKind = TransactionMoneyKindMapping.forEdit(
                         newKind,
-                        parseTags(dialogBinding.tagsInput.text?.toString().orEmpty()),
+                        internalTags + parseTags(dialogBinding.tagsInput.text?.toString().orEmpty()),
                         wasOneOff
                     )
+                    internalTags = mapped.tags.filter(TransactionTags::isInternal)
                     dialogBinding.typeInput.setText(formatTypeLabel(context, mapped.type), false)
-                    dialogBinding.tagsInput.setText(mapped.tags.joinToString(", "))
+                    dialogBinding.tagsInput.setText(mapped.tags.filterNot(TransactionTags::isInternal).joinToString(", "))
                     dialogBinding.screenSubtitle.text = subtitle(context, item, newKind)
                     refresh()
                 }
@@ -451,6 +498,7 @@ object EditTransactionDialog {
                 instrumentText = dialogBinding.instrumentInput.text?.toString().orEmpty(),
                 noteText = dialogBinding.noteInput.text?.toString().orEmpty(),
                 tagsText = dialogBinding.tagsInput.text?.toString().orEmpty(),
+                internalTags = internalTags,
                 categoryId = categoryId,
                 accountId = accountId,
                 transferCounterpartyAccountId = if (isCreate) null else counterpartyId,
@@ -516,13 +564,16 @@ object EditTransactionDialog {
         merchantPageId: String?
     ): Unit {
         val note: String = binding.noteInput.text?.toString().orEmpty().trim()
-        val tags: String = parseTags(binding.tagsInput.text?.toString().orEmpty()).joinToString(", ")
+        val tags: String = parseTags(binding.tagsInput.text?.toString().orEmpty())
+            .filterNot(TransactionTags::isInternal)
+            .joinToString(", ")
         val none: String = context.getString(R.string.addedit_row_note_empty)
         val accountName: String = account?.displayName ?: context.getString(R.string.addedit_cash)
         val accountDetail: String = account?.let { row ->
-            listOf(row.displayName, maskedAccount(row))
+            val name: String = row.displayName.filterNot(Char::isWhitespace)
+            // Default names like "Account ••••1234" already carry the digits.
+            listOf(row.displayName, maskedAccount(row).takeUnless { name.contains(it.filterNot(Char::isWhitespace)) }.orEmpty())
                 .filter { part -> part.isNotBlank() }
-                .distinctBy { part -> part.filterNot(Char::isWhitespace) }
                 .joinToString(", ")
         } ?: accountName
         bindCard(context, binding, item, account, kind, occurredAtEpochMs)
@@ -764,6 +815,7 @@ object EditTransactionDialog {
         item: TransactionInboxItem?,
         accounts: List<AccountEntity>,
         selectedAccountIndex: Int,
+        onAddNew: () -> Unit,
         onUse: (String?, Boolean) -> Unit
     ): Unit {
         val context: Context = fragment.requireContext()
@@ -834,6 +886,27 @@ object EditTransactionDialog {
             radios.add(radio)
             rows.addView(radio)
         }
+        rows.addView(
+            TextView(context).apply {
+                setText(R.string.addedit_add_account)
+                setTextAppearance(R.style.TextAppearance_Ftracker_Title_S)
+                setTextColor(context.getColor(R.color.c_text_primary))
+                gravity = Gravity.CENTER_VERTICAL
+                minHeight = px(context, R.dimen.comp_button_height_l)
+                setCompoundDrawablesRelative(
+                    secondaryIcon(context, R.drawable.ic_plus),
+                    null,
+                    secondaryIcon(context, R.drawable.ic_chevron_right),
+                    null
+                )
+                compoundDrawablePadding = px(context, R.dimen.space_12)
+                setPadding(px(context, R.dimen.space_16), px(context, R.dimen.space_12), px(context, R.dimen.space_16), px(context, R.dimen.space_12))
+                setOnClickListener {
+                    sheet.dismiss()
+                    onAddNew()
+                }
+            }
+        )
         content.addView(rows)
         content.addView(rememberGroup, spacedParams(context))
         updateSelection(selected)
@@ -1174,6 +1247,7 @@ object EditTransactionDialog {
         instrumentText: String,
         noteText: String,
         tagsText: String,
+        internalTags: List<String>,
         categoryId: String?,
         accountId: String?,
         transferCounterpartyAccountId: String?,
@@ -1211,7 +1285,7 @@ object EditTransactionDialog {
             return null
         }
         val rawTags: List<String> = tagsText.split(',').map { tag -> tag.trim() }.filter { tag -> tag.isNotEmpty() }
-        if (rawTags.size > TransactionTags.MAX_TAGS || rawTags.any { tag -> tag.length > TransactionTags.MAX_TAG_LENGTH }) {
+        if (internalTags.size + rawTags.size > TransactionTags.MAX_TAGS || rawTags.any { tag -> tag.length > TransactionTags.MAX_TAG_LENGTH }) {
             dialogBinding.tagsInput.error = context.getString(R.string.addedit_tags_invalid)
             return null
         }
@@ -1225,7 +1299,7 @@ object EditTransactionDialog {
             accountId = accountId,
             transferCounterpartyAccountId = transferCounterpartyAccountId,
             note = note,
-            tags = TransactionTags.normalize(rawTags),
+            tags = TransactionTags.normalize(internalTags + rawTags),
             categoryId = categoryId,
             occurredAtEpochMs = occurredAtEpochMs
         )
@@ -1360,7 +1434,7 @@ object EditTransactionDialog {
     }
 
     private fun parseAmountMinor(value: String): Long? {
-        val parsed: BigDecimal = value.trim().toBigDecimalOrNull() ?: return null
+        val parsed: BigDecimal = value.trim().replace(",", "").toBigDecimalOrNull() ?: return null
         if (parsed <= BigDecimal.ZERO || parsed.scale() > 2) {
             return null
         }
@@ -1384,6 +1458,7 @@ object EditTransactionDialog {
         }
     }
 
+    private const val MANUAL_SOURCE_PACKAGE: String = "manual.entry"
     private const val CARD_KIND: String = "CREDIT_CARD"
     private const val BANK_KIND: String = "BANK"
     private const val CHEVRON_DOWN: Float = 90f

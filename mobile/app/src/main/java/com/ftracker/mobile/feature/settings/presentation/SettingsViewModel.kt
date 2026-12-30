@@ -229,14 +229,16 @@ class SettingsViewModel internal constructor(
                 SettingsCaptureSummary(
                     readTodayCount = counts.readCount,
                     notUnderstoodTodayCount = counts.notUnderstoodCount,
-                    toCheckCount = inbox.count { item -> !item.isReviewed && item.hasParsedTransaction }
+                    toCheckCount = inbox.count { item -> !item.isReviewed && item.hasParsedTransaction },
+                    lastAlertAtEpochMs = counts.lastAlertAtEpochMs
                 )
             }.collect { summary ->
                 mutableUiState.update { current ->
                     current.copy(
                         readTodayCount = summary.readTodayCount,
                         notUnderstoodTodayCount = summary.notUnderstoodTodayCount,
-                        toCheckCount = summary.toCheckCount
+                        toCheckCount = summary.toCheckCount,
+                        lastAlertAtEpochMs = summary.lastAlertAtEpochMs
                     )
                 }
             }
@@ -296,6 +298,7 @@ class SettingsViewModel internal constructor(
     private data class SettingsCaptureSummary(
         val readTodayCount: Int,
         val notUnderstoodTodayCount: Int,
-        val toCheckCount: Int
+        val toCheckCount: Int,
+        val lastAlertAtEpochMs: Long?
     )
 }

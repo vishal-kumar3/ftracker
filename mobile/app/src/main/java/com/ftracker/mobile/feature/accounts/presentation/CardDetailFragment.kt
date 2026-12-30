@@ -68,20 +68,24 @@ import kotlinx.coroutines.launch
 class CardDetailFragment : Fragment() {
     private var binding: FragmentCardDetailBinding? = null
     private val viewModel: CardDetailViewModel by viewModels()
-    private val accountNameFor: (String?) -> String? = { accountId ->
-        viewModel.uiState.value.accounts.firstOrNull { account -> account.id == accountId }?.displayName
+    private val transferTitleFor: (TransactionEntity) -> String? = { row ->
+        // Name the other side of the move, not the account being viewed.
+        val state: CardDetailUiState = viewModel.uiState.value
+        val otherId: String? =
+            if (row.accountId == state.account?.id) row.transferCounterpartyAccountId else row.accountId
+        state.accounts.firstOrNull { account -> account.id == otherId }?.displayName
     }
     private val activityAdapter: CardDetailActivityAdapter = CardDetailActivityAdapter(
         onClick = ::showActivityEditDialog,
-        accountNameFor = accountNameFor
+        transferTitleFor = transferTitleFor
     )
     private val sinceBillAdapter: CardDetailActivityAdapter = CardDetailActivityAdapter(
         onClick = ::showActivityEditDialog,
-        accountNameFor = accountNameFor
+        transferTitleFor = transferTitleFor
     )
     private val paymentAdapter: CardDetailActivityAdapter = CardDetailActivityAdapter(
         onClick = ::showActivityEditDialog,
-        accountNameFor = accountNameFor
+        transferTitleFor = transferTitleFor
     )
     private val statementsAdapter: CardDetailStatementsAdapter = CardDetailStatementsAdapter { statement ->
         viewModel.selectBillOption("statement:${statement.id}")
@@ -137,7 +141,10 @@ class CardDetailFragment : Fragment() {
         viewBinding.billPickerButton.setOnClickListener { showBillPicker() }
         viewBinding.accountDetailTabs.setOnCheckedChangeListener { _, checkedId ->
             activeTabId = checkedId
-            renderTab(viewModel.uiState.value)
+            render(viewModel.uiState.value)
+        }
+        viewBinding.ownAccountRow.setOnCheckedChange { isOwn ->
+            viewModel.onEvent(AccountsEvent.SetOwnAccount(isOwn))
         }
         viewBinding.pointsToolbar.setSubtitle(R.string.card_detail_points_value_unknown)
         viewBinding.mergeCardRow.setOnClickListener { row ->
@@ -263,7 +270,7 @@ class CardDetailFragment : Fragment() {
         viewBinding.accountArt.setBackgroundResource(art)
         viewBinding.cardNameText.text = account.displayName
         ViewCompat.setAccessibilityHeading(viewBinding.cardNameText, true)
-        val bankOrKind: String = account.bankCode?.takeIf { value -> value.isNotBlank() }
+        val bankOrKind: String = account.bankCode?.takeIf { value -> value.isNotBlank() && value != "UNKNOWN" }
             ?: AccountCopy.kindLabel(requireContext(), account.kind)
         viewBinding.cardMetaText.text = getString(
             R.string.card_detail_art_meta,
@@ -398,7 +405,10 @@ class CardDetailFragment : Fragment() {
         if (selected == null) {
             return
         }
-        viewBinding.activityAmount.text = MoneyFormats.formatAbsolute(selected.amountMinor, account.currencyCode)
+        viewBinding.activityAmount.text = MoneyFormats.formatAbsolute(
+            selected.option.statement?.totalDueMinor ?: selected.amountMinor,
+            account.currencyCode
+        )
         val range: String = SpendLabels.range(
             selected.option.period.startDate,
             selected.option.period.endDateExclusive.minusDays(1),
@@ -465,9 +475,7 @@ class CardDetailFragment : Fragment() {
             tile.categoryTileAmount.text = MoneyFormats.formatAbsolute(entry.value, account.currencyCode)
             ViewCompat.setScreenReaderFocusable(tile.root, true)
         }
-        viewBinding.categoryTotalsScroll.isVisible =
-            activeTabId == R.id.tabSpends && categories.isNotEmpty() &&
-                (account.kind == "CREDIT_CARD" || !viewBinding.bankInOutSummary.isVisible)
+        viewBinding.categoryTotalsScroll.isVisible = activeTabId == R.id.tabSpends && categories.isNotEmpty()
     }
 
     private fun renderSinceLastBill(
@@ -562,6 +570,7 @@ class CardDetailFragment : Fragment() {
         val usedPct: Int = metrics?.utilizationPct ?: 0
         viewBinding.cardUtilizationProgress.progress = usedPct.coerceIn(0, 100)
         viewBinding.cardUtilizationProgress.isVisible = limit != null
+        viewBinding.cardLimitMetaText.isVisible = limit != null
         viewBinding.cardLimitMetaText.text = if (limit != null) {
             val threshold: Long = limit * account.utilizationTargetPercent / 100L
             getString(
@@ -608,6 +617,16 @@ class CardDetailFragment : Fragment() {
         viewBinding.accountIdentifiersButton.isVisible = isCard
         viewBinding.accountIdentifiersButtonBank.isVisible = !isCard
         viewBinding.editAccountButtonBank.isVisible = !isCard
+        viewBinding.ownAccountRow.isVisible = !isCard
+        viewBinding.ownAccountRow.bind(
+            ListRowModel(
+                title = getString(R.string.card_detail_own_account_title),
+                subtitle = getString(R.string.card_detail_own_account_hint),
+                iconRes = R.drawable.ic_check,
+                trailing = ListRowTrailing.SWITCH,
+                isChecked = account.isOwnAccount
+            )
+        )
         viewBinding.cardPrivacyHint.isVisible = isCard
         viewBinding.bankPrivacyHint.isVisible = !isCard
         val rewards: CardRewards? = state.rewards

@@ -123,6 +123,15 @@
                         android:layout_height="@dimen/comp_tile_xs"
                         app:bankMarkSize="small" />
 
+                    <com.google.android.material.imageview.ShapeableImageView
+                        android:id="@+id/triageCardArt"
+                        android:layout_width="@dimen/inbox_card_art_width"
+                        android:layout_height="@dimen/inbox_card_art_height"
+                        android:importantForAccessibility="no"
+                        android:scaleType="fitXY"
+                        android:visibility="gone"
+                        app:shapeAppearanceOverlay="@style/ShapeAppearance.Material3.Corner.ExtraSmall" />
+
                     <TextView
                         android:id="@+id/triageAccount"
                         android:layout_width="0dp"
@@ -340,37 +349,11 @@
                     android:textColor="@color/c_text_primary" />
 
                 <ImageView
-                    android:id="@+id/triageAlertChevron"
                     android:layout_width="@dimen/comp_icon_md"
                     android:layout_height="@dimen/comp_icon_md"
                     android:importantForAccessibility="no"
                     android:src="@drawable/ic_chevron_down"
                     app:tint="@color/c_text_secondary" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/triageAlertExpanded"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:paddingHorizontal="@dimen/space_16"
-                android:paddingBottom="@dimen/space_12"
-                android:visibility="gone">
-
-                <TextView
-                    android:id="@+id/triageAlertText"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:textAppearance="@style/TextAppearance.Ftracker.Body.S"
-                    android:textColor="@color/c_text_primary" />
-
-                <TextView
-                    android:id="@+id/triageAlertSource"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/space_4"
-                    android:textAppearance="@style/TextAppearance.Ftracker.Caption"
-                    android:textColor="@color/c_text_secondary" />
             </LinearLayout>
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>

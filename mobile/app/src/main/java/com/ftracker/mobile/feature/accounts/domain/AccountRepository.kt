@@ -88,7 +88,9 @@ data class StatementPaymentUpdate(
     val statementId: String,
     val paidMinor: Long,
     val status: String,
-    val updatedAtEpochMs: Long
+    val updatedAtEpochMs: Long,
+    /** Set by [AccountRepository.recordStatementPayment] so undo withdraws that record. */
+    val handPaymentId: String? = null
 )
 
 sealed interface CardMergeResult {
@@ -107,6 +109,7 @@ interface AccountRepository {
 
     /** Statement id → what linked repayments cover. Default empty keeps simple fakes working. */
     fun observeLinkedStatementSums(): Flow<Map<String, Long>> = kotlinx.coroutines.flow.flowOf(emptyMap())
+    fun observeHandPayments(): Flow<List<HandPayment>> = kotlinx.coroutines.flow.flowOf(emptyList())
     fun observeActiveTransactions(): Flow<List<TransactionEntity>>
     suspend fun listActiveAccounts(): List<AccountEntity>
     suspend fun createAccount(request: AccountCreateRequest): SyncMutationResult
@@ -167,6 +170,9 @@ interface AccountRepository {
     suspend fun listRewardEntriesForSync(afterUpdatedAtEpochMs: Long): List<RewardEntryEntity>
     /** Null [pointValueMilliRupees] clears the value; must be null or 1..100000 (up to ₹100 a point). */
     suspend fun setPointValue(accountId: String, pointValueMilliRupees: Int?): Boolean
+
+    /** False keeps money moved to or from this account counted as spend/income, never as an own transfer. */
+    suspend fun setOwnAccount(accountId: String, isOwn: Boolean): Boolean = false
 
     /** 0 turns the cue off; otherwise 1..100. Credit cards only. */
     suspend fun setUtilizationTarget(accountId: String, percent: Int): Boolean = false

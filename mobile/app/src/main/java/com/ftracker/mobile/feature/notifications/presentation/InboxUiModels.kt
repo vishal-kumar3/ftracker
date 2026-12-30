@@ -101,7 +101,12 @@ object InboxUiModels {
             bankCode = item.sourceBankCode,
             accountLabel = accountLabel,
             timeLabel = timeLabel,
-            amount = AmountModel(amountMinor = item.amountMinor ?: 0L, tone = tone, isSigned = true),
+            amount = AmountModel(
+                amountMinor = item.amountMinor ?: 0L,
+                tone = tone,
+                isSigned = item.type == TransactionType.CREDIT,
+                hideZeroPaise = true
+            ),
             merchant = merchant.orEmpty(),
             isMerchantUnknown = merchant == null,
             meta = if (channel == null) {
@@ -112,7 +117,6 @@ object InboxUiModels {
             kind = kind,
             creditPillText = if (kind == TriageKind.CREDIT) text.get(R.string.inbox_money_in_pill) else null,
             rawAlert = InboxRawAlert.body(item, unknown, text.get(R.string.notification_unparsed_detail)),
-            alertSource = item.sourcePackage.ifBlank { null },
             identifier = identifierLine(item, text),
             confidenceChip = confidenceChip(item, text),
             whyLine = whyLine(item, text)

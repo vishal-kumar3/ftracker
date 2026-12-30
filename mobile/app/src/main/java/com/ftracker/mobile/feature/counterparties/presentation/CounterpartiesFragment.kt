@@ -13,7 +13,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
-import androidx.recyclerview.widget.RecyclerView
 import com.ftracker.mobile.R
 import com.ftracker.mobile.core.ui.HapticFeedbacks
 import com.ftracker.mobile.databinding.FragmentCounterpartiesBinding
@@ -24,13 +23,6 @@ import kotlinx.coroutines.launch
 class CounterpartiesFragment : Fragment() {
     private var binding: FragmentCounterpartiesBinding? = null
     private val viewModel: CounterpartiesViewModel by viewModels()
-    private val adapter: CounterpartyAdapter = CounterpartyAdapter { id ->
-        HapticFeedbacks.performClick(requireView())
-        findNavController().navigate(
-            R.id.action_counterparties_to_detail,
-            bundleOf(ARG_COUNTERPARTY_ID to id)
-        )
-    }
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
@@ -45,7 +37,6 @@ class CounterpartiesFragment : Fragment() {
         viewBinding.counterpartiesToolbar.setNavigationOnClickListener {
             findNavController().popBackStack()
         }
-        viewBinding.counterpartiesList.adapter = adapter
         viewBinding.counterpartySearchLayout.hint = getString(
             R.string.organise_counterparty_search,
             0
@@ -76,15 +67,20 @@ class CounterpartiesFragment : Fragment() {
         if (viewBinding.counterpartySearchInput.text?.toString() != state.query) {
             viewBinding.counterpartySearchInput.setText(state.query)
         }
+        val (active, other) = state.items.partition { it.hasActivity }
         viewBinding.counterpartiesMonth.text = state.monthLabel
-        viewBinding.counterpartiesMonth.isVisible = state.items.isNotEmpty()
+        viewBinding.counterpartiesMonth.isVisible = active.isNotEmpty()
         viewBinding.counterpartiesEmpty.isVisible = state.isEmpty
         viewBinding.counterpartiesEmpty.text = if (state.query.isBlank()) {
             getString(R.string.organise_counterparty_empty)
         } else {
             getString(R.string.organise_counterparty_no_results, state.query)
         }
-        viewBinding.counterpartiesList.isVisible = state.items.isNotEmpty()
+        viewBinding.counterpartiesList.isVisible = active.isNotEmpty()
+        viewBinding.counterpartiesOtherTitle.isVisible = other.isNotEmpty()
+        viewBinding.counterpartiesOtherList.isVisible = other.isNotEmpty()
+        renderRows(viewBinding.counterpartiesList, active)
+        renderRows(viewBinding.counterpartiesOtherList, other)
         viewBinding.unknownCounterpartyRows.removeAllViews()
         for (item: UnknownCounterpartyItem in state.unknownItems) {
             val row: ItemCounterpartyUnknownBinding = ItemCounterpartyUnknownBinding.inflate(
@@ -102,30 +98,26 @@ class CounterpartiesFragment : Fragment() {
             row.root.setOnClickListener { LinkVpaSheet.show(this, item.vpa) { viewModel.onEvent(CounterpartiesEvent.Refresh) } }
             viewBinding.unknownCounterpartyRows.addView(row.root)
         }
-        adapter.submit(state.items)
     }
-    private class CounterpartyAdapter(
-        private val onOpen: (String) -> Unit
-    ) : RecyclerView.Adapter<CounterpartyAdapter.Holder>() {
-        private var items: List<CounterpartyListItem> = emptyList()
-        fun submit(items: List<CounterpartyListItem>): Unit {
-            this.items = items
-            notifyDataSetChanged()
+    private fun renderRows(group: ViewGroup, items: List<CounterpartyListItem>): Unit {
+        group.removeAllViews()
+        for (item: CounterpartyListItem in items) {
+            val row: ItemCounterpartyRowBinding = ItemCounterpartyRowBinding.inflate(layoutInflater, group, false)
+            row.counterpartyRowName.text = item.name
+            row.counterpartyRowMeta.text = item.meta
+            row.counterpartyRowAvatar.text = item.name.firstOrNull()?.uppercaseChar()?.toString().orEmpty()
+            row.counterpartyRowAmount.text = item.amount
+            row.root.contentDescription = "${item.name}, ${item.meta}, ${item.amount}"
+            row.root.setOnClickListener { openCounterparty(item.id) }
+            group.addView(row.root)
         }
-        override fun getItemCount(): Int = items.size
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder =
-            Holder(ItemCounterpartyRowBinding.inflate(LayoutInflater.from(parent.context), parent, false))
-        override fun onBindViewHolder(holder: Holder, position: Int): Unit = holder.bind(items[position], onOpen)
-        class Holder(private val binding: ItemCounterpartyRowBinding) : RecyclerView.ViewHolder(binding.root) {
-            fun bind(item: CounterpartyListItem, onOpen: (String) -> Unit): Unit {
-                binding.counterpartyRowName.text = item.name
-                binding.counterpartyRowMeta.text = item.meta
-                binding.counterpartyRowAvatar.text = item.name.firstOrNull()?.uppercaseChar()?.toString().orEmpty()
-                binding.counterpartyRowAmount.text = item.amount
-                binding.root.contentDescription = "${item.name}, ${item.meta}, ${item.amount}"
-                binding.root.setOnClickListener { onOpen(item.id) }
-            }
-        }
+    }
+    private fun openCounterparty(id: String): Unit {
+        HapticFeedbacks.performClick(requireView())
+        findNavController().navigate(
+            R.id.action_counterparties_to_detail,
+            bundleOf(ARG_COUNTERPARTY_ID to id)
+        )
     }
     companion object {
         const val ARG_COUNTERPARTY_ID: String = "counterpartyId"

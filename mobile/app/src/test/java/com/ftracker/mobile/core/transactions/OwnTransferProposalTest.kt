@@ -28,6 +28,13 @@ class OwnTransferProposalTest {
         assertEquals("target", OwnTransferProposal.propose(source, null, counterparty, listOf(source, target)))
     }
 
+    @Test
+    fun accountMarkedNotMineIsNeverProposed(): Unit {
+        val source: AccountEntity = account("source", "2468")
+        val target: AccountEntity = account("target", "468").copy(isOwnAccount = false)
+        assertNull(OwnTransferProposal.propose(source, fact("XX468"), null, listOf(source, target)))
+    }
+
     private fun account(id: String, digits: String): AccountEntity =
         AccountEntity(id, "Account", "BANK", "HDFC", digits, "INR", null, null, null, null,
             false, true, 1L, 1L, null)

@@ -23,6 +23,19 @@
         app:subtitleTextColor="@color/c_text_secondary"
         app:titleTextAppearance="@style/TextAppearance.Ftracker.Title.M" />
 
+    <!-- Takes over from the toolbar subtitle when it would be cut off (large text). -->
+    <TextView
+        android:id="@+id/inboxSubtitle"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:gravity="center_horizontal"
+        android:textAppearance="@style/TextAppearance.Ftracker.Caption"
+        android:textColor="@color/c_text_secondary"
+        android:visibility="gone"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/inboxToolbar" />
+
     <TextView
         android:id="@+id/listenerStatusText"
         android:layout_width="0dp"
@@ -32,7 +45,8 @@
         android:textColor="?attr/colorOnSurfaceVariant"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/inboxToolbar" />
+        app:layout_constraintTop_toBottomOf="@id/inboxSubtitle"
+        app:layout_goneMarginTop="@dimen/content_spacing" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/enableListenerButton"
@@ -105,14 +119,6 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/parserMissHintText">
 
-        <TextView
-            android:id="@+id/unsupportedHintText"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:textAppearance="@style/TextAppearance.Ftracker.Caption"
-            android:textColor="@color/c_text_secondary"
-            android:visibility="gone" />
-
         <include
             android:id="@+id/reviewCard"
             layout="@layout/item_inbox_review_card"
@@ -122,18 +128,42 @@
             android:layout_weight="1" />
     </LinearLayout>
 
-    <LinearLayout
-        android:id="@+id/inboxEmptyContainer"
+    <include
+        android:id="@+id/unreadableCard"
+        layout="@layout/item_inbox_unreadable"
         android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:gravity="center_horizontal"
-        android:orientation="vertical"
+        android:layout_height="0dp"
+        android:layout_marginTop="@dimen/content_spacing"
         android:visibility="gone"
         app:layout_constraintBottom_toTopOf="@id/selectionActions"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/parserMissHintText"
-        app:layout_constraintVertical_bias="0.4">
+        app:layout_constraintTop_toBottomOf="@id/parserMissHintText" />
+
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/inboxEmptyScroll"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:fillViewport="true"
+        android:visibility="gone"
+        app:layout_constraintBottom_toTopOf="@id/selectionActions"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/parserMissHintText">
+
+    <LinearLayout
+        android:id="@+id/inboxEmptyContainer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:orientation="vertical">
+
+        <include
+            android:id="@+id/emptyMonthCard"
+            layout="@layout/item_inbox_month_chart"
+            android:layout_width="@dimen/inbox_empty_chart_width"
+            android:layout_height="wrap_content"
+            android:visibility="gone" />
 
         <com.ftracker.mobile.core.ui.components.EmptyStateView
             android:id="@+id/emptyState"
@@ -200,6 +230,7 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
     </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
 
     <com.ftracker.mobile.core.ui.components.ToastView
         android:id="@+id/inboxToast"

@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:overScrollMode="never">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_inbox_paper"
+            android:orientation="vertical"
+            android:padding="@dimen/space_16">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <com.google.android.material.imageview.ShapeableImageView
+                    android:id="@+id/unreadableCardArt"
+                    android:layout_width="@dimen/inbox_card_art_width"
+                    android:layout_height="@dimen/inbox_card_art_height"
+                    android:importantForAccessibility="no"
+                    android:scaleType="fitXY"
+                    app:shapeAppearanceOverlay="@style/ShapeAppearance.Material3.Corner.ExtraSmall" />
+
+                <TextView
+                    android:id="@+id/unreadableSource"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/space_8"
+                    android:layout_weight="1"
+                    android:textAppearance="@style/TextAppearance.Ftracker.Caption"
+                    android:textColor="@color/card_on_ink" />
+
+                <TextView
+                    android:id="@+id/unreadablePosition"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/space_8"
+                    android:textAppearance="@style/TextAppearance.Ftracker.Caption"
+                    android:textColor="@color/card_on_ink" />
+            </LinearLayout>
+
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/unreadableWords"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_12"
+                app:chipSpacingHorizontal="@dimen/space_4"
+                app:singleSelection="true" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/space_16"
+                android:layout_marginTop="@dimen/space_8"
+                android:background="@drawable/bg_inbox_tear"
+                android:importantForAccessibility="no"
+                android:layerType="software" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/unreadableCopy"
+                style="@style/Widget.Ftracker.Button.Ghost.M"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:text="@string/inbox_s8_copy_message"
+                android:textColor="@color/card_on_ink" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/unreadableQuestion"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_16"
+            android:textAppearance="@style/TextAppearance.Ftracker.Title.S"
+            android:textColor="@color/c_text_primary" />
+
+        <TextView
+            android:id="@+id/unreadableHint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_4"
+            android:textAppearance="@style/TextAppearance.Ftracker.Body.S"
+            android:textColor="@color/c_text_secondary" />
+
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/unreadableAmountChoice"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_4"
+            app:selectionRequired="true"
+            app:singleSelection="true" />
+
+        <TextView
+            android:id="@+id/unreadableDirectionLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_8"
+            android:text="@string/inbox_s8_which_way"
+            android:textAppearance="@style/TextAppearance.Ftracker.Label.M"
+            android:textColor="@color/c_text_primary" />
+
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/unreadableDirectionChoice"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            app:selectionRequired="true"
+            app:singleSelection="true" />
+
+        <TextView
+            android:id="@+id/unreadableNote"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_8"
+            android:drawablePadding="@dimen/space_8"
+            android:textAppearance="@style/TextAppearance.Ftracker.Caption"
+            android:textColor="@color/c_text_secondary"
+            app:drawableStartCompat="@drawable/ic_v3_info"
+            app:drawableTint="@color/c_text_secondary" />
+
+        <LinearLayout
+            android:id="@+id/unreadableActions"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_12"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/unreadableNotSpend"
+                style="@style/Widget.Ftracker.Button.Secondary.L"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/inbox_s8_not_a_spend" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/unreadableApprove"
+                style="@style/Widget.Ftracker.Button.Primary.L"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/space_8"
+                android:layout_weight="1"
+                android:maxLines="2"
+                android:text="@string/inbox_s8_approve_remember" />
+        </LinearLayout>
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

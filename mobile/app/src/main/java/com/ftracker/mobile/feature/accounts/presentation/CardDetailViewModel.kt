@@ -18,6 +18,7 @@ import com.ftracker.mobile.feature.accounts.domain.AccountStatementDay
 import com.ftracker.mobile.feature.accounts.domain.CardMergeResult
 import com.ftracker.mobile.feature.accounts.domain.CardPayment
 import com.ftracker.mobile.feature.accounts.domain.CardRewards
+import com.ftracker.mobile.feature.accounts.domain.HandPayment
 import com.ftracker.mobile.feature.accounts.domain.RewardsSummary
 import com.ftracker.mobile.feature.accounts.domain.StatementPaymentAllocation
 import com.ftracker.mobile.feature.accounts.domain.StatementSlot
@@ -52,6 +53,7 @@ class CardDetailViewModel(
     private var transactions: List<TransactionEntity> = emptyList()
     private var rewardEntries: List<com.ftracker.mobile.feature.accounts.data.local.RewardEntryEntity> = emptyList()
     private var summaries: List<StatementSummaryEntity> = emptyList()
+    private var handPayments: List<HandPayment> = emptyList()
     private var activityLimit: Int = ACTIVITY_PAGE
     private var selectedBillKey: String? = null
     private var hasLoadedSource: Boolean = false
@@ -79,6 +81,14 @@ class CardDetailViewModel(
                 summaries = state.summaries
                 hasLoadedSource = true
                 rebuildUiState()
+            }
+        }
+        viewModelScope.launch {
+            accountRepository.observeHandPayments().collect { rows ->
+                handPayments = rows
+                if (hasLoadedSource) {
+                    rebuildUiState()
+                }
             }
         }
         viewModelScope.launch {
@@ -145,6 +155,11 @@ class CardDetailViewModel(
                 }.getOrDefault(false)
                 if (!ok) {
                     mutableEffects.emit(AccountsEffect.ShowMessage(R.string.rewards_entry_save_failed))
+                }
+            }
+            is AccountsEvent.SetOwnAccount -> viewModelScope.launch {
+                if (!accountRepository.setOwnAccount(accountId, event.isOwn)) {
+                    mutableEffects.emit(AccountsEffect.ShowMessage(R.string.notification_action_failed))
                 }
             }
             is AccountsEvent.SetUtilizationTarget -> viewModelScope.launch {
@@ -247,7 +262,8 @@ class CardDetailViewModel(
             },
             payments = cardPaymentRows.map { row ->
                 CardPayment(row.id, row.occurredAtEpochMs, row.amountMinor)
-            }
+            },
+            hands = handPayments
         )
         val transactionsById: Map<String, TransactionEntity> = cardPaymentRows.associateBy { row -> row.id }
         val paymentHistoryByStatement: Map<String, List<TransactionEntity>> = links.groupBy { link ->
@@ -276,7 +292,15 @@ class CardDetailViewModel(
                 row.possibleDuplicateOfId == null && row.occurredAtEpochMs >= currentMonth.startEpochMs &&
                 row.occurredAtEpochMs < currentMonth.endEpochMs
         }
-        val bankRows: List<TransactionEntity> = monthRows.sortedByDescending { row -> row.occurredAtEpochMs }
+        // A move into this account is stored on the source row, so list it here too.
+        val bankRows: List<TransactionEntity> = (
+            monthRows + transactions.filter { row ->
+                row.type == "TRANSFER" && row.transferCounterpartyAccountId == accountId &&
+                    row.accountId != accountId && row.isReviewed && row.deletedAtEpochMs == null &&
+                    row.possibleDuplicateOfId == null && row.occurredAtEpochMs >= currentMonth.startEpochMs &&
+                    row.occurredAtEpochMs < currentMonth.endEpochMs
+            }
+            ).sortedByDescending { row -> row.occurredAtEpochMs }
         val rewardsCycle: SpendPeriod.CardCycle? = if (account != null && isCard) {
             AccountStatementDay.resolve(account, statements)?.let { day -> SpendPeriod.currentCycle(day, nowEpochMs) }
         } else {
@@ -318,7 +342,8 @@ class CardDetailViewModel(
                 row.type == "TRANSFER" && accountIdsByKind[row.transferCounterpartyAccountId] == "CREDIT_CARD"
             }.sumOf { row -> row.amountMinor },
             bankOtherTransfersMinor = monthRows.filter { row ->
-                row.type == "TRANSFER" && accountIdsByKind[row.transferCounterpartyAccountId] == "BANK"
+                val targetKind: String? = accountIdsByKind[row.transferCounterpartyAccountId]
+                row.type == "TRANSFER" && targetKind != null && targetKind != "CREDIT_CARD"
             }.sumOf { row -> row.amountMinor },
             bankCategoryTotals = bankBreakdown?.byCategory ?: emptyMap(),
             rewards = rewards,

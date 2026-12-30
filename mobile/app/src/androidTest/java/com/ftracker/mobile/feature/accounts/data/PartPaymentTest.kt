@@ -67,7 +67,7 @@ class PartPaymentTest {
         insertStatement(paidMinor = 1_000L, status = "PARTIAL")
         val previous: StatementPaymentUpdate? = repository.recordStatementPayment("st-test", 2_500L)
         val actual: CardStatementEntity = database.accountDao().findStatementById("st-test")!!
-        assertEquals(StatementPaymentUpdate("st-test", 1_000L, "PARTIAL", 10L), previous)
+        assertEquals(StatementPaymentUpdate("st-test", 1_000L, "PARTIAL", 10L), previous?.copy(handPaymentId = null))
         assertEquals(3_500L, actual.paidMinor)
         assertEquals("PARTIAL", actual.status)
         assertTrue(actual.updatedAtEpochMs > 10L)
@@ -101,6 +101,36 @@ class PartPaymentTest {
         assertEquals(1_000L, restored.paidMinor)
         assertEquals("PARTIAL", restored.status)
         assertTrue(restored.updatedAtEpochMs > changed.updatedAtEpochMs)
+    }
+
+    @Test
+    fun markFullyPaidAfterPartAndUndoKeepTheHandRecord(): Unit = runTest {
+        insertStatement(paidMinor = 0L, status = "OPEN")
+        repository.recordStatementPayment("st-test", 2_500L)
+        val previous: StatementPaymentUpdate = repository.markStatementPaid("st-test")!!
+        assertEquals(10_000L, database.accountDao().findStatementById("st-test")!!.paidMinor)
+        repository.restoreStatementPayment(previous)
+        assertEquals(2_500L, database.accountDao().findStatementById("st-test")!!.paidMinor)
+        assertEquals(1, database.accountDao().listHandPayments("st-test").size)
+    }
+
+    @Test
+    fun undoingAPartPaymentDeletesItsHandRecord(): Unit = runTest {
+        insertStatement(paidMinor = 0L, status = "OPEN")
+        repository.restoreStatementPayment(repository.recordStatementPayment("st-test", 2_500L)!!)
+        assertEquals(0L, database.accountDao().findStatementById("st-test")!!.paidMinor)
+        assertTrue(database.accountDao().listHandPayments("st-test").isEmpty())
+    }
+
+    @Test
+    fun earlierManualAmountStaysApartSoTheNewPartMatchesItsRepayment(): Unit = runTest {
+        insertStatement(paidMinor = 2_000L, status = "PARTIAL")
+        val previous: StatementPaymentUpdate = repository.recordStatementPayment("st-test", 1_000L)!!
+        val amounts: List<Long> = database.accountDao().listHandPayments("st-test").map { row -> row.amountMinor }
+        assertEquals(listOf(1_000L, 2_000L), amounts.sorted())
+        repository.restoreStatementPayment(previous)
+        assertEquals(2_000L, database.accountDao().findStatementById("st-test")!!.paidMinor)
+        assertTrue(database.accountDao().listHandPayments("st-test").isEmpty())
     }
 
     @Test

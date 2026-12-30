@@ -127,6 +127,31 @@ interface TransactionInboxDao {
 
     @Query(
         """
+        SELECT MAX(postedAtEpochMs) FROM captured_alerts
+        WHERE firstSeenAtEpochMs >= :epochMs
+          AND sourcePackage != 'manual.entry'
+        """
+    )
+    fun lastAlertSince(epochMs: Long): Flow<Long?>
+
+    @Query(
+        """
+        SELECT id FROM captured_alerts
+        WHERE dismissedAtEpochMs >= :epochMs
+          AND isNoise = 0
+          AND NOT EXISTS (
+            SELECT 1 FROM transactions
+            WHERE transactions.sourceAlertId = captured_alerts.id AND transactions.isReviewed = 1
+          )
+        """
+    )
+    fun removedSince(epochMs: Long): Flow<List<String>>
+
+    @Query("SELECT id FROM captured_alerts WHERE dismissedAtEpochMs IS NULL")
+    suspend fun listUndismissedAlertIds(): List<String>
+
+    @Query(
+        """
         SELECT transactions.id AS transactionId,
                COALESCE(twin.isReviewed, 0) AS twinReviewed,
                twin.merchantName AS twinMerchantName,

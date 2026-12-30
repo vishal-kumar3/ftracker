@@ -4,6 +4,14 @@ All notable Ftracker changes on the `develop` integration branch.
 
 ## Unreleased
 
+### Redesign part 2
+
+- Inbox shows a card for alerts it could not read, a chart when empty, and opens the bank message in a sheet.
+- Home offers auto-approve after repeated spends and shows what you approved and removed today.
+- Merchants are grouped, and each can opt out of auto-approve. Link UPI uses a sheet.
+- Hand-recorded part payments now combine with detected repayments (Room v26).
+- Fixed: adding a Wallet account crashed.
+
 ### Inbox
 
 - P-U1: the review card shows the stored identifier in full (VPA, else UTR/reference, else counterparty account mask). Medium and Low parses show a confidence chip and a why line from stored `parseReasons`. High stays quiet.

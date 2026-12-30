@@ -1646,4 +1646,27 @@ class TransactionInboxDaoTest {
             postedAtEpochMs = postedAtEpochMs
         )
     }
+
+    @Test
+    fun removedCountIgnoresAlertsTheAppDismissedItself(): Unit = runTest {
+        val userRemoved: MutableSet<String> = mutableSetOf()
+        val inbox: RoomTransactionInboxRepository = RoomTransactionInboxRepository(
+            database = database,
+            clock = fixedClock,
+            onUserRemoved = { ids: List<String> -> userRemoved.addAll(ids) },
+            userRemovedIds = { userRemoved }
+        )
+        listOf("Rs.450.00 debited from A/c XX1234 on 15-APR.", "Rs.777.00 debited from A/c XX1234 on 16-APR.")
+            .forEachIndexed { index: Int, text: String ->
+                val input: TransactionAlertInput = createInput("removed-$index", "Synthetic Bank", text)
+                inbox.capture(input, parser.parseResult(input))
+            }
+        val alertIds: List<String> = database.transactionInboxDao().listUndismissedAlertIds()
+        assertEquals(2, alertIds.size)
+        assertTrue(inbox.dismiss(alertIds[0]))
+        database.transactionInboxDao().dismissAlert(alertIds[1], fixedClock.millis())
+        assertEquals(1, inbox.observeRemovedCount(0L).first())
+        assertTrue(inbox.undismiss(alertIds[0]))
+        assertEquals(0, inbox.observeRemovedCount(0L).first())
+    }
 }

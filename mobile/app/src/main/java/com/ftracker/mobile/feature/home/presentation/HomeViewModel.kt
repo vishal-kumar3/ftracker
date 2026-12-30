@@ -45,6 +45,12 @@ import java.util.Locale
 import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxRepository
+import android.os.PowerManager
+import com.ftracker.mobile.feature.home.data.TodayIdLog
+import com.ftracker.mobile.feature.home.domain.RepeatStreak
+import com.ftracker.mobile.feature.settings.AutoFilePreferences
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -73,8 +79,20 @@ class HomeViewModel(
     private val choicePreferences: SpendChoicePreferences = SpendChoicePreferences(application)
     private val choiceFlow: MutableStateFlow<SpendChoice> = MutableStateFlow(choicePreferences.get())
 
+    private val autoFilePreferences: AutoFilePreferences = AutoFilePreferences(application)
+    private val approvedTodayLog: TodayIdLog = TodayIdLog(application, TodayIdLog.APPROVED_PREFS)
+    private val dayStartFlow: MutableStateFlow<Long> = MutableStateFlow(0L)
+
     init {
         refreshListenerStatus()
+        refreshPhoneState()
+        @OptIn(ExperimentalCoroutinesApi::class)
+        viewModelScope.launch {
+            dayStartFlow.flatMapLatest { dayStart -> repository.observeRemovedCount(dayStart) }
+                .collect { count ->
+                    mutableUiState.update { currentState -> currentState.copy(removedTodayCount = count) }
+                }
+        }
         viewModelScope.launch {
             combine(
                 combine(
@@ -112,7 +130,10 @@ class HomeViewModel(
                 val budgetTotalMinor: Long = budgets.sumOf { row -> row.amountMinor }
                 HomeCombineResult(
                     pendingCount = pendingCount,
-                    transactions = transactions,
+                    transactions = HomeDigest.withoutDiscarded(
+                        transactions,
+                        items.mapNotNull { item -> item.transactionId }.toSet()
+                    ),
                     statements = statements,
                     allAccounts = accounts,
                     budgetTotalMinor = budgetTotalMinor,
@@ -254,7 +275,10 @@ class HomeViewModel(
                             statementDays = result.statementDays,
                             cardCycles = result.cardCycles,
                             cyclelessCards = result.cyclelessCards,
-                            digest = result.digest
+                            digest = result.digest,
+                            approvedTodayCount = approvedTodayCount(),
+                            repeatStreak = RepeatStreak.longest(result.transactions),
+                            hasTransactions = result.transactions.isNotEmpty()
                         )
                     )
                 }
@@ -271,7 +295,10 @@ class HomeViewModel(
 
     fun onEvent(event: HomeEvent): Unit {
         when (event) {
-            HomeEvent.RefreshListenerStatus -> refreshListenerStatus()
+            HomeEvent.RefreshListenerStatus -> {
+                refreshListenerStatus()
+                refreshPhoneState()
+            }
             HomeEvent.OpenListenerSettings -> viewModelScope.launch {
                 mutableEffects.emit(
                     HomeEffect.OpenIntent(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
@@ -327,7 +354,41 @@ class HomeViewModel(
             is HomeEvent.LedgerQueryChanged -> mutableUiState.update { currentState ->
                 applyLedger(currentState.copy(ledgerQuery = event.query))
             }
+            is HomeEvent.SetAutoApprove -> {
+                autoFilePreferences.setFamiliarAutoFileEnabled(event.isEnabled)
+                mutableUiState.update { currentState ->
+                    currentState.copy(isAutoApproveEnabled = event.isEnabled)
+                }
+                if (event.isEnabled) {
+                    viewModelScope.launch {
+                        mutableEffects.emit(
+                            HomeEffect.ShowUndo(R.string.home_auto_approve_on, HomeEvent.SetAutoApprove(false))
+                        )
+                    }
+                }
+            }
         }
+    }
+
+    /** Re-reads what other screens can change without touching the database. */
+    private fun refreshPhoneState(): Unit {
+        val application: Application = getApplication()
+        dayStartFlow.value = SpendPeriod.istDate(System.currentTimeMillis())
+            .atStartOfDay(SpendPeriod.IST).toInstant().toEpochMilli()
+        val isBatteryUnrestricted: Boolean = application.getSystemService(PowerManager::class.java)
+            ?.isIgnoringBatteryOptimizations(application.packageName) ?: false
+        mutableUiState.update { currentState ->
+            currentState.copy(
+                approvedTodayCount = approvedTodayCount(),
+                isAutoApproveEnabled = autoFilePreferences.isFamiliarAutoFileEnabled(),
+                isBatteryUnrestricted = isBatteryUnrestricted
+            )
+        }
+    }
+
+    private fun approvedTodayCount(): Int {
+        val ids: Set<String> = approvedTodayLog.idsToday()
+        return ledgerSource.count { row -> row.isReviewed && row.id in ids }
     }
 
     private suspend fun emitSaved(result: SyncMutationResult, messageResId: Int, undo: HomeEvent?): Unit {

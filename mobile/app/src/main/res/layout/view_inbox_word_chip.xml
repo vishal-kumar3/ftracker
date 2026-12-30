@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.chip.Chip xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    style="@style/Widget.Ftracker.Chip.Filter"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:checkable="true"
+    android:textColor="@color/card_on_ink"
+    app:chipBackgroundColor="@color/inbox_word_chip_bg"
+    app:chipEndPadding="@dimen/space_4"
+    app:chipStartPadding="@dimen/space_4"
+    app:chipStrokeColor="@color/inbox_word_chip_stroke"
+    app:chipSurfaceColor="@android:color/transparent"
+    app:textEndPadding="0dp"
+    app:textStartPadding="0dp" />

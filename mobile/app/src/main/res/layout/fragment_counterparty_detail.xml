@@ -112,6 +112,7 @@
 
                 <TextView
                     android:id="@+id/counterpartyCategoryReason"
+                    android:visibility="gone"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="@dimen/space_12"
@@ -125,23 +126,10 @@
                     android:layout_marginTop="@dimen/space_8"
                     android:background="@color/c_border_subtle" />
 
-                <com.google.android.material.materialswitch.MaterialSwitch
-                    android:id="@+id/counterpartyAutoApproveSwitch"
+                <com.ftracker.mobile.core.ui.components.ListRowView
+                    android:id="@+id/counterpartyAutoApproveRow"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:minHeight="@dimen/size_touch_min"
-                    android:text="@string/organise_counterparty_auto_title"
-                    android:textAppearance="@style/TextAppearance.Ftracker.Title.S"
-                    android:textColor="@color/c_text_primary" />
-
-                <TextView
-                    android:id="@+id/counterpartyAutoApproveSummary"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/space_12"
-                    android:text="@string/organise_counterparty_auto_summary"
-                    android:textAppearance="@style/TextAppearance.Ftracker.Body.S"
-                    android:textColor="@color/c_text_secondary" />
+                    android:layout_height="wrap_content" />
             </LinearLayout>
 
             <LinearLayout

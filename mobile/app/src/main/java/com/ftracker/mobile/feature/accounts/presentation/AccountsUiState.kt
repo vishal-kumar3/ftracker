@@ -68,6 +68,7 @@ sealed interface AccountsEvent {
     data class SetPointValue(val pointValueMilliRupees: Int?) : AccountsEvent
     /** 0 = off; 1..100 otherwise. */
     data class SetUtilizationTarget(val percent: Int) : AccountsEvent
+    data class SetOwnAccount(val isOwn: Boolean) : AccountsEvent
 
     data class AddRewardEntry(
         val kind: String,

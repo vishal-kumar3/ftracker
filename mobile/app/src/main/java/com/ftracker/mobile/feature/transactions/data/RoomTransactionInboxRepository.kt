@@ -69,6 +69,7 @@ import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
 import com.ftracker.mobile.feature.transactions.domain.TransactionOccurrenceDate
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxRepository
 import com.ftracker.mobile.feature.transactions.domain.UnmatchedTeachAlert
+import com.ftracker.mobile.feature.transactions.domain.BankMessage
 import com.ftracker.mobile.feature.transactions.domain.FamiliarSpendAutoApprove
 import com.ftracker.mobile.feature.transactions.domain.PossibleDuplicateMatcher
 import com.ftracker.mobile.feature.transactions.domain.TransactionSyncCursor
@@ -82,6 +83,7 @@ import com.ftracker.mobile.feature.transactions.domain.CounterpartySyncItem
 import com.ftracker.mobile.feature.transactions.domain.CounterpartySyncPage
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import java.io.Reader
 import java.io.Writer
 import java.nio.charset.StandardCharsets
@@ -101,14 +103,25 @@ class RoomTransactionInboxRepository(
     private val csvLedgerParser: CsvLedgerParser = CsvLedgerParser(),
     private val onStatementCaptured: ((CardStatementEntity) -> Unit)? = null,
     private val ruleStore: MerchantRuleStore? = null,
-    private val isFamiliarAutoFileEnabled: () -> Boolean = { true }
+    private val isFamiliarAutoFileEnabled: () -> Boolean = { true },
+    private val onUserApproved: (String) -> Unit = {},
+    private val onUserRemoved: (List<String>) -> Unit = {},
+    private val userRemovedIds: () -> Set<String> = { emptySet() }
 ) : TransactionInboxRepository {
+    // Capture also dismisses alerts (statements, repeats, transfer legs), so only ids the user removed count.
+    override fun observeRemovedCount(sinceEpochMs: Long): Flow<Int> =
+        dao.removedSince(sinceEpochMs).map { alertIds: List<String> ->
+            val removed: Set<String> = userRemovedIds()
+            alertIds.count { alertId: String -> alertId in removed }
+        }
+
     override fun observeCaptureCounts(dayStartEpochMs: Long): Flow<CaptureCounts> =
         combine(
             dao.readSince(dayStartEpochMs),
-            dao.notUnderstoodSince(dayStartEpochMs)
-        ) { readCount: Int, notUnderstoodCount: Int ->
-            CaptureCounts(readCount, notUnderstoodCount)
+            dao.notUnderstoodSince(dayStartEpochMs),
+            dao.lastAlertSince(dayStartEpochMs)
+        ) { readCount: Int, notUnderstoodCount: Int, lastAlertAtEpochMs: Long? ->
+            CaptureCounts(readCount, notUnderstoodCount, lastAlertAtEpochMs)
         }
 
     override suspend fun assignAccount(transactionId: String, accountId: String, rememberAlias: Boolean): Boolean {
@@ -416,6 +429,15 @@ class RoomTransactionInboxRepository(
 
     // ponytail: O(n) regex over visible unmatched on each cold start. n is leftover
     // unknown-format inbox. If n grows, gate by parserVersion.
+    override suspend fun bankMessage(alertId: String): BankMessage? {
+        val alert: CapturedAlertEntity = dao.findAlertById(alertId) ?: return null
+        // title == text is a CSV import that carried no alert text.
+        if (alert.sourcePackage == MANUAL_SOURCE_PACKAGE || alert.title == alert.text) {
+            return null
+        }
+        return BankMessage(alert.sourcePackage, alert.title, alert.text)
+    }
+
     override suspend fun reparseUnmatchedAlerts(): Int {
         val parser: RegexTransactionParser = RegexTransactionParser()
         val alerts: List<CapturedAlertEntity> = dao.listVisibleUnmatchedAlerts()
@@ -837,7 +859,8 @@ class RoomTransactionInboxRepository(
                 priorByCounterparty = priorByCounterparty,
                 priorByMerchantRule = priorByMerchantRule,
                 accountKind = account?.kind,
-                creditLimitMinor = account?.creditLimitMinor
+                creditLimitMinor = account?.creditLimitMinor,
+                counterpartyAllowsAutoFile = counterparty?.isAutoApproveAllowed != false
             )
         ) ?: return
         val nowEpochMs: Long = clock.millis()
@@ -846,7 +869,10 @@ class RoomTransactionInboxRepository(
                 FamiliarSpendAutoApprove.AUTO_FILED_TAG
         )
         dao.updateTagsJson(transactionId, tagsJson, nowEpochMs)
-        approve(transactionId, autoCategory)
+        // Not approve(): the user did not do this, so it must not count as "approved today".
+        if (approveRow(transactionId, autoCategory)) {
+            learnCounterparty(transactionId, autoCategory)
+        }
     }
 
     private fun likeNeedle(raw: String): String {
@@ -858,6 +884,7 @@ class RoomTransactionInboxRepository(
 
     override suspend fun approve(transactionId: String, categoryId: String?): Boolean {
         val approved: Boolean = approveRow(transactionId, categoryId)
+        if (approved) onUserApproved(transactionId)
         if (approved && categoryId != null) learnCounterparty(transactionId, categoryId)
         return approved
     }
@@ -959,6 +986,7 @@ class RoomTransactionInboxRepository(
             approveAccountIfAllowed(accountId)
             relinkCardPayments(existing, dao.findTransactionById(update.transactionId))
             learnCounterparty(update.transactionId, update.categoryId)
+            if (existing?.isReviewed == false) onUserApproved(update.transactionId)
         }
         return wasUpdated
     }
@@ -1104,6 +1132,7 @@ class RoomTransactionInboxRepository(
             dao.clearDuplicateLinksTo(transactionId)
             val transaction: TransactionEntity? = dao.findTransactionById(transactionId)
             if (transaction != null) {
+                onUserRemoved(listOf(transaction.sourceAlertId))
                 dao.dismissAlert(alertId = transaction.sourceAlertId, dismissedAt = deletedAt)
             }
             relinkCardPayments(transaction)
@@ -1135,6 +1164,8 @@ class RoomTransactionInboxRepository(
 
     override suspend fun dismiss(alertId: String): Boolean {
         val dismissedAt: Long = clock.millis()
+        // Recorded first so the count is right when Room emits the dismissal.
+        onUserRemoved(listOf(alertId))
         return dao.dismissAlert(alertId = alertId, dismissedAt = dismissedAt) > 0
     }
 
@@ -1144,6 +1175,7 @@ class RoomTransactionInboxRepository(
 
     override suspend fun clearInbox(): Int {
         val dismissedAt: Long = clock.millis()
+        onUserRemoved(dao.listUndismissedAlertIds())
         return dao.dismissAllAlerts(dismissedAt = dismissedAt)
     }
 
@@ -1661,7 +1693,7 @@ class RoomTransactionInboxRepository(
     }
 
     private suspend fun linkOwnTransfer(account: AccountEntity, leg: ParsedTransaction, occurred: Long, now: Long): Boolean {
-        if (!account.isApproved || account.isArchived || account.kind !in setOf("BANK", "DEBIT_CARD") ||
+        if (!account.isOwnAccount || !account.isApproved || account.isArchived || account.kind !in setOf("BANK", "DEBIT_CARD") ||
             leg.channel.name !in setOf("IMPS", "NEFT", "UPI") || leg.type == TransactionType.TRANSFER
         ) return false
         val reference: String = PossibleDuplicateMatcher.validReference(leg.reference) ?: return false
@@ -1674,6 +1706,7 @@ class RoomTransactionInboxRepository(
             return account.id == (if (incomingDebit) first.accountId else first.transferCounterpartyAccountId)
         }
         val other: String = first.accountId ?: return false
+        if (accountDao.findAccountById(other)?.isOwnAccount == false) return false
         if (other == account.id || first.type != (if (incomingDebit) "CREDIT" else "DEBIT") ||
             first.possibleDuplicateOfId != null || TransactionTags.decode(first.tagsJson).isNotEmpty()
         ) return false

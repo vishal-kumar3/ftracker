@@ -11,6 +11,9 @@ sealed interface NotificationsEvent {
     data object RefreshListenerStatus : NotificationsEvent
     data object OpenListenerSettings : NotificationsEvent
     data class Approve(val transactionId: String, val categoryId: String? = null) : NotificationsEvent
+    /** An alert the parser missed: learn the format from the marked words, then approve the row. */
+    data class TeachAndApprove(val alertId: String, val spans: List<com.ftracker.mobile.core.transactions.TeachSpan>) :
+        NotificationsEvent
     data class SaveLimitAndApprove(
         val accountId: String,
         val limitMinor: Long,

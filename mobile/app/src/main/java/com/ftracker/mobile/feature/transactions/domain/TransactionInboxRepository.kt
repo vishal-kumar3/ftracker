@@ -12,11 +12,15 @@ import com.ftracker.mobile.feature.transactions.domain.ExportPrivacy
 interface TransactionInboxRepository {
     fun observeInbox(): Flow<List<TransactionInboxItem>>
     fun observeCaptureCounts(dayStartEpochMs: Long): Flow<CaptureCounts> = flowOf(CaptureCounts())
+    /** Alerts the user removed from Inbox since [sinceEpochMs]. */
+    fun observeRemovedCount(sinceEpochMs: Long): Flow<Int> = flowOf(0)
     suspend fun capture(input: TransactionAlertInput, result: TransactionParseResult): Unit
     suspend fun reparseUnmatchedAlerts(): Int
     suspend fun unmatchedAlertForTeach(alertId: String): UnmatchedTeachAlert? = null
     suspend fun teachUnmatchedAlert(alertId: String, spans: List<TeachSpan>): Boolean = false
     suspend fun backfillCaptureMetadata(): Int = 0
+    /** Null for rows the user typed in themselves. */
+    suspend fun bankMessage(alertId: String): BankMessage? = null
     suspend fun approve(transactionId: String, categoryId: String? = null): Boolean
     suspend fun creditCardNeedingLimit(transactionId: String): String?
     suspend fun setCreditLimit(accountId: String, creditLimitMinor: Long): Boolean

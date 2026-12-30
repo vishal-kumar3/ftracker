@@ -1,15 +1,63 @@
 <?xml version="1.0" encoding="utf-8"?>
-<TextView xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/linkVpaOptionLabel"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/linkVpaOptionRow"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginTop="@dimen/space_8"
-    android:background="@drawable/bg_counterparty_chip_neutral"
+    android:background="?attr/selectableItemBackground"
     android:clickable="true"
     android:focusable="true"
     android:gravity="center_vertical"
-    android:minHeight="@dimen/min_touch_target"
-    android:paddingStart="@dimen/space_12"
-    android:paddingEnd="@dimen/space_12"
-    android:textAppearance="@style/TextAppearance.Ftracker.Body.M"
-    android:textColor="@color/c_text_primary" />
+    android:minHeight="@dimen/space_64"
+    android:orientation="horizontal"
+    android:paddingStart="@dimen/space_16"
+    android:paddingTop="@dimen/space_8"
+    android:paddingEnd="@dimen/space_16"
+    android:paddingBottom="@dimen/space_8">
+
+    <TextView
+        android:id="@+id/linkVpaOptionAvatar"
+        android:layout_width="@dimen/comp_tile_lg"
+        android:layout_height="@dimen/comp_tile_lg"
+        android:background="@drawable/bg_component_tile"
+        android:backgroundTint="@color/c_surface_sunken"
+        android:gravity="center"
+        android:importantForAccessibility="no"
+        android:textAppearance="@style/TextAppearance.Ftracker.Title.S"
+        android:textColor="@color/c_text_primary" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/space_12"
+        android:layout_marginEnd="@dimen/space_8"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/linkVpaOptionLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.Ftracker.Title.S"
+            android:textColor="@color/c_text_primary" />
+
+        <TextView
+            android:id="@+id/linkVpaOptionSubtitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_2"
+            android:textAppearance="@style/TextAppearance.Ftracker.Body.S"
+            android:textColor="@color/c_text_secondary" />
+    </LinearLayout>
+
+    <RadioButton
+        android:id="@+id/linkVpaOptionRadio"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:button="@drawable/sel_addedit_radio"
+        app:buttonTint="@null"
+        app:useMaterialThemeColors="false"
+        android:clickable="false"
+        android:focusable="false"
+        android:importantForAccessibility="no" />
+</LinearLayout>

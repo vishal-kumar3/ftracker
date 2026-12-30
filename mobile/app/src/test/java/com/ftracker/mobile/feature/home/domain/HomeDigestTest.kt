@@ -8,6 +8,7 @@ import java.time.LocalDate
 import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class HomeDigestTest {
@@ -43,6 +44,30 @@ class HomeDigestTest {
         val locale: Locale = Locale("en", "IN")
         assertEquals("₹486", HomeMoney.format(486_00L, locale = locale))
         assertEquals("₹486.50", HomeMoney.format(486_50L, locale = locale))
+    }
+
+    @Test
+    fun repeatStreakNeedsThreeInARowOfOneMerchantAndCategory(): Unit {
+        fun dining(id: String, day: Int, category: String = "dining"): TransactionEntity =
+            txn(id, 100_00L, day = day).copy(categoryId = category)
+        val twoSinceChange: List<TransactionEntity> = listOf(
+            dining("a", 1), dining("b", 2, "other"), dining("c", 3), dining("d", 4)
+        )
+        assertNull(RepeatStreak.longest(twoSinceChange))
+        assertEquals(RepeatStreak("dining", 3), RepeatStreak.longest(twoSinceChange + dining("e", 5)))
+    }
+
+    @Test
+    fun discardedRowsStopWaitingWhileReviewedRowsStay(): Unit {
+        val rows: List<TransactionEntity> = listOf(
+            txn("approved", 100_00L, day = 1),
+            txn("waiting", 100_00L, day = 1, isReviewed = false),
+            txn("discarded", 100_00L, day = 1, isReviewed = false)
+        )
+        assertEquals(
+            listOf("approved", "waiting"),
+            HomeDigest.withoutDiscarded(rows, setOf("waiting")).map { row -> row.id }
+        )
     }
 
     /** [day] is the day of July 2026 at noon IST; 0 is 30 June. */

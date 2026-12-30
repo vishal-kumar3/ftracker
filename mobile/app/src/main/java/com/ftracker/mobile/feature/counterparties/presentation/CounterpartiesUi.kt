@@ -5,7 +5,9 @@ data class CounterpartyListItem(
     val name: String,
     val meta: String,
     val amount: String,
-    val searchableText: String
+    val searchableText: String,
+    /** Spent or refunded this month; listed under the month, the rest under "Other names". */
+    val hasActivity: Boolean = true
 )
 
 data class UnknownCounterpartyItem(
@@ -54,7 +56,9 @@ data class CounterpartyDetailUiState(
     val monthTotal: String = "",
     val monthMeta: String = "",
     val spendRows: List<CounterpartySpendRow> = emptyList(),
-    val isAutoApproveEnabled: Boolean = true,
+    /** The global Settings switch; the per-merchant flag only matters while it is on. */
+    val isAutoFileOn: Boolean = false,
+    val isAutoApproveAllowed: Boolean = true,
     val isMissing: Boolean = false,
     val canEdit: Boolean = false
 )
@@ -63,7 +67,7 @@ sealed interface CounterpartyDetailEvent {
     data object Refresh : CounterpartyDetailEvent
     data class SetDefaultCategory(val categoryId: String) : CounterpartyDetailEvent
     data class SetAutoApprove(val isEnabled: Boolean) : CounterpartyDetailEvent
-    data class LinkVpa(val value: String) : CounterpartyDetailEvent
+    data class LinkVpa(val value: String, val applyToPast: Boolean) : CounterpartyDetailEvent
     data class ForgetIdentifier(val identifierId: String) : CounterpartyDetailEvent
     data class Rename(val name: String) : CounterpartyDetailEvent
     data class UndoRename(val oldName: String) : CounterpartyDetailEvent

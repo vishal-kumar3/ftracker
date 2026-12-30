@@ -6,6 +6,7 @@
     <string name="phone_capture_off">Capture is off</string>
     <string name="phone_capture_paused">Capture may be paused</string>
     <string name="phone_capture_on_detail">Listening on this phone</string>
+    <string name="phone_capture_last_alert">Last bank alert today at %1$s</string>
     <string name="phone_capture_off_detail">Turn on notification access to read bank alerts</string>
     <string name="phone_capture_paused_detail">Android may have stopped capture. Check notification access and battery settings.</string>
     <string name="phone_read_today">read today</string>
@@ -128,7 +129,8 @@
     <string name="phone_reminders_when">7 days before, 3 days before, on the day</string>
     <string name="phone_reminders_coming_up">Coming up</string>
     <string name="phone_reminders_empty">No upcoming card bills.</string>
-    <string name="phone_reminder_row_summary">%1$s left</string>
+    <string name="phone_reminder_row_title">%1$s, %2$s left</string>
+    <string name="phone_reminder_row_none">No more reminders for this bill</string>
     <string name="phone_reminders_what_you_see">What you will see</string>
     <string name="phone_reminders_due">Tap it to open the card.</string>
     <string name="phone_reminders_stop">Reminders stop once you record the payment.</string>

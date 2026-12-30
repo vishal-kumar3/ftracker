@@ -164,6 +164,20 @@ class AccountRepositoryUpdateTest {
     }
 
     @Test
+    fun walletAccountCanBeCreated(): Unit = runTest {
+        repository.createAccount(
+            AccountCreateRequest(
+                id = "acc-wallet",
+                displayName = "Test wallet",
+                kind = "WALLET",
+                bankCode = "TEST",
+                lastDigits = "1234"
+            )
+        )
+        assertEquals("WALLET", database.accountDao().findAccountById("acc-wallet")!!.kind)
+    }
+
+    @Test
     fun accountColorCanBeCreatedAndUpdatedWhileNullKeepsExistingValue(): Unit = runTest {
         repository.createAccount(
             AccountCreateRequest(

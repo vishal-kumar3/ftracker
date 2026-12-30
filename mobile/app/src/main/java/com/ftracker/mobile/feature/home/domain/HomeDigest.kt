@@ -1,6 +1,7 @@
 package com.ftracker.mobile.feature.home.domain
 
 import com.ftracker.mobile.core.transactions.MoneyInSignals
+import com.ftracker.mobile.core.transactions.TransactionType
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 import com.ftracker.mobile.feature.accounts.data.local.CardStatementEntity
 import com.ftracker.mobile.feature.insights.domain.BridgeLine
@@ -36,6 +37,28 @@ data class HomeAccountDigest(
 )
 
 data class HomeUnbilledCard(val account: AccountEntity, val closesEpochMs: Long, val spendMinor: Long)
+
+/** The same merchant filed under the same category [count] times running. */
+data class RepeatStreak(val categoryId: String, val count: Int) {
+    companion object {
+        private const val MIN_COUNT: Int = 3
+
+        fun longest(rows: List<TransactionEntity>): RepeatStreak? = rows
+            .filter { row ->
+                row.isReviewed && row.deletedAtEpochMs == null && row.type == TransactionType.DEBIT.name
+            }
+            .groupBy { row -> SpendBreakdown.merchantKey(row.merchantName) }
+            .filterKeys { key -> key != SpendBreakdown.UNKNOWN_MERCHANT }
+            .values
+            .mapNotNull { group ->
+                val newestFirst: List<TransactionEntity> = group.sortedByDescending { row -> row.occurredAtEpochMs }
+                val categoryId: String = newestFirst.first().categoryId ?: return@mapNotNull null
+                RepeatStreak(categoryId, newestFirst.takeWhile { row -> row.categoryId == categoryId }.size)
+            }
+            .filter { streak -> streak.count >= MIN_COUNT }
+            .maxByOrNull { streak -> streak.count }
+    }
+}
 
 data class HomeDigest(
     val runningSpendMinor: List<Long> = emptyList(),
@@ -84,6 +107,10 @@ data class HomeDigest(
                 total.coerceAtLeast(0L)
             }
         }
+
+        /** Discarding in Inbox only dismisses the alert, so its unreviewed row stays in the table. */
+        fun withoutDiscarded(rows: List<TransactionEntity>, inboxIds: Set<String>): List<TransactionEntity> =
+            rows.filter { row -> row.isReviewed || row.id in inboxIds }
 
         fun compute(
             rows: List<TransactionEntity>,

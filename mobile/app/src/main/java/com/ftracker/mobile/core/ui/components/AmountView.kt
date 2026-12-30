@@ -5,7 +5,9 @@ import android.animation.ValueAnimator.areAnimatorsEnabled
 import android.animation.ValueAnimator.ofInt
 import android.content.Context
 import android.graphics.Paint
+import android.text.TextPaint
 import android.util.AttributeSet
+import android.util.TypedValue
 import android.view.LayoutInflater
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -34,7 +36,8 @@ data class AmountModel(
     val tone: AmountTone,
     val isSigned: Boolean = false,
     val isStruck: Boolean = false,
-    val currencyCode: String = "INR"
+    val currencyCode: String = "INR",
+    val hideZeroPaise: Boolean = false
 )
 
 class AmountView @JvmOverloads constructor(
@@ -44,6 +47,8 @@ class AmountView @JvmOverloads constructor(
     private var boundModel: AmountModel? = null
     private var displayedAmountMinor: Long? = null
     private var amountAnimator: ValueAnimator? = null
+    private var wholeTextSize: Float = 0f
+    private var centsTextSize: Float = 0f
     private val binding: ComponentAmountBinding = ComponentAmountBinding.inflate(
         LayoutInflater.from(context),
         this
@@ -107,7 +112,8 @@ class AmountView @JvmOverloads constructor(
         )
         val parts: AmountParts = AmountText.split(formatted, locale)
         binding.amountWhole.text = parts.whole
-        binding.amountCents.text = parts.cents
+        val isWhole: Boolean = model.hideZeroPaise && model.amountMinor % 100L == 0L
+        binding.amountCents.text = if (isWhole) "" else parts.cents
         val wholeColor: Int = ContextCompat.getColor(
             context,
             when {
@@ -151,6 +157,33 @@ class AmountView @JvmOverloads constructor(
     private fun applySize(): Unit {
         TextViewCompat.setTextAppearance(binding.amountWhole, size.wholeStyle)
         TextViewCompat.setTextAppearance(binding.amountCents, size.centsStyle)
+        wholeTextSize = binding.amountWhole.textSize
+        centsTextSize = binding.amountCents.textSize
+    }
+
+    /** Shrinks both parts when the amount is wider than its space (large text), so paise are never cut off. */
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int): Unit {
+        if (MeasureSpec.getMode(widthMeasureSpec) != MeasureSpec.UNSPECIFIED) {
+            val needed: Float = naturalWidth(binding.amountWhole, wholeTextSize) +
+                naturalWidth(binding.amountCents, centsTextSize)
+            val available: Int = MeasureSpec.getSize(widthMeasureSpec) - paddingLeft - paddingRight
+            val scale: Float = if (needed > available && available > 0) (available - 2) / needed else 1f
+            scaleText(binding.amountWhole, wholeTextSize * scale)
+            scaleText(binding.amountCents, centsTextSize * scale)
+        }
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+    }
+
+    private fun naturalWidth(view: TextView, textSize: Float): Float {
+        val paint = TextPaint(view.paint)
+        paint.textSize = textSize
+        return paint.measureText(view.text.toString())
+    }
+
+    private fun scaleText(view: TextView, textSize: Float): Unit {
+        if (view.textSize != textSize) {
+            view.setTextSize(TypedValue.COMPLEX_UNIT_PX, textSize)
+        }
     }
 
     override fun onDetachedFromWindow(): Unit {

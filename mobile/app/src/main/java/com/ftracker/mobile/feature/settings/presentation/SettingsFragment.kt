@@ -53,6 +53,7 @@ import java.io.OutputStreamWriter
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.util.concurrent.TimeUnit
 import java.nio.charset.StandardCharsets
 
 class SettingsFragment : Fragment() {
@@ -200,6 +201,13 @@ class SettingsFragment : Fragment() {
         viewBinding.captureStatusText.setText(statusTitleRes)
         viewBinding.captureStatusDetail.setText(statusDetailRes)
         val isHealthy: Boolean = state.isListenerEnabled && state.isCaptureLikelyAlive
+        val lastAlertAtEpochMs: Long? = state.lastAlertAtEpochMs
+        if (isHealthy && lastAlertAtEpochMs != null) {
+            val time: String = java.time.Instant.ofEpochMilli(lastAlertAtEpochMs)
+                .atZone(ZoneId.of("Asia/Kolkata"))
+                .format(DateTimeFormatter.ofPattern("h:mm a", java.util.Locale.getDefault()))
+            viewBinding.captureStatusDetail.text = getString(R.string.phone_capture_last_alert, time)
+        }
         viewBinding.captureCard.setCardBackgroundColor(
             requireContext().getColor(if (isHealthy) R.color.c_surface_raised else R.color.c_status_warning_subtle)
         )
@@ -243,7 +251,7 @@ class SettingsFragment : Fragment() {
                         R.string.phone_battery_limited
                     }
                 ),
-                iconRes = R.drawable.ic_settings,
+                iconRes = if (state.isBatteryUnrestricted) R.drawable.ic_settings else R.drawable.ic_triangle_alert,
                 trailing = if (state.isBatteryUnrestricted) ListRowTrailing.CHEVRON else ListRowTrailing.VALUE,
                 value = getString(R.string.screens_phone_fix)
             )
@@ -535,20 +543,32 @@ class SettingsFragment : Fragment() {
         sheet.noUpcomingReminders.isVisible = items.isEmpty()
         items.forEach { dueItem ->
             val account = dueItem.account ?: return@forEach
-            val dueDate: String = java.time.Instant.ofEpochMilli(dueItem.statement.dueDateEpochMs)
-                .atZone(ZoneId.of("Asia/Kolkata"))
-                .format(DateTimeFormatter.ofPattern("EEE d MMM", java.util.Locale.getDefault()))
+            val dateFormat: DateTimeFormatter =
+                DateTimeFormatter.ofPattern("EEE d MMM", java.util.Locale.getDefault())
+            // Same days as StatementDueScheduler and phone_reminders_when: 7 and 3 days before, and the day.
+            val reminderDates: List<String> = listOf(7L, 3L, 0L)
+                .map { daysBefore -> dueItem.statement.dueDateEpochMs - TimeUnit.DAYS.toMillis(daysBefore) }
+                .filter { triggerAt -> triggerAt > System.currentTimeMillis() }
+                .map { triggerAt ->
+                    java.time.Instant.ofEpochMilli(triggerAt)
+                        .atZone(ZoneId.of("Asia/Kolkata"))
+                        .format(dateFormat)
+                }
             val itemRow = com.ftracker.mobile.core.ui.components.ListRowView(requireContext())
             itemRow.bind(
                 ListRowModel(
-                    title = account.displayName,
-                    subtitle = getString(
-                        R.string.phone_reminder_row_summary,
+                    title = getString(
+                        R.string.phone_reminder_row_title,
+                        account.displayName,
                         MoneyFormats.formatAbsolute(dueItem.outstandingMinor, "INR")
                     ),
+                    subtitle = if (reminderDates.isEmpty()) {
+                        getString(R.string.phone_reminder_row_none)
+                    } else {
+                        reminderDates.joinToString(", ")
+                    },
                     iconRes = R.drawable.ic_wallet,
-                    trailing = ListRowTrailing.VALUE,
-                    value = dueDate
+                    trailing = ListRowTrailing.CHEVRON
                 )
             )
             itemRow.setOnClickListener {

@@ -196,9 +196,14 @@ class HomeFragment : Fragment(), HomeNavigation {
         val dueTotal: Long = openBills.sumOf { item -> item.outstandingMinor }
         val dueAccountCount: Int = openBills.mapNotNull { item -> item.account?.id }.distinct().size
         viewBinding.homeGreeting.text =
-            if (isFirstRun) getString(R.string.home_first_run_greeting) else greeting(state.nowEpochMs)
+            when {
+                isFirstRun -> getString(R.string.home_first_run_greeting)
+                HomeAttention.isWaitingForFirstAlert(state) -> getString(R.string.home_waiting_greeting)
+                else -> greeting(state.nowEpochMs)
+            }
         viewBinding.homeSubtitle.text = when {
             isFirstRun -> getString(R.string.home_first_run_header)
+            HomeAttention.isWaitingForFirstAlert(state) -> getString(R.string.home_waiting_header)
             HomeAttention.showsAllClear(state) -> getString(R.string.home_header_clear)
             dueTotal > 0L -> resources.getQuantityString(
                 R.plurals.home_deck_header_due,
@@ -318,6 +323,14 @@ class HomeFragment : Fragment(), HomeNavigation {
         val page: HomeDeckPage = deckAdapter?.pageAt(viewBinding.deckPager.currentItem) ?: return
         val content: HomePageContent = HomePageBuilder(requireContext(), state, this).build(page) ?: return
         viewBinding.deckAmount.isVisible = content.amount != null
+        viewBinding.deckAmount.setTextAppearance(
+            if (content.isAmountHeadline) {
+                R.style.TextAppearance_Ftracker_Title_L
+            } else {
+                R.style.TextAppearance_Ftracker_Money_Hero
+            }
+        )
+        viewBinding.deckAmount.setTextColor(colorList(R.color.c_text_primary))
         viewBinding.deckAmount.text = content.amount.orEmpty()
         viewBinding.deckAmount.contentDescription = content.amountDescription
         val chip: HomeChip? = content.chip
@@ -472,6 +485,22 @@ class HomeFragment : Fragment(), HomeNavigation {
 
     override fun recordPayment(statementId: String): Unit {
         RecordPaymentSheet.show(parentFragmentManager, statementId)
+    }
+
+    override fun addSpend(): Unit {
+        findNavController().navigate(R.id.action_global_add)
+    }
+
+    override fun openPhone(): Unit {
+        findNavController().navigate(R.id.action_global_settings)
+    }
+
+    override fun openBudgets(): Unit {
+        findNavController().navigate(R.id.budgetsFragment)
+    }
+
+    override fun turnOnAutoApprove(): Unit {
+        viewModel.onEvent(HomeEvent.SetAutoApprove(true))
     }
 
     private fun greeting(nowEpochMs: Long): String {

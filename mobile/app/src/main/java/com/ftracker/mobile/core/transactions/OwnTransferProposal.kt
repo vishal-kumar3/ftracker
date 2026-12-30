@@ -11,10 +11,10 @@ object OwnTransferProposal {
         counterparty: CounterpartyEntity?,
         accounts: List<AccountEntity>
     ): String? {
-        if (account == null || account.deletedAtEpochMs != null || account.isArchived) return null
+        if (account == null || account.deletedAtEpochMs != null || account.isArchived || !account.isOwnAccount) return null
         counterparty?.takeIf { it.kind == "OWN_ACCOUNT" }?.ownAccountId?.let { targetId ->
             return targetId.takeIf { it != account.id }
-                ?.takeIf { id -> accounts.any { it.id == id && it.isApproved && !it.isArchived &&
+                ?.takeIf { id -> accounts.any { it.id == id && it.isApproved && !it.isArchived && it.isOwnAccount &&
                     it.deletedAtEpochMs == null && it.kind != "CREDIT_CARD" } }
         }
         val mask: String = facts?.payeeAccountMask?.filter(Char::isDigit).orEmpty()
@@ -22,6 +22,7 @@ object OwnTransferProposal {
         val matches: List<AccountEntity> = accounts.filter { target ->
             target.id != account.id &&
                 target.isApproved &&
+                target.isOwnAccount &&
                 !target.isArchived &&
                 target.deletedAtEpochMs == null &&
                 target.kind != "CREDIT_CARD" &&

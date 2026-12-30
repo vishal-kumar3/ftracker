@@ -9,7 +9,8 @@
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:padding="@dimen/section_spacing">
+        android:padding="@dimen/section_spacing"
+        android:paddingTop="@dimen/space_4">
 
         <CheckBox
             android:id="@+id/selectCheckBox"
@@ -18,19 +19,34 @@
             android:clickable="false"
             android:focusable="false"
             android:visibility="gone"
+            app:layout_constraintBottom_toBottomOf="@id/merchantText"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent" />
+            app:layout_constraintTop_toBottomOf="@id/merchantText" />
 
+        <com.google.android.material.imageview.ShapeableImageView
+            android:id="@+id/cardArt"
+            android:layout_width="@dimen/inbox_card_art_width"
+            android:layout_height="@dimen/inbox_card_art_height"
+            android:importantForAccessibility="no"
+            android:scaleType="fitXY"
+            app:shapeAppearanceOverlay="@style/ShapeAppearance.Material3.Corner.ExtraSmall"
+            app:layout_constraintBottom_toBottomOf="@id/merchantText"
+            app:layout_constraintStart_toEndOf="@id/selectCheckBox"
+            app:layout_constraintTop_toBottomOf="@id/merchantText" />
+
+        <!-- Bottom gravity keeps the name against the meta line when minHeight makes it a touch target. -->
         <TextView
             android:id="@+id/merchantText"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/space_12"
             android:ellipsize="end"
+            android:gravity="bottom"
             android:maxLines="2"
             android:textAppearance="?attr/textAppearanceTitleMedium"
             android:textColor="?attr/colorOnSurface"
             app:layout_constraintEnd_toStartOf="@id/amountText"
-            app:layout_constraintStart_toEndOf="@id/selectCheckBox"
+            app:layout_constraintStart_toEndOf="@id/cardArt"
             app:layout_constraintTop_toTopOf="parent" />
 
         <TextView
@@ -40,8 +56,9 @@
             android:layout_marginStart="@dimen/content_spacing"
             android:textAppearance="@style/TextAppearance.Ftracker.Money"
             android:textColor="?attr/colorOnSurface"
+            app:layout_constraintBottom_toBottomOf="@id/merchantText"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toTopOf="parent" />
+            app:layout_constraintTop_toBottomOf="@id/merchantText" />
 
         <TextView
             android:id="@+id/metaText"
@@ -105,19 +122,9 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:minHeight="@dimen/min_touch_target"
-            android:text="@string/show_alert_details"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/confidenceText" />
-
-        <TextView
-            android:id="@+id/rawBodyText"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/list_item_inner_spacing"
-            android:textAppearance="?attr/textAppearanceBodySmall"
-            android:textColor="?attr/colorOnSurfaceVariant"
-            android:visibility="gone"
-            app:layout_constraintEnd_toEndOf="parent"
+            android:paddingStart="0dp"
+            android:paddingEnd="@dimen/space_8"
+            android:text="@string/inbox_s8_bank_message"
             app:layout_constraintStart_toStartOf="@id/merchantText"
             app:layout_constraintTop_toBottomOf="@id/statusChip" />
 
@@ -129,8 +136,8 @@
             android:gravity="end"
             android:orientation="horizontal"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="@id/merchantText"
-            app:layout_constraintTop_toBottomOf="@id/rawBodyText">
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/rawToggle">
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/rejectButton"
@@ -191,8 +198,8 @@
             android:orientation="horizontal"
             android:visibility="gone"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="@id/merchantText"
-            app:layout_constraintTop_toBottomOf="@id/rawBodyText">
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/rawToggle">
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/twoSpendsButton"

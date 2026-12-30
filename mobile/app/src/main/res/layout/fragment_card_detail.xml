@@ -552,6 +552,11 @@
                         app:listRowIcon="@drawable/ic_pencil"
                         app:listRowSubtitle="@string/card_detail_account_settings_hint"
                         app:listRowTitle="@string/card_detail_account_settings_row" />
+
+                    <com.ftracker.mobile.core.ui.components.ListRowView
+                        android:id="@+id/ownAccountRow"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content" />
                 </LinearLayout>
 
                 <TextView
@@ -560,6 +565,9 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/content_spacing"
                     android:text="@string/card_detail_bank_privacy_hint"
+                    android:drawableStart="@drawable/ic_info"
+                    android:drawablePadding="@dimen/space_8"
+                    app:drawableTint="@color/c_text_secondary"
                     android:textAppearance="?attr/textAppearanceBodySmall"
                     android:textColor="?attr/colorOnSurfaceVariant" />
             </LinearLayout>

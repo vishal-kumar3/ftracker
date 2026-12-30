@@ -208,6 +208,27 @@ class CounterpartyLearningTest {
         assertEquals(fromId, database.transactionInboxDao().findTransactionById(firstId)!!.counterpartyId)
     }
     @Test
+    fun mergeAndSplitKeepTheAutoApproveOptOut(): Unit = runTest {
+        val dao = database.counterpartyDao()
+        listOf("opted-out" to false, "target" to true).forEach { (id, isAllowed) ->
+            dao.insertCounterparty(
+                CounterpartyEntity(id, "MERCHANT", id, null, null, 1L, 1L, null, isAllowed)
+            )
+        }
+        dao.insertIdentifier(
+            CounterpartyIdentifierEntity("alias", "opted-out", "NAME_ALIAS", "opted out", "USER", 1.0, 1L, 1L, 1L, null)
+        )
+        val learner: CounterpartyLearner = CounterpartyLearner(dao, database.transactionInboxDao(), database = database)
+        val undo: MergeUndo = learner.merge("opted-out", "target", 2L)!!
+        assertFalse(dao.findCounterparty("target")!!.isAutoApproveAllowed)
+        val splitId: String = learner.split("target", listOf("alias"), "Split name", 3L)!!
+        assertFalse(dao.findCounterparty(splitId)!!.isAutoApproveAllowed)
+        learner.undoMerge(undo, 4L)
+        assertTrue(dao.findCounterparty("target")!!.isAutoApproveAllowed)
+        assertFalse(dao.findCounterparty("opted-out")!!.isAutoApproveAllowed)
+    }
+
+    @Test
     fun ownAccountCannotBeMergedAway(): Unit = runTest {
         val accountId: String = "own-account"
         val learner: CounterpartyLearner = CounterpartyLearner(

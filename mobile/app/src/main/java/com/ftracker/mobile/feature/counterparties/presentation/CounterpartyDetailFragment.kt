@@ -18,6 +18,9 @@ import com.ftracker.mobile.FtrackerApplication
 import com.ftracker.mobile.MainActivity
 import com.ftracker.mobile.R
 import com.ftracker.mobile.core.ui.HapticFeedbacks
+import com.ftracker.mobile.core.ui.components.ListRowModel
+import com.ftracker.mobile.core.ui.components.ListRowTrailing
+import com.ftracker.mobile.core.ui.components.ListRowView
 import com.ftracker.mobile.core.ui.components.ToastModel
 import com.ftracker.mobile.core.ui.components.ToastType
 import com.ftracker.mobile.core.ui.showAnchoredSnackbar
@@ -69,10 +72,8 @@ class CounterpartyDetailFragment : Fragment() {
                 viewModel.onEvent(CounterpartyDetailEvent.SetDefaultCategory(categoryId))
             }
         }
-        viewBinding.counterpartyAutoApproveSwitch.setOnCheckedChangeListener { _, isChecked ->
-            if (isChecked != viewModel.uiState.value.isAutoApproveEnabled) {
-                viewModel.onEvent(CounterpartyDetailEvent.SetAutoApprove(isChecked))
-            }
+        viewBinding.counterpartyAutoApproveRow.setOnCheckedChange { isChecked ->
+            viewModel.onEvent(CounterpartyDetailEvent.SetAutoApprove(isChecked))
         }
         viewModel.load(counterpartyId)
         viewLifecycleOwner.lifecycleScope.launch {
@@ -99,10 +100,7 @@ class CounterpartyDetailFragment : Fragment() {
         viewBinding.counterpartyMonthAmount.text = state.monthTotal
         viewBinding.counterpartyMonthMeta.text = state.monthMeta
         viewBinding.counterpartyMonthSummary.text = state.monthSummary
-        viewBinding.counterpartyAutoApproveSwitch.isEnabled = state.canEdit
-        if (viewBinding.counterpartyAutoApproveSwitch.isChecked != state.isAutoApproveEnabled) {
-            viewBinding.counterpartyAutoApproveSwitch.isChecked = state.isAutoApproveEnabled
-        }
+        renderAutoApprove(viewBinding.counterpartyAutoApproveRow, state)
         viewBinding.counterpartyRenameButton.isVisible = state.canEdit
         viewBinding.counterpartyLinkVpaButton.isVisible = state.canEdit
         viewBinding.counterpartyMergeButton.isVisible = state.canEdit
@@ -116,6 +114,8 @@ class CounterpartyDetailFragment : Fragment() {
             item.counterpartyIdentifierType.text = row.typeLabel
             item.counterpartyIdentifierValue.text = row.value
             item.counterpartyIdentifierRemove.isVisible = state.canEdit
+            item.counterpartyIdentifierRemove.contentDescription =
+                getString(R.string.organise_counterparty_remove_identifier, row.value)
             item.counterpartyIdentifierRemove.setOnClickListener {
                 row.identifierIds.forEach { id ->
                     viewModel.onEvent(CounterpartyDetailEvent.ForgetIdentifier(id))
@@ -130,6 +130,33 @@ class CounterpartyDetailFragment : Fragment() {
             item.counterpartySpendDate.text = row.dateLabel
             item.counterpartySpendAccount.text = row.accountLabel
             item.counterpartySpendAmount.text = row.amountLabel
+        }
+    }
+
+    private fun renderAutoApprove(row: ListRowView, state: CounterpartyDetailUiState): Unit {
+        row.isEnabled = state.canEdit
+        row.bind(
+            ListRowModel(
+                title = getString(R.string.organise_counterparty_auto_title),
+                subtitle = getString(
+                    if (state.isAutoFileOn) {
+                        R.string.organise_counterparty_auto_summary
+                    } else {
+                        R.string.organise_counterparty_auto_summary_global_off
+                    }
+                ),
+                iconRes = R.drawable.ic_sparkles,
+                trailing = if (state.isAutoFileOn) ListRowTrailing.SWITCH else ListRowTrailing.VALUE,
+                value = getString(R.string.organise_counterparty_auto_off),
+                isChecked = state.isAutoApproveAllowed
+            )
+        )
+        row.setOnClickListener {
+            if (state.isAutoFileOn) {
+                row.findViewById<View>(R.id.listRowSwitch).performClick()
+            } else {
+                findNavController().navigate(R.id.action_global_settings)
+            }
         }
     }
 
@@ -150,21 +177,9 @@ class CounterpartyDetailFragment : Fragment() {
     }
 
     private fun promptLinkVpa(): Unit {
-        val input = EditText(requireContext()).apply {
-            hint = getString(R.string.organise_counterparty_link_vpa_hint)
-            minHeight = resources.getDimensionPixelSize(R.dimen.min_touch_target)
+        LinkVpaSheet.showAdd(this, viewModel.uiState.value.name) { vpa, applyToPast ->
+            viewModel.onEvent(CounterpartyDetailEvent.LinkVpa(vpa, applyToPast))
         }
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.organise_counterparty_link_vpa)
-            .setView(input)
-            .setNegativeButton(R.string.edit_cancel, null)
-            .setPositiveButton(R.string.link_vpa_link) { _, _ ->
-                val vpa: String = input.text?.toString().orEmpty().trim()
-                if (vpa.isNotEmpty()) {
-                    viewModel.onEvent(CounterpartyDetailEvent.LinkVpa(vpa))
-                }
-            }
-            .show()
     }
     private fun handleEffect(effect: CounterpartyDetailEffect): Unit {
         when (effect) {
