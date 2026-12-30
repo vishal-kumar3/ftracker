@@ -5,13 +5,16 @@ import android.content.SharedPreferences
 import androidx.core.content.edit
 import com.ftracker.mobile.feature.insights.domain.SpendPeriod
 
-/** Ids the user approved today (IST), for Home's "approved today" line. No approval time is stored in Room. */
-class ApprovedTodayLog(context: Context) {
+/**
+ * Ids the user acted on today (IST), for Home's "approved today" and "removed today" lines.
+ * Room cannot tell who approved or dismissed a row.
+ */
+class TodayIdLog(context: Context, prefsName: String) {
     private val preferences: SharedPreferences = context.applicationContext
-        .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        .getSharedPreferences(prefsName, Context.MODE_PRIVATE)
 
-    fun record(transactionId: String): Unit {
-        val ids: Set<String> = idsToday() + transactionId
+    fun record(newIds: Collection<String>): Unit {
+        val ids: Set<String> = idsToday() + newIds
         preferences.edit {
             putString(KEY_DAY, today())
             putStringSet(KEY_IDS, ids)
@@ -27,9 +30,10 @@ class ApprovedTodayLog(context: Context) {
 
     private fun today(): String = SpendPeriod.istDate(System.currentTimeMillis()).toString()
 
-    private companion object {
-        const val PREFS_NAME: String = "ftracker_approved_today"
-        const val KEY_DAY: String = "day"
-        const val KEY_IDS: String = "ids"
+    companion object {
+        const val APPROVED_PREFS: String = "ftracker_approved_today"
+        const val REMOVED_PREFS: String = "ftracker_removed_today"
+        private const val KEY_DAY: String = "day"
+        private const val KEY_IDS: String = "ids"
     }
 }

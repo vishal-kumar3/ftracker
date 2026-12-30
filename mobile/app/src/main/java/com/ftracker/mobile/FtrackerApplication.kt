@@ -19,7 +19,7 @@ import com.ftracker.mobile.feature.budgets.domain.CategoryBudgetStore
 import com.ftracker.mobile.feature.rules.data.RoomMerchantRuleStore
 import com.ftracker.mobile.feature.rules.domain.MerchantRuleStore
 import com.ftracker.mobile.feature.settings.AutoFilePreferences
-import com.ftracker.mobile.feature.home.data.ApprovedTodayLog
+import com.ftracker.mobile.feature.home.data.TodayIdLog
 import com.ftracker.mobile.feature.settings.ThemePreferences
 import com.ftracker.mobile.feature.transactions.data.RoomCategoryStore
 import com.ftracker.mobile.feature.transactions.data.RoomTransactionInboxRepository
@@ -56,7 +56,9 @@ class FtrackerApplication : Application() {
             },
             ruleStore = merchantRuleStore,
             isFamiliarAutoFileEnabled = { AutoFilePreferences(this).isFamiliarAutoFileEnabled() },
-            onUserApproved = { id -> ApprovedTodayLog(this).record(id) }
+            onUserApproved = { id -> TodayIdLog(this, TodayIdLog.APPROVED_PREFS).record(listOf(id)) },
+            onUserRemoved = { ids -> TodayIdLog(this, TodayIdLog.REMOVED_PREFS).record(ids) },
+            userRemovedIds = { TodayIdLog(this, TodayIdLog.REMOVED_PREFS).idsToday() }
         )
     }
     val categoryBudgetStore: CategoryBudgetStore by lazy {
