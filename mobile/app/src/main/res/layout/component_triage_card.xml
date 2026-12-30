@@ -123,12 +123,14 @@
                         android:layout_height="@dimen/comp_tile_xs"
                         app:bankMarkSize="small" />
 
-                    <View
+                    <com.google.android.material.imageview.ShapeableImageView
                         android:id="@+id/triageCardArt"
                         android:layout_width="@dimen/inbox_card_art_width"
                         android:layout_height="@dimen/inbox_card_art_height"
                         android:importantForAccessibility="no"
-                        android:visibility="gone" />
+                        android:scaleType="fitXY"
+                        android:visibility="gone"
+                        app:shapeAppearanceOverlay="@style/ShapeAppearance.Material3.Corner.ExtraSmall" />
 
                     <TextView
                         android:id="@+id/triageAccount"

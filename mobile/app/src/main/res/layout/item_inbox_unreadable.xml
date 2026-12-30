@@ -23,11 +23,13 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
-                <View
+                <com.google.android.material.imageview.ShapeableImageView
                     android:id="@+id/unreadableCardArt"
                     android:layout_width="@dimen/inbox_card_art_width"
                     android:layout_height="@dimen/inbox_card_art_height"
-                    android:importantForAccessibility="no" />
+                    android:importantForAccessibility="no"
+                    android:scaleType="fitXY"
+                    app:shapeAppearanceOverlay="@style/ShapeAppearance.Material3.Corner.ExtraSmall" />
 
                 <TextView
                     android:id="@+id/unreadableSource"

@@ -245,7 +245,6 @@
     <string name="import_menu">Import CSV</string>
     <string name="export_csv_reviewed_only">Reviewed only</string>
     <string name="export_csv_include_raw">Include raw alerts</string>
-    <string name="show_alert_details">Show alert</string>
     <string name="type_debit">Expense</string>
     <string name="type_credit">Income</string>
     <string name="type_transfer">Transfer</string>
@@ -624,7 +623,7 @@
         <item quantity="other">%1$d transactions to file</item>
     </plurals>
     <plurals name="inbox_zero_sorted">
-        <item quantity="one">All %1$d sorted. New alerts land here as they arrive.</item>
+        <item quantity="one">%1$d alert sorted. New alerts land here as they arrive.</item>
         <item quantity="other">All %1$d sorted. New alerts land here as they arrive.</item>
     </plurals>
     <string name="home_bridge_open">See how this adds up</string>

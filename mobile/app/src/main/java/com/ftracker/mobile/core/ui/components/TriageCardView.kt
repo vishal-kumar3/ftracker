@@ -166,7 +166,7 @@ class TriageCardView @JvmOverloads constructor(
         binding.triageBank.isVisible = art == null
         binding.triageCardArt.isVisible = art != null
         if (art != null) {
-            binding.triageCardArt.setBackgroundResource(art)
+            binding.triageCardArt.setImageResource(art)
         }
     }
 

@@ -222,7 +222,12 @@ class NotificationsFragment : Fragment() {
             currentTarget = { currentSwipeTarget() },
             onCommit = { commit, target ->
                 if (commit == com.ftracker.mobile.feature.notifications.domain.InboxSwipeCommit.APPROVE) {
-                    viewModel.onEvent(NotificationsEvent.Approve(target.transactionId, target.categoryId))
+                    // A possible duplicate swiped right is still approved as a new spend.
+                    if (needsCategory() && viewModel.uiState.value.currentReviewItem?.isPossibleDuplicate != true) {
+                        reviewGestures?.snapBack { pickCategory() }
+                    } else {
+                        viewModel.onEvent(NotificationsEvent.Approve(target.transactionId, target.categoryId))
+                    }
                 } else {
                     viewModel.onEvent(NotificationsEvent.Reject(target.transactionId))
                 }
@@ -247,7 +252,7 @@ class NotificationsFragment : Fragment() {
             onApprove = { alertId, spans -> viewModel.onEvent(NotificationsEvent.TeachAndApprove(alertId, spans)) },
             onCopied = { showSnackbar(getString(R.string.inbox_s8_copied)) }
         )
-        if (resources.configuration.fontScale >= LARGE_FONT_SCALE) {
+        if (resources.configuration.fontScale >= INBOX_LARGE_FONT_SCALE) {
             applyLargeTextLayout(viewBinding)
         }
         ViewCompat.setScreenReaderFocusable(triage, true)
@@ -264,8 +269,8 @@ class NotificationsFragment : Fragment() {
             val item = viewModel.uiState.value.currentReviewItem
             if (item?.isPossibleDuplicate == true) {
                 resolveDuplicate { transactionId -> NotificationsEvent.SameAsDuplicate(transactionId) }
-            } else if (item?.type == TransactionType.DEBIT && viewModel.uiState.value.categoryIdFor(item) == null) {
-                CategorySheets.showCategoryCreateDialog(this, viewModel.uiState.value, viewModel::onEvent)
+            } else if (needsCategory()) {
+                pickCategory()
             } else {
                 approveCurrent()
             }
@@ -575,10 +580,9 @@ class NotificationsFragment : Fragment() {
     private fun applyLargeTextLayout(viewBinding: FragmentNotificationsBinding): Unit {
         val card = viewBinding.reviewCard
         val content: ViewGroup = card.reviewCardScroll.getChildAt(0) as ViewGroup
-        listOf(card.reviewSwipeHint, card.reviewTray).forEach { view: View ->
-            (view.parent as ViewGroup).removeView(view)
-            content.addView(view)
-        }
+        (card.reviewSwipeHint.parent as ViewGroup).removeView(card.reviewSwipeHint)
+        (card.reviewTray.parent as ViewGroup).removeView(card.reviewTray)
+        content.addView(card.reviewTray)
         card.categoryChipScroll.removeView(card.categoryChips)
         card.reviewTray.addView(
             card.categoryChips,
@@ -588,11 +592,10 @@ class NotificationsFragment : Fragment() {
         card.categoryChips.isSingleLine = false
         card.actionRow.orientation = LinearLayout.VERTICAL
         card.actionRow.removeAllViews()
-        listOf(card.approveButton, card.editButton, card.discardButton).forEach { button: View ->
-            card.actionRow.addView(
-                button,
-                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-            )
+        listOf(card.approveButton, card.editButton, card.discardButton).forEachIndexed { index, button: View ->
+            val params = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            params.topMargin = if (index == 0) 0 else resources.getDimensionPixelSize(R.dimen.space_8)
+            card.actionRow.addView(button, params)
         }
         unreadableCard?.stackActions()
     }
@@ -604,8 +607,22 @@ class NotificationsFragment : Fragment() {
         return InboxSwipeTarget(transactionId, state.categoryIdFor(item))
     }
 
+    private fun needsCategory(): Boolean {
+        val state: NotificationsUiState = viewModel.uiState.value
+        val item: TransactionInboxItem = state.currentReviewItem ?: return false
+        return item.type == TransactionType.DEBIT && state.categoryIdFor(item) == null
+    }
+
+    private fun pickCategory(): Unit {
+        CategorySheets.showCategoryCreateDialog(this, viewModel.uiState.value, viewModel::onEvent)
+    }
+
     private fun approveCurrent(): Unit {
         if (reviewGestures?.isLocked() == true) {
+            return
+        }
+        if (needsCategory() && viewModel.uiState.value.currentReviewItem?.isPossibleDuplicate != true) {
+            pickCategory()
             return
         }
         val target: InboxSwipeTarget = currentSwipeTarget() ?: return
@@ -1738,7 +1755,6 @@ class NotificationsFragment : Fragment() {
 
     private companion object {
         private const val KEY_SESSION_TOTAL: String = "inbox_session_total"
-        private const val LARGE_FONT_SCALE: Float = 1.3f
         private val QUICK_FILTERS: List<InboxParseStatus> = listOf(
             InboxParseStatus.ALL,
             InboxParseStatus.READY,

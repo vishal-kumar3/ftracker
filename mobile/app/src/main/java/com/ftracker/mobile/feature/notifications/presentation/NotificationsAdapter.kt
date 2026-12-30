@@ -3,6 +3,8 @@ package com.ftracker.mobile.feature.notifications.presentation
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.LinearLayout
+import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.DiffUtil
@@ -18,6 +20,8 @@ import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
 import java.text.DateFormat
 import java.text.NumberFormat
 import java.util.Date
+
+internal const val INBOX_LARGE_FONT_SCALE: Float = 1.3f
 
 class NotificationsAdapter(
     private val onApprove: (String) -> Unit,
@@ -70,6 +74,9 @@ class NotificationsAdapter(
             parent,
             false
         )
+        if (parent.resources.configuration.fontScale >= INBOX_LARGE_FONT_SCALE) {
+            stackForLargeText(binding)
+        }
         return NotificationViewHolder(
             binding,
             onApprove,
@@ -85,6 +92,37 @@ class NotificationsAdapter(
             onActionHaptic,
             onShowMessage
         )
+    }
+
+    /** At large text the amount sits under the name and the actions stack, so neither is cut off. */
+    private fun stackForLargeText(binding: ItemNotificationBinding): Unit {
+        val gap: Int = binding.root.resources.getDimensionPixelSize(R.dimen.space_8)
+        val merchant = binding.merchantText.layoutParams as ConstraintLayout.LayoutParams
+        merchant.endToStart = ConstraintLayout.LayoutParams.UNSET
+        merchant.endToEnd = ConstraintLayout.LayoutParams.PARENT_ID
+        val amount = binding.amountText.layoutParams as ConstraintLayout.LayoutParams
+        amount.topToBottom = R.id.merchantText
+        amount.bottomToBottom = ConstraintLayout.LayoutParams.UNSET
+        amount.endToEnd = ConstraintLayout.LayoutParams.UNSET
+        amount.startToStart = R.id.merchantText
+        amount.marginStart = 0
+        (binding.metaText.layoutParams as ConstraintLayout.LayoutParams).topToBottom = R.id.amountText
+        listOf(binding.actionsRow, binding.duplicateActionsRow).forEach { row: LinearLayout ->
+            row.orientation = LinearLayout.VERTICAL
+            listOf(binding.approveButton, binding.sameSpendButton)
+                .filter { button: View -> button.parent === row }
+                .forEach { button: View ->
+                    row.removeView(button)
+                    row.addView(button, 0)
+                }
+            for (index in 0 until row.childCount) {
+                val params = row.getChildAt(index).layoutParams as LinearLayout.LayoutParams
+                params.width = ViewGroup.LayoutParams.MATCH_PARENT
+                params.weight = 0f
+                params.marginStart = 0
+                params.topMargin = if (index == 0) 0 else gap
+            }
+        }
     }
 
     override fun onBindViewHolder(holder: NotificationViewHolder, position: Int): Unit {
@@ -114,7 +152,7 @@ class NotificationsAdapter(
             categoryLabel: String?,
             account: AccountEntity?
         ): Unit {
-            binding.cardArt.setBackgroundResource(inboxCardArt(account, item.sourceBankCode ?: item.sourcePackage))
+            binding.cardArt.setImageResource(inboxCardArt(account, item.sourceBankCode ?: item.sourcePackage))
             val merchant: String = item.merchantName?.takeIf { value -> value.isNotBlank() }
                 ?: item.title.ifBlank {
                     binding.root.context.getString(R.string.accounts_digits_unknown)

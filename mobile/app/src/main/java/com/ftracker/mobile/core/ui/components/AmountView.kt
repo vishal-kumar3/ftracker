@@ -5,7 +5,9 @@ import android.animation.ValueAnimator.areAnimatorsEnabled
 import android.animation.ValueAnimator.ofInt
 import android.content.Context
 import android.graphics.Paint
+import android.text.TextPaint
 import android.util.AttributeSet
+import android.util.TypedValue
 import android.view.LayoutInflater
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -45,6 +47,8 @@ class AmountView @JvmOverloads constructor(
     private var boundModel: AmountModel? = null
     private var displayedAmountMinor: Long? = null
     private var amountAnimator: ValueAnimator? = null
+    private var wholeTextSize: Float = 0f
+    private var centsTextSize: Float = 0f
     private val binding: ComponentAmountBinding = ComponentAmountBinding.inflate(
         LayoutInflater.from(context),
         this
@@ -153,6 +157,33 @@ class AmountView @JvmOverloads constructor(
     private fun applySize(): Unit {
         TextViewCompat.setTextAppearance(binding.amountWhole, size.wholeStyle)
         TextViewCompat.setTextAppearance(binding.amountCents, size.centsStyle)
+        wholeTextSize = binding.amountWhole.textSize
+        centsTextSize = binding.amountCents.textSize
+    }
+
+    /** Shrinks both parts when the amount is wider than its space (large text), so paise are never cut off. */
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int): Unit {
+        if (MeasureSpec.getMode(widthMeasureSpec) != MeasureSpec.UNSPECIFIED) {
+            val needed: Float = naturalWidth(binding.amountWhole, wholeTextSize) +
+                naturalWidth(binding.amountCents, centsTextSize)
+            val available: Int = MeasureSpec.getSize(widthMeasureSpec) - paddingLeft - paddingRight
+            val scale: Float = if (needed > available && available > 0) (available - 2) / needed else 1f
+            scaleText(binding.amountWhole, wholeTextSize * scale)
+            scaleText(binding.amountCents, centsTextSize * scale)
+        }
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+    }
+
+    private fun naturalWidth(view: TextView, textSize: Float): Float {
+        val paint = TextPaint(view.paint)
+        paint.textSize = textSize
+        return paint.measureText(view.text.toString())
+    }
+
+    private fun scaleText(view: TextView, textSize: Float): Unit {
+        if (view.textSize != textSize) {
+            view.setTextSize(TypedValue.COMPLEX_UNIT_PX, textSize)
+        }
     }
 
     override fun onDetachedFromWindow(): Unit {

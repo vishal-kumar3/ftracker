@@ -41,8 +41,6 @@ object InboxBankMessageSheet {
         }
         binding.messageBody.text = marked
         binding.messageSubtitle.text = context.getString(R.string.inbox_s8_message_subtitle, timeLabel)
-        binding.messageSource.isVisible = item.sourcePackage.isNotBlank()
-        binding.messageSource.text = item.sourcePackage
         val words: List<String> = highlights.map { highlight ->
             context.getString(
                 when (highlight.kind) {

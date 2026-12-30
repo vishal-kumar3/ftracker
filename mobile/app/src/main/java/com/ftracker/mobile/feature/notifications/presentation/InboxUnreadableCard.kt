@@ -65,6 +65,8 @@ class InboxUnreadableCard(
         val notSpend: View = binding.unreadableActions.getChildAt(0)
         binding.unreadableActions.removeView(notSpend)
         binding.unreadableActions.addView(notSpend)
+        (notSpend.layoutParams as LinearLayout.LayoutParams).topMargin =
+            notSpend.resources.getDimensionPixelSize(R.dimen.space_8)
     }
 
     /** [alert] is null when the message cannot be taught; only "Not a spend" is offered then. */
@@ -78,7 +80,7 @@ class InboxUnreadableCard(
         val context: Context = binding.root.context
         val next: String = alert?.normalizedText ?: listOf(item.title, item.text).joinToString("\n").trim()
         val source: String? = account?.displayName ?: item.sourceBankCode
-        binding.unreadableCardArt.setBackgroundResource(
+        binding.unreadableCardArt.setImageResource(
             inboxCardArt(account, item.sourceBankCode ?: item.sourcePackage)
         )
         binding.unreadableSource.text = if (source == null) {
@@ -104,11 +106,8 @@ class InboxUnreadableCard(
     private fun bindWords(isTeachable: Boolean): Unit {
         binding.unreadableWords.removeAllViews()
         tokens.forEachIndexed { index, token ->
-            val chip: Chip = newChip(binding.unreadableWords, token.text)
-            chip.isCheckedIconVisible = false
+            val chip: Chip = newChip(binding.unreadableWords, token.text, R.layout.view_inbox_word_chip)
             chip.isCheckable = isTeachable
-            chip.chipBackgroundColor = chip.context.getColorStateList(R.color.inbox_word_chip_bg)
-            chip.setTextColor(chip.context.getColor(R.color.card_on_ink))
             chip.isChecked = index == amountIndex
             chip.setOnClickListener {
                 if (isTeachable) {
@@ -187,9 +186,8 @@ class InboxUnreadableCard(
         }
     }
 
-    private fun newChip(group: ChipGroup, label: String): Chip {
-        val chip: Chip =
-            LayoutInflater.from(group.context).inflate(R.layout.view_filter_chip, group, false) as Chip
+    private fun newChip(group: ChipGroup, label: String, layout: Int = R.layout.view_filter_chip): Chip {
+        val chip: Chip = LayoutInflater.from(group.context).inflate(layout, group, false) as Chip
         chip.text = label
         group.addView(chip)
         return chip
