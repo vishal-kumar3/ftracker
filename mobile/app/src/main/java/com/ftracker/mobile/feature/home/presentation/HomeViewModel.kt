@@ -46,7 +46,7 @@ import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxRepository
 import android.os.PowerManager
-import com.ftracker.mobile.feature.home.data.ApprovedTodayLog
+import com.ftracker.mobile.feature.home.data.TodayIdLog
 import com.ftracker.mobile.feature.home.domain.RepeatStreak
 import com.ftracker.mobile.feature.settings.AutoFilePreferences
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -80,7 +80,7 @@ class HomeViewModel(
     private val choiceFlow: MutableStateFlow<SpendChoice> = MutableStateFlow(choicePreferences.get())
 
     private val autoFilePreferences: AutoFilePreferences = AutoFilePreferences(application)
-    private val approvedTodayLog: ApprovedTodayLog = ApprovedTodayLog(application)
+    private val approvedTodayLog: TodayIdLog = TodayIdLog(application, TodayIdLog.APPROVED_PREFS)
     private val dayStartFlow: MutableStateFlow<Long> = MutableStateFlow(0L)
 
     init {

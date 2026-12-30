@@ -35,6 +35,7 @@ class FamiliarSpendAutoFileTest {
     private val ruleStore: InMemoryMerchantRuleStore = InMemoryMerchantRuleStore()
     private val fixedClock: Clock = Clock.fixed(Instant.parse("2026-07-12T12:00:00Z"), ZoneOffset.UTC)
     private var autoFileEnabled: Boolean = true
+    private val userApprovedIds: MutableList<String> = mutableListOf()
 
     @Before
     fun setUp(): Unit {
@@ -47,7 +48,8 @@ class FamiliarSpendAutoFileTest {
             database = database,
             clock = fixedClock,
             ruleStore = ruleStore,
-            isFamiliarAutoFileEnabled = { autoFileEnabled }
+            isFamiliarAutoFileEnabled = { autoFileEnabled },
+            onUserApproved = { id: String -> userApprovedIds.add(id) }
         )
     }
 
@@ -67,6 +69,9 @@ class FamiliarSpendAutoFileTest {
         assertTrue(row.isReviewed)
         assertEquals("dining", row.categoryId)
         assertTrue(TransactionTags.decode(row.tagsJson).contains(FamiliarSpendAutoApprove.AUTO_FILED_TAG))
+        // Only the approval the user made counts towards "approved today".
+        assertEquals(1, userApprovedIds.size)
+        assertFalse(userApprovedIds.contains(secondId))
     }
 
     @Test

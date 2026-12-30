@@ -136,7 +136,7 @@ interface TransactionInboxDao {
 
     @Query(
         """
-        SELECT COUNT(*) FROM captured_alerts
+        SELECT id FROM captured_alerts
         WHERE dismissedAtEpochMs >= :epochMs
           AND isNoise = 0
           AND NOT EXISTS (
@@ -145,7 +145,10 @@ interface TransactionInboxDao {
           )
         """
     )
-    fun removedSince(epochMs: Long): Flow<Int>
+    fun removedSince(epochMs: Long): Flow<List<String>>
+
+    @Query("SELECT id FROM captured_alerts WHERE dismissedAtEpochMs IS NULL")
+    suspend fun listUndismissedAlertIds(): List<String>
 
     @Query(
         """
