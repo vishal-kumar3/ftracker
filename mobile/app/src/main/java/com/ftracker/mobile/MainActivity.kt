@@ -6,6 +6,7 @@ import android.view.View
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.constraintlayout.widget.ConstraintLayout
+import androidx.core.view.ViewCompat
 import androidx.core.view.updateLayoutParams
 import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.lifecycleScope
@@ -40,6 +41,8 @@ class MainActivity : AppCompatActivity() {
         setContentView(binding.root)
         binding.navHostFragment.applySystemBarInsets(applyBottom = false)
         binding.bottomDock.applySystemBarInsets(applyTop = false)
+        // The dock already pads for the gesture bar; Material would pad the pill a second time.
+        ViewCompat.setOnApplyWindowInsetsListener(binding.bottomNavigation) { _, insets -> insets }
         val navHostFragment: NavHostFragment =
             supportFragmentManager.findFragmentById(binding.navHostFragment.id) as NavHostFragment
         val navController: NavController = navHostFragment.navController
