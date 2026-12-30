@@ -48,7 +48,8 @@ object AccountSheets {
             val name: String = dialogBinding.displayNameInput.text?.toString()?.trim().orEmpty()
             val bank: String = dialogBinding.bankCodeInput.text?.toString()?.trim().orEmpty()
             val digits: String = dialogBinding.lastDigitsInput.text?.toString()?.trim().orEmpty()
-            dialogBinding.cardPreviewName.text = name.ifBlank { fragment.getString(R.string.accounts_preview_new_card) }
+            val fallbackName: String = kinds[dialogBinding.kindSpinner.selectedItemPosition.coerceAtLeast(0)].label
+            dialogBinding.cardPreviewName.text = name.ifBlank { fallbackName }
             dialogBinding.cardPreviewDigits.text = digits.takeIf { value -> value.isNotBlank() }?.let { value ->
                 fragment.getString(R.string.accounts_digits_masked, value.takeLast(4))
             } ?: fragment.getString(R.string.accounts_preview_digits_empty)
@@ -56,7 +57,7 @@ object AccountSheets {
             dialogBinding.cardPreview.setBackgroundResource(cardLookArt(selectedLook))
             dialogBinding.saveButton.text = fragment.getString(
                 R.string.accounts_add_button,
-                name.ifBlank { fragment.getString(R.string.accounts_preview_new_card) }
+                name.ifBlank { fallbackName }
             )
         }
         bindCardLookPicker(fragment, dialogBinding.cardLookOptions, selectedLook) { look: CardLook ->
@@ -92,6 +93,7 @@ object AccountSheets {
             dialogBinding.statementDayLayout.isVisible = kind == "CREDIT_CARD" && dialogBinding.optionalFieldsGroup.isVisible
             dialogBinding.rewardBpsLayout.isVisible = kind == "CREDIT_CARD"
             dialogBinding.usageMarkLayout.isVisible = kind == "CREDIT_CARD"
+            updatePreview()
         }
         dialogBinding.statementDayLayout.isVisible = false
         dialogBinding.creditLimitLayout.isVisible = true

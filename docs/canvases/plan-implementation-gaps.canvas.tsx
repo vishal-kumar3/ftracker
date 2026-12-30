@@ -771,15 +771,13 @@ export default function PlanImplementationGaps() {
         </Text>
       </Stack>
 
-      <Callout tone="warning" title="Redesign v3: only partly tested on a device">
-        The 2026 redesign (bottom nav Home / Inbox / Spends, Spends → Organise, card-review Inbox,
-        2026 components) passes unit tests, lint, and assembleDebug, and its main screens were
-        opened on a phone. Duplicates, Inbox swipes and empty states, first run, bank detail and
-        import receipt are untested. Figma differences remain: no could-not-read Inbox card, no
-        auto-approve prompt on Home, ungrouped merchants list. Known limitations: a hand-recorded part payment blocks later detected repayments
-        from counting (needs a schema change); per-merchant auto-approve is not built (the switch is
-        global); the LinkVpa sheet uses a plain dialog; the UPI-app hand-off is not built (P2-UI1).
-        Animations beyond the existing transitions were skipped as not trivial.
+      <Callout tone="warning" title="Redesign: a few gaps remain">
+        Part 2 added the could-not-read Inbox card, the auto-approve prompt on Home, grouped
+        merchants, per-merchant auto-approve, the Link UPI sheet and part payments that combine with
+        detected repayments (Room v26), and checked them on a phone. Not checked on a phone: first
+        run, and a detected repayment combining with a hand-recorded one (instrumented tests only).
+        Not built: the UPI-app hand-off (P2-UI1) and new transition animations. The web dashboard
+        was not redesigned and still shows internal tags.
       </Callout>
 
       <Grid columns={4} gap={12}>

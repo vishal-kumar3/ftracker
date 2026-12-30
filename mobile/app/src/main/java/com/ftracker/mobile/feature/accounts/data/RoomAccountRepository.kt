@@ -159,7 +159,7 @@ class RoomAccountRepository(
         require(request.displayName.isNotBlank()) { "displayName must not be blank" }
         require(request.bankCode.isNotBlank()) { "bankCode must not be blank" }
         require(request.lastDigits.matches(LAST_DIGITS_PATTERN)) { "lastDigits must be 3-6 digits" }
-        require(request.kind in ALLOWED_KINDS) { "kind must be CREDIT_CARD, DEBIT_CARD, or BANK" }
+        require(request.kind in ALLOWED_KINDS) { "kind must be CREDIT_CARD, DEBIT_CARD, BANK, or WALLET" }
         val existingById: AccountEntity? = dao.findAccountById(request.id)
         if (existingById != null) {
             return SyncMutationResult.Conflict(currentUpdatedAtEpochMs = existingById.updatedAtEpochMs)
@@ -248,7 +248,7 @@ class RoomAccountRepository(
         val nextKind: String = kind ?: existing.kind
         val nextBank: String? = bankCode?.trim()?.uppercase() ?: existing.bankCode
         val nextDigits: String? = lastDigits?.trim() ?: existing.lastDigits
-        require(nextKind in ALLOWED_KINDS) { "kind must be CREDIT_CARD, DEBIT_CARD, or BANK" }
+        require(nextKind in ALLOWED_KINDS) { "kind must be CREDIT_CARD, DEBIT_CARD, BANK, or WALLET" }
         if (isApproved && !AccountApproval.canApprove(nextKind, creditLimitMinor)) {
             return false
         }
@@ -707,7 +707,7 @@ class RoomAccountRepository(
 
     private companion object {
         private const val PRIOR_HAND_PAYMENT_SUFFIX: String = ":prior"
-        private val ALLOWED_KINDS: Set<String> = setOf("CREDIT_CARD", "DEBIT_CARD", "BANK")
+        private val ALLOWED_KINDS: Set<String> = setOf("CREDIT_CARD", "DEBIT_CARD", "BANK", "WALLET")
         private val ALLOWED_STATEMENT_STATUSES: Set<String> =
             setOf("OPEN", "PARTIAL", "OVERDUE", "PAID")
         const val MAX_POINT_VALUE_MILLI_RUPEES: Int = 100_000

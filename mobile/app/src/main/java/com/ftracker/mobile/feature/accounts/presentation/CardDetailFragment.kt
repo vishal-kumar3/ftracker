@@ -270,7 +270,7 @@ class CardDetailFragment : Fragment() {
         viewBinding.accountArt.setBackgroundResource(art)
         viewBinding.cardNameText.text = account.displayName
         ViewCompat.setAccessibilityHeading(viewBinding.cardNameText, true)
-        val bankOrKind: String = account.bankCode?.takeIf { value -> value.isNotBlank() }
+        val bankOrKind: String = account.bankCode?.takeIf { value -> value.isNotBlank() && value != "UNKNOWN" }
             ?: AccountCopy.kindLabel(requireContext(), account.kind)
         viewBinding.cardMetaText.text = getString(
             R.string.card_detail_art_meta,

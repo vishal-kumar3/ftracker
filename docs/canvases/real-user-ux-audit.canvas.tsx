@@ -94,11 +94,10 @@ export default function RealUserUxAudit() {
         </Text>
       </Stack>
 
-      <Callout tone="warning" title="Redesign v3: only partly walked on a device">
-        Home, Inbox cards, Add/Edit, Spends and This phone were opened on the phone. Add a spend
-        Undo, part-payment Undo, the auto-approve switch and the Inbox filter row passed; dark
-        theme and large text had no blocking layout problems. Duplicates, Inbox swipes and empty
-        states, first run, bank detail and import receipt are untested. The walk below is from the
+      <Callout tone="warning" title="Redesign: walked on a device except first run">
+        Part 2 walked duplicates, Inbox swipes and empty states, the could-not-read card (also at
+        360dp and 200% text), Add/Edit, merchants, part payment, bank detail and the CSV import
+        receipt on a phone. First run and TalkBack are untested. The walk below is from the
         pre-redesign build, so re-check a finding before trusting it.
       </Callout>
 
