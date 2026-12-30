@@ -79,16 +79,16 @@ class InboxTriageSwipeTest {
     }
 
     @Test
-    fun tapAlertToggle_togglesExpanded(): Unit {
+    fun tapAlertToggle_opensMessage(): Unit {
+        val opened: AtomicInteger = AtomicInteger(0)
         ActivityScenario.launch(ComponentGalleryActivity::class.java).use { scenario: ActivityScenario<ComponentGalleryActivity> ->
-            lateinit var expanded: View
             scenario.onActivity { activity: ComponentGalleryActivity ->
                 val binding: ItemInboxReviewCardBinding = inflate()
                 attach(binding, AtomicInteger(0), AtomicInteger(0)) {}
                 binding.reviewTriageCard.bind(sample(kind = TriageKind.DEFAULT))
+                binding.reviewTriageCard.setOnAlertClick { opened.incrementAndGet() }
                 show(activity, binding)
                 val toggle: View = binding.reviewTriageCard.findViewById(R.id.triageAlertToggle)
-                expanded = binding.reviewTriageCard.findViewById(R.id.triageAlertExpanded)
                 val start: Pair<Float, Float> = centerIn(binding.reviewSwipeArea, toggle)
                 val slop: Int = ViewConfiguration.get(toggle.context).scaledTouchSlop
                 val jitter: Float = slop / 2f
@@ -98,25 +98,23 @@ class InboxTriageSwipeTest {
                 dispatch(binding.reviewSwipeArea, MotionEvent.ACTION_UP, start.first + jitter, start.second, down, down + 40L)
             }
             InstrumentationRegistry.getInstrumentation().waitForIdleSync()
-            scenario.onActivity { _: ComponentGalleryActivity ->
-                assertEquals(View.VISIBLE, expanded.visibility)
-            }
+            assertEquals(1, opened.get())
         }
     }
 
     @Test
-    fun dragPastSlop_swipesWithoutTogglingAlert(): Unit {
+    fun dragPastSlop_swipesWithoutOpeningMessage(): Unit {
         val approvals: AtomicInteger = AtomicInteger(0)
+        val opened: AtomicInteger = AtomicInteger(0)
         val latch: CountDownLatch = CountDownLatch(1)
         ActivityScenario.launch(ComponentGalleryActivity::class.java).use { scenario: ActivityScenario<ComponentGalleryActivity> ->
-            lateinit var expanded: View
             scenario.onActivity { activity: ComponentGalleryActivity ->
                 val binding: ItemInboxReviewCardBinding = inflate()
                 attach(binding, approvals, AtomicInteger(0)) { latch.countDown() }
                 binding.reviewTriageCard.bind(sample(kind = TriageKind.DEFAULT))
+                binding.reviewTriageCard.setOnAlertClick { opened.incrementAndGet() }
                 show(activity, binding)
                 val toggle: View = binding.reviewTriageCard.findViewById(R.id.triageAlertToggle)
-                expanded = binding.reviewTriageCard.findViewById(R.id.triageAlertExpanded)
                 val start: Pair<Float, Float> = centerIn(binding.reviewSwipeArea, toggle)
                 drag(
                     binding.reviewSwipeArea,
@@ -128,11 +126,9 @@ class InboxTriageSwipeTest {
             }
             assertTrue(latch.await(2, TimeUnit.SECONDS))
             InstrumentationRegistry.getInstrumentation().waitForIdleSync()
-            scenario.onActivity { _: ComponentGalleryActivity ->
-                assertEquals(View.GONE, expanded.visibility)
-            }
         }
         assertEquals(1, approvals.get())
+        assertEquals(0, opened.get())
     }
 
     @Test

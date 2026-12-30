@@ -298,8 +298,7 @@ object GallerySamples {
                 meta = context.getString(R.string.gallery_sample_meta),
                 kind = kind,
                 creditPillText = context.getString(R.string.gallery_status_money_in),
-                rawAlert = context.getString(R.string.gallery_sample_alert),
-                alertSource = context.getString(R.string.gallery_sample_source)
+                rawAlert = context.getString(R.string.gallery_sample_alert)
             )
         )
         return view

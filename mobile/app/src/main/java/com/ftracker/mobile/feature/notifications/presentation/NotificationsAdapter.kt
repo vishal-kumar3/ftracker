@@ -12,6 +12,8 @@ import com.ftracker.mobile.R
 import com.ftracker.mobile.core.transactions.TransactionType
 import com.ftracker.mobile.core.ui.MoneyFormats
 import com.ftracker.mobile.databinding.ItemNotificationBinding
+import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
+import com.ftracker.mobile.feature.home.presentation.HomeMoney
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
 import java.text.DateFormat
 import java.text.NumberFormat
@@ -28,7 +30,8 @@ class NotificationsAdapter(
     private val onPayee: (TransactionInboxItem) -> Unit = {},
     private val onNotDuplicate: (String) -> Unit = {},
     private val onSameAsDuplicate: (String) -> Unit = {},
-    private val onActionHaptic: (View) -> Unit = { }
+    private val onActionHaptic: (View) -> Unit = { },
+    private val onShowMessage: (TransactionInboxItem) -> Unit = {}
 ) : ListAdapter<TransactionInboxItem, NotificationsAdapter.NotificationViewHolder>(DiffCallback) {
     var isSelecting: Boolean = false
         private set
@@ -36,6 +39,14 @@ class NotificationsAdapter(
         private set
 
     private var categoryLabels: Map<String, String> = emptyMap()
+    private var accounts: Map<String, AccountEntity> = emptyMap()
+
+    fun setAccounts(accountsById: Map<String, AccountEntity>): Unit {
+        if (accounts != accountsById) {
+            accounts = accountsById
+            notifyDataSetChanged()
+        }
+    }
 
     fun setCategoryLabels(labels: Map<String, String>): Unit {
         if (categoryLabels != labels) {
@@ -71,12 +82,14 @@ class NotificationsAdapter(
             onPayee,
             onNotDuplicate,
             onSameAsDuplicate,
-            onActionHaptic
+            onActionHaptic,
+            onShowMessage
         )
     }
 
     override fun onBindViewHolder(holder: NotificationViewHolder, position: Int): Unit {
-        holder.bind(getItem(position), isSelecting, selectedAlertIds, categoryLabels[getItem(position).alertId])
+        val item: TransactionInboxItem = getItem(position)
+        holder.bind(item, isSelecting, selectedAlertIds, categoryLabels[item.alertId], accounts[item.accountId])
     }
 
     class NotificationViewHolder(
@@ -91,14 +104,17 @@ class NotificationsAdapter(
         private val onPayee: (TransactionInboxItem) -> Unit,
         private val onNotDuplicate: (String) -> Unit,
         private val onSameAsDuplicate: (String) -> Unit,
-        private val onActionHaptic: (View) -> Unit
+        private val onActionHaptic: (View) -> Unit,
+        private val onShowMessage: (TransactionInboxItem) -> Unit
     ) : RecyclerView.ViewHolder(binding.root) {
         fun bind(
             item: TransactionInboxItem,
             isSelecting: Boolean,
             selectedAlertIds: Set<String>,
-            categoryLabel: String?
+            categoryLabel: String?,
+            account: AccountEntity?
         ): Unit {
+            binding.cardArt.setBackgroundResource(inboxCardArt(account, item.sourceBankCode ?: item.sourcePackage))
             val merchant: String = item.merchantName?.takeIf { value -> value.isNotBlank() }
                 ?: item.title.ifBlank {
                     binding.root.context.getString(R.string.accounts_digits_unknown)
@@ -116,11 +132,8 @@ class NotificationsAdapter(
                 )
             } else {
                 val currencyCode: String = item.currencyCode ?: "INR"
-                binding.amountText.text = MoneyFormats.formatSignedAmount(
-                    amountMinor = amountMinor,
-                    currencyCode = currencyCode,
-                    type = item.type
-                )
+                val amount: String = HomeMoney.format(amountMinor, currencyCode)
+                binding.amountText.text = if (item.type == TransactionType.CREDIT) "+$amount" else amount
                 binding.amountText.setTextColor(
                     ContextCompat.getColor(
                         binding.root.context,
@@ -138,23 +151,9 @@ class NotificationsAdapter(
             binding.statusChip.text = formatStatus(item)
             binding.statusChip.isVisible = !item.hasParsedTransaction || item.isPossibleDuplicate ||
                 item.isReviewed || isLowConfidence
-            binding.rawBodyText.text = InboxRawAlert.format(
-                item = item,
-                unknownFallback = binding.root.context.getString(R.string.accounts_digits_unknown),
-                unparsedDetail = binding.root.context.getString(R.string.notification_unparsed_detail)
-            )
-            binding.rawBodyText.isVisible = false
-            binding.rawToggle.setText(R.string.show_alert_details)
-            binding.rawToggle.setOnClickListener {
-                val expanded: Boolean = !binding.rawBodyText.isVisible
-                binding.rawBodyText.isVisible = expanded
-                binding.rawToggle.setText(
-                    if (expanded) {
-                        R.string.hide_alert_details
-                    } else {
-                        R.string.show_alert_details
-                    }
-                )
+            binding.rawToggle.setOnClickListener { button ->
+                onActionHaptic(button)
+                onShowMessage(item)
             }
             binding.selectCheckBox.isVisible = isSelecting
             binding.selectCheckBox.isChecked = item.alertId in selectedAlertIds
@@ -179,7 +178,7 @@ class NotificationsAdapter(
                 item.transactionId?.let(onSameAsDuplicate)
             }
             val needsAccount: Boolean =
-                canReview && item.accountId == null &&
+                !isSelecting && canReview && item.accountId == null &&
                     item.instrumentType == "CARD" && !item.instrumentLastDigits.isNullOrBlank()
             binding.whichAccountButton.isVisible = needsAccount
             binding.whichAccountButton.setOnClickListener { button ->
@@ -189,7 +188,11 @@ class NotificationsAdapter(
             binding.merchantText.minHeight = binding.root.resources.getDimensionPixelSize(R.dimen.min_touch_target)
             binding.merchantText.setOnClickListener { button ->
                 onActionHaptic(button)
-                onPayee(item)
+                if (isSelecting) {
+                    onToggleSelection(item.alertId)
+                } else {
+                    onPayee(item)
+                }
             }
             binding.statusChip.contentDescription = if (item.isPossibleDuplicate) {
                 binding.root.context.getString(

@@ -246,7 +246,6 @@
     <string name="export_csv_reviewed_only">Reviewed only</string>
     <string name="export_csv_include_raw">Include raw alerts</string>
     <string name="show_alert_details">Show alert</string>
-    <string name="hide_alert_details">Hide alert</string>
     <string name="type_debit">Expense</string>
     <string name="type_credit">Income</string>
     <string name="type_transfer">Transfer</string>
@@ -514,7 +513,6 @@
     <string name="inbox_review_empty_title">No parsed payments to review</string>
     <string name="inbox_review_empty_body">Unsupported alerts stay in compact view until you dismiss them.</string>
     <string name="inbox_open_compact">Open compact view</string>
-    <string name="inbox_unsupported_in_compact">%d unsupported in compact view</string>
     <string name="inbox_filter_empty_title">No matching inbox items</string>
     <string name="inbox_filter_empty_body">Nothing matches the current filters. Clear them to see waiting payments again.</string>
     <string name="inbox_card_number_label">Card: %1$s</string>

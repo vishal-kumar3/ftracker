@@ -46,7 +46,6 @@
     <string name="gallery_sample_meta">Dining · UPI</string>
     <string name="gallery_sample_duplicate">Same amount and reference as another row. This one is not counted.</string>
     <string name="gallery_sample_alert">Sample alert from AXIS about a card spend at Zomato. Nothing here is a real account.</string>
-    <string name="gallery_sample_source">AXIS · sample</string>
     <string name="gallery_sample_min">Minimum due shown on the statement</string>
     <string name="gallery_sample_card">Credit card</string>
     <string name="gallery_sample_footnote">on pace</string>

@@ -27,7 +27,8 @@ data class EmptyStateModel(
     val kind: EmptyStateKind,
     val title: String,
     val body: String,
-    val actionLabel: String?
+    val actionLabel: String?,
+    val showIcon: Boolean = true
 )
 
 class EmptyStateView @JvmOverloads constructor(
@@ -61,6 +62,7 @@ class EmptyStateView @JvmOverloads constructor(
         binding.emptyOuter.backgroundTintList = ColorStateList.valueOf(
             ContextCompat.getColor(context, model.kind.ringColorRes)
         )
+        binding.emptyOuter.isVisible = model.showIcon
         binding.emptyTitle.text = model.title
         binding.emptyBody.text = model.body
         binding.emptyAction.isVisible = !model.actionLabel.isNullOrBlank()

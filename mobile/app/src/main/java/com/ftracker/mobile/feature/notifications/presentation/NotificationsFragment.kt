@@ -31,7 +31,6 @@ import com.ftracker.mobile.R
 import com.ftracker.mobile.core.notifications.CaptureHeartbeat
 import com.ftracker.mobile.core.transactions.TransactionType
 import com.ftracker.mobile.core.ui.HapticFeedbacks
-import com.ftracker.mobile.core.ui.MoneyFormats
 import com.ftracker.mobile.core.ui.PermissionPrompts
 import com.ftracker.mobile.core.ui.components.CategoryKeyModel
 import com.ftracker.mobile.core.ui.components.CategoryKeyState
@@ -76,6 +75,15 @@ import com.ftracker.mobile.feature.pickers.presentation.OptionPickerDialog
 import com.ftracker.mobile.feature.pickers.domain.PickerOption
 import com.ftracker.mobile.feature.transactions.domain.SyncMutationResult
 import com.ftracker.mobile.feature.settings.AutoFilePreferences
+import android.widget.LinearLayout
+import com.ftracker.mobile.feature.home.domain.HomeDigest
+import com.ftracker.mobile.feature.home.presentation.HomeMoney
+import com.ftracker.mobile.feature.insights.domain.SpendPeriod
+import com.ftracker.mobile.feature.insights.domain.SpendScope
+import java.time.Instant
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import kotlinx.coroutines.Job
 
 class NotificationsFragment : Fragment() {
     private var binding: FragmentNotificationsBinding? = null
@@ -97,6 +105,8 @@ class NotificationsFragment : Fragment() {
     private var autoFilePromptDismissed: Boolean = false
     private var boundReviewTransactionId: String? = null
     private var boundTriageModel: TriageCardModel? = null
+    private var unreadableCard: InboxUnreadableCard? = null
+    private var unreadableJob: Job? = null
     private var progress: InboxProgress?
         get() = viewModel.progress
         set(value) { viewModel.progress = value }
@@ -147,12 +157,8 @@ class NotificationsFragment : Fragment() {
         onDismiss = { alertId ->
             viewModel.onEvent(NotificationsEvent.Dismiss(alertId))
         },
-        onTeach = { alertId ->
-            findNavController().navigate(
-                R.id.teachParserFragment,
-                android.os.Bundle().apply { putString(TeachParserFragment.ARG_ALERT_ID, alertId) }
-            )
-        },
+        onTeach = { alertId -> openTeach(alertId) },
+        onShowMessage = { item -> showBankMessage(item) },
         onToggleSelection = { alertId ->
             viewModel.onEvent(NotificationsEvent.ToggleSelection(alertId))
         },
@@ -231,6 +237,18 @@ class NotificationsFragment : Fragment() {
         }
         triage.setOnPayeeClick {
             viewModel.uiState.value.currentReviewItem?.let { item -> openPayee(item) }
+        }
+        triage.setOnAlertClick {
+            viewModel.uiState.value.currentReviewItem?.let(::showBankMessage)
+        }
+        unreadableCard = InboxUnreadableCard(
+            binding = viewBinding.unreadableCard,
+            onNotSpend = { alertId -> viewModel.onEvent(NotificationsEvent.Dismiss(alertId)) },
+            onApprove = { alertId, spans -> viewModel.onEvent(NotificationsEvent.TeachAndApprove(alertId, spans)) },
+            onCopied = { showSnackbar(getString(R.string.inbox_s8_copied)) }
+        )
+        if (resources.configuration.fontScale >= LARGE_FONT_SCALE) {
+            applyLargeTextLayout(viewBinding)
         }
         ViewCompat.setScreenReaderFocusable(triage, true)
         ViewCompat.addAccessibilityAction(triage, getString(R.string.action_approve)) { _, _ ->
@@ -353,6 +371,8 @@ class NotificationsFragment : Fragment() {
         // A recreated view starts unbound, so it rebinds the card.
         boundReviewTransactionId = null
         boundTriageModel = null
+        unreadableCard = null
+        unreadableJob = null
         if (creditLimitDialog?.isShowing == true && !creditLimitCommitted) {
             viewModel.onEvent(NotificationsEvent.CancelCreditLimit)
         }
@@ -386,7 +406,11 @@ class NotificationsFragment : Fragment() {
         }
         progressFilter = state.filter
         progress = InboxUiModels.progress(progress, state.remainingCount)
-        renderEmpty(state, hasInboxItems, hasVisibleItems, showReview)
+        val unreadable: TransactionInboxItem? = state.visibleItems
+            .firstOrNull { item -> !item.hasParsedTransaction }
+            .takeIf { !state.isCompactView && state.currentReviewItem == null }
+        renderUnreadable(state, unreadable)
+        renderEmpty(state, hasInboxItems, hasVisibleItems, showReview || unreadable != null)
         val showList: Boolean = state.isCompactView && hasVisibleItems
         viewBinding.reviewContainer.isVisible = showReview
         viewBinding.notificationsList.isVisible = showList
@@ -407,6 +431,7 @@ class NotificationsFragment : Fragment() {
         viewBinding.inboxToolbar.menu.findItem(R.id.action_options)?.isEnabled =
             !state.isExporting && !state.isImporting
         adapter.setSelectionState(state.isSelecting, state.selectedAlertIds)
+        adapter.setAccounts(state.accounts.associateBy { account -> account.id })
         if (state.isCompactView) {
             val labels: Map<String, String> = state.categories.associate { category -> category.id to category.label }
             adapter.setCategoryLabels(
@@ -451,9 +476,12 @@ class NotificationsFragment : Fragment() {
                 state.selectedAlertIds.size,
                 state.selectedAlertIds.size
             )
-            toolbar.subtitle = getString(
-                R.string.inbox_s8_selected_total,
-                MoneyFormats.formatAbsolute(selected.sumOf { item -> item.amountMinor ?: 0L }, "INR")
+            showSubtitle(
+                getString(
+                    R.string.inbox_s8_selected_total,
+                    HomeMoney.format(selected.sumOf { item -> item.amountMinor ?: 0L })
+                ),
+                actionCount = 1
             )
             val count: Int = selected.count { item -> item.transactionId != null }
             viewBinding.discardSelectedButton.text = getString(R.string.inbox_s8_discard_count, count)
@@ -461,28 +489,37 @@ class NotificationsFragment : Fragment() {
         } else {
             toolbar.setTitle(R.string.notifications_title)
             val uncounted: Long = InboxUiModels.uncountedMinor(state.items)
-            toolbar.subtitle = when {
+            val subtitle: String = when {
                 state.items.isEmpty() -> getString(R.string.inbox_s8_subtitle_nothing)
-                // The second toolbar action in compact view, or a narrow screen, leaves no room for the amount.
-                uncounted > 0L && !state.isCompactView &&
-                    !resources.getBoolean(R.bool.inbox_review_compact) -> getString(
+                uncounted > 0L -> getString(
                     R.string.inbox_s8_subtitle,
                     state.items.size,
-                    MoneyFormats.formatAbsolute(uncounted, "INR")
+                    HomeMoney.format(uncounted)
                 )
+                state.unmatchedCount == state.items.size ->
+                    getString(R.string.inbox_s8_subtitle_unknown_amount, state.items.size)
                 else -> getString(R.string.inbox_s8_subtitle_no_amount, state.items.size)
             }
+            showSubtitle(subtitle, actionCount = if (state.isCompactView) 2 else 1)
         }
+    }
+
+    /** The toolbar ellipsizes a long subtitle and loses the amount, so it moves below and wraps. */
+    private fun showSubtitle(subtitle: String, actionCount: Int): Unit {
+        val viewBinding: FragmentNotificationsBinding = binding ?: return
+        val width: Int = viewBinding.inboxToolbar.width.takeIf { value -> value > 0 }
+            ?: (resources.displayMetrics.widthPixels - 2 * resources.getDimensionPixelSize(R.dimen.screen_padding))
+        // Centred, so the same space is lost on both sides.
+        val reserved: Int = 2 * actionCount * resources.getDimensionPixelSize(R.dimen.min_touch_target)
+        val fits: Boolean = viewBinding.inboxSubtitle.paint.measureText(subtitle) <= width - reserved
+        viewBinding.inboxToolbar.subtitle = subtitle.takeIf { fits }
+        viewBinding.inboxSubtitle.text = subtitle
+        viewBinding.inboxSubtitle.isVisible = !fits
     }
 
     private fun renderReviewCard(state: NotificationsUiState): Unit {
         val viewBinding: FragmentNotificationsBinding = binding ?: return
         val item: TransactionInboxItem = state.currentReviewItem ?: return
-        val unmatched: Int = state.unmatchedCount
-        viewBinding.unsupportedHintText.isVisible = unmatched > 0
-        if (unmatched > 0) {
-            viewBinding.unsupportedHintText.text = getString(R.string.inbox_unsupported_in_compact, unmatched)
-        }
         if (boundReviewTransactionId != item.transactionId) {
             reviewGestures?.reset()
             boundTriageModel = null
@@ -492,6 +529,72 @@ class NotificationsFragment : Fragment() {
             viewBinding.reviewCard.categoryChipScroll.scrollTo(0, 0)
         }
         bindReviewContent(item, state)
+    }
+
+    private fun renderUnreadable(state: NotificationsUiState, item: TransactionInboxItem?): Unit {
+        val viewBinding: FragmentNotificationsBinding = binding ?: return
+        viewBinding.unreadableCard.root.isVisible = item != null
+        unreadableJob?.cancel()
+        if (item == null) {
+            return
+        }
+        val account = state.accounts.firstOrNull { row -> row.id == item.accountId }
+        val date: String = Instant.ofEpochMilli(item.occurredAtEpochMs)
+            .atZone(StatementLineMatcher.IST)
+            .format(DateTimeFormatter.ofPattern("d MMM", Locale.getDefault()))
+        val count: Int = state.visibleItems.count { row -> !row.hasParsedTransaction }
+        unreadableJob = viewLifecycleOwner.lifecycleScope.launch {
+            unreadableCard?.bind(
+                item = item,
+                alert = viewModel.unreadableAlert(item.alertId),
+                account = account,
+                dateLabel = date,
+                positionLabel = getString(R.string.inbox_s8_position, 1, count)
+            )
+        }
+    }
+
+    private fun showBankMessage(item: TransactionInboxItem): Unit {
+        InboxBankMessageSheet.show(requireContext(), item, formatTime(item)) {
+            if (item.hasParsedTransaction) {
+                showEditDialog(item)
+            } else {
+                openTeach(item.alertId)
+            }
+        }
+    }
+
+    private fun openTeach(alertId: String): Unit {
+        findNavController().navigate(
+            R.id.teachParserFragment,
+            android.os.Bundle().apply { putString(TeachParserFragment.ARG_ALERT_ID, alertId) }
+        )
+    }
+
+    /** At large text the whole card scrolls, chips wrap and the actions stack with Approve first. */
+    private fun applyLargeTextLayout(viewBinding: FragmentNotificationsBinding): Unit {
+        val card = viewBinding.reviewCard
+        val content: ViewGroup = card.reviewCardScroll.getChildAt(0) as ViewGroup
+        listOf(card.reviewSwipeHint, card.reviewTray).forEach { view: View ->
+            (view.parent as ViewGroup).removeView(view)
+            content.addView(view)
+        }
+        card.categoryChipScroll.removeView(card.categoryChips)
+        card.reviewTray.addView(
+            card.categoryChips,
+            card.reviewTray.indexOfChild(card.categoryChipScroll),
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        )
+        card.categoryChips.isSingleLine = false
+        card.actionRow.orientation = LinearLayout.VERTICAL
+        card.actionRow.removeAllViews()
+        listOf(card.approveButton, card.editButton, card.discardButton).forEach { button: View ->
+            card.actionRow.addView(
+                button,
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            )
+        }
+        unreadableCard?.stackActions()
     }
 
     private fun currentSwipeTarget(): InboxSwipeTarget? {
@@ -538,6 +641,10 @@ class NotificationsFragment : Fragment() {
             triage.bind(model)
             boundTriageModel = model
         }
+        triage.setCardArt(
+            state.accounts.firstOrNull { account -> account.id == item.accountId }
+                ?.let { account -> inboxCardArt(account, account.id) }
+        )
         val merchant: String = if (model.isMerchantUnknown) {
             getString(R.string.component_unknown_merchant)
         } else {
@@ -579,6 +686,7 @@ class NotificationsFragment : Fragment() {
             )
         }
         card.categoryChipScroll.isVisible = !isDuplicate
+        card.categoryChips.isVisible = !isDuplicate
         if (!isDuplicate) {
             bindCategoryChips(item, state)
         }
@@ -629,7 +737,7 @@ class NotificationsFragment : Fragment() {
             val month = preview.month.format(
                 java.time.format.DateTimeFormatter.ofPattern("MMMM", java.util.Locale.getDefault())
             )
-            val after: String = MoneyFormats.formatAbsolute(preview.monthSpendAfterMinor, "INR")
+            val after: String = HomeMoney.format(preview.monthSpendAfterMinor)
             card.approvalCompactText.text = getString(R.string.inbox_s8_month_compact, month, after)
             card.approvalMonthLabel.text = getString(R.string.inbox_s8_month_will_be, month)
             card.approvalMonthAmount.text = after
@@ -639,11 +747,11 @@ class NotificationsFragment : Fragment() {
                 card.approvalMonthDelta.text = when {
                     delta > 0L -> getString(
                         R.string.inbox_s8_month_more,
-                        MoneyFormats.formatAbsolute(delta, "INR")
+                        HomeMoney.format(delta)
                     )
                     delta < 0L -> getString(
                         R.string.inbox_s8_month_less,
-                        MoneyFormats.formatAbsolute(-delta, "INR")
+                        HomeMoney.format(-delta)
                     )
                     else -> getString(R.string.inbox_s8_month_same)
                 }
@@ -654,8 +762,8 @@ class NotificationsFragment : Fragment() {
                 card.approvalBudgetLabel.text = getString(R.string.inbox_s8_preview_budget_label, categoryLabel)
                 card.approvalBudgetAmount.text = getString(
                     R.string.inbox_s8_preview_budget_amount,
-                    MoneyFormats.formatAbsolute(preview.categorySpentAfterMinor, "INR"),
-                    MoneyFormats.formatAbsolute(budget, "INR")
+                    HomeMoney.format(preview.categorySpentAfterMinor),
+                    HomeMoney.format(budget)
                 )
                 val spentBefore: Long = (preview.categorySpentAfterMinor - (delta ?: 0L)).coerceAtLeast(0L)
                 card.approvalBudgetProgress.progress = budgetShare(spentBefore, budget)
@@ -689,7 +797,7 @@ class NotificationsFragment : Fragment() {
         val twinAmount: Long? = item.duplicateOfAmountMinor
         card.reviewDuplicateAmount.isVisible = twinAmount != null
         if (twinAmount != null) {
-            card.reviewDuplicateAmount.text = MoneyFormats.formatAbsolute(twinAmount, item.currencyCode ?: "INR")
+            card.reviewDuplicateAmount.text = HomeMoney.format(twinAmount, item.currencyCode ?: "INR")
         }
         val twinTime: Long? = item.duplicateOfOccurredAtEpochMs
         card.reviewDuplicateTime.isVisible = twinTime != null
@@ -800,6 +908,50 @@ class NotificationsFragment : Fragment() {
         chip.chipIconTint = ColorStateList.valueOf(content)
     }
 
+    /** This month's running total on paper, with the same numbers in words for TalkBack. */
+    private fun bindEmptyMonth(state: NotificationsUiState, month: String): Long {
+        val card = binding?.emptyMonthCard ?: return 0L
+        val today: LocalDate = LocalDate.now(StatementLineMatcher.IST)
+        val period = SpendPeriod.CalendarMonth(today.year, today.monthValue)
+        val totals: List<Long> = HomeDigest.runningSpend(
+            state.transactions,
+            state.accounts,
+            SpendScope.Combined,
+            period,
+            today
+        )
+        val spentMinor: Long = totals.lastOrNull() ?: 0L
+        val days: Int = period.dayCount
+        val budgetMinor: Long? = state.categoryBudgets.sumOf { row -> row.amountMinor }.takeIf { value -> value > 0L }
+        card.root.isVisible = true
+        card.emptyMonthName.text = month
+        card.emptyMonthDays.text = getString(R.string.home_deck_day_count, totals.size, days)
+        card.emptyMonthChart.submit(
+            runningTotals = totals,
+            periodDays = days,
+            capMinor = budgetMinor,
+            capLabel = budgetMinor?.let { amount ->
+                getString(R.string.home_deck_budget, HomeMoney.format(amount))
+            }.orEmpty()
+        )
+        val takeaway: String = getString(
+            R.string.home_chart_summary,
+            month,
+            HomeMoney.format(spentMinor),
+            totals.size,
+            days
+        )
+        val budgetTakeaway: String? = budgetMinor?.let { amount ->
+            getString(
+                if (spentMinor > amount) R.string.home_chart_over_budget else R.string.home_chart_under_budget,
+                HomeMoney.format(kotlin.math.abs(spentMinor - amount)),
+                HomeMoney.format(amount)
+            )
+        }
+        card.root.contentDescription = listOfNotNull(takeaway, budgetTakeaway).joinToString(" ")
+        return spentMinor
+    }
+
     private fun renderEmpty(
         state: NotificationsUiState,
         hasInboxItems: Boolean,
@@ -811,8 +963,9 @@ class NotificationsFragment : Fragment() {
         val showCardEmpty: Boolean = !state.isCompactView && hasInboxItems && !showReview
         val showGlobalEmpty: Boolean = !hasInboxItems
         viewBinding.emptyState.isVisible = showGlobalEmpty || showFilterEmpty || showCardEmpty
-        viewBinding.inboxEmptyContainer.isVisible = viewBinding.emptyState.isVisible
+        viewBinding.inboxEmptyScroll.isVisible = viewBinding.emptyState.isVisible
         viewBinding.emptyAutoFilePrompt.isVisible = false
+        viewBinding.emptyMonthCard.root.isVisible = false
         emptyAction = null
         if (!viewBinding.emptyState.isVisible) {
             return
@@ -864,15 +1017,22 @@ class NotificationsFragment : Fragment() {
                 emptyAction = {
                     (activity as? MainActivity)?.bottomNavigation?.selectedItemId = R.id.homeFragment
                 }
+                val body: String = if (total > 0) {
+                    resources.getQuantityString(R.plurals.inbox_zero_sorted, total, total)
+                } else {
+                    getString(R.string.inbox_s8_empty_body)
+                }
+                val monthTotal: Long = bindEmptyMonth(state, month)
                 EmptyStateModel(
                     kind = EmptyStateKind.INBOX_ZERO,
                     title = getString(R.string.inbox_s8_all_caught_up),
-                    body = if (total > 0) {
-                        resources.getQuantityString(R.plurals.inbox_zero_sorted, total, total)
-                    } else {
-                        getString(R.string.inbox_s8_empty_body)
-                    },
-                    actionLabel = getString(R.string.inbox_zero_see_month, month)
+                    body = "$body " + getString(
+                        R.string.inbox_s8_empty_month_total,
+                        month,
+                        HomeMoney.format(monthTotal)
+                    ),
+                    actionLabel = getString(R.string.inbox_zero_see_month, month),
+                    showIcon = false
                 )
             }
         }
@@ -1115,7 +1275,10 @@ class NotificationsFragment : Fragment() {
                 creditLimitBinding = null
             }
             is NotificationsEffect.CreditLimitFailed -> showCreditLimitFailure(effect.messageResId)
-            is NotificationsEffect.ShowMessage -> showSnackbar(getString(effect.messageResId))
+            is NotificationsEffect.ShowMessage -> {
+                unreadableCard?.refresh()
+                showSnackbar(getString(effect.messageResId))
+            }
             is NotificationsEffect.ShowQuantityMessage -> showSnackbar(
                 resources.getQuantityString(effect.messageResId, effect.quantity, effect.quantity)
             )
@@ -1254,7 +1417,7 @@ class NotificationsFragment : Fragment() {
                 if (uncounted > 0L) {
                     getString(
                         R.string.inbox_s8_clear_message_amount,
-                        MoneyFormats.formatAbsolute(uncounted, "INR")
+                        HomeMoney.format(uncounted)
                     )
                 } else {
                     getString(R.string.inbox_s8_clear_message, count)
@@ -1575,6 +1738,7 @@ class NotificationsFragment : Fragment() {
 
     private companion object {
         private const val KEY_SESSION_TOTAL: String = "inbox_session_total"
+        private const val LARGE_FONT_SCALE: Float = 1.3f
         private val QUICK_FILTERS: List<InboxParseStatus> = listOf(
             InboxParseStatus.ALL,
             InboxParseStatus.READY,
