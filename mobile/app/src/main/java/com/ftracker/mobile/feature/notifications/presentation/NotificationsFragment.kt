@@ -412,7 +412,7 @@ class NotificationsFragment : Fragment() {
         viewBinding.reviewContainer.isVisible = showReview
         viewBinding.notificationsList.isVisible = showList
         viewBinding.parserMissHintText.isVisible = state.isCompactView && state.unmatchedCount > 0
-        viewBinding.filterScroll.isVisible = state.isCompactView && hasInboxItems
+        viewBinding.filterScroll.isVisible = (state.isCompactView && hasInboxItems) || state.filter.isActive
         viewBinding.inboxFilterHintText.isVisible = false
         viewBinding.selectionActions.isVisible = state.isSelecting
         renderToolbar(state)

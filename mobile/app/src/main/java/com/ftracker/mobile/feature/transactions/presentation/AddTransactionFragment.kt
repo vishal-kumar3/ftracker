@@ -18,7 +18,12 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
 import com.ftracker.mobile.FtrackerApplication
+import com.ftracker.mobile.MainActivity
 import com.ftracker.mobile.R
+import com.ftracker.mobile.core.ui.components.ToastModel
+import com.ftracker.mobile.core.ui.components.ToastType
+import com.ftracker.mobile.feature.transactions.domain.DeleteSyncUpdate
+import com.ftracker.mobile.feature.transactions.domain.TransactionOccurrenceDate
 import com.ftracker.mobile.core.transactions.TransactionChannel
 import com.ftracker.mobile.core.ui.HapticFeedbacks
 import com.ftracker.mobile.core.ui.MoneyFormats
@@ -339,19 +344,21 @@ class AddTransactionFragment : Fragment() {
                 val localDate = java.time.Instant.ofEpochMilli(selectedDateEpochMs)
                     .atZone(com.ftracker.mobile.feature.insights.domain.SpendPeriod.IST)
                     .toLocalDate()
-                DatePickerDialog(requireContext(), { _, year, month, day ->
-                    val epochMs = java.time.LocalDate.of(year, month + 1, day)
-                        .atStartOfDay(com.ftracker.mobile.feature.insights.domain.SpendPeriod.IST)
-                        .toInstant()
-                        .toEpochMilli()
-                    selectedDateEpochMs = epochMs
+                val picker = DatePickerDialog(requireContext(), { _, year, month, day ->
+                    selectedDateEpochMs = TransactionOccurrenceDate.withDate(
+                        selectedDateEpochMs,
+                        java.time.LocalDate.of(year, month + 1, day),
+                        isTimeUnknown = false
+                    )
                     text = getString(
                         R.string.addedit_date_picker_value,
                         getString(R.string.addedit_date),
                         java.time.LocalDate.of(year, month + 1, day)
                             .format(DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", Locale.getDefault()))
                     )
-                }, localDate.year, localDate.monthValue - 1, localDate.dayOfMonth).show()
+                }, localDate.year, localDate.monthValue - 1, localDate.dayOfMonth)
+                picker.datePicker.maxDate = System.currentTimeMillis()
+                picker.show()
             }
         }
         val noteInput = EditText(requireContext()).apply {
@@ -419,13 +426,25 @@ class AddTransactionFragment : Fragment() {
     private fun handleEffect(effect: AddTransactionEffect): Unit {
         when (effect) {
             is AddTransactionEffect.Saved -> {
-                showAnchoredSnackbar(
-                    R.string.addedit_added_to_ledger,
-                    R.string.addedit_undo
-                ) {
-                    viewModel.onEvent(AddTransactionEvent.UndoAdded(effect.transactionId))
-                }
+                // Toast after the pop (navigation dismisses it), undo on the activity scope (this ViewModel is cleared).
+                val host: MainActivity = requireActivity() as MainActivity
+                val repository = (host.application as FtrackerApplication).transactionInboxRepository
                 findNavController().navigateUp()
+                host.window.decorView.post {
+                    host.showFeedbackToast(
+                        ToastModel(
+                            ToastType.UNDO,
+                            host.getString(R.string.addedit_added_to_ledger),
+                            host.getString(R.string.addedit_undo)
+                        )
+                    ) {
+                        host.lifecycleScope.launch {
+                            repository.softDeleteIfNewer(
+                                DeleteSyncUpdate(effect.transactionId, System.currentTimeMillis())
+                            )
+                        }
+                    }
+                }
             }
             is AddTransactionEffect.ValidationError -> showAnchoredSnackbar(effect.messageResId)
             AddTransactionEffect.SaveFailed -> showAnchoredSnackbar(R.string.addedit_save_failed)

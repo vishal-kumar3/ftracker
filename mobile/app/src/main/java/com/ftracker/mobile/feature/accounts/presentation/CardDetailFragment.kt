@@ -203,7 +203,7 @@ class CardDetailFragment : Fragment() {
                                 messageResId = R.string.card_detail_marked_paid,
                                 actionLabelRes = R.string.action_undo_paid,
                                 onAction = {
-                                    viewModel.onEvent(AccountsEvent.ReopenStatement(effect.statementId))
+                                    viewModel.onEvent(AccountsEvent.UndoMarkPaid(effect.previous))
                                 }
                             )
                             is AccountsEffect.ActivityTransactionDeleted -> showAnchoredSnackbar(

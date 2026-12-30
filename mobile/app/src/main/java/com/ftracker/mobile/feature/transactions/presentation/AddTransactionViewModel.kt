@@ -55,7 +55,6 @@ sealed interface AddTransactionEvent {
     data class SetNote(val note: String) : AddTransactionEvent
     data class SetTags(val tagsText: String) : AddTransactionEvent
     data object Save : AddTransactionEvent
-    data class UndoAdded(val transactionId: String) : AddTransactionEvent
 }
 
 sealed interface AddTransactionEffect {
@@ -132,7 +131,6 @@ class AddTransactionViewModel(application: Application) : AndroidViewModel(appli
                 state.copy(tagsText = event.tagsText)
             }
             AddTransactionEvent.Save -> save()
-            is AddTransactionEvent.UndoAdded -> undoAdded(event.transactionId)
         }
     }
 
@@ -230,14 +228,6 @@ class AddTransactionViewModel(application: Application) : AndroidViewModel(appli
                     mutableUiState.update { current -> current.copy(isSaving = false) }
                     mutableEffects.emit(AddTransactionEffect.SaveFailed)
                 }
-        }
-    }
-
-    private fun undoAdded(transactionId: String): Unit {
-        viewModelScope.launch {
-            transactionRepository.softDeleteIfNewer(
-                DeleteSyncUpdate(transactionId, System.currentTimeMillis())
-            )
         }
     }
 

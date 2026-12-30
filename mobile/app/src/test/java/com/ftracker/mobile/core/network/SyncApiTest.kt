@@ -889,7 +889,7 @@ class SyncApiTest {
             accountId: String,
             updatedAtEpochMs: Long
         ): SyncMutationResult = SyncMutationResult.NotFound
-        override suspend fun markStatementPaid(statementId: String): Unit = Unit
+        override suspend fun markStatementPaid(statementId: String): com.ftracker.mobile.feature.accounts.domain.StatementPaymentUpdate? = null
         override suspend fun reopenStatement(statementId: String): Unit = Unit
         override suspend fun updateStatementPaymentIfNewer(
             update: com.ftracker.mobile.feature.accounts.domain.StatementPaymentUpdate

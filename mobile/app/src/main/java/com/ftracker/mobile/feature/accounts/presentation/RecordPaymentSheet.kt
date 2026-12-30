@@ -330,11 +330,10 @@ class RecordPaymentSheet : BottomSheetDialogFragment() {
             try {
                 val previous: StatementPaymentUpdate? = if (isFull) {
                     accountRepository.markStatementPaid(statementId)
-                    null
                 } else {
                     accountRepository.recordStatementPayment(statementId, amountMinor)
                 }
-                if (!isFull && previous == null) {
+                if (previous == null) {
                     isSubmitting = false
                     renderPayment()
                     showFailure(host)
@@ -342,7 +341,7 @@ class RecordPaymentSheet : BottomSheetDialogFragment() {
                 }
                 dismiss()
                 if (host != null) {
-                    showUndo(host, statementId, amountMinor, isFull, previous)
+                    showUndo(host, amountMinor, isFull, previous)
                 }
             } catch (failure: CancellationException) {
                 throw failure
@@ -358,10 +357,9 @@ class RecordPaymentSheet : BottomSheetDialogFragment() {
 
     private fun showUndo(
         host: MainActivity,
-        statementId: String,
         amountMinor: Long,
         isFull: Boolean,
-        previous: StatementPaymentUpdate?
+        previous: StatementPaymentUpdate
     ): Unit {
         val repository: AccountRepository = (host.application as FtrackerApplication).accountRepository
         val amountText: String = MoneyFormats.formatAbsolute(amountMinor, account?.currencyCode ?: "INR")
@@ -379,11 +377,7 @@ class RecordPaymentSheet : BottomSheetDialogFragment() {
         ) {
             host.lifecycleScope.launch {
                 try {
-                    if (isFull) {
-                        repository.reopenStatement(statementId)
-                    } else if (previous != null) {
-                        repository.restoreStatementPayment(previous)
-                    }
+                    repository.restoreStatementPayment(previous)
                 } catch (failure: CancellationException) {
                     throw failure
                 } catch (failure: Exception) {

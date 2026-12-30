@@ -145,7 +145,7 @@ class AccountsFragment : Fragment() {
                                     actionLabelRes = R.string.action_undo_paid,
                                     onAction = {
                                         viewModel.onEvent(
-                                            AccountsEvent.ReopenStatement(effect.statementId)
+                                            AccountsEvent.UndoMarkPaid(effect.previous)
                                         )
                                     }
                                 )

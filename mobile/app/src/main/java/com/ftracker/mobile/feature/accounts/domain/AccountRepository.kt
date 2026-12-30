@@ -154,7 +154,8 @@ interface AccountRepository {
     suspend fun mergeCard(source: String, target: String): CardMergeResult
     suspend fun rejectAccount(accountId: String): Unit
     suspend fun rejectAccountIfNewer(accountId: String, updatedAtEpochMs: Long): SyncMutationResult
-    suspend fun markStatementPaid(statementId: String): Unit
+    /** Returns what the statement held before, for undo; null if there is nothing to mark. */
+    suspend fun markStatementPaid(statementId: String): StatementPaymentUpdate?
     suspend fun reopenStatement(statementId: String): Unit
     suspend fun updateStatementPaymentIfNewer(update: StatementPaymentUpdate): SyncMutationResult
     suspend fun listAccountsForSync(cursor: TransactionSyncCursor, limit: Int): AccountSyncPage

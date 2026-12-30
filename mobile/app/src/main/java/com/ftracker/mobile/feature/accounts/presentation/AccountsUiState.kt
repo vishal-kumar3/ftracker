@@ -54,6 +54,9 @@ sealed interface AccountsEvent {
     data class MarkStatementPaid(val statementId: String) : AccountsEvent
 
     data class ReopenStatement(val statementId: String) : AccountsEvent
+    data class UndoMarkPaid(
+        val previous: com.ftracker.mobile.feature.accounts.domain.StatementPaymentUpdate
+    ) : AccountsEvent
 
     /** Null clears the value. */
     data class SetPointValue(val pointValueMilliRupees: Int?) : AccountsEvent
@@ -83,7 +86,9 @@ sealed interface AccountsEvent {
 sealed interface AccountsEffect {
     data class MergeConflict(val periodEndEpochMs: Long) : AccountsEffect
     data class ShowMessage(val messageResId: Int) : AccountsEffect
-    data class StatementMarkedPaid(val statementId: String) : AccountsEffect
+    data class StatementMarkedPaid(
+        val previous: com.ftracker.mobile.feature.accounts.domain.StatementPaymentUpdate
+    ) : AccountsEffect
     data class RewardEntryDeleted(val entryId: String) : AccountsEffect
     data class ActivityTransactionDeleted(val transactionId: String) : AccountsEffect
 }

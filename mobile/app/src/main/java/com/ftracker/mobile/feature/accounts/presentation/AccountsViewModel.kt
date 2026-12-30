@@ -135,8 +135,12 @@ class AccountsViewModel(
                 accountRepository.rejectAccount(event.accountId)
             }
             is AccountsEvent.MarkStatementPaid -> viewModelScope.launch {
-                accountRepository.markStatementPaid(event.statementId)
-                mutableEffects.emit(AccountsEffect.StatementMarkedPaid(event.statementId))
+                accountRepository.markStatementPaid(event.statementId)?.let { previous ->
+                    mutableEffects.emit(AccountsEffect.StatementMarkedPaid(previous))
+                }
+            }
+            is AccountsEvent.UndoMarkPaid -> viewModelScope.launch {
+                accountRepository.restoreStatementPayment(event.previous)
             }
             is AccountsEvent.ReopenStatement -> viewModelScope.launch {
                 accountRepository.reopenStatement(event.statementId)

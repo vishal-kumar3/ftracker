@@ -470,17 +470,23 @@ class RoomAccountRepository(
         return dao.listOpenStatements()
     }
 
-    override suspend fun markStatementPaid(statementId: String): Unit {
+    override suspend fun markStatementPaid(statementId: String): StatementPaymentUpdate? {
         val existing: CardStatementEntity = dao.findStatementById(statementId)
-            ?: return
+            ?: return null
         if (existing.deletedAtEpochMs != null) {
-            return
+            return null
         }
         dao.updateStatementPayment(
             id = statementId,
             paidMinor = existing.totalDueMinor,
             status = "PAID",
             updatedAt = clock.millis()
+        )
+        return StatementPaymentUpdate(
+            statementId = statementId,
+            paidMinor = existing.paidMinor,
+            status = existing.status,
+            updatedAtEpochMs = existing.updatedAtEpochMs
         )
     }
 
