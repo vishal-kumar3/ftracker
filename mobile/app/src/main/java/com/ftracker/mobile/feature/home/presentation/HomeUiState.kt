@@ -4,6 +4,7 @@ import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 import com.ftracker.mobile.feature.accounts.domain.DueTimelineItem
 import com.ftracker.mobile.feature.home.domain.HomeDigest
 import com.ftracker.mobile.feature.home.domain.PeriodSpendSummary
+import com.ftracker.mobile.feature.home.domain.RepeatStreak
 import com.ftracker.mobile.feature.insights.domain.CardCycleRow
 import com.ftracker.mobile.feature.insights.domain.ResolvedSpendChoice
 import com.ftracker.mobile.feature.insights.domain.Insight
@@ -55,5 +56,12 @@ data class HomeUiState(
     val cardCycles: List<CardCycleRow> = emptyList(),
     val cyclelessCards: List<AccountEntity> = emptyList(),
     /** Figures behind the Home deck, rows and bills sheet. */
-    val digest: HomeDigest = HomeDigest()
+    val digest: HomeDigest = HomeDigest(),
+    val approvedTodayCount: Int = 0,
+    val removedTodayCount: Int = 0,
+    val isAutoApproveEnabled: Boolean = true,
+    val repeatStreak: RepeatStreak? = null,
+    /** False until there is at least one transaction, reviewed or waiting. */
+    val hasTransactions: Boolean = true,
+    val isBatteryUnrestricted: Boolean = true
 )

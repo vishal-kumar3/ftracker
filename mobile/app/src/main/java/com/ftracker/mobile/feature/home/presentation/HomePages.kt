@@ -9,6 +9,7 @@ import com.ftracker.mobile.feature.home.domain.HomeAccountDigest
 import com.ftracker.mobile.feature.home.domain.HomeLine
 import com.ftracker.mobile.feature.home.domain.PeriodSpendComparison
 import com.ftracker.mobile.feature.home.domain.PeriodSpendSummary
+import com.ftracker.mobile.feature.home.domain.RepeatStreak
 import com.ftracker.mobile.feature.insights.domain.ComparisonBasis
 import com.ftracker.mobile.feature.insights.domain.SpendComparisonResult
 import com.ftracker.mobile.feature.insights.domain.SpendLabels
@@ -31,7 +32,9 @@ data class HomePageContent(
     val amountDescription: String? = null,
     val chip: HomeChip? = null,
     val note: String? = null,
-    val rows: List<HomeRow> = emptyList()
+    val rows: List<HomeRow> = emptyList(),
+    /** True when [amount] holds words rather than money and needs the smaller title style. */
+    val isAmountHeadline: Boolean = false
 )
 
 interface HomeNavigation {
@@ -40,6 +43,10 @@ interface HomeNavigation {
     fun openAccount(accountId: String): Unit
     fun recordPayment(statementId: String): Unit
     fun addAccount(): Unit
+    fun addSpend(): Unit
+    fun openPhone(): Unit
+    fun openBudgets(): Unit
+    fun turnOnAutoApprove(): Unit
 }
 
 object HomeDates {
@@ -72,12 +79,8 @@ class HomePageBuilder(
     fun build(page: HomeDeckPage): HomePageContent? {
         val summary: PeriodSpendSummary = state.periodSpend ?: return null
         val content: HomePageContent = when (page.type) {
-            HomeDeckPageType.MONTH -> month(summary)
-            HomeDeckPageType.ACCOUNT -> {
-                val account: AccountEntity = state.accounts.firstOrNull { row -> row.id == page.accountId }
-                    ?: return null
-                if (account.kind == "CREDIT_CARD") card(account) else bank(account)
-            }
+            HomeDeckPageType.MONTH, HomeDeckPageType.ACCOUNT ->
+                if (HomeAttention.isWaitingForFirstAlert(state)) return waiting() else spendPage(page, summary) ?: return null
             HomeDeckPageType.ADD_ACCOUNT -> HomePageContent(
                 action = HomeAction(string(R.string.home_add_account), true, navigation::addAccount)
             )
@@ -90,6 +93,70 @@ class HomePageBuilder(
         }
     }
 
+    private fun spendPage(page: HomeDeckPage, summary: PeriodSpendSummary): HomePageContent? {
+        if (page.type == HomeDeckPageType.MONTH) {
+            return month(summary)
+        }
+        val account: AccountEntity = state.accounts.firstOrNull { row -> row.id == page.accountId } ?: return null
+        return if (account.kind == "CREDIT_CARD") card(account) else bank(account)
+    }
+
+    private fun waiting(): HomePageContent {
+        val rows: MutableList<HomeRow> = mutableListOf()
+        if (!state.isBatteryUnrestricted) {
+            rows.add(
+                HomeRow(
+                    title = string(R.string.home_waiting_battery),
+                    subtitle = string(R.string.home_waiting_battery_hint),
+                    iconRes = R.drawable.ic_home_warning,
+                    onClick = navigation::openPhone
+                )
+            )
+        }
+        if (state.categoryBudgets.isEmpty()) {
+            rows.add(
+                HomeRow(
+                    title = string(R.string.home_waiting_budget),
+                    subtitle = string(R.string.home_waiting_budget_hint),
+                    iconRes = R.drawable.ic_wallet,
+                    onClick = navigation::openBudgets
+                )
+            )
+        }
+        return HomePageContent(
+            action = HomeAction(string(R.string.home_waiting_add_cash), true, navigation::addSpend),
+            amount = string(R.string.home_waiting_title),
+            note = string(R.string.home_waiting_body),
+            rows = rows,
+            isAmountHeadline = true
+        )
+    }
+
+    private fun autoApproveRow(): HomeRow? {
+        val streak: RepeatStreak = state.repeatStreak?.takeIf { !state.isAutoApproveEnabled } ?: return null
+        val label: String = state.categories.firstOrNull { category -> category.id == streak.categoryId }?.label
+            ?: return null
+        return HomeRow(
+            title = string(R.string.home_row_auto_approve),
+            subtitle = context.getString(R.string.home_row_auto_approve_hint, label, streak.count),
+            value = string(R.string.home_row_auto_approve_action),
+            isValueUnderlined = true,
+            iconRes = R.drawable.ic_sparkles,
+            onClick = navigation::turnOnAutoApprove
+        )
+    }
+
+    private fun caughtUpSubtitle(): String {
+        val approved: Int = state.approvedTodayCount
+        val removed: Int = state.removedTodayCount
+        return when {
+            approved > 0 && removed > 0 -> context.getString(R.string.home_row_done_today, approved, removed)
+            approved > 0 -> context.getString(R.string.home_row_approved_today, approved)
+            removed > 0 -> context.getString(R.string.home_row_removed_today, removed)
+            else -> string(R.string.home_row_all_caught_up_hint)
+        }
+    }
+
     private fun month(summary: PeriodSpendSummary): HomePageContent {
         val isAllClear: Boolean = HomeAttention.showsAllClear(state)
         val rows: MutableList<HomeRow> = mutableListOf()
@@ -97,12 +164,13 @@ class HomePageBuilder(
             rows.add(
                 HomeRow(
                     title = string(R.string.home_row_all_caught_up),
-                    subtitle = string(R.string.home_row_all_caught_up_hint),
+                    subtitle = caughtUpSubtitle(),
                     iconRes = R.drawable.ic_v3_check,
                     onClick = navigation::openInbox
                 )
             )
             nextBillRow(null)?.let { row -> rows.add(row) }
+            autoApproveRow()?.let { row -> rows.add(row) }
         } else {
             state.digest.oneOff?.let { line: HomeLine ->
                 rows.add(

@@ -34,4 +34,5 @@ sealed interface HomeEvent {
     data class LedgerQueryChanged(val query: String) : HomeEvent
     data class DeleteTransaction(val transactionId: String) : HomeEvent
     data class RestoreTransaction(val transactionId: String) : HomeEvent
+    data class SetAutoApprove(val isEnabled: Boolean) : HomeEvent
 }

@@ -1,6 +1,7 @@
 package com.ftracker.mobile.feature.home.presentation
 
 import android.content.res.ColorStateList
+import android.graphics.Paint
 import android.graphics.drawable.GradientDrawable
 import android.view.LayoutInflater
 import android.view.View
@@ -18,6 +19,8 @@ data class HomeRow(
     val title: String,
     val subtitle: String,
     val value: String? = null,
+    /** Marks [value] as the row's action rather than a figure. */
+    val isValueUnderlined: Boolean = false,
     val iconRes: Int = 0,
     val iconTintRes: Int = R.color.c_text_secondary,
     val swatchColorRes: Int = 0,
@@ -35,6 +38,9 @@ fun LinearLayout.submitHomeRows(rows: List<HomeRow>): Unit {
         item.rowSubtitle.text = row.subtitle
         item.rowValue.text = row.value.orEmpty()
         item.rowValue.isVisible = row.value != null
+        if (row.isValueUnderlined) {
+            item.rowValue.paintFlags = item.rowValue.paintFlags or Paint.UNDERLINE_TEXT_FLAG
+        }
         item.rowTrailing.setImageResource(row.trailingRes)
         if (row.swatchColorRes != 0) {
             val swatch: GradientDrawable = GradientDrawable()
