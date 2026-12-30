@@ -68,6 +68,7 @@ class HomeFragment : Fragment() {
                     HapticFeedbacks.performClick(binding?.deckPager ?: return)
                 }
                 selectedPageKey = page.key
+                markSelectedDot(position)
                 renderSelectedPage(latestState)
             }
         }
@@ -204,8 +205,9 @@ class HomeFragment : Fragment() {
         val dueTotal: Long = openBills.sumOf { item -> item.outstandingMinor }
         val dueAccountCount: Int = openBills.mapNotNull { item -> item.account?.id }.distinct().size
         viewBinding.homeSubtitle.text = if (dueTotal > 0L) {
-            getString(
-                R.string.home_deck_header_due,
+            resources.getQuantityString(
+                R.plurals.home_deck_header_due,
+                dueAccountCount,
                 MoneyFormats.formatAbsolute(dueTotal, "INR"),
                 dueAccountCount
             )
@@ -374,7 +376,7 @@ class HomeFragment : Fragment() {
         viewBinding.deckAmountLabel.text = if (dueItem != null) {
             getString(R.string.home_deck_due_amount)
         } else {
-            getString(R.string.home_deck_spent_from, account.displayName, state.periodSpend?.monthLabel.orEmpty())
+            getString(R.string.home_deck_spent_from, account.displayName, state.periodName)
         }
         viewBinding.deckAmountDetail.text = dueItem?.let { item -> dueDateDetail(item, state.nowEpochMs) }.orEmpty()
         viewBinding.deckAmountDetail.isVisible = dueItem != null
@@ -412,13 +414,6 @@ class HomeFragment : Fragment() {
         for (index: Int in pages.indices) {
             val dot: TextView = TextView(requireContext())
             dot.setTextAppearance(R.style.TextAppearance_Ftracker_Title_S)
-            dot.text = if (index == selectedIndex) "●" else "○"
-            dot.setTextColor(
-                ContextCompat.getColor(
-                    requireContext(),
-                    if (index == selectedIndex) R.color.c_accent_default else R.color.c_text_tertiary
-                )
-            )
             dot.contentDescription = getString(R.string.home_deck_page_position, index + 1, pages.size)
             dot.isClickable = true
             dot.isFocusable = true
@@ -433,7 +428,24 @@ class HomeFragment : Fragment() {
             dot.gravity = android.view.Gravity.CENTER
             dots.addView(dot, params)
         }
+        markSelectedDot(selectedIndex)
         ViewCompat.setScreenReaderFocusable(dots, false)
+    }
+
+    private fun markSelectedDot(selectedIndex: Int): Unit {
+        val dots: LinearLayout = binding?.deckDots ?: return
+        for (index: Int in 0 until dots.childCount) {
+            val dot: TextView = dots.getChildAt(index) as TextView
+            val isSelected: Boolean = index == selectedIndex
+            dot.text = if (isSelected) "●" else "○"
+            dot.isSelected = isSelected
+            dot.setTextColor(
+                ContextCompat.getColor(
+                    requireContext(),
+                    if (isSelected) R.color.c_accent_default else R.color.c_text_tertiary
+                )
+            )
+        }
     }
 
     private fun onDeckPageTap(page: HomeDeckPage): Unit {

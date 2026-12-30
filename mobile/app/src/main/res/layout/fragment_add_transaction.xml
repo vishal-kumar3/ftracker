@@ -129,8 +129,8 @@
                     android:accessibilityLiveRegion="polite"
                     android:maxLines="1"
                     android:text="@string/addedit_amount_zero"
-                    android:textAppearance="@style/TextAppearance.Ftracker.Money"
-                    android:textColor="@color/c_text_primary" />
+                    android:textAppearance="@style/TextAppearance.Ftracker.Money.Hero"
+                    android:textColor="@color/card_on_ink" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -149,8 +149,8 @@
                         android:inputType="textCapSentences"
                         android:maxLines="1"
                         android:textAppearance="@style/TextAppearance.Ftracker.Title.S"
-                        android:textColor="@color/c_text_primary"
-                        android:textColorHint="@color/c_text_secondary" />
+                        android:textColor="@color/card_on_ink"
+                        android:textColorHint="@color/card_on_ink_muted" />
 
                     <ImageButton
                         android:id="@+id/merchantPickerButton"
@@ -160,7 +160,7 @@
                         android:contentDescription="@string/addedit_choose_merchant"
                         android:padding="@dimen/space_12"
                         android:src="@drawable/ic_pencil"
-                        app:tint="@color/c_text_secondary" />
+                        app:tint="@color/card_on_ink_muted" />
                 </LinearLayout>
             </LinearLayout>
 

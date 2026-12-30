@@ -5,14 +5,14 @@
             <solid android:color="@color/card_ink" />
         </shape>
     </item>
-    <item android:alpha="0.2">
+    <item>
         <shape android:shape="rectangle">
             <gradient
                 android:centerX="0.7"
                 android:centerY="0.28"
                 android:endColor="@android:color/transparent"
                 android:gradientRadius="@dimen/comp_card_glow_radius"
-                android:startColor="@color/card_on"
+                android:startColor="@color/card_glow"
                 android:type="radial" />
         </shape>
     </item>

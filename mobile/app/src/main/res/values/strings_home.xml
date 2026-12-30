@@ -9,7 +9,10 @@
     <string name="home_search_spends">Search spends</string>
     <string name="home_deck_page_position">%1$d of %2$d</string>
     <string name="home_nav_month">Month</string>
-    <string name="home_deck_header_due">%1$s due on %2$d cards</string>
+    <plurals name="home_deck_header_due">
+        <item quantity="one">%1$s due on %2$d card</item>
+        <item quantity="other">%1$s due on %2$d cards</item>
+    </plurals>
     <string name="home_deck_month_hint">Spend during this period</string>
     <string name="home_deck_month_content_description">%1$s spend and budget summary</string>
     <string name="home_deck_account_content_description">Open account %1$s</string>

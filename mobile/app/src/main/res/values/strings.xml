@@ -567,11 +567,11 @@
     <string name="home_unparsed_amount">Unparsed amount</string>
     <string name="home_kind_card_repayment">Card repayment</string>
     <string name="home_kind_spend">Spend</string>
-    <string name="inbox_filed_progress">Filed %1$d/%2$d</string>
-    <string name="inbox_file_as">File as</string>
-    <string name="inbox_file_hint">Pick a category, then Approve</string>
-    <string name="inbox_file_anyway">Or file it anyway</string>
-    <string name="inbox_file_anyway_hint">This one is not counted until you file it</string>
+    <string name="inbox_filed_progress">Done %1$d/%2$d</string>
+    <string name="inbox_file_as">Category</string>
+    <string name="inbox_file_hint">Pick one, then Approve</string>
+    <string name="inbox_file_anyway">Or approve it anyway</string>
+    <string name="inbox_file_anyway_hint">This one is not counted until you approve it</string>
     <string name="inbox_approve_as">Approve · %1$s</string>
     <string name="inbox_more_categories">More</string>
     <string name="inbox_more_categories_description">More categories. Search or add one</string>

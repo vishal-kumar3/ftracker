@@ -40,7 +40,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/space_4"
                 android:textAppearance="@style/TextAppearance.Ftracker.Caption"
-                android:textColor="@color/c_text_on_hero_muted" />
+                android:textColor="@color/c_text_on_hero" />
 
             <Space
                 android:layout_width="match_parent"

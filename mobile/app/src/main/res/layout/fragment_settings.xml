@@ -26,7 +26,7 @@
                 android:layout_height="@dimen/size_touch_min"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="@string/phone_first_run_back"
-                android:src="@drawable/ic_v3_undo"
+                android:src="@drawable/ic_v3_back"
                 app:tint="@color/c_text_primary" />
 
             <LinearLayout

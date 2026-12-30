@@ -47,6 +47,7 @@ data class HomeUiState(
     val insightRows: Map<String, TransactionEntity> = emptyMap(),
     /** Set when the spend scope is one account: its display name. */
     val scopeName: String? = null,
+    val periodName: String = "",
     val scopeAccounts: List<AccountEntity> = emptyList(),
     /** Resolved statement day per scope-able account (credit cards with a known day only). */
     val statementDays: Map<String, Int> = emptyMap(),

@@ -190,6 +190,12 @@ class HomeViewModel(
                     insights = insights,
                     insightRows = base.transactions.filter { row -> row.id in insightIds }.associateBy { row -> row.id },
                     scopeName = scopeName,
+                    periodName = SpendLabels.period(
+                        resolved.period,
+                        labelDate,
+                        Locale.getDefault(),
+                        ResSpendLabelText(getApplication<Application>().resources)
+                    ),
                     scopeAccounts = scopeAccounts,
                     statementDays = scopeAccounts.mapNotNull { account ->
                         AccountStatementDay.resolve(account, base.statements)?.let { day: Int -> account.id to day }
@@ -238,6 +244,7 @@ class HomeViewModel(
                             insights = result.insights,
                             insightRows = result.insightRows,
                             scopeName = result.scopeName,
+                            periodName = result.periodName,
                             scopeAccounts = result.scopeAccounts,
                             statementDays = result.statementDays,
                             cardCycles = result.cardCycles,
@@ -388,6 +395,7 @@ class HomeViewModel(
         val resolvedChoice: ResolvedSpendChoice? = null,
         val comparison: SpendComparisonResult? = null,
         val scopeName: String? = null,
+        val periodName: String = "",
         val scopeAccounts: List<AccountEntity> = emptyList(),
         val statementDays: Map<String, Int> = emptyMap(),
         val cardCycles: List<CardCycleRow> = emptyList(),
