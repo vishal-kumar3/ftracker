@@ -19,7 +19,7 @@ import java.time.format.DateTimeFormatter
 
 class CardDetailActivityAdapter(
     private val onClick: (TransactionEntity) -> Unit,
-    private val accountNameFor: (String?) -> String? = { null }
+    private val transferTitleFor: (TransactionEntity) -> String? = { null }
 ) : ListAdapter<TransactionEntity, CardDetailActivityAdapter.Holder>(Diff) {
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
         val binding: ItemHomeRecentBinding = ItemHomeRecentBinding.inflate(
@@ -27,7 +27,7 @@ class CardDetailActivityAdapter(
             parent,
             false
         )
-        return Holder(binding, accountNameFor)
+        return Holder(binding, transferTitleFor)
     }
 
     override fun onBindViewHolder(holder: Holder, position: Int): Unit {
@@ -38,13 +38,13 @@ class CardDetailActivityAdapter(
 
     class Holder(
         private val binding: ItemHomeRecentBinding,
-        private val accountNameFor: (String?) -> String?
+        private val transferTitleFor: (TransactionEntity) -> String?
     ) : RecyclerView.ViewHolder(binding.root) {
         fun bind(row: TransactionEntity): Unit {
             val type: TransactionType? = runCatching { TransactionType.valueOf(row.type) }.getOrNull()
             val tags: List<String> = TransactionTags.decode(row.tagsJson)
             val title: String = if (type == TransactionType.TRANSFER) {
-                accountNameFor(row.accountId)?.takeIf { name: String -> name.isNotBlank() }
+                transferTitleFor(row)?.takeIf { name: String -> name.isNotBlank() }
                     ?: row.merchantName?.takeIf { name: String -> name.isNotBlank() }
                     ?: binding.root.context.getString(HomeUiModels.kindTitleRes(type, tags, row.instrumentType))
             } else {

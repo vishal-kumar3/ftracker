@@ -9,9 +9,9 @@
     android:gravity="center_vertical"
     android:minHeight="@dimen/size_touch_min"
     android:orientation="horizontal"
-    android:paddingStart="@dimen/space_8"
+    android:paddingStart="@dimen/space_16"
     android:paddingTop="@dimen/space_8"
-    android:paddingEnd="@dimen/space_8"
+    android:paddingEnd="@dimen/space_16"
     android:paddingBottom="@dimen/space_8">
 
     <TextView

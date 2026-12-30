@@ -17,7 +17,10 @@ data class CounterpartyEntity(
     val ownAccountId: String?,
     val createdAtEpochMs: Long,
     val updatedAtEpochMs: Long,
-    val deletedAtEpochMs: Long?
+    val deletedAtEpochMs: Long?,
+    /** False = never auto-file this merchant, even with the Settings switch on. Phone-only. */
+    @androidx.room.ColumnInfo(defaultValue = "1")
+    val isAutoApproveAllowed: Boolean = true
 )
 
 @Entity(

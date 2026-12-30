@@ -6,18 +6,35 @@
     android:orientation="vertical"
     android:padding="@dimen/screen_padding">
 
-    <TextView
-        android:id="@+id/linkVpaTitle"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:textAppearance="@style/TextAppearance.Ftracker.Title.L"
-        android:textColor="@color/c_text_primary" />
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/linkVpaTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:accessibilityHeading="true"
+            android:textAppearance="@style/TextAppearance.Ftracker.Title.L"
+            android:textColor="@color/c_text_primary" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/linkVpaClose"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minHeight="@dimen/min_touch_target"
+            android:text="@string/organise_link_close"
+            android:textColor="@color/c_text_primary" />
+    </LinearLayout>
 
     <TextView
         android:id="@+id/linkVpaBody"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/space_8"
+        android:layout_marginTop="@dimen/space_4"
         android:textAppearance="@style/TextAppearance.Ftracker.Body.M"
         android:textColor="@color/c_text_secondary" />
 
@@ -25,8 +42,8 @@
         style="@style/Widget.Ftracker.TextInputLayout"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/space_12"
-        android:hint="@string/link_vpa_search_hint">
+        android:layout_marginTop="@dimen/space_16"
+        android:hint="@string/organise_link_search">
 
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/linkVpaSearch"
@@ -34,7 +51,7 @@
             android:layout_height="wrap_content"
             android:contentDescription="@string/picker_search_content_description"
             android:imeOptions="actionDone"
-            android:inputType="text"
+            android:inputType="textCapWords"
             android:minHeight="@dimen/min_touch_target" />
     </com.google.android.material.textfield.TextInputLayout>
 
@@ -42,48 +59,74 @@
         android:id="@+id/linkVpaOptions"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_weight="1"
         android:layout_marginTop="@dimen/space_12"
-        android:maxHeight="@dimen/picker_max_height"
-        app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager" />
+        android:background="@drawable/bg_screens_group"
+        android:clipToOutline="true"
+        app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
+        tools:targetApi="31"
+        xmlns:tools="http://schemas.android.com/tools" />
 
-    <TextView
-        android:id="@+id/linkVpaNew"
+    <com.google.android.material.chip.ChipGroup
+        android:id="@+id/linkVpaKindGroup"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="?attr/selectableItemBackground"
-        android:clickable="true"
-        android:focusable="true"
-        android:gravity="center_vertical"
-        android:minHeight="@dimen/min_touch_target"
-        android:paddingStart="@dimen/space_12"
-        android:paddingEnd="@dimen/space_12"
-        android:text="@string/link_vpa_new"
-        android:textAppearance="@style/TextAppearance.Ftracker.Body.M"
-        android:textColor="@color/c_text_primary" />
+        android:layout_marginTop="@dimen/space_8"
+        app:selectionRequired="true"
+        app:singleSelection="true">
+
+        <com.google.android.material.chip.Chip
+            android:id="@+id/linkVpaKindMerchant"
+            style="@style/Widget.Material3.Chip.Filter"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:checked="true"
+            android:minHeight="@dimen/min_touch_target"
+            android:text="@string/counterparty_kind_merchant" />
+
+        <com.google.android.material.chip.Chip
+            android:id="@+id/linkVpaKindPerson"
+            style="@style/Widget.Material3.Chip.Filter"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minHeight="@dimen/min_touch_target"
+            android:text="@string/counterparty_kind_person" />
+    </com.google.android.material.chip.ChipGroup>
 
     <com.google.android.material.checkbox.MaterialCheckBox
         android:id="@+id/linkVpaApplyPast"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/space_8"
-        android:minHeight="@dimen/min_touch_target"
-        android:textColor="@color/c_accent_default" />
-
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/linkVpaConfirm"
-        style="@style/Widget.Ftracker.Button.Primary.M"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/space_12"
-        android:minHeight="@dimen/min_touch_target"
-        android:text="@string/link_vpa_link" />
+        android:background="@drawable/bg_screens_group"
+        android:minHeight="@dimen/space_48"
+        android:paddingStart="@dimen/space_12"
+        android:paddingEnd="@dimen/space_12"
+        android:textAppearance="@style/TextAppearance.Ftracker.Title.S"
+        android:textColor="@color/c_text_primary" />
 
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/linkVpaNotNow"
-        style="@style/Widget.Ftracker.Button.Secondary.M"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/space_8"
-        android:minHeight="@dimen/min_touch_target"
-        android:text="@string/link_vpa_not_now" />
+        android:layout_marginTop="@dimen/space_16"
+        android:orientation="horizontal">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/linkVpaNotNow"
+            style="@style/Widget.Ftracker.Button.Secondary.M"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minHeight="@dimen/min_touch_target"
+            android:text="@string/link_vpa_not_now" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/linkVpaConfirm"
+            style="@style/Widget.Ftracker.Button.Primary.M"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/space_8"
+            android:layout_weight="1"
+            android:minHeight="@dimen/min_touch_target"
+            android:text="@string/link_vpa_link" />
+    </LinearLayout>
 </LinearLayout>

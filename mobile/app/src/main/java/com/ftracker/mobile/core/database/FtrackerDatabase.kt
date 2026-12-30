@@ -29,6 +29,7 @@ import com.ftracker.mobile.feature.transactions.data.local.TransactionFactEntity
 import com.ftracker.mobile.feature.transactions.data.local.TransactionFactDao
 import com.ftracker.mobile.feature.transactions.data.local.UserAlertTemplateDao
 import com.ftracker.mobile.feature.transactions.data.local.UserAlertTemplateEntity
+import com.ftracker.mobile.feature.accounts.data.local.StatementHandPaymentEntity
 import com.ftracker.mobile.feature.pickers.data.PickerDao
 
 @Database(
@@ -43,13 +44,14 @@ import com.ftracker.mobile.feature.pickers.data.PickerDao
         RewardEntryEntity::class,
         StatementSummaryEntity::class,
         StatementPaymentEntity::class,
+        StatementHandPaymentEntity::class,
         CounterpartyEntity::class,
         CounterpartyIdentifierEntity::class,
         TransactionFactEntity::class,
         AccountIdentifierEntity::class,
         UserAlertTemplateEntity::class
     ],
-    version = 25,
+    version = 26,
     exportSchema = true
 )
 abstract class FtrackerDatabase : RoomDatabase() {
@@ -539,6 +541,43 @@ abstract class FtrackerDatabase : RoomDatabase() {
                 )
             }
         }
+        val MIGRATION_25_26: Migration = object : Migration(25, 26) {
+            override fun migrate(db: SupportSQLiteDatabase): Unit {
+                db.execSQL("ALTER TABLE counterparties ADD COLUMN isAutoApproveAllowed INTEGER NOT NULL DEFAULT 1")
+                db.execSQL("ALTER TABLE accounts ADD COLUMN isOwnAccount INTEGER NOT NULL DEFAULT 1")
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS statement_hand_payments (
+                        id TEXT NOT NULL,
+                        statementId TEXT NOT NULL,
+                        amountMinor INTEGER NOT NULL,
+                        recordedAtEpochMs INTEGER NOT NULL,
+                        excludedTransactionIds TEXT NOT NULL,
+                        matchedMinor INTEGER NOT NULL,
+                        PRIMARY KEY(id),
+                        FOREIGN KEY(statementId) REFERENCES card_statements(id) ON UPDATE NO ACTION ON DELETE CASCADE
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS index_statement_hand_payments_statementId " +
+                        "ON statement_hand_payments(statementId)"
+                )
+                // A part payment recorded before v26 sits above its linked sum: keep it as a hand record.
+                db.execSQL(
+                    """
+                    INSERT INTO statement_hand_payments
+                        (id, statementId, amountMinor, recordedAtEpochMs, excludedTransactionIds, matchedMinor)
+                    SELECT 'v26-' || s.id, s.id, s.paidMinor - COALESCE(SUM(p.amountMinor), 0), s.updatedAtEpochMs,
+                        COALESCE(group_concat(p.transactionId), ''), 0
+                    FROM card_statements s LEFT JOIN statement_payments p ON p.statementId = s.id
+                    WHERE s.deletedAtEpochMs IS NULL AND s.paidMinor < s.totalDueMinor
+                    GROUP BY s.id
+                    HAVING s.paidMinor > COALESCE(SUM(p.amountMinor), 0)
+                    """.trimIndent()
+                )
+            }
+        }
         val SEED_CATEGORIES_CALLBACK: RoomDatabase.Callback = object : RoomDatabase.Callback() {
             override fun onCreate(db: SupportSQLiteDatabase): Unit {
                 seedBuiltInLedgerCategories(db)
@@ -580,7 +619,8 @@ abstract class FtrackerDatabase : RoomDatabase() {
                     MIGRATION_21_22,
                     MIGRATION_22_23,
                     MIGRATION_23_24,
-                    MIGRATION_24_25
+                    MIGRATION_24_25,
+                    MIGRATION_25_26
                 )
                 .addCallback(SEED_CATEGORIES_CALLBACK)
                 .build()

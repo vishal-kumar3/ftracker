@@ -74,6 +74,52 @@ class StatementPaymentAllocationTest {
     }
 
     @Test
+    fun handPartThenDetectedRestAddUp(): Unit {
+        val hand: HandPayment = hand(amountMinor = 500_000L, recordedAt = 42)
+        val rest: CardPayment = CardPayment(id = "pay-rest", occurredAtEpochMs = 50 * day, amountMinor = 1_500_000L)
+        val links: List<StatementPaymentLink> = StatementPaymentAllocation.allocate(listOf(april), listOf(rest), listOf(hand))
+        assertEquals(listOf(StatementPaymentLink("stmt-apr", "pay-rest", 1_500_000L)), links)
+        assertEquals(2_000_000L, StatementPaymentAllocation.paidMinor(april.totalDueMinor, 1_500_000L, listOf(hand)))
+    }
+
+    @Test
+    fun detectedRepaymentOfTheHandRecordedMoneyCountsOnce(): Unit {
+        val hand: HandPayment = hand(amountMinor = 500_000L, recordedAt = 45)
+        val same: CardPayment = CardPayment(id = "pay-same", occurredAtEpochMs = 44 * day, amountMinor = 500_000L)
+        val links: List<StatementPaymentLink> = StatementPaymentAllocation.allocate(listOf(april), listOf(same), listOf(hand))
+        assertEquals(listOf(StatementPaymentLink("stmt-apr", "pay-same", 500_000L)), links)
+        assertEquals(hand, StatementPaymentAllocation.matchHandPayments(listOf(same), listOf(hand))["pay-same"])
+        val matched: HandPayment = hand.copy(matchedMinor = 500_000L)
+        assertEquals(500_000L, StatementPaymentAllocation.paidMinor(april.totalDueMinor, 500_000L, listOf(matched)))
+    }
+
+    @Test
+    fun repaymentKnownWhenRecordingOrOutsideTheWindowIsSeparateMoney(): Unit {
+        val known: CardPayment = CardPayment(id = "pay-known", occurredAtEpochMs = 44 * day, amountMinor = 500_000L)
+        val late: CardPayment = CardPayment(id = "pay-late", occurredAtEpochMs = 49 * day, amountMinor = 500_000L)
+        val hand: HandPayment = hand(amountMinor = 500_000L, recordedAt = 45).copy(excludedTransactionIds = setOf("pay-known"))
+        assertEquals(emptyMap(), StatementPaymentAllocation.matchHandPayments(listOf(known, late), listOf(hand)))
+    }
+
+    @Test
+    fun oneHandRecordAbsorbsOnlyOneRepaymentAndPaidIsCapped(): Unit {
+        val hand: HandPayment = hand(amountMinor = 1_500_000L, recordedAt = 45)
+        val payments: List<CardPayment> = listOf(
+            CardPayment(id = "pay-1", occurredAtEpochMs = 44 * day, amountMinor = 1_500_000L),
+            CardPayment(id = "pay-2", occurredAtEpochMs = 46 * day, amountMinor = 1_500_000L)
+        )
+        val links: List<StatementPaymentLink> = StatementPaymentAllocation.allocate(listOf(april), payments, listOf(hand))
+        assertEquals(listOf(1_500_000L, 500_000L), links.map { link -> link.amountMinor })
+    }
+
+    private fun hand(amountMinor: Long, recordedAt: Int): HandPayment = HandPayment(
+        id = "hand-1",
+        statementId = "stmt-apr",
+        amountMinor = amountMinor,
+        recordedAtEpochMs = recordedAt * day
+    )
+
+    @Test
     fun statusFollowsPaidAndDueDate(): Unit {
         assertEquals("PAID", StatementPaymentAllocation.statusFor(100L, 100L, dueDateEpochMs = 5L, nowEpochMs = 10L))
         assertEquals("OVERDUE", StatementPaymentAllocation.statusFor(40L, 100L, dueDateEpochMs = 5L, nowEpochMs = 10L))

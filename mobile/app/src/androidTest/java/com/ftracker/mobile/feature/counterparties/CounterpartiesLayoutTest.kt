@@ -38,7 +38,7 @@ class CounterpartiesLayoutTest {
         assertNotNull(view.findViewById(R.id.linkVpaTitle))
         assertNotNull(view.findViewById(R.id.linkVpaSearch))
         assertNotNull(view.findViewById(R.id.linkVpaOptions))
-        assertNotNull(view.findViewById(R.id.linkVpaNew))
+        assertNotNull(view.findViewById(R.id.linkVpaKindGroup))
         assertNotNull(view.findViewById(R.id.linkVpaApplyPast))
         assertNotNull(view.findViewById(R.id.linkVpaConfirm))
         assertNotNull(view.findViewById(R.id.linkVpaNotNow))

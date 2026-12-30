@@ -32,6 +32,8 @@ interface CounterpartyDao {
     suspend fun findByIdentifier(idType: String, value: String): CounterpartyEntity?
     @Query("UPDATE counterparties SET defaultCategoryId = :categoryId, updatedAtEpochMs = MAX(updatedAtEpochMs + 1, :now) WHERE id = :id")
     suspend fun setDefaultCategory(id: String, categoryId: String, now: Long): Int
+    @Query("UPDATE counterparties SET isAutoApproveAllowed = :isAllowed, updatedAtEpochMs = MAX(updatedAtEpochMs + 1, :now) WHERE id = :id")
+    suspend fun setAutoApproveAllowed(id: String, isAllowed: Boolean, now: Long): Int
     @Query("""
         UPDATE counterparties
         SET displayName = :displayName, updatedAtEpochMs = MAX(updatedAtEpochMs + 1, :now)

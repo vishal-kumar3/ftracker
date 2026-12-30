@@ -64,7 +64,7 @@ Add is find-or-create: an exact label match (ignore case) selects the existing r
 
 Settings → Spending has **Auto-file familiar spends** (on by default; `ftracker_prefs` / `inbox_auto_file_familiar`). When it is on, a new debit can skip Inbox after you have already approved the same payee and category on this phone.
 
-Auto-file runs only when all of these hold: parser confidence at least 70%, not a possible duplicate, not an own-transfer proposal, counterparty is not an own account, a budgetable category is already known (counterparty default, or a merchant rule), at least one prior reviewed debit with that category, and a credit card already has a saved limit. The filed row is tagged `auto_filed`, learned like a manual approve, and listed on Home with **Auto-filed**. First-time merchants, low-confidence parses, duplicates, transfers, and cards without a limit stay in Inbox. Turning the setting off keeps every merchant debit in Inbox.
+Auto-file runs only when all of these hold: parser confidence at least 70%, not a possible duplicate, not an own-transfer proposal, counterparty is not an own account, a budgetable category is already known (counterparty default, or a merchant rule), at least one prior reviewed debit with that category, and a credit card already has a saved limit. A single payee can opt out with **Approve by itself** on its merchant page; the Settings switch stays the master. The filed row is tagged `auto_filed`, learned like a manual approve, and listed on Home with **Auto-filed**. First-time merchants, low-confidence parses, duplicates, transfers, and cards without a limit stay in Inbox. Turning the setting off keeps every merchant debit in Inbox.
 
 Undo is Home tap-to-edit (recategorize) or delete with undo. Unapprove still exists on the repository if a later screen exposes it; returning a row to Inbox clears the `auto_filed` tag.
 
@@ -83,6 +83,6 @@ Unsupported alerts cannot be approved until Teach files a candidate.
 ## Account prompt, own-transfer proposals and pickers (P-A2, P-A4, P-P1)
 
 - A candidate with a vague card instrument and no assigned account shows **Which account is this?**. Pick a saved account (ordered by usage, filtered by the digits) or create one and choose its type. "Remember" saves a user issuer alias so the next alert with those digits resolves.
-- A debit alert naming a second own account (`& Acct XX468 credited`) is proposed as a transfer (`transferCounterpartyAccountId` set). It stays in Inbox, never auto-approves, and becomes a TRANSFER only when you approve.
+- A debit alert naming a second own account (`& Acct XX468 credited`) is proposed as a transfer (`transferCounterpartyAccountId` set). It stays in Inbox, never auto-approves, and becomes a TRANSFER only when you approve. A bank account with **This is my own account** turned off (account detail → Account) is never proposed as the other side.
 - Account and merchant pickers list saved data ordered by usage count, then most recent use, then name, with type-to-filter (merchants also accept a new typed name).
 - Card detail has an **Identifiers** screen: last digits are derived, issuer aliases can be added, deleted and restored.

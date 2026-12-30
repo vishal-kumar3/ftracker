@@ -9,6 +9,7 @@ import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 import com.ftracker.mobile.feature.accounts.data.local.AccountIdentifierEntity
 import com.ftracker.mobile.feature.accounts.data.local.CardStatementEntity
 import com.ftracker.mobile.feature.accounts.data.local.RewardEntryEntity
+import com.ftracker.mobile.feature.accounts.data.local.StatementHandPaymentEntity
 import com.ftracker.mobile.feature.accounts.data.local.StatementSummaryEntity
 import com.ftracker.mobile.feature.accounts.domain.RewardsSummary
 import com.ftracker.mobile.feature.accounts.domain.AccountCreateRequest
@@ -21,6 +22,7 @@ import com.ftracker.mobile.feature.accounts.domain.AccountStatementDay
 import com.ftracker.mobile.feature.accounts.domain.AccountResolveResult
 import com.ftracker.mobile.feature.accounts.domain.AccountSyncItem
 import com.ftracker.mobile.feature.accounts.domain.AccountSyncPage
+import com.ftracker.mobile.feature.accounts.domain.HandPayment
 import com.ftracker.mobile.feature.accounts.domain.StatementPaymentAllocation
 import com.ftracker.mobile.feature.accounts.domain.StatementPaymentUpdate
 import com.ftracker.mobile.feature.accounts.domain.StatementSyncItem
@@ -88,6 +90,9 @@ class RoomAccountRepository(
         return dao.setPointValue(accountId, pointValueMilliRupees, clock.millis()) > 0
     }
 
+    override suspend fun setOwnAccount(accountId: String, isOwn: Boolean): Boolean =
+        dao.setOwnAccount(accountId, isOwn, clock.millis()) > 0
+
     override suspend fun setUtilizationTarget(accountId: String, percent: Int): Boolean {
         require(UtilizationTarget.isValid(percent)) { "utilizationTargetPercent must be 0-100" }
         return dao.setUtilizationTarget(accountId, percent, clock.millis()) > 0
@@ -134,6 +139,9 @@ class RoomAccountRepository(
 
     override fun observeLinkedStatementSums(): Flow<Map<String, Long>> =
         dao.observeLinkedStatementSums().map { rows -> rows.associate { row -> row.statementId to row.linkedMinor } }
+
+    override fun observeHandPayments(): Flow<List<HandPayment>> =
+        dao.observeHandPayments().map { rows -> rows.map { row -> row.toDomain() } }
 
     override fun observeStatements(): Flow<List<CardStatementEntity>> {
         return dao.observeStatements()
@@ -522,27 +530,63 @@ class RoomAccountRepository(
             dueDateEpochMs = existing.dueDateEpochMs,
             nowEpochMs = nowEpochMs
         )
-        // ponytail: later detected repayments do not add to this hand-paid amount; replace this override model only with an explicit persisted source.
+        val derivedMinor: Long = derivedPaidMinor(existing)
         if (dao.updateStatementPayment(statementId, paidMinor, status, updatedAtEpochMs) == 0) {
             return@withTransaction null
         }
-        previous
+        // A statement the user holds below what was detected (reopened) stays a plain override.
+        if (existing.paidMinor < derivedMinor) {
+            return@withTransaction previous
+        }
+        val handPayment: StatementHandPaymentEntity = StatementHandPaymentEntity(
+            id = UUID.randomUUID().toString(),
+            statementId = statementId,
+            amountMinor = paidMinor - derivedMinor,
+            recordedAtEpochMs = nowEpochMs,
+            excludedTransactionIds = dao.listStatementPaymentsForAccount(existing.accountId)
+                .joinToString(",") { link -> link.transactionId },
+            matchedMinor = 0L
+        )
+        dao.upsertHandPayment(handPayment)
+        statementPaymentLinker.reallocateCard(existing.accountId)
+        previous.copy(handPaymentId = handPayment.id)
     }
 
-    override suspend fun restoreStatementPayment(previous: StatementPaymentUpdate): Unit {
+    override suspend fun restoreStatementPayment(previous: StatementPaymentUpdate): Unit = database.withTransaction {
         val existing: CardStatementEntity = dao.findStatementById(previous.statementId)
-            ?: return
+            ?: return@withTransaction
         if (existing.deletedAtEpochMs != null) {
-            return
+            return@withTransaction
         }
+        var paidMinor: Long = previous.paidMinor
+        var status: String = previous.status
         val updatedAtEpochMs: Long = maxOf(clock.millis(), existing.updatedAtEpochMs + 1L)
+        previous.handPaymentId?.let { handPaymentId ->
+            dao.deleteHandPayment(handPaymentId)
+            // Repayments detected since the record was made still count after undoing it.
+            paidMinor = maxOf(previous.paidMinor, derivedPaidMinor(existing))
+            status = StatementPaymentAllocation.statusFor(
+                paidMinor = paidMinor,
+                totalDueMinor = existing.totalDueMinor,
+                dueDateEpochMs = existing.dueDateEpochMs,
+                nowEpochMs = updatedAtEpochMs
+            )
+        }
         dao.updateStatementPayment(
             id = previous.statementId,
-            paidMinor = previous.paidMinor,
-            status = previous.status,
+            paidMinor = paidMinor,
+            status = status,
             updatedAt = updatedAtEpochMs
         )
         statementPaymentLinker.reallocateCard(existing.accountId)
+    }
+
+    private suspend fun derivedPaidMinor(statement: CardStatementEntity): Long {
+        return StatementPaymentAllocation.paidMinor(
+            totalDueMinor = statement.totalDueMinor,
+            linkedMinor = statementPaymentLinker.linkedSum(statement.id),
+            hands = dao.listHandPayments(statement.id).map { row -> row.toDomain() }
+        )
     }
 
     override suspend fun reopenStatement(statementId: String): Unit {
@@ -553,6 +597,7 @@ class RoomAccountRepository(
         }
         // Undo of a hand mark-paid falls back to what linked repayments cover; on a statement those
         // repayments paid, reopening is a user override to unpaid that later relinks leave alone.
+        dao.deleteHandPayments(statementId)
         val linkedMinor: Long = statementPaymentLinker.linkedSum(statementId)
         val paidMinor: Long = if (existing.paidMinor != linkedMinor) linkedMinor else 0L
         val nowEpochMs: Long = clock.millis()
@@ -584,6 +629,10 @@ class RoomAccountRepository(
             incomingUpdatedAtEpochMs = update.updatedAtEpochMs
         )
         if (affectedRows > 0) {
+            // An edit below what was recorded by hand withdraws those records.
+            if (update.paidMinor < dao.listHandPayments(update.statementId).sumOf { row -> row.amountMinor }) {
+                dao.deleteHandPayments(update.statementId)
+            }
             return SyncMutationResult.Applied(updatedAtEpochMs = update.updatedAtEpochMs)
         }
         val existing: CardStatementEntity = dao.findStatementById(update.statementId)

@@ -48,7 +48,9 @@
     <string name="card_detail_account_empty">No account activity yet.</string>
     <string name="card_detail_bank_spent_in">Spent in %1$s</string>
     <string name="card_detail_bank_moves_hint">Moves and card bills are kept apart.</string>
-    <string name="card_detail_bank_privacy_hint">Ftracker sees alerts, not your balance.</string>
+    <string name="card_detail_bank_privacy_hint">Ftracker only knows what alerts say, so it never shows a balance.</string>
+    <string name="card_detail_own_account_title">This is my own account</string>
+    <string name="card_detail_own_account_hint">Moves between your accounts are not spend</string>
     <string name="card_detail_card_limit">%1$s free of %2$s</string>
     <string name="card_detail_card_limit_unknown">Credit limit not set</string>
     <string name="card_detail_card_limit_meta">%1$d%% used · your %2$d%% mark is %3$s</string>

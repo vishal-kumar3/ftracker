@@ -43,6 +43,11 @@
         <item quantity="other">Seen in %1$d alerts. Name it once.</item>
     </plurals>
     <string name="organise_counterparty_month">December</string>
+    <string name="organise_counterparty_other_names">Other names</string>
+    <plurals name="organise_counterparty_refunds">
+        <item quantity="one">%1$d refund</item>
+        <item quantity="other">%1$d refunds</item>
+    </plurals>
     <plurals name="organise_counterparty_spends">
         <item quantity="one">%1$d spend</item>
         <item quantity="other">%1$d spends</item>
@@ -51,13 +56,30 @@
     <string name="organise_counterparty_average">About %1$s each.</string>
     <string name="organise_counterparty_received_none">Nothing received.</string>
     <string name="organise_counterparty_received">%1$s received.</string>
-    <string name="organise_counterparty_what_next">What next</string>
+    <string name="organise_counterparty_what_next">What happens next time</string>
     <string name="organise_counterparty_category_empty">Choose a category</string>
     <string name="organise_counterparty_category">Goes to %1$s</string>
     <string name="organise_counterparty_category_reason">You chose it %1$d times in a row</string>
+    <string name="organise_link_close">Close</string>
+    <string name="organise_link_search">Search names</string>
+    <string name="organise_link_new_named">New: %1$s</string>
+    <string name="organise_link_suggested">Suggested from the alert</string>
+    <string name="organise_link_new_typed">New name</string>
+    <string name="organise_link_new_empty">New name</string>
+    <string name="organise_link_new_empty_hint">Type it in search above</string>
+    <string name="organise_link_to">Link to %1$s</string>
+    <string name="organise_link_past_spends">Name past spends too</string>
+    <plurals name="organise_link_seen">
+        <item quantity="one">Seen in %1$d alert as “%2$s”.</item>
+        <item quantity="other">Seen in %1$d alerts as “%2$s”.</item>
+    </plurals>
+    <plurals name="organise_link_past_count">
+        <item quantity="one">Name %1$d past spend too</item>
+        <item quantity="other">Name %1$d past spends too</item>
+    </plurals>
     <string name="organise_counterparty_auto_title">Approve by itself</string>
-    <string name="organise_counterparty_auto_summary">Global setting · familiar spends on this phone</string>
-    <string name="organise_counterparty_auto_on">On</string>
+    <string name="organise_counterparty_auto_summary">Familiar spends from this name</string>
+    <string name="organise_counterparty_auto_summary_global_off">Turn on familiar spends in This phone</string>
     <string name="organise_counterparty_auto_off">Off</string>
     <string name="organise_counterparty_identifiers">How alerts name it</string>
     <string name="organise_counterparty_link_vpa">Link another UPI ID</string>
