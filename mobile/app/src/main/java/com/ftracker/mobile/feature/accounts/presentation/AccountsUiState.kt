@@ -27,7 +27,9 @@ sealed interface AccountsEvent {
         val rewardBaseBps: Int?,
         val isArchived: Boolean,
         val isApproved: Boolean,
-        val statementDay: Int? = AccountStatementDay.UNCHANGED
+        val statementDay: Int? = AccountStatementDay.UNCHANGED,
+        val colorHex: String? = null,
+        val utilizationTargetPercent: Int? = null
     ) : AccountsEvent
 
     data class CreateAccount(
@@ -36,7 +38,10 @@ sealed interface AccountsEvent {
         val bankCode: String,
         val lastDigits: String,
         val creditLimitMinor: Long?,
-        val rewardBaseBps: Int?
+        val rewardBaseBps: Int?,
+        val statementDay: Int? = null,
+        val colorHex: String? = null,
+        val utilizationTargetPercent: Int? = null
     ) : AccountsEvent
 
     data class ApproveAccount(
@@ -46,7 +51,8 @@ sealed interface AccountsEvent {
         val creditLimitMinor: Long?,
         val rewardBaseBps: Int?,
         /** Null keeps the stored kind. Set when the user picked one while approving a vague "card" account. */
-        val kind: String? = null
+        val kind: String? = null,
+        val colorHex: String? = null
     ) : AccountsEvent
 
     data class RejectAccount(val accountId: String) : AccountsEvent

@@ -116,8 +116,12 @@ class CardDetailViewModel(
                     rewardBaseBps = event.rewardBaseBps,
                     isArchived = event.isArchived,
                     isApproved = event.isApproved,
-                    statementDay = event.statementDay
+                    statementDay = event.statementDay,
+                    colorHex = event.colorHex
                 )
+                if (applied && event.utilizationTargetPercent != null && event.kind == "CREDIT_CARD") {
+                    accountRepository.setUtilizationTarget(event.accountId, event.utilizationTargetPercent)
+                }
                 if (!applied) {
                     mutableEffects.emit(
                         AccountsEffect.ShowMessage(R.string.edit_account_identity_conflict)

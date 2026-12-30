@@ -97,8 +97,12 @@ class AccountsViewModel(
                     rewardBaseBps = event.rewardBaseBps,
                     isArchived = event.isArchived,
                     isApproved = event.isApproved,
-                    statementDay = event.statementDay
+                    statementDay = event.statementDay,
+                    colorHex = event.colorHex
                 )
+                if (applied && event.utilizationTargetPercent != null && event.kind == "CREDIT_CARD") {
+                    accountRepository.setUtilizationTarget(event.accountId, event.utilizationTargetPercent)
+                }
                 if (!applied) {
                     mutableEffects.emit(
                         AccountsEffect.ShowMessage(R.string.edit_account_identity_conflict)
@@ -106,18 +110,24 @@ class AccountsViewModel(
                 }
             }
             is AccountsEvent.CreateAccount -> viewModelScope.launch {
+                val accountId: String = UUID.randomUUID().toString()
                 accountRepository.createAccount(
                     AccountCreateRequest(
-                        id = UUID.randomUUID().toString(),
+                        id = accountId,
                         displayName = event.displayName,
                         kind = event.kind,
                         bankCode = event.bankCode,
                         lastDigits = event.lastDigits,
                         creditLimitMinor = event.creditLimitMinor,
                         rewardBaseBps = event.rewardBaseBps,
-                        isApproved = true
+                        isApproved = true,
+                        statementDay = event.statementDay,
+                        colorHex = event.colorHex
                     )
                 )
+                if (event.utilizationTargetPercent != null && event.kind == "CREDIT_CARD") {
+                    accountRepository.setUtilizationTarget(accountId, event.utilizationTargetPercent)
+                }
             }
             is AccountsEvent.ApproveAccount -> viewModelScope.launch {
                 accountRepository.updateAccount(
@@ -128,7 +138,8 @@ class AccountsViewModel(
                     creditLimitMinor = event.creditLimitMinor,
                     rewardBaseBps = event.rewardBaseBps,
                     isArchived = false,
-                    isApproved = true
+                    isApproved = true,
+                    colorHex = event.colorHex
                 )
             }
             is AccountsEvent.RejectAccount -> viewModelScope.launch {

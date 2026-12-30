@@ -3,43 +3,97 @@ package com.ftracker.mobile.feature.accounts.presentation
 import android.view.View
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
+import android.widget.LinearLayout
 import android.widget.Spinner
 import androidx.appcompat.app.AlertDialog
 import androidx.core.view.isVisible
+import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import com.ftracker.mobile.R
 import com.ftracker.mobile.core.ui.HapticFeedbacks
 import com.ftracker.mobile.databinding.DialogAddAccountBinding
 import com.ftracker.mobile.databinding.DialogEditAccountBinding
+import com.ftracker.mobile.databinding.ItemAccountCardLookBinding
+import com.ftracker.mobile.databinding.SheetMergeCardsBinding
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 import com.ftracker.mobile.feature.accounts.domain.AccountApproval
 import com.ftracker.mobile.feature.accounts.domain.AccountMatcher
 import com.ftracker.mobile.feature.accounts.domain.AccountStatementDay
+import com.ftracker.mobile.feature.accounts.domain.CardLook
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.card.MaterialCardView
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import java.math.BigDecimal
-import java.math.RoundingMode
 
 object AccountSheets {
     fun showAddDialog(fragment: Fragment, onEvent: (AccountsEvent) -> Unit): Unit {
         val dialogBinding: DialogAddAccountBinding = DialogAddAccountBinding.inflate(fragment.layoutInflater)
         val kinds: List<KindOption> = listOf(
-            KindOption("CREDIT_CARD", fragment.getString(R.string.account_kind_credit_card)),
-            KindOption("DEBIT_CARD", fragment.getString(R.string.account_kind_debit_card)),
-            KindOption("BANK", fragment.getString(R.string.account_kind_bank))
+            KindOption("CREDIT_CARD", fragment.getString(R.string.accounts_type_credit_card)),
+            KindOption("DEBIT_CARD", fragment.getString(R.string.accounts_type_debit_card)),
+            KindOption("BANK", fragment.getString(R.string.accounts_type_bank)),
+            KindOption("WALLET", fragment.getString(R.string.accounts_type_wallet))
         )
         dialogBinding.kindSpinner.adapter = ArrayAdapter(
             fragment.requireContext(),
             android.R.layout.simple_spinner_dropdown_item,
             kinds.map { option -> option.label }
         )
-        dialogBinding.sheetHeader.bind(fragment.getString(R.string.add_account_title))
+        dialogBinding.sheetHeader.bind(fragment.getString(R.string.accounts_add_title))
+        var selectedLook: CardLook = CardLook.INK
+        fun updatePreview(): Unit {
+            val name: String = dialogBinding.displayNameInput.text?.toString()?.trim().orEmpty()
+            val bank: String = dialogBinding.bankCodeInput.text?.toString()?.trim().orEmpty()
+            val digits: String = dialogBinding.lastDigitsInput.text?.toString()?.trim().orEmpty()
+            dialogBinding.cardPreviewName.text = name.ifBlank { fragment.getString(R.string.accounts_preview_new_card) }
+            dialogBinding.cardPreviewDigits.text = digits.takeIf { value -> value.isNotBlank() }?.let { value ->
+                fragment.getString(R.string.accounts_digits_masked, value.takeLast(4))
+            } ?: fragment.getString(R.string.accounts_preview_digits_empty)
+            dialogBinding.cardPreviewIssuer.text = bank.ifBlank { fragment.getString(R.string.accounts_preview_bank) }
+            dialogBinding.cardPreview.setBackgroundResource(cardLookArt(selectedLook))
+            dialogBinding.saveButton.text = fragment.getString(
+                R.string.accounts_add_button,
+                name.ifBlank { fragment.getString(R.string.accounts_preview_new_card) }
+            )
+        }
+        bindCardLookPicker(fragment, dialogBinding.cardLookOptions, selectedLook) { look: CardLook ->
+            selectedLook = look
+            updatePreview()
+        }
+        updatePreview()
+        dialogBinding.displayNameInput.doAfterTextChanged {
+            updatePreview()
+            dialogBinding.displayNameLayout.error = null
+        }
+        dialogBinding.bankCodeInput.doAfterTextChanged {
+            updatePreview()
+            dialogBinding.bankCodeLayout.error = null
+        }
+        dialogBinding.lastDigitsInput.doAfterTextChanged {
+            updatePreview()
+            dialogBinding.lastDigitsLayout.error = null
+        }
+        dialogBinding.creditLimitInput.doAfterTextChanged { dialogBinding.creditLimitLayout.error = null }
+        dialogBinding.rewardBpsInput.doAfterTextChanged { dialogBinding.rewardBpsLayout.error = null }
+        dialogBinding.statementDayInput.doAfterTextChanged { dialogBinding.statementDayLayout.error = null }
+        dialogBinding.usageMarkInput.doAfterTextChanged { dialogBinding.usageMarkLayout.error = null }
+        dialogBinding.optionalFieldsToggle.setOnClickListener {
+            dialogBinding.optionalFieldsGroup.isVisible = !dialogBinding.optionalFieldsGroup.isVisible
+            val isCreditCard: Boolean = kinds[dialogBinding.kindSpinner.selectedItemPosition].code == "CREDIT_CARD"
+            dialogBinding.statementDayLayout.isVisible = isCreditCard && dialogBinding.optionalFieldsGroup.isVisible
+            dialogBinding.rewardBpsLayout.isVisible = isCreditCard && dialogBinding.optionalFieldsGroup.isVisible
+            dialogBinding.usageMarkLayout.isVisible = isCreditCard && dialogBinding.optionalFieldsGroup.isVisible
+        }
         bindKindChips(fragment, dialogBinding.kindChipGroup, dialogBinding.kindSpinner, kinds, 0) { kind: String ->
             dialogBinding.creditLimitLayout.isVisible = kind == "CREDIT_CARD"
+            dialogBinding.statementDayLayout.isVisible = kind == "CREDIT_CARD" && dialogBinding.optionalFieldsGroup.isVisible
+            dialogBinding.rewardBpsLayout.isVisible = kind == "CREDIT_CARD"
+            dialogBinding.usageMarkLayout.isVisible = kind == "CREDIT_CARD"
         }
+        dialogBinding.statementDayLayout.isVisible = false
         dialogBinding.creditLimitLayout.isVisible = true
         val sheet: BottomSheetDialog = accountSheet(fragment, dialogBinding.root)
         dialogBinding.sheetHeader.setOnCloseClick { sheet.dismiss() }
@@ -47,35 +101,43 @@ object AccountSheets {
         dialogBinding.saveButton.setOnClickListener { button: View ->
             val displayName: String = dialogBinding.displayNameInput.text?.toString()?.trim().orEmpty()
             if (displayName.isBlank()) {
-                dialogBinding.displayNameInput.error = fragment.getString(R.string.edit_account_name_error)
+                dialogBinding.displayNameLayout.error = fragment.getString(R.string.edit_account_name_error)
                 return@setOnClickListener
             }
             val bankCode: String = dialogBinding.bankCodeInput.text?.toString()?.trim().orEmpty()
             if (bankCode.isBlank()) {
-                dialogBinding.bankCodeInput.error = fragment.getString(R.string.add_account_bank_error)
+                dialogBinding.bankCodeLayout.error = fragment.getString(R.string.accounts_bank_error)
                 return@setOnClickListener
             }
             val lastDigits: String = dialogBinding.lastDigitsInput.text?.toString()?.trim().orEmpty()
-            if (!lastDigits.matches(LAST_DIGITS_PATTERN)) {
-                dialogBinding.lastDigitsInput.error = fragment.getString(R.string.add_account_digits_error)
+            if (!AccountsFormValidator.isValidLastDigits(lastDigits)) {
+                dialogBinding.lastDigitsLayout.error = fragment.getString(R.string.accounts_digits_error)
                 return@setOnClickListener
             }
             val kind: String = kinds[dialogBinding.kindSpinner.selectedItemPosition].code
-            val creditLimitMinor: Long? = parseOptionalAmountMinor(
+            val creditLimitMinor: Long? = AccountsFormValidator.parseAmountMinor(
                 dialogBinding.creditLimitInput.text?.toString().orEmpty()
             )
             if (!AccountApproval.canApprove(kind, creditLimitMinor)) {
-                dialogBinding.creditLimitInput.error = fragment.getString(R.string.edit_credit_limit_required)
+                dialogBinding.creditLimitLayout.error = fragment.getString(R.string.accounts_credit_limit_error)
                 return@setOnClickListener
             }
             val rewardBpsText: String = dialogBinding.rewardBpsInput.text?.toString()?.trim().orEmpty()
-            val rewardBaseBps: Int? = if (rewardBpsText.isBlank()) {
-                null
-            } else {
-                parseRewardPercentToBps(rewardBpsText)
-            }
+            val rewardBaseBps: Int? = AccountsFormValidator.parseRewardRateBps(rewardBpsText)
             if (rewardBpsText.isNotBlank() && rewardBaseBps == null) {
-                dialogBinding.rewardBpsInput.error = fragment.getString(R.string.edit_reward_bps_error)
+                dialogBinding.rewardBpsLayout.error = fragment.getString(R.string.accounts_reward_rate_error)
+                return@setOnClickListener
+            }
+            val statementDayText: String = dialogBinding.statementDayInput.text?.toString()?.trim().orEmpty()
+            val statementDay: Int? = AccountsFormValidator.parseStatementDay(statementDayText)
+            if (statementDayText.isNotBlank() && statementDay == null) {
+                dialogBinding.statementDayLayout.error = fragment.getString(R.string.accounts_statement_day_error)
+                return@setOnClickListener
+            }
+            val usageMarkText: String = dialogBinding.usageMarkInput.text?.toString()?.trim().orEmpty()
+            val usageMark: Int? = AccountsFormValidator.parseUsageMark(usageMarkText, blankMeansOff = false)
+            if (usageMarkText.isNotBlank() && usageMark == null) {
+                dialogBinding.usageMarkLayout.error = fragment.getString(R.string.accounts_usage_mark_error)
                 return@setOnClickListener
             }
             onEvent(
@@ -85,7 +147,10 @@ object AccountSheets {
                     bankCode = bankCode,
                     lastDigits = lastDigits,
                     creditLimitMinor = creditLimitMinor,
-                    rewardBaseBps = rewardBaseBps
+                    rewardBaseBps = rewardBaseBps,
+                    statementDay = statementDay,
+                    colorHex = selectedLook.hex,
+                    utilizationTargetPercent = usageMark
                 )
             )
             HapticFeedbacks.performConfirm(button)
@@ -101,122 +166,122 @@ object AccountSheets {
         onEvent: (AccountsEvent) -> Unit
     ): Unit {
         val dialogBinding: DialogEditAccountBinding = DialogEditAccountBinding.inflate(fragment.layoutInflater)
-        dialogBinding.sheetHeader.isVisible = false
-        dialogBinding.kindChipGroup.isVisible = false
+        dialogBinding.sheetHeader.bind(fragment.getString(R.string.accounts_found_title))
+        dialogBinding.accountFormSubtitle.text = fragment.getString(R.string.accounts_found_waiting)
         dialogBinding.identityFacts.isVisible = false
         dialogBinding.displayNameInput.setText(account.displayName)
         dialogBinding.creditLimitInput.setText(
             account.creditLimitMinor?.let { value ->
-                BigDecimal(value).divide(MINOR_UNIT_MULTIPLIER).toPlainString()
+                BigDecimal(value).divide(BigDecimal("100")).toPlainString()
             }.orEmpty()
         )
+        dialogBinding.lastDigitsInput.setText(account.lastDigits.orEmpty())
         dialogBinding.rewardBpsLayout.isVisible = false
+        dialogBinding.usageMarkLayout.isVisible = false
+        dialogBinding.statementDayLayout.isVisible = false
         dialogBinding.archivedSwitch.isVisible = false
         dialogBinding.bankCodeLayout.isVisible = false
-        // A vague "Card XX1234" alert is filed as a plain bank account (it could be a debit card). Let the user say
-        // what it is here; a credit card then needs a limit like any other.
         val kinds: List<KindOption> = listOf(
-            KindOption("BANK", fragment.getString(R.string.account_kind_bank)),
-            KindOption("DEBIT_CARD", fragment.getString(R.string.account_kind_debit_card)),
-            KindOption("CREDIT_CARD", fragment.getString(R.string.account_kind_credit_card))
+            KindOption("CREDIT_CARD", fragment.getString(R.string.accounts_type_credit_card)),
+            KindOption("DEBIT_CARD", fragment.getString(R.string.accounts_type_debit_card)),
+            KindOption("BANK", fragment.getString(R.string.accounts_type_bank)),
+            KindOption("WALLET", fragment.getString(R.string.accounts_type_wallet))
         )
         val canPickKind: Boolean = account.kind == "BANK"
         dialogBinding.kindLabel.isVisible = canPickKind
+        dialogBinding.kindChipGroup.isVisible = canPickKind
         dialogBinding.kindSpinner.isVisible = canPickKind
         dialogBinding.creditLimitLayout.isVisible = account.kind == "CREDIT_CARD" || canPickKind
-        if (canPickKind) {
-            dialogBinding.kindSpinner.adapter = ArrayAdapter(
-                fragment.requireContext(),
-                android.R.layout.simple_spinner_dropdown_item,
-                kinds.map { option -> option.label }
-            )
+        val kindIndex: Int = kinds.indexOfFirst { option -> option.code == account.kind }.coerceAtLeast(2)
+        dialogBinding.kindSpinner.adapter = ArrayAdapter(
+            fragment.requireContext(),
+            android.R.layout.simple_spinner_dropdown_item,
+            kinds.map { option -> option.label }
+        )
+        dialogBinding.kindSpinner.setSelection(kindIndex)
+        bindKindChips(fragment, dialogBinding.kindChipGroup, dialogBinding.kindSpinner, kinds, kindIndex) { kind ->
+            dialogBinding.creditLimitLayout.isVisible = kind == "CREDIT_CARD"
         }
-        dialogBinding.lastDigitsInput.setText(account.lastDigits.orEmpty())
+        dialogBinding.lastDigitsLayout.isVisible = false
+        dialogBinding.cardLookOptions.isVisible = false
+        dialogBinding.cardLookTitle.isVisible = false
+        dialogBinding.optionalFieldsToggle.isVisible = false
+        dialogBinding.optionalFieldsGroup.isVisible = false
+        dialogBinding.sheetActions.isVisible = false
+        dialogBinding.approveCardActions.isVisible = true
+        dialogBinding.deleteAccountButton.isVisible = false
+        dialogBinding.archivedSwitch.isVisible = false
+        dialogBinding.cardPreviewName.text = account.displayName
+        dialogBinding.cardPreviewDigits.text = account.lastDigits?.let { digits ->
+            fragment.getString(R.string.accounts_digits_masked, digits)
+        } ?: fragment.getString(R.string.accounts_preview_digits_empty)
+        dialogBinding.cardPreviewIssuer.text = account.bankCode.orEmpty()
+        val selectedLook: CardLook = CardLook.of(account.colorHex, account.id)
+        dialogBinding.cardPreview.setBackgroundResource(cardLookArt(selectedLook))
+        dialogBinding.displayNameInput.doAfterTextChanged {
+            dialogBinding.cardPreviewName.text = it?.toString()?.trim().orEmpty()
+                .ifBlank { fragment.getString(R.string.accounts_preview_new_card) }
+            dialogBinding.displayNameLayout.error = null
+        }
+        dialogBinding.creditLimitInput.doAfterTextChanged { dialogBinding.creditLimitLayout.error = null }
         val targets: List<AccountEntity> = accounts.filter { target -> AccountMatcher.canMergeCard(account, target) }
-        val dialog: AlertDialog = MaterialAlertDialogBuilder(fragment.requireContext())
-            .setTitle(R.string.approve_account_title)
-            .apply {
-                if (targets.isNotEmpty()) setNeutralButton(R.string.card_merge_action) { _, _ ->
-                    showMergeTargets(fragment, account, targets, onEvent)
-                }
-            }
-            .setMessage(
-                AccountCopy.kindAndDigits(
-                    fragment.requireContext(),
-                    account.kind,
-                    account.lastDigits
-                )
-            )
-            .setView(dialogBinding.root)
-            .setNegativeButton(R.string.edit_cancel, null)
-            .setPositiveButton(R.string.approve_account_save, null)
-            .create()
         if (canPickKind) {
             dialogBinding.kindSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
                 override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long): Unit {
                     val selectedKind: String = kinds.getOrNull(position)?.code ?: account.kind
                     dialogBinding.creditLimitLayout.isVisible = selectedKind == "CREDIT_CARD"
-                    dialog.setMessage(
-                        AccountCopy.kindAndDigits(
-                            fragment.requireContext(),
-                            selectedKind,
-                            account.lastDigits
-                        )
-                    )
                 }
                 override fun onNothingSelected(parent: AdapterView<*>?): Unit = Unit
             }
         }
-        dialog.setOnShowListener {
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                val displayName: String = dialogBinding.displayNameInput.text?.toString()?.trim().orEmpty()
-                if (displayName.isBlank()) {
-                    dialogBinding.displayNameInput.error = fragment.getString(R.string.edit_account_name_error)
-                    return@setOnClickListener
-                }
-                val lastDigits: String =
-                    dialogBinding.lastDigitsInput.text?.toString()?.trim().orEmpty()
-                if (!lastDigits.matches(LAST_DIGITS_PATTERN)) {
-                    dialogBinding.lastDigitsInput.error = fragment.getString(R.string.add_account_digits_error)
-                    return@setOnClickListener
-                }
-                val creditLimitMinor: Long? = parseOptionalAmountMinor(
-                    dialogBinding.creditLimitInput.text?.toString().orEmpty()
+        val sheet: BottomSheetDialog = accountSheet(fragment, dialogBinding.root)
+        dialogBinding.sheetHeader.setOnCloseClick { sheet.dismiss() }
+        dialogBinding.addThisCardButton.setOnClickListener { button ->
+            val displayName: String = dialogBinding.displayNameInput.text?.toString()?.trim().orEmpty()
+            if (displayName.isBlank()) {
+                dialogBinding.displayNameLayout.error = fragment.getString(R.string.edit_account_name_error)
+                return@setOnClickListener
+            }
+            val creditLimitMinor: Long? = AccountsFormValidator.parseAmountMinor(
+                dialogBinding.creditLimitInput.text?.toString().orEmpty()
+            )
+            val pickedKind: String = if (canPickKind) kinds[dialogBinding.kindSpinner.selectedItemPosition].code else account.kind
+            if (!AccountApproval.canApprove(pickedKind, creditLimitMinor)) {
+                dialogBinding.creditLimitLayout.error = fragment.getString(R.string.accounts_credit_limit_error)
+                return@setOnClickListener
+            }
+            onEvent(
+                AccountsEvent.ApproveAccount(
+                    accountId = account.id,
+                    displayName = displayName,
+                    lastDigits = account.lastDigits.orEmpty(),
+                    creditLimitMinor = creditLimitMinor,
+                    rewardBaseBps = account.rewardBaseBps,
+                    kind = pickedKind.takeIf { canPickKind && it != account.kind },
+                    colorHex = selectedLook.hex
                 )
-                val pickedKind: String = if (canPickKind) {
-                    kinds[dialogBinding.kindSpinner.selectedItemPosition].code
-                } else {
-                    account.kind
-                }
-                if (!AccountApproval.canApprove(pickedKind, creditLimitMinor)) {
-                    dialogBinding.creditLimitInput.error = fragment.getString(R.string.edit_credit_limit_required)
-                    return@setOnClickListener
-                }
-                val rewardBpsText: String = dialogBinding.rewardBpsInput.text?.toString()?.trim().orEmpty()
-                val rewardBaseBps: Int? = if (rewardBpsText.isBlank()) {
-                    null
-                } else {
-                    parseRewardPercentToBps(rewardBpsText)
-                }
-                if (rewardBpsText.isNotBlank() && rewardBaseBps == null) {
-                    dialogBinding.rewardBpsInput.error = fragment.getString(R.string.edit_reward_bps_error)
-                    return@setOnClickListener
-                }
-                onEvent(
-                    AccountsEvent.ApproveAccount(
-                        accountId = account.id,
-                        displayName = displayName,
-                        lastDigits = lastDigits,
-                        creditLimitMinor = creditLimitMinor,
-                        rewardBaseBps = rewardBaseBps,
-                        kind = pickedKind.takeIf { canPickKind && it != account.kind }
-                    )
-                )
-                HapticFeedbacks.performConfirm(dialog.getButton(AlertDialog.BUTTON_POSITIVE))
-                dialog.dismiss()
+            )
+            HapticFeedbacks.performConfirm(button)
+            sheet.dismiss()
+        }
+        dialogBinding.itsOneIHaveButton.setOnClickListener { button ->
+            HapticFeedbacks.performClick(button)
+            if (targets.isEmpty()) {
+                MaterialAlertDialogBuilder(fragment.requireContext())
+                    .setMessage(R.string.card_merge_unavailable)
+                    .setPositiveButton(android.R.string.ok, null)
+                    .show()
+            } else {
+                sheet.dismiss()
+                showMergeTargets(fragment, account, targets, onEvent)
             }
         }
-        dialog.show()
+        dialogBinding.notMineButton.setOnClickListener { button ->
+            HapticFeedbacks.performClick(button)
+            sheet.dismiss()
+            showRejectDialog(fragment, account, onEvent)
+        }
+        sheet.show()
     }
 
     fun showRejectDialog(fragment: Fragment, account: AccountEntity, onEvent: (AccountsEvent) -> Unit): Unit {
@@ -237,15 +302,21 @@ object AccountSheets {
         fragment: Fragment,
         account: AccountEntity,
         onEvent: (AccountsEvent) -> Unit,
-        includeStatementDay: Boolean = false,
+        includeStatementDay: Boolean = true,
         showDelete: Boolean = false
     ): Unit {
         val dialogBinding: DialogEditAccountBinding = DialogEditAccountBinding.inflate(fragment.layoutInflater)
-        val kinds: List<KindOption> = listOf(
-            KindOption("CREDIT_CARD", fragment.getString(R.string.account_kind_credit_card)),
-            KindOption("DEBIT_CARD", fragment.getString(R.string.account_kind_debit_card)),
-            KindOption("BANK", fragment.getString(R.string.account_kind_bank))
+        val standardKinds: List<KindOption> = listOf(
+            KindOption("CREDIT_CARD", fragment.getString(R.string.accounts_type_credit_card)),
+            KindOption("DEBIT_CARD", fragment.getString(R.string.accounts_type_debit_card)),
+            KindOption("BANK", fragment.getString(R.string.accounts_type_bank)),
+            KindOption("WALLET", fragment.getString(R.string.accounts_type_wallet))
         )
+        val kinds: List<KindOption> = if (standardKinds.any { option -> option.code == account.kind }) {
+            standardKinds
+        } else {
+            standardKinds + KindOption(account.kind, AccountCopy.kindLabel(fragment.requireContext(), account.kind))
+        }
         dialogBinding.kindSpinner.adapter = ArrayAdapter(
             fragment.requireContext(),
             android.R.layout.simple_spinner_dropdown_item,
@@ -257,23 +328,68 @@ object AccountSheets {
         val kindIndex: Int = kinds.indexOfFirst { option -> option.code == account.kind }
             .coerceAtLeast(0)
         dialogBinding.kindSpinner.setSelection(kindIndex)
-        dialogBinding.sheetHeader.bind(fragment.getString(R.string.edit_account_title))
+        dialogBinding.sheetHeader.bind(account.displayName)
+        dialogBinding.accountFormSubtitle.text = fragment.getString(R.string.accounts_edit_subtitle)
         dialogBinding.identityFacts.text = fragment.getString(
             R.string.edit_account_identity,
             account.bankCode.orEmpty(),
             AccountCopy.kindLabel(fragment.requireContext(), account.kind),
             account.lastDigits.orEmpty()
         )
+        var selectedLook: CardLook = CardLook.of(account.colorHex, account.id)
+        fun updatePreview(): Unit {
+            val name: String = dialogBinding.displayNameInput.text?.toString()?.trim().orEmpty()
+            val bank: String = dialogBinding.bankCodeInput.text?.toString()?.trim().orEmpty()
+            val digits: String = dialogBinding.lastDigitsInput.text?.toString()?.trim().orEmpty()
+            dialogBinding.cardPreviewName.text = name.ifBlank { fragment.getString(R.string.accounts_preview_new_card) }
+            dialogBinding.cardPreviewDigits.text = digits.takeIf { value -> value.isNotBlank() }?.let { value ->
+                fragment.getString(R.string.accounts_digits_masked, value.takeLast(4))
+            } ?: fragment.getString(R.string.accounts_preview_digits_empty)
+            dialogBinding.cardPreviewIssuer.text = bank.ifBlank { fragment.getString(R.string.accounts_preview_bank) }
+            dialogBinding.cardPreview.setBackgroundResource(cardLookArt(selectedLook))
+        }
+        bindCardLookPicker(fragment, dialogBinding.cardLookOptions, selectedLook) { look: CardLook ->
+            selectedLook = look
+            updatePreview()
+        }
+        dialogBinding.displayNameInput.doAfterTextChanged {
+            updatePreview()
+            dialogBinding.displayNameLayout.error = null
+        }
+        dialogBinding.bankCodeInput.doAfterTextChanged {
+            updatePreview()
+            dialogBinding.bankCodeLayout.error = null
+        }
+        dialogBinding.lastDigitsInput.doAfterTextChanged {
+            updatePreview()
+            dialogBinding.lastDigitsLayout.error = null
+        }
+        dialogBinding.creditLimitInput.doAfterTextChanged { dialogBinding.creditLimitLayout.error = null }
+        dialogBinding.rewardBpsInput.doAfterTextChanged { dialogBinding.rewardBpsLayout.error = null }
+        dialogBinding.statementDayInput.doAfterTextChanged { dialogBinding.statementDayLayout.error = null }
+        dialogBinding.usageMarkInput.doAfterTextChanged { dialogBinding.usageMarkLayout.error = null }
+        dialogBinding.optionalFieldsToggle.setOnClickListener {
+            dialogBinding.optionalFieldsGroup.isVisible = !dialogBinding.optionalFieldsGroup.isVisible
+            val isCreditCard: Boolean = kinds[dialogBinding.kindSpinner.selectedItemPosition].code == "CREDIT_CARD"
+            dialogBinding.statementDayLayout.isVisible =
+                includeStatementDay && isCreditCard && dialogBinding.optionalFieldsGroup.isVisible
+            dialogBinding.rewardBpsLayout.isVisible = isCreditCard && dialogBinding.optionalFieldsGroup.isVisible
+            dialogBinding.usageMarkLayout.isVisible = isCreditCard && dialogBinding.optionalFieldsGroup.isVisible
+        }
         bindKindChips(fragment, dialogBinding.kindChipGroup, dialogBinding.kindSpinner, kinds, kindIndex) { kind: String ->
             dialogBinding.creditLimitLayout.isVisible = kind == "CREDIT_CARD"
             if (includeStatementDay) {
-                dialogBinding.statementDayLayout.isVisible = kind == "CREDIT_CARD"
+                dialogBinding.statementDayLayout.isVisible =
+                    kind == "CREDIT_CARD" && dialogBinding.optionalFieldsGroup.isVisible
             }
+            dialogBinding.rewardBpsLayout.isVisible = kind == "CREDIT_CARD"
+            dialogBinding.usageMarkLayout.isVisible = kind == "CREDIT_CARD"
         }
         dialogBinding.creditLimitLayout.isVisible = account.kind == "CREDIT_CARD"
+        dialogBinding.statementDayLayout.isVisible = includeStatementDay && account.kind == "CREDIT_CARD"
         dialogBinding.creditLimitInput.setText(
             account.creditLimitMinor?.let { value ->
-                BigDecimal(value).divide(MINOR_UNIT_MULTIPLIER).toPlainString()
+                BigDecimal(value).divide(BigDecimal("100")).toPlainString()
             }.orEmpty()
         )
         dialogBinding.rewardBpsInput.setText(
@@ -285,7 +401,12 @@ object AccountSheets {
         if (includeStatementDay) {
             dialogBinding.statementDayInput.setText(account.statementDay?.toString().orEmpty())
         }
+        dialogBinding.usageMarkInput.setText(
+            account.utilizationTargetPercent.takeIf { percent -> percent > 0 }?.toString().orEmpty()
+        )
+        updatePreview()
         dialogBinding.sheetActions.isVisible = true
+        dialogBinding.saveButton.setText(R.string.accounts_save_changes_button)
         dialogBinding.deleteAccountButton.isVisible = showDelete
         val sheet: BottomSheetDialog = accountSheet(fragment, dialogBinding.root)
         dialogBinding.sheetHeader.setOnCloseClick { sheet.dismiss() }
@@ -299,47 +420,49 @@ object AccountSheets {
         dialogBinding.saveButton.setOnClickListener { button: View ->
             val displayName: String = dialogBinding.displayNameInput.text?.toString()?.trim().orEmpty()
             if (displayName.isBlank()) {
-                dialogBinding.displayNameInput.error = fragment.getString(R.string.edit_account_name_error)
+                dialogBinding.displayNameLayout.error = fragment.getString(R.string.edit_account_name_error)
                 return@setOnClickListener
             }
             val bankCode: String = dialogBinding.bankCodeInput.text?.toString()?.trim().orEmpty()
             if (bankCode.isBlank()) {
-                dialogBinding.bankCodeInput.error = fragment.getString(R.string.add_account_bank_error)
+                dialogBinding.bankCodeLayout.error = fragment.getString(R.string.accounts_bank_error)
                 return@setOnClickListener
             }
             val lastDigits: String = dialogBinding.lastDigitsInput.text?.toString()?.trim().orEmpty()
-            if (!lastDigits.matches(LAST_DIGITS_PATTERN)) {
-                dialogBinding.lastDigitsInput.error = fragment.getString(R.string.add_account_digits_error)
+            if (!AccountsFormValidator.isValidLastDigits(lastDigits)) {
+                dialogBinding.lastDigitsLayout.error = fragment.getString(R.string.accounts_digits_error)
                 return@setOnClickListener
             }
-            val creditLimitMinor: Long? = parseOptionalAmountMinor(
+            val creditLimitMinor: Long? = AccountsFormValidator.parseAmountMinor(
                 dialogBinding.creditLimitInput.text?.toString().orEmpty()
             )
             val kind: String = kinds[dialogBinding.kindSpinner.selectedItemPosition].code
             if (!AccountApproval.canApprove(kind, creditLimitMinor)) {
-                dialogBinding.creditLimitInput.error = fragment.getString(R.string.edit_credit_limit_required)
+                dialogBinding.creditLimitLayout.error = fragment.getString(R.string.accounts_credit_limit_error)
                 return@setOnClickListener
             }
             val rewardBpsText: String = dialogBinding.rewardBpsInput.text?.toString()?.trim().orEmpty()
-            val rewardBaseBps: Int? = if (rewardBpsText.isBlank()) {
-                null
-            } else {
-                parseRewardPercentToBps(rewardBpsText)
-            }
+            val rewardBaseBps: Int? = AccountsFormValidator.parseRewardRateBps(rewardBpsText)
             if (rewardBpsText.isNotBlank() && rewardBaseBps == null) {
-                dialogBinding.rewardBpsInput.error = fragment.getString(R.string.edit_reward_bps_error)
+                dialogBinding.rewardBpsLayout.error = fragment.getString(R.string.accounts_reward_rate_error)
                 return@setOnClickListener
             }
             val statementDay: Int? = if (includeStatementDay) {
                 val dayText: String = dialogBinding.statementDayInput.text?.toString()?.trim().orEmpty()
-                val day: Int? = dayText.toIntOrNull()?.takeIf { value: Int -> value in AccountStatementDay.VALID }
+                val day: Int? = AccountsFormValidator.parseStatementDay(dayText)
                 if (dayText.isNotBlank() && day == null) {
-                    dialogBinding.statementDayLayout.error = fragment.getString(R.string.edit_statement_day_error)
+                    dialogBinding.statementDayLayout.error = fragment.getString(R.string.accounts_statement_day_error)
                     return@setOnClickListener
                 }
                 day
             } else {
                 AccountStatementDay.UNCHANGED
+            }
+            val usageMarkText: String = dialogBinding.usageMarkInput.text?.toString()?.trim().orEmpty()
+            val usageMark: Int? = AccountsFormValidator.parseUsageMark(usageMarkText, blankMeansOff = true)
+            if (usageMark == null) {
+                dialogBinding.usageMarkLayout.error = fragment.getString(R.string.accounts_usage_mark_error)
+                return@setOnClickListener
             }
             onEvent(
                 AccountsEvent.SaveAccount(
@@ -352,7 +475,9 @@ object AccountSheets {
                     rewardBaseBps = rewardBaseBps,
                     isArchived = dialogBinding.archivedSwitch.isChecked,
                     isApproved = account.isApproved,
-                    statementDay = statementDay
+                    statementDay = statementDay,
+                    colorHex = selectedLook.hex,
+                    utilizationTargetPercent = usageMark
                 )
             )
             HapticFeedbacks.performConfirm(button)
@@ -381,18 +506,55 @@ object AccountSheets {
         targets: List<AccountEntity>,
         onEvent: (AccountsEvent) -> Unit
     ): Unit {
-        fun label(card: AccountEntity): String =
-            fragment.getString(R.string.card_merge_label, card.displayName, card.bankCode, card.lastDigits)
-        MaterialAlertDialogBuilder(fragment.requireContext()).setTitle(R.string.card_merge_choose)
-            .setItems(targets.map(::label).toTypedArray()) { _, index ->
-                val target: AccountEntity = targets[index]
-                MaterialAlertDialogBuilder(fragment.requireContext()).setTitle(R.string.card_merge_action)
-                    .setMessage(fragment.getString(R.string.card_merge_confirm, label(source), label(target)))
-                    .setNegativeButton(R.string.edit_cancel, null)
-                    .setPositiveButton(R.string.card_merge_action) { _, _ ->
-                        onEvent(AccountsEvent.MergeCard(source.id, target.id))
-                    }.show()
-            }.setNegativeButton(R.string.edit_cancel, null).show()
+        if (targets.size == 1) {
+            showMergeConfirmation(fragment, source, targets.first(), onEvent)
+            return
+        }
+        MaterialAlertDialogBuilder(fragment.requireContext())
+            .setTitle(R.string.card_merge_choose)
+            .setItems(targets.map { card -> card.displayName }.toTypedArray()) { _, index ->
+                showMergeConfirmation(fragment, source, targets[index], onEvent)
+            }
+            .setNegativeButton(R.string.edit_cancel, null)
+            .show()
+    }
+
+    private fun showMergeConfirmation(
+        fragment: Fragment,
+        source: AccountEntity,
+        target: AccountEntity,
+        onEvent: (AccountsEvent) -> Unit
+    ): Unit {
+        val sheetBinding: SheetMergeCardsBinding = SheetMergeCardsBinding.inflate(fragment.layoutInflater)
+        val sourceDigits: String = source.lastDigits.orEmpty().takeLast(4)
+        val targetDigits: String = target.lastDigits.orEmpty().takeLast(4)
+        sheetBinding.mergeSheetHeader.bind(fragment.getString(R.string.accounts_merge_title))
+        sheetBinding.mergeSourceName.text = source.displayName
+        sheetBinding.mergeSourceMeta.text = fragment.getString(
+            R.string.accounts_meta_format,
+            source.bankCode.orEmpty(),
+            fragment.getString(R.string.accounts_digits_masked, sourceDigits)
+        )
+        sheetBinding.mergeTargetName.text = target.displayName
+        sheetBinding.mergeTargetMeta.text = fragment.getString(
+            R.string.accounts_meta_format,
+            target.bankCode.orEmpty(),
+            fragment.getString(R.string.accounts_digits_masked, targetDigits)
+        ) + " · " + fragment.getString(R.string.accounts_merge_target_helper)
+        sheetBinding.mergeWarning.text = fragment.getString(
+            R.string.accounts_merge_warning,
+            fragment.getString(R.string.accounts_digits_masked, sourceDigits),
+            target.displayName
+        )
+        sheetBinding.mergeConfirmButton.text = fragment.getString(R.string.accounts_merge_button, target.displayName)
+        val sheet: BottomSheetDialog = accountSheet(fragment, sheetBinding.root)
+        sheetBinding.mergeSheetHeader.setOnCloseClick { sheet.dismiss() }
+        sheetBinding.mergeConfirmButton.setOnClickListener { button ->
+            HapticFeedbacks.performConfirm(button)
+            onEvent(AccountsEvent.MergeCard(source.id, target.id))
+            sheet.dismiss()
+        }
+        sheet.show()
     }
 
     private fun accountSheet(fragment: Fragment, content: View): BottomSheetDialog {
@@ -440,38 +602,81 @@ object AccountSheets {
         onKind(kinds[selectedIndex].code)
     }
 
-    private fun parseOptionalAmountMinor(value: String): Long? {
-        val trimmed: String = value.trim()
-        if (trimmed.isBlank()) {
-            return null
+    private fun bindCardLookPicker(
+        fragment: Fragment,
+        container: LinearLayout,
+        selected: CardLook,
+        onSelected: (CardLook) -> Unit
+    ): Unit {
+        container.removeAllViews()
+        CardLook.entries.forEach { look ->
+            val option: ItemAccountCardLookBinding =
+                ItemAccountCardLookBinding.inflate(fragment.layoutInflater, container, false)
+            option.accountCardLookPreview.setBackgroundResource(cardLookArt(look))
+            option.accountCardLookName.text = cardLookLabel(fragment, look)
+            option.accountCardLookCard.tag = look
+            option.accountCardLookCard.strokeColor = fragment.requireContext().getColor(
+                if (look == selected) R.color.c_focus_ring else R.color.c_border_subtle
+            )
+            option.accountCardLookCard.strokeWidth = fragment.resources.getDimensionPixelSize(
+                R.dimen.space_2
+            )
+            option.accountCardLookCard.contentDescription = fragment.getString(
+                if (look == selected) R.string.accounts_card_look_selected else R.string.accounts_card_look_choice,
+                cardLookLabel(fragment, look)
+            )
+            option.accountCardLookCard.isSelected = look == selected
+            option.accountCardLookCard.setOnClickListener {
+                for (index: Int in 0 until container.childCount) {
+                    val child: ItemAccountCardLookBinding =
+                        ItemAccountCardLookBinding.bind(container.getChildAt(index))
+                    val childLook: CardLook = child.accountCardLookCard.tag as CardLook
+                    val isSelected: Boolean = childLook == look
+                    child.accountCardLookCard.isSelected = isSelected
+                    child.accountCardLookCard.strokeColor = fragment.requireContext().getColor(
+                        if (isSelected) R.color.c_focus_ring else R.color.c_border_subtle
+                    )
+                    child.accountCardLookCard.strokeWidth = fragment.resources.getDimensionPixelSize(
+                        R.dimen.space_2
+                    )
+                    child.accountCardLookCard.contentDescription = fragment.getString(
+                        if (isSelected) R.string.accounts_card_look_selected else R.string.accounts_card_look_choice,
+                        cardLookLabel(fragment, childLook)
+                    )
+                }
+                onSelected(look)
+            }
+            val params: LinearLayout.LayoutParams = LinearLayout.LayoutParams(
+                0,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                1f
+            )
+            if (container.childCount > 0) {
+                params.marginStart = fragment.resources.getDimensionPixelSize(R.dimen.space_4)
+            }
+            container.addView(option.root, params)
         }
-        val parsed: BigDecimal = trimmed.toBigDecimalOrNull() ?: return null
-        if (parsed < BigDecimal.ZERO || parsed.scale() > 2) {
-            return null
-        }
-        return parsed.multiply(MINOR_UNIT_MULTIPLIER)
-            .setScale(0, RoundingMode.UNNECESSARY)
-            .longValueExact()
     }
 
-    private fun parseRewardPercentToBps(text: String): Int? {
-        val trimmed: String = text.trim()
-        if (trimmed.isBlank()) {
-            return null
+    private fun cardLookLabel(fragment: Fragment, look: CardLook): String {
+        val stringRes: Int = when (look) {
+            CardLook.INK -> R.string.accounts_card_look_ink
+            CardLook.PLUM -> R.string.accounts_card_look_plum
+            CardLook.EMBER -> R.string.accounts_card_look_ember
+            CardLook.TEAL -> R.string.accounts_card_look_teal
         }
-        val parsed: BigDecimal = trimmed.toBigDecimalOrNull() ?: return null
-        if (parsed < BigDecimal.ZERO) {
-            return null
-        }
-        return try {
-            parsed.multiply(BigDecimal("100")).setScale(0, RoundingMode.HALF_UP).intValueExact()
-        } catch (_: ArithmeticException) {
-            null
+        return fragment.getString(stringRes)
+    }
+
+    private fun cardLookArt(look: CardLook): Int {
+        return when (look) {
+            CardLook.INK -> R.drawable.art_card_ink
+            CardLook.PLUM -> R.drawable.art_card_plum
+            CardLook.EMBER -> R.drawable.art_card_ember
+            CardLook.TEAL -> R.drawable.art_card_teal
         }
     }
 
     private data class KindOption(val code: String, val label: String)
 
-    private val MINOR_UNIT_MULTIPLIER: BigDecimal = BigDecimal("100")
-    private val LAST_DIGITS_PATTERN: Regex = Regex("^[0-9]{3,6}$")
 }
