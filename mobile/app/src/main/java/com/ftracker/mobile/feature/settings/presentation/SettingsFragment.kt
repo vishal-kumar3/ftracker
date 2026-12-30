@@ -128,10 +128,9 @@ class SettingsFragment : Fragment() {
             showBatterySheet()
         }
         viewBinding.autoFileFamiliarSwitch.setOnCheckedChange { isEnabled ->
-            if (viewBinding.autoFileFamiliarSwitch.isPressed) {
-                HapticFeedbacks.performClick(viewBinding.autoFileFamiliarSwitch)
-                viewModel.onEvent(SettingsEvent.SetFamiliarAutoFileEnabled(isEnabled = isEnabled))
-            }
+            // bind() detaches this listener, so only user taps reach it.
+            HapticFeedbacks.performClick(viewBinding.autoFileFamiliarSwitch)
+            viewModel.onEvent(SettingsEvent.SetFamiliarAutoFileEnabled(isEnabled = isEnabled))
         }
         viewBinding.openLaptopButton.setOnClickListener {
             HapticFeedbacks.performClick(it)
