@@ -1,19 +1,18 @@
 package com.ftracker.mobile.feature.home.presentation
 
+import android.content.Context
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.RecyclerView
 import com.ftracker.mobile.R
-import com.ftracker.mobile.core.ui.MoneyFormats
 import com.ftracker.mobile.databinding.ItemDeckAccountBinding
 import com.ftracker.mobile.databinding.ItemDeckAddAccountBinding
 import com.ftracker.mobile.databinding.ItemDeckMonthBinding
 import com.ftracker.mobile.feature.accounts.domain.CardLook
 import com.ftracker.mobile.feature.home.domain.PeriodSpendComparison
-import com.ftracker.mobile.feature.insights.domain.SpendPeriod
-import java.time.LocalDate
+import kotlin.math.abs
 
 class HomeDeckAdapter(
     private val onPageTap: (HomeDeckPage) -> Unit
@@ -60,32 +59,38 @@ class HomeDeckAdapter(
     fun indexOfKey(key: String?): Int = pages.indexOfFirst { page -> page.key == key }
 
     private fun bindMonth(binding: ItemDeckMonthBinding, page: HomeDeckPage): Unit {
-        val date: LocalDate = SpendPeriod.istDate(state.nowEpochMs.takeIf { value -> value > 0L } ?: System.currentTimeMillis())
+        val context: Context = binding.root.context
         val summary = state.periodSpend
-        binding.monthName.text = summary?.monthLabel ?: binding.root.context.getString(R.string.home_nav_month)
-        binding.monthDayCount.text = binding.root.context.getString(
-            R.string.home_deck_day_count,
-            date.dayOfMonth,
-            date.lengthOfMonth()
-        )
+        val title: String = state.periodName.ifBlank { context.getString(R.string.home_nav_month) }
+        val totals: List<Long> = state.digest.runningSpendMinor
+        val days: Int = state.digest.periodDays
         val budgetMinor: Long? = summary?.comparisonMinor?.takeIf { summary.comparison == PeriodSpendComparison.BUDGET }
-        binding.monthBudget.isVisible = budgetMinor != null
-        binding.monthProgress.isVisible = budgetMinor != null
-        binding.monthBudget.text = budgetMinor?.let { amount ->
-            binding.root.context.getString(
-                R.string.home_deck_budget,
-                MoneyFormats.formatAbsolute(amount, "INR")
-            )
-        }.orEmpty()
-        binding.monthProgress.progress = if (budgetMinor == null || budgetMinor <= 0L) {
-            0
-        } else {
-            (summary.spendMinor.coerceAtMost(budgetMinor) * 100L / budgetMinor).toInt()
-        }
-        binding.root.contentDescription = binding.root.context.getString(
-            R.string.home_deck_month_content_description,
-            summary?.monthLabel ?: binding.root.context.getString(R.string.home_nav_month)
+        binding.monthName.text = title
+        binding.monthDayCount.text = context.getString(R.string.home_deck_day_count, totals.size, days)
+        binding.monthChart.submit(
+            runningTotals = totals,
+            periodDays = days,
+            capMinor = budgetMinor,
+            capLabel = budgetMinor?.let { amount ->
+                context.getString(R.string.home_deck_budget, HomeMoney.format(amount))
+            }.orEmpty()
         )
+        val spentMinor: Long = summary?.spendMinor ?: 0L
+        val takeaway: String = context.getString(
+            R.string.home_chart_summary,
+            title,
+            HomeMoney.format(spentMinor),
+            totals.size,
+            days
+        )
+        val budgetTakeaway: String? = budgetMinor?.let { amount ->
+            context.getString(
+                if (spentMinor > amount) R.string.home_chart_over_budget else R.string.home_chart_under_budget,
+                HomeMoney.format(abs(spentMinor - amount)),
+                HomeMoney.format(amount)
+            )
+        }
+        binding.root.contentDescription = listOfNotNull(takeaway, budgetTakeaway).joinToString(" ")
         binding.root.setOnClickListener { onPageTap(page) }
     }
 
@@ -100,20 +105,19 @@ class HomeDeckAdapter(
         }
         binding.cardArt.setBackgroundResource(art)
         binding.accountName.text = account.displayName
-        binding.accountKind.text = context.getString(
-            if (account.kind == "CREDIT_CARD") R.string.home_account_card else R.string.home_account_bank
-        )
+        val isCard: Boolean = account.kind == "CREDIT_CARD"
+        binding.accountChip.visibility = if (isCard) View.VISIBLE else View.INVISIBLE
         binding.accountDigits.text = account.lastDigits?.let { digits ->
             context.getString(R.string.home_account_last_four, digits)
         } ?: context.getString(R.string.home_account_no_digits)
         binding.accountBank.text = account.bankCode.orEmpty()
         binding.accountKindIcon.setImageResource(
-            if (account.kind == "CREDIT_CARD") R.drawable.ic_inbox_cards else R.drawable.ic_wallet
+            if (isCard) R.drawable.ic_home_contactless else R.drawable.ic_home_bank
         )
         binding.root.contentDescription = context.getString(
             R.string.home_deck_account_content_description,
             account.displayName
-        )
+        ) + ", " + context.getString(if (isCard) R.string.home_account_card else R.string.home_account_bank)
         binding.root.setOnClickListener { onPageTap(page) }
     }
 

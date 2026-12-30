@@ -20,6 +20,7 @@ import com.ftracker.mobile.feature.accounts.domain.DueTimelineGroup
 import com.ftracker.mobile.feature.accounts.domain.DueTimelineItem
 import com.ftracker.mobile.feature.budgets.domain.CategoryBudgetRow
 import com.ftracker.mobile.feature.budgets.domain.CategoryBudgetStore
+import com.ftracker.mobile.feature.home.domain.HomeDigest
 import com.ftracker.mobile.feature.home.domain.HomeLedgerItems
 import com.ftracker.mobile.feature.home.domain.PeriodSpend
 import com.ftracker.mobile.feature.insights.data.SpendChoicePreferences
@@ -220,7 +221,11 @@ class HomeViewModel(
                         CardCycles.withoutStatementDay(base.allAccounts, base.statements)
                     } else {
                         emptyList()
-                    }
+                    },
+                    digest = HomeDigest.compute(
+                        base.transactions, base.allAccounts, base.statements, active.scope, resolved.period,
+                        bridge, base.nowEpochMs, active.hideInvestments
+                    )
                 )
             }.collect { result ->
                 ledgerSource = result.transactions
@@ -248,7 +253,8 @@ class HomeViewModel(
                             scopeAccounts = result.scopeAccounts,
                             statementDays = result.statementDays,
                             cardCycles = result.cardCycles,
-                            cyclelessCards = result.cyclelessCards
+                            cyclelessCards = result.cyclelessCards,
+                            digest = result.digest
                         )
                     )
                 }
@@ -400,6 +406,7 @@ class HomeViewModel(
         val statementDays: Map<String, Int> = emptyMap(),
         val cardCycles: List<CardCycleRow> = emptyList(),
         val accountSpendMinor: Map<String, Long> = emptyMap(),
-        val cyclelessCards: List<AccountEntity> = emptyList()
+        val cyclelessCards: List<AccountEntity> = emptyList(),
+        val digest: HomeDigest = HomeDigest()
     )
 }

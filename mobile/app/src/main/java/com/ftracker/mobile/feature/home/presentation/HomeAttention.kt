@@ -28,7 +28,7 @@ object HomeAttention {
         if (state.pendingCount > 0) {
             rows.add(HomeNeedsRow.INBOX)
         }
-        if (state.nextDue != null || state.dueAttentionCount > 0) {
+        if (state.dueAttentionCount > 0) {
             rows.add(HomeNeedsRow.DUES)
         }
         return rows

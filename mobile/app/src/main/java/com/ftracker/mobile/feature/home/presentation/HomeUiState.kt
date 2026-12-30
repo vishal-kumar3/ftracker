@@ -2,6 +2,7 @@ package com.ftracker.mobile.feature.home.presentation
 
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 import com.ftracker.mobile.feature.accounts.domain.DueTimelineItem
+import com.ftracker.mobile.feature.home.domain.HomeDigest
 import com.ftracker.mobile.feature.home.domain.PeriodSpendSummary
 import com.ftracker.mobile.feature.insights.domain.CardCycleRow
 import com.ftracker.mobile.feature.insights.domain.ResolvedSpendChoice
@@ -52,5 +53,7 @@ data class HomeUiState(
     /** Resolved statement day per scope-able account (credit cards with a known day only). */
     val statementDays: Map<String, Int> = emptyMap(),
     val cardCycles: List<CardCycleRow> = emptyList(),
-    val cyclelessCards: List<AccountEntity> = emptyList()
+    val cyclelessCards: List<AccountEntity> = emptyList(),
+    /** Figures behind the Home deck, rows and bills sheet. */
+    val digest: HomeDigest = HomeDigest()
 )
