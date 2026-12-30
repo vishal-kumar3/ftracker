@@ -23,7 +23,9 @@ import com.ftracker.mobile.core.ui.components.ToastType
 import com.ftracker.mobile.core.ui.showAnchoredSnackbar
 import com.ftracker.mobile.databinding.FragmentCounterpartyDetailBinding
 import com.ftracker.mobile.databinding.ItemCounterpartyIdentifierBinding
+import com.ftracker.mobile.databinding.ItemCounterpartySpendBinding
 import com.ftracker.mobile.feature.pickers.domain.PickerOption
+import com.ftracker.mobile.feature.pickers.presentation.CategorySheets
 import com.ftracker.mobile.feature.pickers.presentation.OptionPickerDialog
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.launch
@@ -59,6 +61,19 @@ class CounterpartyDetailFragment : Fragment() {
             HapticFeedbacks.performConfirm(button)
             confirmForget()
         }
+        viewBinding.counterpartyRenameButton.setOnClickListener { promptRename() }
+        viewBinding.counterpartyLinkVpaButton.setOnClickListener { promptLinkVpa() }
+        viewBinding.counterpartyCategoryChip.setOnClickListener {
+            val state: CounterpartyDetailUiState = viewModel.uiState.value
+            CategorySheets.showCategoryPicker(this, state.categories, state.categoryId) { categoryId ->
+                viewModel.onEvent(CounterpartyDetailEvent.SetDefaultCategory(categoryId))
+            }
+        }
+        viewBinding.counterpartyAutoApproveSwitch.setOnCheckedChangeListener { _, isChecked ->
+            if (isChecked != viewModel.uiState.value.isAutoApproveEnabled) {
+                viewModel.onEvent(CounterpartyDetailEvent.SetAutoApprove(isChecked))
+            }
+        }
         viewModel.load(counterpartyId)
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -79,9 +94,17 @@ class CounterpartyDetailFragment : Fragment() {
             getString(R.string.counterparty_detail_title)
         }
         viewBinding.counterpartyKindChip.text = state.kindLabel
-        viewBinding.counterpartyCategoryChip.isVisible = !state.categoryLabel.isNullOrBlank()
+        viewBinding.counterpartyCategoryChip.isEnabled = state.canEdit
         viewBinding.counterpartyCategoryChip.text = state.categoryLabel.orEmpty()
+        viewBinding.counterpartyMonthAmount.text = state.monthTotal
+        viewBinding.counterpartyMonthMeta.text = state.monthMeta
         viewBinding.counterpartyMonthSummary.text = state.monthSummary
+        viewBinding.counterpartyAutoApproveSwitch.isEnabled = state.canEdit
+        if (viewBinding.counterpartyAutoApproveSwitch.isChecked != state.isAutoApproveEnabled) {
+            viewBinding.counterpartyAutoApproveSwitch.isChecked = state.isAutoApproveEnabled
+        }
+        viewBinding.counterpartyRenameButton.isVisible = state.canEdit
+        viewBinding.counterpartyLinkVpaButton.isVisible = state.canEdit
         viewBinding.counterpartyMergeButton.isVisible = state.canEdit
         viewBinding.counterpartySplitButton.isVisible = state.canEdit && state.identifierIds.size > 1
         viewBinding.counterpartyForgetButton.isVisible = state.canEdit && state.identifierIds.isNotEmpty()
@@ -92,7 +115,56 @@ class CounterpartyDetailFragment : Fragment() {
                 ItemCounterpartyIdentifierBinding.inflate(inflater, viewBinding.counterpartyIdentifierRows, true)
             item.counterpartyIdentifierType.text = row.typeLabel
             item.counterpartyIdentifierValue.text = row.value
+            item.counterpartyIdentifierRemove.isVisible = state.canEdit
+            item.counterpartyIdentifierRemove.setOnClickListener {
+                row.identifierIds.forEach { id ->
+                    viewModel.onEvent(CounterpartyDetailEvent.ForgetIdentifier(id))
+                }
+            }
         }
+        viewBinding.counterpartySpendRows.removeAllViews()
+        viewBinding.counterpartySpendsSection.isVisible = state.spendRows.isNotEmpty()
+        for (row: CounterpartySpendRow in state.spendRows) {
+            val item: ItemCounterpartySpendBinding =
+                ItemCounterpartySpendBinding.inflate(inflater, viewBinding.counterpartySpendRows, true)
+            item.counterpartySpendDate.text = row.dateLabel
+            item.counterpartySpendAccount.text = row.accountLabel
+            item.counterpartySpendAmount.text = row.amountLabel
+        }
+    }
+
+    private fun promptRename(): Unit {
+        val input = EditText(requireContext()).apply {
+            setText(viewModel.uiState.value.name)
+            hint = getString(R.string.organise_counterparty_rename_hint)
+            minHeight = resources.getDimensionPixelSize(R.dimen.min_touch_target)
+        }
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.organise_counterparty_rename)
+            .setView(input)
+            .setNegativeButton(R.string.edit_cancel, null)
+            .setPositiveButton(R.string.organise_counterparty_rename_save) { _, _ ->
+                viewModel.onEvent(CounterpartyDetailEvent.Rename(input.text?.toString().orEmpty()))
+            }
+            .show()
+    }
+
+    private fun promptLinkVpa(): Unit {
+        val input = EditText(requireContext()).apply {
+            hint = getString(R.string.organise_counterparty_link_vpa_hint)
+            minHeight = resources.getDimensionPixelSize(R.dimen.min_touch_target)
+        }
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.organise_counterparty_link_vpa)
+            .setView(input)
+            .setNegativeButton(R.string.edit_cancel, null)
+            .setPositiveButton(R.string.link_vpa_link) { _, _ ->
+                val vpa: String = input.text?.toString().orEmpty().trim()
+                if (vpa.isNotEmpty()) {
+                    viewModel.onEvent(CounterpartyDetailEvent.LinkVpa(vpa))
+                }
+            }
+            .show()
     }
     private fun handleEffect(effect: CounterpartyDetailEffect): Unit {
         when (effect) {

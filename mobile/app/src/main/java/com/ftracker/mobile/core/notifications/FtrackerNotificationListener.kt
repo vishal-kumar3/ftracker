@@ -18,6 +18,11 @@ class FtrackerNotificationListener : NotificationListenerService() {
 
     override fun onListenerConnected(): Unit {
         CaptureHeartbeat.markConnected(this)
+        val notifications: Array<out StatusBarNotification> =
+            runCatching { activeNotifications }.getOrNull() ?: emptyArray()
+        for (notification: StatusBarNotification in notifications) {
+            runCatching { onNotificationPosted(notification) }
+        }
     }
 
     override fun onListenerDisconnected(): Unit {

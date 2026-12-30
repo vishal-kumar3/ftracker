@@ -9,11 +9,11 @@
         android:id="@+id/counterpartyDetailToolbar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:minHeight="@dimen/min_touch_target"
+        android:minHeight="@dimen/size_touch_min"
         app:navigationContentDescription="@string/edit_cancel"
         app:navigationIcon="?attr/homeAsUpIndicator"
         app:title="@string/counterparty_detail_title"
-        app:titleTextAppearance="?attr/textAppearanceTitleLarge" />
+        app:titleTextAppearance="@style/TextAppearance.Ftracker.Title.L" />
 
     <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"
@@ -26,58 +26,129 @@
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:paddingStart="@dimen/screen_padding"
+            android:paddingTop="@dimen/space_8"
             android:paddingEnd="@dimen/screen_padding"
-            android:paddingBottom="@dimen/screen_padding">
+            android:paddingBottom="@dimen/space_32">
 
             <TextView
                 android:id="@+id/counterpartyDetailName"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:accessibilityHeading="true"
-                android:textAppearance="@style/TextAppearance.Ftracker.Display.M"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/counterpartyKindChip"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_counterparty_chip_neutral"
+                android:minHeight="@dimen/comp_pill_height"
+                android:paddingStart="@dimen/space_8"
+                android:paddingTop="@dimen/space_4"
+                android:paddingEnd="@dimen/space_8"
+                android:paddingBottom="@dimen/space_4"
+                android:textAppearance="@style/TextAppearance.Ftracker.Label.S"
+                android:textColor="@color/c_text_secondary" />
+
+            <LinearLayout
+                android:id="@+id/counterpartyMonthCard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_16"
+                android:background="@drawable/bg_screens_paper_card"
+                android:orientation="vertical"
+                android:padding="@dimen/space_16">
+
+                <TextView
+                    android:id="@+id/counterpartyMonthAmount"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textAppearance="@style/TextAppearance.Ftracker.Display.L"
+                    android:textColor="@color/screens_ink" />
+
+                <TextView
+                    android:id="@+id/counterpartyMonthMeta"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_4"
+                    android:textAppearance="@style/TextAppearance.Ftracker.Title.S"
+                    android:textColor="@color/screens_ink" />
+
+                <TextView
+                    android:id="@+id/counterpartyMonthSummary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_4"
+                    android:textAppearance="@style/TextAppearance.Ftracker.Body.S"
+                    android:textColor="@color/screens_ink_soft" />
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_20"
+                android:text="@string/organise_counterparty_what_next"
+                android:textAppearance="@style/TextAppearance.Ftracker.Title.S"
                 android:textColor="@color/c_text_primary" />
 
             <LinearLayout
-                android:id="@+id/counterpartyDetailChips"
+                android:id="@+id/counterpartyNextActions"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_12"
-                android:orientation="horizontal">
+                android:layout_marginTop="@dimen/space_8"
+                android:background="@drawable/bg_component_field"
+                android:orientation="vertical"
+                android:padding="@dimen/space_12">
 
-                <TextView
-                    android:id="@+id/counterpartyKindChip"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:background="@drawable/bg_counterparty_chip"
-                    android:minHeight="@dimen/comp_pill_height"
-                    android:paddingStart="@dimen/space_8"
-                    android:paddingTop="@dimen/space_4"
-                    android:paddingEnd="@dimen/space_8"
-                    android:paddingBottom="@dimen/space_4"
-                    android:textAppearance="@style/TextAppearance.Ftracker.Label.S"
-                    android:textColor="@color/c_accent_on_subtle" />
-
-                <TextView
+                <com.google.android.material.button.MaterialButton
                     android:id="@+id/counterpartyCategoryChip"
-                    android:layout_width="wrap_content"
+                    style="@style/Widget.Ftracker.Button.Secondary.M"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/space_8"
-                    android:background="@drawable/bg_counterparty_chip_neutral"
-                    android:minHeight="@dimen/comp_pill_height"
-                    android:paddingStart="@dimen/space_8"
-                    android:paddingTop="@dimen/space_4"
-                    android:paddingEnd="@dimen/space_8"
-                    android:paddingBottom="@dimen/space_4"
-                    android:textAppearance="@style/TextAppearance.Ftracker.Label.S"
-                    android:textColor="@color/c_text_secondary"
-                    android:visibility="gone" />
+                    android:contentDescription="@string/organise_counterparty_category"
+                    android:minHeight="@dimen/size_touch_min"
+                    android:text="@string/organise_counterparty_category_empty"
+                    app:icon="@drawable/ic_tag" />
+
+                <TextView
+                    android:id="@+id/counterpartyCategoryReason"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/space_12"
+                    android:layout_marginTop="@dimen/space_4"
+                    android:textAppearance="@style/TextAppearance.Ftracker.Caption"
+                    android:textColor="@color/c_text_secondary" />
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/comp_stroke"
+                    android:layout_marginTop="@dimen/space_8"
+                    android:background="@color/c_border_subtle" />
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/counterpartyAutoApproveSwitch"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="@dimen/size_touch_min"
+                    android:text="@string/organise_counterparty_auto_title"
+                    android:textAppearance="@style/TextAppearance.Ftracker.Title.S"
+                    android:textColor="@color/c_text_primary" />
+
+                <TextView
+                    android:id="@+id/counterpartyAutoApproveSummary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/space_12"
+                    android:text="@string/organise_counterparty_auto_summary"
+                    android:textAppearance="@style/TextAppearance.Ftracker.Body.S"
+                    android:textColor="@color/c_text_secondary" />
             </LinearLayout>
 
             <LinearLayout
                 android:id="@+id/counterpartyIdentifiersCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_16"
+                android:layout_marginTop="@dimen/space_20"
                 android:background="@drawable/bg_component_field"
                 android:orientation="vertical"
                 android:padding="@dimen/space_12">
@@ -85,7 +156,7 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="@string/counterparty_identifiers_title"
+                    android:text="@string/organise_counterparty_identifiers"
                     android:textAppearance="@style/TextAppearance.Ftracker.Title.S"
                     android:textColor="@color/c_text_primary" />
 
@@ -95,40 +166,70 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/space_8"
                     android:orientation="vertical" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/counterpartyLinkVpaButton"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_4"
+                    android:minHeight="@dimen/size_touch_min"
+                    android:text="@string/organise_counterparty_link_vpa"
+                    android:gravity="start|center_vertical"
+                    app:icon="@drawable/ic_plus" />
             </LinearLayout>
 
             <LinearLayout
+                android:id="@+id/counterpartySpendsSection"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_12"
-                android:background="@drawable/bg_component_field"
-                android:orientation="vertical"
-                android:padding="@dimen/space_12">
+                android:layout_marginTop="@dimen/space_20"
+                android:orientation="vertical">
 
                 <TextView
+                    android:id="@+id/counterpartySpendsTitle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="@string/counterparty_month_title"
+                    android:text="@string/organise_counterparty_spends"
                     android:textAppearance="@style/TextAppearance.Ftracker.Title.S"
                     android:textColor="@color/c_text_primary" />
 
-                <TextView
-                    android:id="@+id/counterpartyMonthSummary"
+                <LinearLayout
+                    android:id="@+id/counterpartySpendRows"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/space_8"
-                    android:textAppearance="@style/TextAppearance.Ftracker.Body.M"
-                    android:textColor="@color/c_text_secondary" />
+                    android:background="@drawable/bg_component_field"
+                    android:orientation="vertical"
+                    android:padding="@dimen/space_8" />
             </LinearLayout>
+
+            <TextView
+                android:id="@+id/counterpartyOptionsTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_20"
+                android:text="@string/organise_counterparty_options"
+                android:textAppearance="@style/TextAppearance.Ftracker.Title.S"
+                android:textColor="@color/c_text_primary" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/counterpartyRenameButton"
+                style="@style/Widget.Ftracker.Button.Secondary.M"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_8"
+                android:minHeight="@dimen/size_touch_min"
+                android:text="@string/organise_counterparty_rename" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/counterpartyMergeButton"
                 style="@style/Widget.Ftracker.Button.Secondary.M"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_16"
-                android:minHeight="@dimen/min_touch_target"
-                android:text="@string/counterparty_merge" />
+                android:layout_marginTop="@dimen/space_8"
+                android:minHeight="@dimen/size_touch_min"
+                android:text="@string/organise_counterparty_join" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/counterpartySplitButton"
@@ -136,8 +237,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/space_8"
-                android:minHeight="@dimen/min_touch_target"
-                android:text="@string/counterparty_split" />
+                android:minHeight="@dimen/size_touch_min"
+                android:text="@string/organise_counterparty_split" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/counterpartyForgetButton"
@@ -145,8 +246,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/space_8"
-                android:minHeight="@dimen/min_touch_target"
-                android:text="@string/counterparty_forget" />
+                android:minHeight="@dimen/size_touch_min"
+                android:text="@string/organise_counterparty_forget" />
 
             <TextView
                 android:id="@+id/counterpartyMissingText"

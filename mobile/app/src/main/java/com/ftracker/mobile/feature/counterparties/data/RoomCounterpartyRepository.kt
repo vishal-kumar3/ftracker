@@ -1,7 +1,10 @@
 package com.ftracker.mobile.feature.counterparties.data
 
+import androidx.room.withTransaction
+import com.ftracker.mobile.core.transactions.CounterpartyIdentifiers
 import com.ftracker.mobile.core.database.FtrackerDatabase
 import com.ftracker.mobile.feature.counterparties.domain.CounterpartyRepository
+import com.ftracker.mobile.feature.counterparties.domain.CounterpartyRename
 import com.ftracker.mobile.feature.transactions.data.CounterpartyLearner
 import com.ftracker.mobile.feature.transactions.data.MergeUndo
 import com.ftracker.mobile.feature.transactions.data.SplitUndo
@@ -11,9 +14,10 @@ import com.ftracker.mobile.feature.transactions.data.local.CounterpartyIdentifie
 import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
 import com.ftracker.mobile.feature.transactions.data.local.TransactionInboxDao
 import java.time.Clock
+import java.util.UUID
 
 class RoomCounterpartyRepository(
-    database: FtrackerDatabase,
+    private val database: FtrackerDatabase,
     private val dao: CounterpartyDao = database.counterpartyDao(),
     private val transactionDao: TransactionInboxDao = database.transactionInboxDao(),
     private val clock: Clock = Clock.systemUTC(),
@@ -68,4 +72,55 @@ class RoomCounterpartyRepository(
     }
     override suspend fun create(displayName: String, kind: String): String? =
         learner.createNamed(displayName, kind, clock.millis())
+    override suspend fun rename(id: String, name: String): Boolean {
+        val displayName: String = CounterpartyRename.trimmedName(name) ?: return false
+        return renameTo(id, displayName)
+    }
+    override suspend fun undoRename(id: String, name: String): Boolean {
+        val displayName: String = name.trim()
+        if (displayName.isEmpty()) {
+            return false
+        }
+        return renameTo(id, displayName)
+    }
+    private suspend fun renameTo(id: String, displayName: String): Boolean {
+        return database.withTransaction {
+            val counterparty: CounterpartyEntity = dao.findCounterparty(id) ?: return@withTransaction false
+            if (counterparty.kind == "OWN_ACCOUNT") {
+                return@withTransaction false
+            }
+            if (counterparty.displayName == displayName) {
+                return@withTransaction true
+            }
+            val now: Long = clock.millis()
+            val aliasValue: String = CounterpartyIdentifiers.normalizeName(counterparty.displayName)
+            if (aliasValue.isNotEmpty()) {
+                val alias: CounterpartyIdentifierEntity? =
+                    dao.findIdentifierAnyState(CounterpartyIdentifiers.NAME_ALIAS, aliasValue)
+                if (alias != null) {
+                    dao.restoreAndRepointIdentifier(alias.id, counterparty.id, "USER", now)
+                } else {
+                    dao.insertIdentifier(
+                        CounterpartyIdentifierEntity(
+                            id = UUID.randomUUID().toString(),
+                            counterpartyId = counterparty.id,
+                            idType = CounterpartyIdentifiers.NAME_ALIAS,
+                            normalizedValue = aliasValue,
+                            source = "USER",
+                            confidence = 1.0,
+                            lastSeenAtEpochMs = now,
+                            createdAtEpochMs = now,
+                            updatedAtEpochMs = now,
+                            deletedAtEpochMs = null
+                        )
+                    )
+                }
+            }
+            if (dao.renameCounterparty(counterparty.id, displayName, now) == 0) {
+                return@withTransaction false
+            }
+            transactionDao.renameMerchantRows(counterparty.id, counterparty.displayName, displayName, now)
+            true
+        }
+    }
 }

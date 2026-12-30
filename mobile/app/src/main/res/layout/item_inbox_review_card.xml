@@ -6,56 +6,16 @@
     android:layout_height="match_parent"
     android:orientation="vertical">
 
-    <LinearLayout
-        android:id="@+id/reviewProgressSegments"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:importantForAccessibility="noHideDescendants"
-        android:orientation="horizontal" />
-
-    <LinearLayout
-        android:id="@+id/reviewCountRow"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/space_8"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
-
-        <TextView
-            android:id="@+id/reviewFiledText"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:textAppearance="@style/TextAppearance.Ftracker.Label.M"
-            android:textColor="@color/c_text_primary" />
-
-        <com.google.android.material.chip.Chip
-            android:id="@+id/statusChip"
-            style="@style/Widget.Ftracker.Chip.Status"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginEnd="@dimen/space_8"
-            android:visibility="gone" />
-
-        <TextView
-            android:id="@+id/remainingCountText"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:textAppearance="@style/TextAppearance.Ftracker.Caption"
-            android:textColor="@color/c_text_secondary" />
-    </LinearLayout>
-
     <com.ftracker.mobile.feature.notifications.presentation.InboxSwipeFrameLayout
         android:id="@+id/reviewSwipeArea"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_marginTop="@dimen/space_8"
         android:layout_weight="1"
         android:minHeight="@dimen/comp_review_swipe_min_height">
 
-        <!-- Tall cards (long merchant, duplicate body, expanded raw alert) scroll vertically inside
+        <!-- Tall cards (long merchant, duplicate box, expanded raw alert) scroll vertically inside
              the swipe area. InboxReviewCardGestures intercepts only horizontal-dominant drags, so
-             vertical drags reach this NestedScrollView and horizontal swipes still file the card. -->
+             vertical drags reach this NestedScrollView and horizontal swipes still approve the card. -->
         <androidx.core.widget.NestedScrollView
             android:id="@+id/reviewCardScroll"
             android:layout_width="match_parent"
@@ -65,163 +25,373 @@
             android:scrollbarStyle="outsideOverlay"
             android:scrollbars="vertical">
 
-        <FrameLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content">
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
 
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/reviewStack2"
+                <FrameLayout
                     android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:layout_marginStart="@dimen/space_24"
-                    android:layout_marginTop="@dimen/space_16"
-                    android:layout_marginEnd="@dimen/space_24"
-                    android:importantForAccessibility="no"
-                    android:visibility="gone"
-                    app:cardBackgroundColor="@color/c_surface_raised"
-                    app:cardCornerRadius="@dimen/comp_radius_card"
-                    app:cardElevation="0dp"
-                    app:strokeColor="@color/c_border_subtle"
-                    app:strokeWidth="@dimen/comp_stroke" />
+                    android:layout_height="wrap_content">
 
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/reviewStack1"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:layout_marginStart="@dimen/space_12"
-                    android:layout_marginTop="@dimen/space_8"
-                    android:layout_marginEnd="@dimen/space_12"
-                    android:layout_marginBottom="@dimen/space_8"
-                    android:importantForAccessibility="no"
-                    android:visibility="gone"
-                    app:cardBackgroundColor="@color/c_surface_raised"
-                    app:cardCornerRadius="@dimen/comp_radius_card"
-                    app:cardElevation="0dp"
-                    app:strokeColor="@color/c_border_subtle"
-                    app:strokeWidth="@dimen/comp_stroke" />
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/reviewStack2"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:layout_marginStart="@dimen/space_24"
+                        android:layout_marginTop="@dimen/space_32"
+                        android:layout_marginEnd="@dimen/space_24"
+                        android:importantForAccessibility="no"
+                        android:visibility="gone"
+                        app:cardBackgroundColor="@color/inbox_paper_stack_far"
+                        app:cardCornerRadius="@dimen/comp_radius_card"
+                        app:cardElevation="0dp"
+                        app:strokeWidth="0dp" />
 
-                <com.ftracker.mobile.core.ui.components.TriageCardView
-                    android:id="@+id/reviewTriageCard"
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/reviewStack1"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:layout_marginStart="@dimen/space_12"
+                        android:layout_marginTop="@dimen/space_16"
+                        android:layout_marginEnd="@dimen/space_12"
+                        android:layout_marginBottom="@dimen/space_8"
+                        android:importantForAccessibility="no"
+                        android:visibility="gone"
+                        app:cardBackgroundColor="@color/inbox_paper_stack_near"
+                        app:cardCornerRadius="@dimen/comp_radius_card"
+                        app:cardElevation="0dp"
+                        app:strokeWidth="0dp" />
+
+                    <com.ftracker.mobile.core.ui.components.TriageCardView
+                        android:id="@+id/reviewTriageCard"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="@dimen/space_16" />
+                </FrameLayout>
+
+                <LinearLayout
+                    android:id="@+id/reviewDuplicate"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="@dimen/space_8" />
-        </FrameLayout>
+                    android:layout_marginTop="@dimen/space_8"
+                    android:background="@drawable/bg_component_field"
+                    android:orientation="vertical"
+                    android:padding="@dimen/space_12"
+                    android:visibility="gone"
+                    tools:visibility="visible">
+
+                    <TextView
+                        android:id="@+id/reviewDuplicateTitle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textAppearance="@style/TextAppearance.Ftracker.Caption"
+                        android:textColor="@color/c_status_duplicate" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_4"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/reviewDuplicateMerchant"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:textAppearance="@style/TextAppearance.Ftracker.Label.L"
+                            android:textColor="@color/c_text_primary" />
+
+                        <TextView
+                            android:id="@+id/reviewDuplicateAmount"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/space_8"
+                            android:textAppearance="@style/TextAppearance.Ftracker.Label.L"
+                            android:textColor="@color/c_text_primary" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/reviewDuplicateTime"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textAppearance="@style/TextAppearance.Ftracker.Body.S"
+                        android:textColor="@color/c_text_secondary" />
+
+                    <TextView
+                        android:id="@+id/reviewDuplicateFacts"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_8"
+                        android:textAppearance="@style/TextAppearance.Ftracker.Label.M"
+                        android:textColor="@color/c_text_primary" />
+
+                    <TextView
+                        android:id="@+id/reviewDuplicateExplain"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_4"
+                        android:text="@string/inbox_s8_dup_explain"
+                        android:textAppearance="@style/TextAppearance.Ftracker.Body.S"
+                        android:textColor="@color/c_text_secondary" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/reviewNotSure"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_8"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:id="@+id/reviewNameQuestion"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/inbox_s8_name_question"
+                        android:textAppearance="@style/TextAppearance.Ftracker.Title.S"
+                        android:textColor="@color/c_text_primary" />
+
+                    <TextView
+                        android:id="@+id/reviewNameGuess"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_4"
+                        android:textAppearance="@style/TextAppearance.Ftracker.Body.S"
+                        android:textColor="@color/c_text_secondary" />
+
+                    <LinearLayout
+                        android:id="@+id/reviewNameActions"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_8"
+                        android:orientation="horizontal">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/reviewNameConfirmButton"
+                            style="@style/Widget.Ftracker.Button.Secondary.M"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            app:icon="@drawable/ic_v3_check" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/reviewNameFixButton"
+                            style="@style/Widget.Ftracker.Button.Tonal.M"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/space_8"
+                            android:layout_weight="1"
+                            android:text="@string/inbox_s8_fix_name"
+                            app:icon="@drawable/ic_pencil" />
+                    </LinearLayout>
+                </LinearLayout>
+            </LinearLayout>
         </androidx.core.widget.NestedScrollView>
     </com.ftracker.mobile.feature.notifications.presentation.InboxSwipeFrameLayout>
 
-    <com.google.android.material.card.MaterialCardView
+    <!-- Visual only: the swipe actions are also the buttons and TalkBack actions. -->
+    <LinearLayout
+        android:id="@+id/reviewSwipeHint"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_4"
+        android:importantForAccessibility="noHideDescendants"
+        android:orientation="horizontal">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/inbox_s8_hint_discard"
+            android:textAppearance="@style/TextAppearance.Ftracker.Caption"
+            android:textColor="@color/c_text_tertiary" />
+
+        <TextView
+            android:id="@+id/reviewSwipeHintMiddle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/inbox_s8_hint_swipe"
+            android:textAppearance="@style/TextAppearance.Ftracker.Caption"
+            android:textColor="@color/c_text_tertiary" />
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="end"
+            android:text="@string/inbox_s8_hint_approve"
+            android:textAppearance="@style/TextAppearance.Ftracker.Caption"
+            android:textColor="@color/c_text_tertiary" />
+    </LinearLayout>
+
+    <LinearLayout
         android:id="@+id/reviewTray"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/space_8"
-        app:cardBackgroundColor="@color/c_surface_raised"
-        app:cardCornerRadius="@dimen/comp_radius_card"
-        app:cardElevation="0dp"
-        app:strokeColor="@color/c_border_subtle"
-        app:strokeWidth="@dimen/comp_stroke">
+        android:orientation="vertical">
 
-        <LinearLayout
+        <TextView
+            android:id="@+id/trayTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:padding="@dimen/space_12">
+            android:layout_marginTop="@dimen/space_8"
+            android:accessibilityHeading="true"
+            android:text="@string/inbox_s8_category"
+            android:textAppearance="@style/TextAppearance.Ftracker.Label.M"
+            android:textColor="@color/c_text_primary"
+            tools:targetApi="28" />
+
+        <HorizontalScrollView
+            android:id="@+id/categoryChipScroll"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:scrollbars="none">
+
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/categoryChips"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                app:chipSpacingHorizontal="@dimen/space_8"
+                app:singleLine="true" />
+        </HorizontalScrollView>
+
+        <TextView
+            android:id="@+id/reviewCategoryStreak"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:drawablePadding="@dimen/space_8"
+            android:textAppearance="@style/TextAppearance.Ftracker.Caption"
+            android:textColor="@color/c_text_secondary"
+            android:visibility="gone"
+            app:drawableStartCompat="@drawable/ic_sparkles"
+            app:drawableTint="@color/c_accent_default" />
+
+        <TextView
+            android:id="@+id/approvalCompactText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.Ftracker.Caption"
+            android:textColor="@color/c_text_secondary"
+            android:visibility="gone" />
+
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/approvalPreviewCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_8"
+            android:visibility="gone"
+            app:cardBackgroundColor="@color/c_surface_raised"
+            app:cardCornerRadius="@dimen/radius_tile"
+            app:cardElevation="0dp"
+            app:strokeColor="@color/c_border_subtle"
+            app:strokeWidth="@dimen/comp_stroke">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:id="@+id/trayTitle"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:accessibilityHeading="true"
-                    tools:targetApi="28"
-                    android:text="@string/inbox_file_as"
-                    android:textAppearance="@style/TextAppearance.Ftracker.Label.M"
-                    android:textColor="@color/c_text_primary" />
-
-                <TextView
-                    android:id="@+id/trayHint"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/inbox_file_hint"
-                    android:textAppearance="@style/TextAppearance.Ftracker.Caption"
-                    android:textColor="@color/c_text_tertiary" />
-            </LinearLayout>
-
-            <!-- Vertical pager: one 4-column page of inbox_category_key_max keys per snap; dots track the page. -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_8"
-                android:orientation="horizontal">
-
-                <androidx.recyclerview.widget.RecyclerView
-                    android:id="@+id/categoryKeyPager"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:overScrollMode="never" />
+                android:orientation="horizontal"
+                android:padding="@dimen/space_12">
 
                 <LinearLayout
-                    android:id="@+id/categoryPageDots"
-                    android:layout_width="wrap_content"
-                    android:layout_height="match_parent"
-                    android:layout_marginStart="@dimen/space_4"
-                    android:gravity="center"
-                    android:importantForAccessibility="noHideDescendants"
-                    android:orientation="vertical"
-                    android:visibility="gone" />
-            </LinearLayout>
-
-            <TextView
-                android:id="@+id/categoryRenameHint"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_8"
-                android:text="@string/inbox_category_edit_hint"
-                android:textAppearance="@style/TextAppearance.Ftracker.Caption"
-                android:textColor="@color/c_text_tertiary" />
-
-            <LinearLayout
-                android:id="@+id/actionRow"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_12"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/discardButton"
-                    style="@style/Widget.Ftracker.Button.Icon"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:contentDescription="@string/inbox_discard"
-                    app:icon="@drawable/ic_x"
-                    app:iconTint="@color/c_status_overdue" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/editButton"
-                    style="@style/Widget.Ftracker.Button.Icon"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/space_8"
-                    android:contentDescription="@string/action_edit"
-                    app:icon="@drawable/ic_pencil" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/approveButton"
-                    style="@style/Widget.Ftracker.Button.Primary.L"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/space_8"
                     android:layout_weight="1"
-                    android:text="@string/action_approve"
-                    app:icon="@drawable/ic_check" />
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/approvalMonthLabel"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textAppearance="@style/TextAppearance.Ftracker.Caption"
+                        android:textColor="@color/c_text_secondary" />
+
+                    <TextView
+                        android:id="@+id/approvalMonthAmount"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textAppearance="@style/TextAppearance.Ftracker.Label.L"
+                        android:textColor="@color/c_text_primary" />
+
+                    <TextView
+                        android:id="@+id/approvalMonthDelta"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textAppearance="@style/TextAppearance.Ftracker.Caption"
+                        android:textColor="@color/c_text_secondary" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/approvalBudgetGroup"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/space_12"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:id="@+id/approvalBudgetLabel"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textAppearance="@style/TextAppearance.Ftracker.Caption"
+                        android:textColor="@color/c_text_secondary" />
+
+                    <TextView
+                        android:id="@+id/approvalBudgetAmount"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textAppearance="@style/TextAppearance.Ftracker.Label.L"
+                        android:textColor="@color/c_text_primary" />
+
+                    <ProgressBar
+                        android:id="@+id/approvalBudgetProgress"
+                        style="?android:attr/progressBarStyleHorizontal"
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/inbox_budget_bar_height"
+                        android:layout_marginTop="@dimen/space_4"
+                        android:max="1000"
+                        android:progressDrawable="@drawable/bg_inbox_budget" />
+                </LinearLayout>
             </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <LinearLayout
+            android:id="@+id/actionRow"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_8"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/discardButton"
+                style="@style/Widget.Ftracker.Button.Secondary.L"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:paddingStart="@dimen/space_16"
+                android:paddingEnd="@dimen/space_16"
+                android:text="@string/inbox_discard" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/editButton"
+                style="@style/Widget.Ftracker.Button.Secondary.L"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/space_8"
+                android:paddingStart="@dimen/space_16"
+                android:paddingEnd="@dimen/space_16"
+                android:text="@string/action_edit" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/approveButton"
+                style="@style/Widget.Ftracker.Button.Primary.L"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/space_8"
+                android:layout_weight="1"
+                android:maxLines="2"
+                android:text="@string/action_approve" />
         </LinearLayout>
-    </com.google.android.material.card.MaterialCardView>
+    </LinearLayout>
 </LinearLayout>

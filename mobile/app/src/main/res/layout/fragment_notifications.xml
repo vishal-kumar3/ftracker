@@ -12,12 +12,16 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:minHeight="@dimen/min_touch_target"
+        app:titleCentered="true"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
         app:menu="@menu/menu_inbox"
         app:title="@string/notifications_title"
-        app:titleTextAppearance="@style/TextAppearance.Ftracker.Display.L" />
+        app:subtitleCentered="true"
+        app:subtitleTextAppearance="@style/TextAppearance.Ftracker.Caption"
+        app:subtitleTextColor="@color/c_text_secondary"
+        app:titleTextAppearance="@style/TextAppearance.Ftracker.Title.M" />
 
     <TextView
         android:id="@+id/listenerStatusText"
@@ -96,7 +100,7 @@
         android:layout_height="0dp"
         android:layout_marginTop="@dimen/content_spacing"
         android:orientation="vertical"
-        app:layout_constraintBottom_toTopOf="@id/approveSelectedButton"
+        app:layout_constraintBottom_toTopOf="@id/selectionActions"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/parserMissHintText">
@@ -118,16 +122,84 @@
             android:layout_weight="1" />
     </LinearLayout>
 
-    <com.ftracker.mobile.core.ui.components.EmptyStateView
-        android:id="@+id/emptyState"
+    <LinearLayout
+        android:id="@+id/inboxEmptyContainer"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
         android:visibility="gone"
-        app:layout_constraintBottom_toTopOf="@id/approveSelectedButton"
+        app:layout_constraintBottom_toTopOf="@id/selectionActions"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/parserMissHintText"
-        app:layout_constraintVertical_bias="0.4" />
+        app:layout_constraintVertical_bias="0.4">
+
+        <com.ftracker.mobile.core.ui.components.EmptyStateView
+            android:id="@+id/emptyState"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/emptyAutoFilePrompt"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_16"
+            android:visibility="gone"
+            app:cardBackgroundColor="@color/c_surface_raised"
+            app:cardCornerRadius="@dimen/radius_group"
+            app:cardElevation="0dp"
+            app:strokeColor="@color/c_border_subtle"
+            app:strokeWidth="@dimen/comp_stroke">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="@dimen/space_12">
+
+                <TextView
+                    android:id="@+id/emptyAutoFileTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/inbox_s8_auto_file_prompt_title"
+                    android:textAppearance="@style/TextAppearance.Ftracker.Label.L"
+                    android:textColor="@color/c_text_primary" />
+
+                <TextView
+                    android:id="@+id/emptyAutoFileBody"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_4"
+                    android:textAppearance="@style/TextAppearance.Ftracker.Body.S"
+                    android:textColor="@color/c_text_secondary" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_8"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/emptyAutoFileNotNow"
+                        style="@style/Widget.Ftracker.Button.Secondary.M"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/inbox_s8_not_now" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/emptyAutoFileEnable"
+                        style="@style/Widget.Ftracker.Button.Primary.M"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/space_8"
+                        android:layout_weight="1"
+                        android:text="@string/inbox_s8_approve_for_me" />
+                </LinearLayout>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+    </LinearLayout>
 
     <com.ftracker.mobile.core.ui.components.ToastView
         android:id="@+id/inboxToast"
@@ -147,20 +219,56 @@
         android:paddingBottom="@dimen/section_spacing"
         android:visibility="gone"
         app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
-        app:layout_constraintBottom_toTopOf="@id/approveSelectedButton"
+        app:layout_constraintBottom_toTopOf="@id/selectionNote"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/parserMissHintText" />
 
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/approveSelectedButton"
-        style="@style/Widget.Ftracker.Button.Primary.L"
+    <TextView
+        android:id="@+id/selectionNote"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:text="@string/inbox_approve_selected"
+        android:layout_marginBottom="@dimen/space_8"
+        android:background="@drawable/bg_component_field"
+        android:drawablePadding="@dimen/space_8"
+        android:padding="@dimen/space_12"
+        android:text="@string/inbox_s8_selection_note"
+        android:textAppearance="@style/TextAppearance.Ftracker.Body.S"
+        android:textColor="@color/c_text_secondary"
+        android:visibility="gone"
+        app:drawableStartCompat="@drawable/ic_v3_info"
+        app:drawableTint="@color/c_text_secondary"
+        app:layout_constraintBottom_toTopOf="@id/selectionActions"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent" />
+
+    <LinearLayout
+        android:id="@+id/selectionActions"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
         android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent" />
+        app:layout_constraintStart_toStartOf="parent">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/discardSelectedButton"
+            style="@style/Widget.Ftracker.Button.Secondary.L"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/inbox_s8_discard_selected" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/approveSelectedButton"
+            style="@style/Widget.Ftracker.Button.Primary.L"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/space_8"
+            android:layout_weight="1"
+            android:text="@string/inbox_approve_selected" />
+    </LinearLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

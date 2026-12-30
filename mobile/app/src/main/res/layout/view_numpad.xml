@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="utf-8"?>
+<merge xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:parentTag="android.widget.LinearLayout">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/numpadOne"
+            style="@style/Widget.Ftracker.NumpadKey"
+            android:layout_width="0dp"
+            android:layout_height="@dimen/comp_numpad_key_height"
+            android:layout_marginEnd="@dimen/space_4"
+            android:layout_weight="1"
+            android:text="@string/component_payment_digit_1" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/numpadTwo"
+            style="@style/Widget.Ftracker.NumpadKey"
+            android:layout_width="0dp"
+            android:layout_height="@dimen/comp_numpad_key_height"
+            android:layout_marginHorizontal="@dimen/space_4"
+            android:layout_weight="1"
+            android:text="@string/component_payment_digit_2" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/numpadThree"
+            style="@style/Widget.Ftracker.NumpadKey"
+            android:layout_width="0dp"
+            android:layout_height="@dimen/comp_numpad_key_height"
+            android:layout_marginStart="@dimen/space_4"
+            android:layout_weight="1"
+            android:text="@string/component_payment_digit_3" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_4"
+        android:orientation="horizontal">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/numpadFour"
+            style="@style/Widget.Ftracker.NumpadKey"
+            android:layout_width="0dp"
+            android:layout_height="@dimen/comp_numpad_key_height"
+            android:layout_marginEnd="@dimen/space_4"
+            android:layout_weight="1"
+            android:text="@string/component_payment_digit_4" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/numpadFive"
+            style="@style/Widget.Ftracker.NumpadKey"
+            android:layout_width="0dp"
+            android:layout_height="@dimen/comp_numpad_key_height"
+            android:layout_marginHorizontal="@dimen/space_4"
+            android:layout_weight="1"
+            android:text="@string/component_payment_digit_5" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/numpadSix"
+            style="@style/Widget.Ftracker.NumpadKey"
+            android:layout_width="0dp"
+            android:layout_height="@dimen/comp_numpad_key_height"
+            android:layout_marginStart="@dimen/space_4"
+            android:layout_weight="1"
+            android:text="@string/component_payment_digit_6" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_4"
+        android:orientation="horizontal">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/numpadSeven"
+            style="@style/Widget.Ftracker.NumpadKey"
+            android:layout_width="0dp"
+            android:layout_height="@dimen/comp_numpad_key_height"
+            android:layout_marginEnd="@dimen/space_4"
+            android:layout_weight="1"
+            android:text="@string/component_payment_digit_7" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/numpadEight"
+            style="@style/Widget.Ftracker.NumpadKey"
+            android:layout_width="0dp"
+            android:layout_height="@dimen/comp_numpad_key_height"
+            android:layout_marginHorizontal="@dimen/space_4"
+            android:layout_weight="1"
+            android:text="@string/component_payment_digit_8" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/numpadNine"
+            style="@style/Widget.Ftracker.NumpadKey"
+            android:layout_width="0dp"
+            android:layout_height="@dimen/comp_numpad_key_height"
+            android:layout_marginStart="@dimen/space_4"
+            android:layout_weight="1"
+            android:text="@string/component_payment_digit_9" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_4"
+        android:orientation="horizontal">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/numpadDecimal"
+            style="@style/Widget.Ftracker.NumpadKey"
+            android:layout_width="0dp"
+            android:layout_height="@dimen/comp_numpad_key_height"
+            android:layout_marginEnd="@dimen/space_4"
+            android:layout_weight="1"
+            android:contentDescription="@string/component_payment_decimal_key"
+            android:text="@string/component_payment_decimal_symbol" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/numpadZero"
+            style="@style/Widget.Ftracker.NumpadKey"
+            android:layout_width="0dp"
+            android:layout_height="@dimen/comp_numpad_key_height"
+            android:layout_marginHorizontal="@dimen/space_4"
+            android:layout_weight="1"
+            android:text="@string/component_payment_digit_0" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/numpadBackspace"
+            style="@style/Widget.Ftracker.NumpadKey"
+            android:layout_width="0dp"
+            android:layout_height="@dimen/comp_numpad_key_height"
+            android:layout_marginStart="@dimen/space_4"
+            android:layout_weight="1"
+            android:contentDescription="@string/component_payment_delete_key"
+            app:icon="@drawable/ic_v3_backspace"
+            app:iconTint="@color/c_text_primary" />
+    </LinearLayout>
+</merge>

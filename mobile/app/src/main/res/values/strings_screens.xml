@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="screens_month_compare">Compare</string>
+    <string name="screens_phone_turn_capture_on">Turn capture on</string>
+    <string name="screens_phone_fix">Fix</string>
+    <string name="screens_phone_cards_accounts_detail">Limits, statement days and merges</string>
+    <string name="screens_bills_not_billed">Not billed yet</string>
+    <string name="screens_bills_paid">Paid</string>
+    <string name="screens_bills_days_left">%1$s, %2$s</string>
+    <plurals name="screens_bills_days">
+        <item quantity="one">%1$d day left</item>
+        <item quantity="other">%1$d days left</item>
+    </plurals>
+    <string name="screens_bills_today">%1$s, due today</string>
+    <string name="screens_bills_overdue">%1$s, past due</string>
+    <string name="screens_bills_part_paid">%1$s. %2$s paid</string>
+    <string name="screens_bills_comes">Bill comes around %1$s</string>
+    <string name="screens_bills_paid_name">%1$s, %2$s</string>
+    <string name="screens_bills_was_due">Was due %1$s</string>
+    <string name="screens_bills_paid_row">%1$s, %2$s, %3$s, paid</string>
+    <string name="card_detail_settings_row">Card settings</string>
+    <string name="card_detail_settings_hint">Name, limit, reward rate</string>
+    <string name="card_detail_account_settings_row">Account settings</string>
+    <string name="card_detail_account_settings_hint">Name, bank, digits, card look</string>
+    <string name="card_detail_identifiers_card_row">How alerts find this card</string>
+    <string name="card_detail_identifiers_account_row">How alerts find this account</string>
+    <string name="card_detail_identifiers_hint">Ends in %1$s</string>
+    <string name="card_detail_identifiers_hint_none">Digits, aliases and UPI IDs</string>
+    <string name="card_detail_merge_hint">If one card shows up twice</string>
+    <string name="card_detail_points_row_none">Points</string>
+    <string name="card_detail_points_row_hint">About %1$s at %2$s each</string>
+    <string name="card_detail_points_row_no_value">Set a point value for an estimate</string>
+    <string name="card_detail_bill_day_row">Bill day</string>
+    <string name="card_detail_bill_day_row_value">%1$d of each month</string>
+    <string name="card_detail_bill_day_row_unknown">Not set</string>
+    <string name="card_detail_bank_money_in_row">Money in</string>
+    <string name="card_detail_bank_spent_row">Spent</string>
+    <string name="card_detail_bank_card_bills_row">Card bills paid</string>
+    <string name="card_detail_bank_card_bills_hint">Already counted on the cards</string>
+    <string name="card_detail_bank_transfers_row">Moved to another account</string>
+    <string name="card_detail_bank_transfers_hint">Still yours, so not spend</string>
+    <string name="card_detail_activity_meta_since">From %1$s, goes on the next bill</string>
+    <string name="card_detail_row_meta">%1$s, %2$s</string>
+    <plurals name="card_detail_activity_meta_bill">
+        <item quantity="one">%1$s, %2$d entry</item>
+        <item quantity="other">%1$s, %2$d entries</item>
+    </plurals>
+    <string name="screens_welcome_sample_merchant">Sample Cafe</string>
+    <string name="screens_welcome_sample_amount">₹486</string>
+    <string name="screens_welcome_sample_card_first">Sample Gold</string>
+    <string name="screens_welcome_sample_card_second">Sample Ace</string>
+    <string name="screens_welcome_sample_digits_first">•••• 1234</string>
+    <string name="screens_welcome_sample_digits_second">•••• 5678</string>
+</resources>

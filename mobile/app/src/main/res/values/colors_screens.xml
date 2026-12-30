@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Paper slips look the same in light and dark themes. -->
+    <color name="screens_paper_top">#FFFFFAF0</color>
+    <color name="screens_paper_bottom">#FFE6D8BD</color>
+    <color name="screens_paper_header">#FFF4E9D5</color>
+    <color name="screens_paper_strip">#FFEDE0C9</color>
+    <color name="screens_ink">#FF2A1E14</color>
+    <color name="screens_ink_soft">#FF6B5A48</color>
+</resources>

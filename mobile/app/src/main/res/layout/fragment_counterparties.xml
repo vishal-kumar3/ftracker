@@ -12,7 +12,7 @@
         android:minHeight="@dimen/min_touch_target"
         app:navigationContentDescription="@string/edit_cancel"
         app:navigationIcon="?attr/homeAsUpIndicator"
-        app:title="@string/counterparties_title"
+        app:title="@string/organise_counterparties_title"
         app:titleTextAppearance="?attr/textAppearanceTitleLarge" />
 
     <TextView
@@ -21,16 +21,54 @@
         android:layout_height="wrap_content"
         android:paddingStart="@dimen/screen_padding"
         android:paddingEnd="@dimen/screen_padding"
-        android:text="@string/counterparties_body"
+        android:text="@string/organise_counterparties_subtitle"
         android:textAppearance="@style/TextAppearance.Ftracker.Body.M"
         android:textColor="@color/c_text_secondary" />
+
+    <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/counterpartySearchLayout"
+        style="@style/Widget.Ftracker.TextInputLayout"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/screen_padding"
+        android:layout_marginTop="@dimen/space_12"
+        android:layout_marginEnd="@dimen/screen_padding"
+        android:hint="@string/organise_counterparty_search">
+
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/counterpartySearchInput"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:imeOptions="actionDone"
+            android:inputType="text"
+            android:minHeight="@dimen/size_touch_min" />
+    </com.google.android.material.textfield.TextInputLayout>
+
+    <LinearLayout
+        android:id="@+id/unknownCounterpartyRows"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="@dimen/screen_padding"
+        android:paddingTop="@dimen/space_12"
+        android:paddingEnd="@dimen/screen_padding" />
+
+    <TextView
+        android:id="@+id/counterpartiesMonth"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingStart="@dimen/screen_padding"
+        android:paddingTop="@dimen/space_16"
+        android:paddingEnd="@dimen/screen_padding"
+        android:textAppearance="@style/TextAppearance.Ftracker.Title.S"
+        android:textColor="@color/c_text_primary" />
 
     <TextView
         android:id="@+id/counterpartiesEmpty"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:padding="@dimen/screen_padding"
-        android:text="@string/counterparties_empty_body"
+        android:text="@string/organise_counterparty_empty"
         android:textAppearance="@style/TextAppearance.Ftracker.Body.M"
         android:textColor="@color/c_text_secondary"
         android:visibility="gone" />
@@ -42,6 +80,7 @@
         android:layout_weight="1"
         android:clipToPadding="false"
         android:paddingStart="@dimen/screen_padding"
+        android:paddingTop="@dimen/space_8"
         android:paddingEnd="@dimen/screen_padding"
         android:paddingBottom="@dimen/screen_padding"
         app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager" />

@@ -27,6 +27,8 @@ import kotlin.test.assertEquals
 @OptIn(ExperimentalCoroutinesApi::class)
 class NotificationsViewModelTest {
     private val approved: MutableList<String> = mutableListOf()
+    private val rejected: MutableList<String> = mutableListOf()
+    private val unrejected: MutableList<String> = mutableListOf()
     private val needingLimit: MutableSet<String> = mutableSetOf()
     private val usageSince: MutableList<Long> = mutableListOf()
     private val categoryStore: InMemoryCategoryStore = InMemoryCategoryStore()
@@ -53,6 +55,8 @@ class NotificationsViewModelTest {
                 else -> limitResult.also { if (it) needingLimit.clear() }
             }
             "approve" -> true.also { approved.add(args[0] as String) }
+            "reject" -> true.also { rejected.add(args[0] as String) }
+            "unreject" -> true.also { unrejected.add(args[0] as String) }
             else -> null
         }
     } as TransactionInboxRepository
@@ -119,6 +123,15 @@ class NotificationsViewModelTest {
         nowMs = CategoryUsageRanking.WINDOW_MS + 5L
         viewModel.onEvent(NotificationsEvent.SnapshotCategoryUsage)
         assertEquals(listOf(5L), usageSince)
+    }
+
+    @Test
+    fun rejectManyCanUndoEverySelectedCandidate(): Unit {
+        viewModel.onEvent(NotificationsEvent.RejectMany(listOf("a", "b")))
+        viewModel.onEvent(NotificationsEvent.Undo(InboxUndo.RejectMany(listOf("a", "b"))))
+
+        assertEquals(listOf("a", "b"), rejected)
+        assertEquals(listOf("a", "b"), unrejected)
     }
 
     @Test

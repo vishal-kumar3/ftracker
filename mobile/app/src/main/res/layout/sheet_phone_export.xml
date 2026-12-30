@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="@dimen/phone_sheet_horizontal">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/phone_export_title"
+            android:textAppearance="@style/TextAppearance.Ftracker.Title.L"
+            android:textColor="@color/c_text_primary" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_4"
+            android:text="@string/phone_export_plaintext"
+            android:textAppearance="@style/TextAppearance.Ftracker.Body.M"
+            android:textColor="@color/c_text_secondary" />
+
+        <include
+            android:id="@+id/exportOptions"
+            layout="@layout/dialog_export_csv"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:drawableStart="@drawable/ic_v3_info"
+            android:drawablePadding="@dimen/space_8"
+            android:gravity="center_vertical"
+            android:text="@string/phone_export_moved_phone"
+            android:textAppearance="@style/TextAppearance.Ftracker.Caption"
+            android:textColor="@color/c_text_tertiary" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/chooseExportLocationButton"
+            style="@style/Widget.Ftracker.Button.Primary.M"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_16"
+            android:text="@string/phone_choose_where_save" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/closeExportButton"
+            style="@style/Widget.Ftracker.Button.Secondary.M"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_8"
+            android:text="@string/phone_close" />
+    </LinearLayout>
+</ScrollView>

@@ -1,0 +1,265 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/c_surface_canvas">
+
+    <LinearLayout
+        android:id="@+id/welcomePage"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:padding="@dimen/screen_padding">
+
+        <!-- Decorative sample art; all values are made up. -->
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:importantForAccessibility="noHideDescendants">
+
+            <LinearLayout
+                android:layout_width="@dimen/screens_welcome_ticket_width"
+                android:layout_height="@dimen/screens_welcome_ticket_height"
+                android:layout_gravity="center"
+                android:background="@drawable/bg_screens_paper_card"
+                android:orientation="vertical"
+                android:padding="@dimen/space_16"
+                android:rotation="-5"
+                android:translationY="@dimen/screens_welcome_ticket_lift">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/screens_welcome_sample_merchant"
+                    android:textAppearance="@style/TextAppearance.Ftracker.Title.S"
+                    android:textColor="@color/screens_ink" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/screens_welcome_sample_amount"
+                    android:textAppearance="@style/TextAppearance.Ftracker.Display.M"
+                    android:textColor="@color/screens_ink" />
+            </LinearLayout>
+
+            <FrameLayout
+                android:layout_width="@dimen/phone_first_run_card_width"
+                android:layout_height="@dimen/phone_first_run_card_height"
+                android:layout_gravity="center"
+                android:background="@drawable/art_card_ink"
+                android:padding="@dimen/space_12"
+                android:rotation="6"
+                android:translationX="@dimen/screens_welcome_card_left"
+                android:translationY="@dimen/screens_welcome_card_drop">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/screens_welcome_sample_card_first"
+                    android:textAppearance="@style/TextAppearance.Ftracker.Title.S"
+                    android:textColor="@color/card_on" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="bottom"
+                    android:text="@string/screens_welcome_sample_digits_first"
+                    android:textAppearance="@style/TextAppearance.Ftracker.Caption"
+                    android:textColor="@color/card_on" />
+            </FrameLayout>
+
+            <FrameLayout
+                android:layout_width="@dimen/phone_first_run_card_width"
+                android:layout_height="@dimen/phone_first_run_card_height"
+                android:layout_gravity="center"
+                android:background="@drawable/art_card_plum"
+                android:padding="@dimen/space_12"
+                android:rotation="-6"
+                android:translationX="@dimen/screens_welcome_card_right"
+                android:translationY="@dimen/screens_welcome_card_drop">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/screens_welcome_sample_card_second"
+                    android:textAppearance="@style/TextAppearance.Ftracker.Title.S"
+                    android:textColor="@color/card_on" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="bottom"
+                    android:text="@string/screens_welcome_sample_digits_second"
+                    android:textAppearance="@style/TextAppearance.Ftracker.Caption"
+                    android:textColor="@color/card_on" />
+            </FrameLayout>
+        </FrameLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:accessibilityHeading="true"
+            android:text="@string/phone_first_run_title"
+            android:textAppearance="@style/TextAppearance.Ftracker.Display.M"
+            android:textColor="@color/c_text_primary" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_12"
+            android:text="@string/phone_first_run_body"
+            android:textAppearance="@style/TextAppearance.Ftracker.Body.L"
+            android:textColor="@color/c_text_secondary" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/welcomeGetStartedButton"
+            style="@style/Widget.Ftracker.Button.Primary.L"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_32"
+            android:text="@string/phone_first_run_get_started" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/welcomeCsvButton"
+            style="@style/Widget.Ftracker.Button.Ghost.M"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_8"
+            android:text="@string/phone_first_run_import" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/welcomeSkipButton"
+            style="@style/Widget.Ftracker.Button.Ghost.M"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/phone_first_run_skip" />
+    </LinearLayout>
+
+    <ScrollView
+        android:id="@+id/cardsPage"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:fillViewport="true"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="@dimen/screen_padding">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageButton
+                    android:id="@+id/cardsBackButton"
+                    android:layout_width="@dimen/size_touch_min"
+                    android:layout_height="@dimen/size_touch_min"
+                    android:background="@drawable/bg_screens_round_button"
+                    android:contentDescription="@string/phone_first_run_back"
+                    android:src="@drawable/ic_v3_back"
+                    app:tint="@color/c_text_primary" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text="@string/phone_first_run_cards_title"
+                        android:textAppearance="@style/TextAppearance.Ftracker.Title.M"
+                        android:textColor="@color/c_text_primary" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text="@string/phone_first_run_cards_subtitle"
+                        android:textAppearance="@style/TextAppearance.Ftracker.Caption"
+                        android:textColor="@color/c_text_secondary" />
+                </LinearLayout>
+
+                <View
+                    android:layout_width="@dimen/size_touch_min"
+                    android:layout_height="@dimen/size_touch_min" />
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_20"
+                android:accessibilityHeading="true"
+                android:text="@string/phone_first_run_cards_prompt"
+                android:textAppearance="@style/TextAppearance.Ftracker.Display.M"
+                android:textColor="@color/c_text_primary" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_12"
+                android:text="@string/phone_first_run_cards_detail"
+                android:textAppearance="@style/TextAppearance.Ftracker.Body.M"
+                android:textColor="@color/c_text_secondary" />
+
+            <TextView
+                android:id="@+id/firstRunEmptyText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_16"
+                android:text="@string/phone_first_run_no_cards"
+                android:textAppearance="@style/TextAppearance.Ftracker.Body.M"
+                android:textColor="@color/c_text_secondary"
+                android:visibility="gone" />
+
+            <LinearLayout
+                android:id="@+id/firstRunAccountList"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_12"
+                android:orientation="vertical" />
+
+            <LinearLayout
+                style="@style/Widget.Screens.Group"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_4">
+
+                <com.ftracker.mobile.core.ui.components.ListRowView
+                    android:id="@+id/addAnotherAccountButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:listRowIcon="@drawable/ic_plus"
+                    app:listRowSubtitle="@string/phone_cards_accounts"
+                    app:listRowTitle="@string/phone_first_run_add_account"
+                    app:listRowTrailing="chevron" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/firstRunError"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_8"
+                android:textAppearance="@style/TextAppearance.Ftracker.Body.M"
+                android:textColor="@color/c_status_overdue"
+                android:visibility="gone" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/approveSelectedAccountsButton"
+                style="@style/Widget.Ftracker.Button.Primary.L"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_20"
+                android:text="@string/phone_first_run_add_selected" />
+        </LinearLayout>
+    </ScrollView>
+</FrameLayout>

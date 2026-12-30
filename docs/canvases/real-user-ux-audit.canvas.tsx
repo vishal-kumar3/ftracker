@@ -94,10 +94,20 @@ export default function RealUserUxAudit() {
         </Text>
       </Stack>
 
+      <Callout tone="warning" title="Redesign v3: only partly walked on a device">
+        Home, Inbox cards, Add/Edit, Spends and This phone were opened on the phone. Add a spend
+        Undo, part-payment Undo, the auto-approve switch and the Inbox filter row passed; dark
+        theme and large text had no blocking layout problems. Duplicates, Inbox swipes and empty
+        states, first run, bank detail and import receipt are untested. The walk below is from the
+        pre-redesign build, so re-check a finding before trusting it.
+      </Callout>
+
       <Callout tone="info" title="Phone-only daily use still has sharp edges">
         Accounts Mark paid has toast Undo, Add sits in the Cards header, and
         card detail has a back chevron plus statement min/paid. Statement import
-        and prior months still live on the dashboard.
+        and older-ledger browsing still live on the dashboard. S12 adds Month
+        tabs for comparisons, budgets, and the spend bridge; this code change
+        has not been validated on a device.
       </Callout>
 
       <H2>Session facts</H2>
@@ -172,13 +182,13 @@ export default function RealUserUxAudit() {
             "What’s my spend this period?",
             "7/10",
             "Opened Home; searched KIRANA; tapped the kirana row and saved Groceries",
-            "Hero ₹75. This month lists the reviewed kirana debit. Search miss shows an empty state. Recategorize stuck Groceries on the row. Settings → Budgets / Merchant rules edit Room. Prior months still need the dashboard. ADB 20 Dec UI pass: Needs you first, comparison causes collapsed, Add a spend / tap-to-edit open a sheet.",
+            "Hero ₹75. This month lists the reviewed kirana debit. Search miss shows an empty state. Recategorize stuck Groceries on the row. Settings → Budgets / Merchant rules edit Room. Rules now use a list + add/edit sheet; the editor counts matching unreviewed Inbox items with MerchantRuleMatcher (layout compiled, not device-validated). That run had no prior-month ledger browse. S12 code adds Month tabs for period comparisons, budgets, and Adds up; not device-validated. ADB 20 Dec UI pass: Needs you first, comparison causes collapsed, Add a spend / tap-to-edit open a sheet.",
           ],
           [
             "When is the card due / how much available?",
             "8/10",
             "Accounts + HDFC ••••0384 detail + Mark paid",
-            "ADB 14 Aug: list Mark paid → Statement marked paid + Undo paid. Header Add visible, no FAB. Card detail Cancel chevron; cashback row is Cashback; statements show min/paid. Credit cards require a typed limit.",
+            "ADB 14 Aug: list Mark paid → Statement marked paid + Undo paid. Header Add visible, no FAB. Card detail Cancel chevron; cashback row is Cashback; statements show min/paid. Credit cards require a typed limit. Card-detail MarkStatementPaid now emits the same Undo effect as the due list.",
           ],
           [
             "Export / dashboard on laptop",
@@ -198,7 +208,7 @@ export default function RealUserUxAudit() {
           title="Statement import and prior-month ledger still need the dashboard"
           screen="Phone vs dashboard"
           expected="Import a PDF and browse older months without a laptop."
-          got="Settings can set Groceries caps and merchant rules. PDF import is still #/import on the SPA. Home This month is current calendar month only."
+          got="PDF import is still #/import on the SPA. Month now has comparison periods and budget setup in code, but no older-month ledger browse; S12 has not had a device UI pass."
           why="PDF bytes stay in the browser by design. A phone-only user still needs Sync Mode for statements and history."
         />
         <WorstIssue
@@ -265,7 +275,7 @@ export default function RealUserUxAudit() {
             "Shipped",
             "Home",
             "This month is a searchable reviewed ledger",
-            "HomeLedgerItems.forCurrentMonth; search merchant/category; tap → editAndApprove. ADB 14 Aug: KIRANA match/miss, Groceries on E2EKIRANAm. Prior months still dashboard.",
+            "HomeLedgerItems.forCurrentMonth; search merchant/category; tap → editAndApprove. ADB 14 Aug: KIRANA match/miss, Groceries on E2EKIRANAm. S12 adds comparison periods, not prior-month ledger browsing.",
           ],
           [
             "Low",
@@ -363,14 +373,14 @@ export default function RealUserUxAudit() {
             "Shipped",
             "Settings",
             "Budgets and merchant rules can be set on the phone",
-            "Settings → Budgets / Merchant rules. replaceBudgets / replaceRules. isBudgetable excludes income/transfer/refund/cashback/repayment. Layout inflate: BudgetsRulesLayoutTest.",
+            "Settings → Budgets / Merchant rules. replaceBudgets / replaceRules. isBudgetable excludes income/transfer/refund/cashback/repayment. Rules use the Organise list/editor frames and count matching unreviewed Inbox items with MerchantRuleMatcher. BudgetsRulesLayoutTest compiles; not device-validated.",
           ],
           [
             "Medium",
             "Gap",
             "Phone vs dashboard",
             "Statement import and prior-month ledger still live only on the dashboard",
-            "PDF import is #/import on the SPA. Home This month is current calendar month only. Caps and merchant rules are Settings screens.",
+            "PDF import is #/import on the SPA; older-ledger browsing is still unavailable on phone. S12 adds Month comparisons, budgets, and Adds up in code (not device-validated). Budget caps and merchant rules remain reachable in Settings.",
           ],
           [
             "Low",
@@ -426,7 +436,7 @@ export default function RealUserUxAudit() {
             "Shipped",
             "Accounts list Mark paid",
             "Mark paid on the due list has toast Undo",
-            "ADB 20 Dec synthetic SBI ••••6402: Statement marked paid + Undo paid. Swipe dismissed the toast. Paid-group Undo paid button kept.",
+            "ADB 20 Dec synthetic SBI ••••6402: Statement marked paid + Undo paid. Swipe dismissed the toast. Paid-group Undo paid button kept. Card-detail ViewModel now handles UndoMarkPaid and emits StatementMarkedPaid; code-tested, not device-validated.",
           ],
           [
             "Low",
@@ -467,8 +477,8 @@ export default function RealUserUxAudit() {
             "Low",
             "Shipped",
             "Inbox",
-            "“N left” includes the current card; filters unexplained",
-            "U3 (PR #42): “N left” counts cards after the one on screen, a one-line hint sits under the quick chips, and Today / This month (and the empty See {month} label) use IST. Unit-tested; not checked on a device.",
+            "“N left” counts cards after the current card; quick filters identify review readiness",
+            "U3 (PR #42) fixed the count and IST windows. S8 adds All / Ready / Not sure / Unread counts, parse/date/account filters with Clear, and bulk discard with Undo. Unit tests and Android-test compilation pass; not checked on a device.",
           ],
           [
             "Low",
@@ -613,7 +623,7 @@ export default function RealUserUxAudit() {
           ],
           [
             "Statement PDF import, budgets, merchant rules",
-            "No phone UI. Dashboard-only. Home budget comparison never appeared (no caps set).",
+            "Historical walkthrough before S12: budgets / merchant rules were in Settings, and no budget comparison appeared (no caps set). S12 later adds the Month budget editor; not device-tested. S15 rules list/editor now compiles with Inbox match counts, not device-tested.",
           ],
           [
             "CSV SAF picker, Clear inbox confirm-complete, bulk select",

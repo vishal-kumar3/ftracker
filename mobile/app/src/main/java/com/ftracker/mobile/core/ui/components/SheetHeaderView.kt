@@ -20,6 +20,11 @@ class SheetHeaderView @JvmOverloads constructor(
     init {
         orientation = VERTICAL
         gravity = Gravity.CENTER_HORIZONTAL
+        binding.sheetClose.isClickable = true
+        binding.sheetClose.isFocusable = true
+        val ripple: android.util.TypedValue = android.util.TypedValue()
+        context.theme.resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, ripple, true)
+        binding.sheetClose.setBackgroundResource(ripple.resourceId)
         binding.sheetClose.setOnClickListener { onCloseClick?.invoke() }
     }
 

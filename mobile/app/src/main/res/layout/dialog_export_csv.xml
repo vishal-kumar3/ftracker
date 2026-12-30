@@ -9,7 +9,7 @@
         android:id="@+id/exportMessage"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="@string/export_csv_confirm_reviewed_only"
+        android:text="@string/phone_export_plaintext"
         android:textAppearance="?attr/textAppearanceBodyMedium"
         android:textColor="?attr/colorOnSurfaceVariant" />
 
@@ -19,14 +19,14 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/content_spacing"
         android:minHeight="@dimen/min_touch_target"
-        android:text="@string/export_csv_include_unmatched" />
+        android:text="@string/phone_export_unread" />
 
     <com.google.android.material.checkbox.MaterialCheckBox
         android:id="@+id/includePendingCheck"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:minHeight="@dimen/min_touch_target"
-        android:text="@string/export_csv_include_pending" />
+        android:text="@string/phone_export_waiting" />
 
     <RadioGroup
         android:id="@+id/exportPrivacyGroup"
@@ -40,14 +40,14 @@
             android:layout_height="wrap_content"
             android:checked="true"
             android:minHeight="@dimen/min_touch_target"
-            android:text="@string/export_privacy_masked" />
+            android:text="@string/phone_export_hide_identifiers" />
 
         <com.google.android.material.radiobutton.MaterialRadioButton
             android:id="@+id/exportFullRadio"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:minHeight="@dimen/min_touch_target"
-            android:text="@string/export_privacy_full" />
+            android:text="@string/phone_export_everything" />
     </RadioGroup>
 
     <com.google.android.material.checkbox.MaterialCheckBox
@@ -55,5 +55,5 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:minHeight="@dimen/min_touch_target"
-        android:text="@string/export_csv_include_statements" />
+        android:text="@string/phone_export_statements" />
 </LinearLayout>

@@ -1,7 +1,10 @@
 package com.ftracker.mobile.core.ui.components
 
 import android.content.Context
+import android.content.res.ColorStateList
+import android.content.res.Configuration
 import android.util.AttributeSet
+import android.view.ContextThemeWrapper
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -22,9 +25,6 @@ data class TriageCardModel(
     val isMerchantUnknown: Boolean,
     val meta: String,
     val kind: TriageKind,
-    val duplicateBody: String? = null,
-    /** "Same as …" button label naming the twin; null keeps the default label. */
-    val duplicateSameAsLabel: String? = null,
     val creditPillText: String? = null,
     val rawAlert: String? = null,
     val alertSource: String? = null,
@@ -33,12 +33,22 @@ data class TriageCardModel(
     val whyLine: String? = null
 )
 
+/** The slip is printed on cream paper in both themes, so its children always resolve light colours. */
+private fun paperContext(context: Context): Context {
+    val themed: ContextThemeWrapper = ContextThemeWrapper(context, R.style.Theme_Ftracker)
+    themed.applyOverrideConfiguration(
+        Configuration().apply { uiMode = Configuration.UI_MODE_NIGHT_NO }
+    )
+    return themed
+}
+
 class TriageCardView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null
 ) : FrameLayout(context, attrs) {
+    private val paper: Context = paperContext(context)
     private val binding: ComponentTriageCardBinding = ComponentTriageCardBinding.inflate(
-        LayoutInflater.from(context),
+        LayoutInflater.from(paper),
         this
     )
     private var isAlertExpanded: Boolean = false
@@ -54,15 +64,11 @@ class TriageCardView @JvmOverloads constructor(
             applyWhy()
             applyCompactSpacing()
         }
-    private var onKeepBothClick: (() -> Unit)? = null
-    private var onDiscardDuplicateClick: (() -> Unit)? = null
     private var onAddMerchantClick: (() -> Unit)? = null
     private var onWhichAccountClick: (() -> Unit)? = null
     private var onPayeeClick: (() -> Unit)? = null
 
     init {
-        binding.triageKeepBoth.setOnClickListener { onKeepBothClick?.invoke() }
-        binding.triageDiscardDuplicate.setOnClickListener { onDiscardDuplicateClick?.invoke() }
         binding.triageUnknown.setOnClickListener { onAddMerchantClick?.invoke() }
         binding.triageAccountPrompt.setOnClickListener { onWhichAccountClick?.invoke() }
         binding.triageMerchant.setOnClickListener { onPayeeClick?.invoke() }
@@ -71,6 +77,10 @@ class TriageCardView @JvmOverloads constructor(
             isAlertExpanded = !isAlertExpanded
             applyAlert()
         }
+        // The notches are holes in the slip, so they take the screen colour behind it.
+        val canvas: ColorStateList = ColorStateList.valueOf(context.getColor(R.color.c_surface_canvas))
+        binding.triageNotchStart.backgroundTintList = canvas
+        binding.triageNotchEnd.backgroundTintList = canvas
         binding.revealStart.clipToOutline = true
         binding.revealEnd.clipToOutline = true
     }
@@ -81,14 +91,6 @@ class TriageCardView @JvmOverloads constructor(
         if (hasLabel) {
             binding.revealStartSubtitle.text = context.getString(R.string.component_swipe_as, label)
         }
-    }
-
-    fun setOnKeepBothClick(listener: (() -> Unit)?): Unit {
-        onKeepBothClick = listener
-    }
-
-    fun setOnDiscardDuplicateClick(listener: (() -> Unit)?): Unit {
-        onDiscardDuplicateClick = listener
     }
 
     fun setOnAddMerchantClick(listener: (() -> Unit)?): Unit {
@@ -112,11 +114,27 @@ class TriageCardView @JvmOverloads constructor(
         binding.triageAccountPrompt.isVisible = isVisible
     }
 
+    /** "2 of 6" in the slip's corner. */
+    fun setPosition(text: String?): Unit {
+        binding.triagePosition.isVisible = !text.isNullOrBlank()
+        binding.triagePosition.text = text.orEmpty()
+    }
+
+    fun setNameUnsure(isUnsure: Boolean): Unit {
+        binding.triageNameUnsure.isVisible = isUnsure
+        if (isUnsure) {
+            binding.triageMerchant.setBackgroundResource(R.drawable.bg_inbox_unsure)
+        } else {
+            binding.triageMerchant.background = null
+        }
+        val horizontal: Int = if (isUnsure) resources.getDimensionPixelSize(R.dimen.space_8) else 0
+        binding.triageMerchant.setPadding(horizontal, 0, horizontal, 0)
+    }
+
     fun bind(model: TriageCardModel): Unit {
         isAlertExpanded = false
         binding.triageBank.bind(model.bankCode)
         binding.triageAccount.text = model.accountLabel
-        binding.triageTime.text = model.timeLabel
         boundMerchantUnknown = model.isMerchantUnknown
         binding.triageAmount.bind(model.amount)
         binding.triageMerchant.text = if (model.isMerchantUnknown) {
@@ -124,7 +142,7 @@ class TriageCardView @JvmOverloads constructor(
         } else {
             model.merchant
         }
-        binding.triageMeta.text = model.meta
+        binding.triageMeta.text = context.getString(R.string.inbox_s8_time_meta, model.timeLabel, model.meta)
         binding.triageConfidence.isVisible = !model.confidenceChip.isNullOrBlank()
         if (binding.triageConfidence.isVisible) {
             binding.triageConfidence.bindStatus(StatusTone.WARNING, model.confidenceChip.orEmpty())
@@ -134,19 +152,16 @@ class TriageCardView @JvmOverloads constructor(
         boundWhyLine = model.whyLine
         applyWhy()
         applyCompactSpacing()
-        binding.triageDuplicate.isVisible = model.kind == TriageKind.DUPLICATE
-        binding.triageDuplicateBody.text = model.duplicateBody.orEmpty()
-        binding.triageDiscardDuplicate.text = model.duplicateSameAsLabel
-            ?: context.getString(R.string.component_discard_this)
+        binding.triageDuplicateBody.isVisible = model.kind == TriageKind.DUPLICATE
         binding.triageCreditPill.isVisible = model.kind == TriageKind.CREDIT && !model.creditPillText.isNullOrBlank()
         if (binding.triageCreditPill.isVisible) {
             binding.triageCreditPill.bindStatus(StatusTone.CREDIT, model.creditPillText.orEmpty())
         }
         binding.triageUnknown.isVisible = model.kind == TriageKind.UNKNOWN || model.isMerchantUnknown
         val hasAlert: Boolean = !model.rawAlert.isNullOrBlank()
+        binding.triageTear.isVisible = hasAlert
         binding.triageAlertToggle.isVisible = hasAlert
         binding.triageAlertText.text = model.rawAlert.orEmpty()
-        binding.triageAlertCollapsed.text = model.rawAlert.orEmpty()
         binding.triageAlertSource.text = model.alertSource.orEmpty()
         binding.triageAlertSource.isVisible = !model.alertSource.isNullOrBlank()
         applyAlert()
@@ -191,22 +206,35 @@ class TriageCardView @JvmOverloads constructor(
     }
 
     private fun applyCompactSpacing(): Unit {
-        val padding: Int = resources.getDimensionPixelSize(if (isCompact) R.dimen.space_8 else R.dimen.space_12)
-        binding.triageCardBody.setPadding(padding, padding, padding, padding)
-        val amountTop: Int = resources.getDimensionPixelSize(if (isCompact) R.dimen.space_4 else R.dimen.space_8)
-        val amountParams: ViewGroup.MarginLayoutParams = binding.triageAmount.layoutParams as ViewGroup.MarginLayoutParams
-        amountParams.topMargin = amountTop
-        binding.triageAmount.layoutParams = amountParams
+        val padding: Int = resources.getDimensionPixelSize(if (isCompact) R.dimen.space_8 else R.dimen.space_16)
+        binding.triageCardBody.setPadding(padding, padding, padding, 0)
+        setTopMargin(
+            binding.triageMerchant,
+            resources.getDimensionPixelSize(if (isCompact) R.dimen.space_2 else R.dimen.space_12)
+        )
+        setTopMargin(
+            binding.triageAmount,
+            resources.getDimensionPixelSize(if (isCompact) R.dimen.space_2 else R.dimen.space_4)
+        )
+        setTopMargin(
+            binding.triageMeta,
+            resources.getDimensionPixelSize(if (isCompact) R.dimen.space_2 else R.dimen.space_8)
+        )
         binding.triageAmount.size = if (isCompact) AmountSize.L else AmountSize.HERO
         TextViewCompat.setTextAppearance(
             binding.triageMerchant,
             when {
                 boundMerchantUnknown -> R.style.TextAppearance_Ftracker_Display_Italic
                 isCompact -> R.style.TextAppearance_Ftracker_Title_M
-                else -> R.style.TextAppearance_Ftracker_Display_M
+                else -> R.style.TextAppearance_Ftracker_Title_L
             }
         )
-        binding.triageMerchant.setTextColor(context.getColor(R.color.c_text_primary))
+        binding.triageMerchant.setTextColor(paper.getColor(R.color.c_text_primary))
+        TextViewCompat.setTextAppearance(
+            binding.triageMeta,
+            if (isCompact) R.style.TextAppearance_Ftracker_Body_S else R.style.TextAppearance_Ftracker_Body_M
+        )
+        binding.triageMeta.setTextColor(paper.getColor(R.color.c_text_secondary))
         val appearance: Int = if (isCompact) {
             R.style.TextAppearance_Ftracker_Caption
         } else {
@@ -214,13 +242,12 @@ class TriageCardView @JvmOverloads constructor(
         }
         TextViewCompat.setTextAppearance(binding.triageIdentifier, appearance)
         TextViewCompat.setTextAppearance(binding.triageWhy, appearance)
-        binding.triageIdentifier.setTextColor(context.getColor(R.color.c_text_secondary))
-        binding.triageWhy.setTextColor(context.getColor(R.color.c_status_warning))
+        binding.triageIdentifier.setTextColor(paper.getColor(R.color.c_text_secondary))
+        binding.triageWhy.setTextColor(paper.getColor(R.color.c_status_warning))
         binding.triageWhy.maxLines = if (isCompact) 3 else 4
         val blockGap: Int = resources.getDimensionPixelSize(if (isCompact) R.dimen.space_2 else R.dimen.space_4)
         setTopMargin(binding.triageIdentifier, blockGap)
         setTopMargin(binding.triageWhy, blockGap)
-        setTopMargin(binding.triageAlertToggle, blockGap)
     }
 
     private fun setTopMargin(view: View, top: Int): Unit {
@@ -230,19 +257,16 @@ class TriageCardView @JvmOverloads constructor(
     }
 
     private fun applyAlert(): Unit {
-        val hasAlert: Boolean = binding.triageAlertToggle.isVisible
-        binding.triageAlertCollapsed.isVisible = hasAlert && !isAlertExpanded && !isCompact
-        binding.triageAlertExpanded.isVisible = hasAlert && isAlertExpanded
+        binding.triageAlertExpanded.isVisible = binding.triageAlertToggle.isVisible && isAlertExpanded
         // ponytail: cap expanded alert lines so a long body cannot cover the action row. Upgrade: open the full alert in a sheet.
         binding.triageAlertText.maxLines = if (isCompact) COMPACT_ALERT_MAX_LINES else Int.MAX_VALUE
-        binding.triageAlertChevron.setImageResource(
-            if (isAlertExpanded) R.drawable.ic_chevron_down else R.drawable.ic_chevron_right
-        )
+        binding.triageAlertChevron.rotation = if (isAlertExpanded) EXPANDED_CHEVRON_DEGREES else 0f
         binding.triageAlertToggle.contentDescription = context.getString(R.string.component_original_alert)
     }
 
     private companion object {
         private const val MAX_CARD_ROTATION_DEGREES: Float = 4f
         private const val COMPACT_ALERT_MAX_LINES: Int = 4
+        private const val EXPANDED_CHEVRON_DEGREES: Float = 180f
     }
 }

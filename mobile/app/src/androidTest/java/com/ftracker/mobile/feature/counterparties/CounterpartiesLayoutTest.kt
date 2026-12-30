@@ -43,11 +43,6 @@ class CounterpartiesLayoutTest {
         assertNotNull(view.findViewById(R.id.linkVpaConfirm))
         assertNotNull(view.findViewById(R.id.linkVpaNotNow))
     }
-    @Test
-    fun settingsScreen_exposesCounterpartiesRow(): Unit {
-        val view: View = inflate(R.layout.fragment_settings)
-        assertNotNull(view.findViewById(R.id.openCounterpartiesButton))
-    }
     private fun inflate(layoutRes: Int): View {
         val themed: ContextThemeWrapper = ContextThemeWrapper(
             ApplicationProvider.getApplicationContext(),

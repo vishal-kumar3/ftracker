@@ -21,4 +21,6 @@ interface CounterpartyRepository {
     suspend fun countPastByVpa(vpa: String): Int
     suspend fun seenAsName(vpa: String): String?
     suspend fun create(displayName: String, kind: String): String?
+    suspend fun rename(id: String, name: String): Boolean = false
+    suspend fun undoRename(id: String, name: String): Boolean = false
 }

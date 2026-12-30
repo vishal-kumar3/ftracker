@@ -13,6 +13,31 @@
         android:paddingTop="@dimen/content_spacing"
         android:paddingEnd="@dimen/section_spacing">
 
+        <LinearLayout
+            android:id="@+id/categoryEditorHeader"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/categoryEditorTitle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:textAppearance="@style/TextAppearance.Ftracker.Title.L"
+                android:textColor="@color/c_text_primary" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/categoryEditorClose"
+                style="@style/Widget.Ftracker.Button.Icon"
+                android:layout_width="@dimen/size_touch_min"
+                android:layout_height="@dimen/size_touch_min"
+                android:contentDescription="@string/component_close"
+                app:icon="@drawable/ic_x" />
+        </LinearLayout>
+
         <TextView
             android:id="@+id/categoryLabelBody"
             android:layout_width="match_parent"
@@ -38,6 +63,16 @@
                 android:maxLength="24"
                 android:minHeight="@dimen/min_touch_target" />
         </com.google.android.material.textfield.TextInputLayout>
+
+        <TextView
+            android:id="@+id/categoryNameCount"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/space_4"
+            android:layout_marginTop="@dimen/space_4"
+            android:textAppearance="@style/TextAppearance.Ftracker.Caption"
+            android:textColor="@color/c_text_secondary"
+            android:visibility="gone" />
 
         <!-- Figma 2112:20172. Hidden for built-ins (rename only). -->
         <LinearLayout
@@ -125,6 +160,42 @@
                 android:minHeight="@dimen/min_touch_target"
                 android:text="@string/inbox_category_emoji_keyboard"
                 app:icon="@drawable/ic_keyboard" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/categoryEditorDeleteNote"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_12"
+            android:text="@string/organise_category_delete_note"
+            android:textAppearance="@style/TextAppearance.Ftracker.Body.S"
+            android:textColor="@color/c_text_secondary"
+            android:visibility="gone" />
+
+        <LinearLayout
+            android:id="@+id/categoryEditorActions"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_16"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/categoryDeleteButton"
+                style="@style/Widget.Ftracker.Button.Secondary.M"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minHeight="@dimen/size_touch_min"
+                android:text="@string/organise_category_delete" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/categorySaveButton"
+                style="@style/Widget.Ftracker.Button.Primary.M"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/space_8"
+                android:layout_weight="1"
+                android:minHeight="@dimen/size_touch_min" />
         </LinearLayout>
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

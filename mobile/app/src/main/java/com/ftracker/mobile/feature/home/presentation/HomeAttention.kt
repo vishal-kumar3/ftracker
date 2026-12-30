@@ -28,7 +28,7 @@ object HomeAttention {
         if (state.pendingCount > 0) {
             rows.add(HomeNeedsRow.INBOX)
         }
-        if (state.nextDue != null || state.dueAttentionCount > 0) {
+        if (state.dueAttentionCount > 0) {
             rows.add(HomeNeedsRow.DUES)
         }
         return rows
@@ -40,6 +40,7 @@ object HomeAttention {
             state.pendingCount == 0 &&
             state.nextDue == null &&
             state.dueAttentionCount == 0 &&
+            state.accounts.none { account -> account.isApproved && !account.isArchived } &&
             state.ledgerItems.isEmpty() &&
             state.ledgerQuery.isBlank()
     }

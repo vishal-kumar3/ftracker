@@ -16,19 +16,42 @@ class BudgetsRulesLayoutTest {
     fun budgetsScreen_exposesRowsAndSave(): Unit {
         val view: View = inflate(R.layout.fragment_budgets)
         assertNotNull(view.findViewById(R.id.budgetsToolbar))
+        assertNotNull(view.findViewById(R.id.budgetTotalText))
         assertNotNull(view.findViewById(R.id.budgetRows))
         assertNotNull(view.findViewById(R.id.saveBudgetsButton))
     }
 
     @Test
-    fun rulesScreen_exposesAddListAndSave(): Unit {
+    fun monthScreenExposesSectionsAndBudgetActions(): Unit {
+        val view: View = inflate(R.layout.fragment_month)
+        assertNotNull(view.findViewById(R.id.monthScopePicker))
+        assertNotNull(view.findViewById(R.id.monthWhatChangedTab))
+        assertNotNull(view.findViewById(R.id.monthBudgetsTab))
+        assertNotNull(view.findViewById(R.id.monthAddsUpTab))
+        assertNotNull(view.findViewById(R.id.monthBudgetRows))
+        assertNotNull(view.findViewById(R.id.monthBridgeLines))
+    }
+
+    @Test
+    fun rulesScreen_exposesListAndAddActions(): Unit {
         val view: View = inflate(R.layout.fragment_rules)
         assertNotNull(view.findViewById(R.id.rulesToolbar))
-        assertNotNull(view.findViewById(R.id.ruleMerchantInput))
-        assertNotNull(view.findViewById(R.id.ruleCategorySpinner))
+        assertNotNull(view.findViewById(R.id.rulesHelpText))
+        assertNotNull(view.findViewById(R.id.ruleListCard))
         assertNotNull(view.findViewById(R.id.addRuleButton))
         assertNotNull(view.findViewById(R.id.ruleRows))
-        assertNotNull(view.findViewById(R.id.saveRulesButton))
+        assertNotNull(view.findViewById(R.id.rulesEmptyText))
+    }
+
+    @Test
+    fun ruleEditor_exposesMatchCountAndSaveDeleteActions(): Unit {
+        val view: View = inflate(R.layout.sheet_rule_editor)
+        assertNotNull(view.findViewById(R.id.ruleEditorTitle))
+        assertNotNull(view.findViewById(R.id.ruleMerchantInput))
+        assertNotNull(view.findViewById(R.id.ruleCategoryChips))
+        assertNotNull(view.findViewById(R.id.ruleMatchesText))
+        assertNotNull(view.findViewById(R.id.ruleSaveButton))
+        assertNotNull(view.findViewById(R.id.ruleDeleteButton))
     }
 
     private fun inflate(layoutRes: Int): View {

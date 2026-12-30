@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ftracker.mobile.core.database.FtrackerDatabase
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
+import com.ftracker.mobile.feature.accounts.domain.AccountCreateRequest
 import com.ftracker.mobile.feature.accounts.domain.AccountStatementDay
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -160,5 +161,43 @@ class AccountRepositoryUpdateTest {
         val bank: AccountEntity = save(kind = "BANK")
         assertNull(bank.statementDay)
         assertEquals("{\"dining\":500}", bank.rewardCategoryJson)
+    }
+
+    @Test
+    fun accountColorCanBeCreatedAndUpdatedWhileNullKeepsExistingValue(): Unit = runTest {
+        repository.createAccount(
+            AccountCreateRequest(
+                id = "acc-colored",
+                displayName = "Test account",
+                kind = "BANK",
+                bankCode = "TEST",
+                lastDigits = "9876",
+                colorHex = "#8E2C59"
+            )
+        )
+        assertEquals("#8E2C59", database.accountDao().findAccountById("acc-colored")!!.colorHex)
+        assertTrue(
+            repository.updateAccount(
+                accountId = "acc-colored",
+                displayName = "Test account",
+                creditLimitMinor = null,
+                rewardBaseBps = null,
+                isArchived = false,
+                isApproved = true,
+                colorHex = "#1C6A5D"
+            )
+        )
+        assertEquals("#1C6A5D", database.accountDao().findAccountById("acc-colored")!!.colorHex)
+        assertTrue(
+            repository.updateAccount(
+                accountId = "acc-colored",
+                displayName = "Test account",
+                creditLimitMinor = null,
+                rewardBaseBps = null,
+                isArchived = false,
+                isApproved = true
+            )
+        )
+        assertEquals("#1C6A5D", database.accountDao().findAccountById("acc-colored")!!.colorHex)
     }
 }

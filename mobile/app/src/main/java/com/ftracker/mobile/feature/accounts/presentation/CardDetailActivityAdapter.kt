@@ -5,6 +5,7 @@ import android.view.ViewGroup
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
+import com.ftracker.mobile.R
 import com.ftracker.mobile.core.transactions.TransactionType
 import com.ftracker.mobile.core.ui.components.TransactionKind
 import com.ftracker.mobile.core.ui.components.TransactionRowModel
@@ -13,11 +14,12 @@ import com.ftracker.mobile.feature.home.presentation.HomeUiModels
 import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
 import com.ftracker.mobile.feature.transactions.domain.LedgerCategories
 import com.ftracker.mobile.feature.transactions.domain.TransactionTags
-import java.text.DateFormat
-import java.util.Date
+import com.ftracker.mobile.feature.insights.domain.SpendPeriod
+import java.time.format.DateTimeFormatter
 
 class CardDetailActivityAdapter(
-    private val onClick: (TransactionEntity) -> Unit
+    private val onClick: (TransactionEntity) -> Unit,
+    private val accountNameFor: (String?) -> String? = { null }
 ) : ListAdapter<TransactionEntity, CardDetailActivityAdapter.Holder>(Diff) {
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
         val binding: ItemHomeRecentBinding = ItemHomeRecentBinding.inflate(
@@ -25,7 +27,7 @@ class CardDetailActivityAdapter(
             parent,
             false
         )
-        return Holder(binding)
+        return Holder(binding, accountNameFor)
     }
 
     override fun onBindViewHolder(holder: Holder, position: Int): Unit {
@@ -35,16 +37,26 @@ class CardDetailActivityAdapter(
     }
 
     class Holder(
-        private val binding: ItemHomeRecentBinding
+        private val binding: ItemHomeRecentBinding,
+        private val accountNameFor: (String?) -> String?
     ) : RecyclerView.ViewHolder(binding.root) {
         fun bind(row: TransactionEntity): Unit {
             val type: TransactionType? = runCatching { TransactionType.valueOf(row.type) }.getOrNull()
             val tags: List<String> = TransactionTags.decode(row.tagsJson)
-            val title: String = row.merchantName?.takeIf { name: String -> name.isNotBlank() }
+            val title: String = if (type == TransactionType.TRANSFER) {
+                accountNameFor(row.accountId)?.takeIf { name: String -> name.isNotBlank() }
+                    ?: row.merchantName?.takeIf { name: String -> name.isNotBlank() }
+                    ?: binding.root.context.getString(HomeUiModels.kindTitleRes(type, tags, row.instrumentType))
+            } else {
+                row.merchantName?.takeIf { name: String -> name.isNotBlank() }
                 ?: row.categoryId?.let { id: String -> LedgerCategories.label(id) }
                 ?: binding.root.context.getString(HomeUiModels.kindTitleRes(type, tags, row.instrumentType))
-            val whenLabel: String = DateFormat.getDateInstance(DateFormat.MEDIUM)
-                .format(Date(row.occurredAtEpochMs))
+            }
+            val whenLabel: String = DateTimeFormatter.ofPattern(
+                "d MMM",
+                binding.root.resources.configuration.locales[0]
+            ).format(SpendPeriod.istDate(row.occurredAtEpochMs))
+            val detail: String? = row.categoryId?.let { id: String -> LedgerCategories.label(id) } ?: row.channel
             val kind: TransactionKind = when (type) {
                 TransactionType.CREDIT -> TransactionKind.CREDIT
                 TransactionType.TRANSFER -> TransactionKind.TRANSFER
@@ -53,7 +65,9 @@ class CardDetailActivityAdapter(
             binding.recentRow.bind(
                 TransactionRowModel(
                     title = title,
-                    subtitle = listOfNotNull(row.channel, whenLabel).joinToString(" · "),
+                    subtitle = detail?.let { text: String ->
+                        binding.root.context.getString(R.string.card_detail_row_meta, whenLabel, text)
+                    } ?: whenLabel,
                     amountMinor = row.amountMinor,
                     kind = kind,
                     categoryId = row.categoryId

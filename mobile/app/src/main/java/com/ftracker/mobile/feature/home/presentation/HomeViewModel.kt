@@ -20,6 +20,7 @@ import com.ftracker.mobile.feature.accounts.domain.DueTimelineGroup
 import com.ftracker.mobile.feature.accounts.domain.DueTimelineItem
 import com.ftracker.mobile.feature.budgets.domain.CategoryBudgetRow
 import com.ftracker.mobile.feature.budgets.domain.CategoryBudgetStore
+import com.ftracker.mobile.feature.home.domain.HomeDigest
 import com.ftracker.mobile.feature.home.domain.HomeLedgerItems
 import com.ftracker.mobile.feature.home.domain.PeriodSpend
 import com.ftracker.mobile.feature.insights.data.SpendChoicePreferences
@@ -94,6 +95,10 @@ class HomeViewModel(
                 )
                 val dueAttentionCount: Int = DueTimeline.countNeedsAttention(dueGroups)
                 val nextOpen: DueTimelineItem? = DueTimeline.nextOpenItem(dueGroups)
+                val dueTimelineItems: List<DueTimelineItem> = dueGroups
+                    .filter { group -> group.id != com.ftracker.mobile.feature.accounts.domain.DueGroupId.PAID }
+                    .flatMap { group -> group.items }
+                val mostUrgentAccountId: String? = DueTimeline.mostUrgentAccountId(statements, nowEpochMs)
                 val nextDue: HomeNextDue? = nextOpen?.account?.let { account ->
                     HomeNextDue(
                         accountDisplayName = account.displayName,
@@ -114,6 +119,8 @@ class HomeViewModel(
                     budgets = budgets,
                     dueAttentionCount = dueAttentionCount,
                     nextDue = nextDue,
+                    dueTimelineItems = dueTimelineItems,
+                    mostUrgentAccountId = mostUrgentAccountId,
                     accounts = editableAccounts,
                     nowEpochMs = nowEpochMs
                 )
@@ -184,6 +191,12 @@ class HomeViewModel(
                     insights = insights,
                     insightRows = base.transactions.filter { row -> row.id in insightIds }.associateBy { row -> row.id },
                     scopeName = scopeName,
+                    periodName = SpendLabels.period(
+                        resolved.period,
+                        labelDate,
+                        Locale.getDefault(),
+                        ResSpendLabelText(getApplication<Application>().resources)
+                    ),
                     scopeAccounts = scopeAccounts,
                     statementDays = scopeAccounts.mapNotNull { account ->
                         AccountStatementDay.resolve(account, base.statements)?.let { day: Int -> account.id to day }
@@ -193,11 +206,26 @@ class HomeViewModel(
                     } else {
                         emptyList()
                     },
+                    accountSpendMinor = base.accounts
+                        .filter { account -> account.isApproved && !account.isArchived }
+                        .associate { account ->
+                            account.id to PeriodSpend.fullPeriodSpendMinor(
+                                transactions = base.transactions,
+                                accounts = base.allAccounts,
+                                period = resolved.period,
+                                scope = SpendScope.Account(account.id),
+                                hideInvestments = active.hideInvestments
+                            )
+                        },
                     cyclelessCards = if (isCombined) {
                         CardCycles.withoutStatementDay(base.allAccounts, base.statements)
                     } else {
                         emptyList()
-                    }
+                    },
+                    digest = HomeDigest.compute(
+                        base.transactions, base.allAccounts, base.statements, active.scope, resolved.period,
+                        bridge, base.nowEpochMs, active.hideInvestments
+                    )
                 )
             }.collect { result ->
                 ledgerSource = result.transactions
@@ -208,6 +236,10 @@ class HomeViewModel(
                             dueAttentionCount = result.dueAttentionCount,
                             nextDue = result.nextDue,
                             accounts = result.accounts,
+                            categoryBudgets = result.budgets,
+                            dueTimelineItems = result.dueTimelineItems,
+                            mostUrgentAccountId = result.mostUrgentAccountId,
+                            accountSpendMinor = result.accountSpendMinor,
                             periodSpend = result.periodSpend,
                             nowEpochMs = result.nowEpochMs,
                             spendChoice = result.spendChoice,
@@ -217,10 +249,12 @@ class HomeViewModel(
                             insights = result.insights,
                             insightRows = result.insightRows,
                             scopeName = result.scopeName,
+                            periodName = result.periodName,
                             scopeAccounts = result.scopeAccounts,
                             statementDays = result.statementDays,
                             cardCycles = result.cardCycles,
-                            cyclelessCards = result.cyclelessCards
+                            cyclelessCards = result.cyclelessCards,
+                            digest = result.digest
                         )
                     )
                 }
@@ -355,6 +389,8 @@ class HomeViewModel(
         val budgets: List<CategoryBudgetRow> = emptyList(),
         val dueAttentionCount: Int,
         val nextDue: HomeNextDue?,
+        val dueTimelineItems: List<DueTimelineItem> = emptyList(),
+        val mostUrgentAccountId: String? = null,
         val accounts: List<AccountEntity>,
         val nowEpochMs: Long,
         val periodSpend: com.ftracker.mobile.feature.home.domain.PeriodSpendSummary? = null,
@@ -365,9 +401,12 @@ class HomeViewModel(
         val resolvedChoice: ResolvedSpendChoice? = null,
         val comparison: SpendComparisonResult? = null,
         val scopeName: String? = null,
+        val periodName: String = "",
         val scopeAccounts: List<AccountEntity> = emptyList(),
         val statementDays: Map<String, Int> = emptyMap(),
         val cardCycles: List<CardCycleRow> = emptyList(),
-        val cyclelessCards: List<AccountEntity> = emptyList()
+        val accountSpendMinor: Map<String, Long> = emptyMap(),
+        val cyclelessCards: List<AccountEntity> = emptyList(),
+        val digest: HomeDigest = HomeDigest()
     )
 }

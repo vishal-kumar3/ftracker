@@ -3,6 +3,7 @@ package com.ftracker.mobile.feature.home.domain
 import com.ftracker.mobile.feature.insights.domain.SpendPeriod
 import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.ZoneOffset
 import java.util.TimeZone
 import kotlin.test.Test
@@ -68,6 +69,34 @@ class HomeLedgerItemsTest {
         }
     }
 
+    @Test
+    fun amountSearchAcceptsRupeesAndFormattedRupees(): Unit {
+        val rows: List<TransactionEntity> = listOf(
+            txn("whole", "A", ist(2026, 7, 1, 10, 0), amountMinor = 34_900L),
+            txn("paise", "B", ist(2026, 7, 2, 10, 0), amountMinor = 34_950L),
+            txn("grouped", "C", ist(2026, 7, 3, 10, 0), amountMinor = 120_000L)
+        )
+        fun matchingIds(query: String): List<String> =
+            HomeLedgerItems.forPeriod(rows, query, 0L, Long.MAX_VALUE).map { row -> row.id }
+        assertEquals(listOf("whole"), matchingIds("349"))
+        assertEquals(listOf("paise"), matchingIds("349.50"))
+        assertEquals(listOf("grouped"), matchingIds("₹1,200"))
+    }
+
+    @Test
+    fun monthsWithRowsAreDistinctAndNewestFirstInIst(): Unit {
+        val rows: List<TransactionEntity> = listOf(
+            txn("july-late", "A", ist(2026, 7, 31, 23, 30)),
+            txn("august-early", "B", ist(2026, 8, 1, 0, 30)),
+            txn("august-again", "C", ist(2026, 8, 15, 10, 0)),
+            txn("unreviewed", "D", ist(2026, 9, 1, 0, 0), isReviewed = false)
+        )
+        assertEquals(
+            listOf(YearMonth.of(2026, 8), YearMonth.of(2026, 7)),
+            HomeLedgerItems.monthsWithRows(rows)
+        )
+    }
+
     private fun ist(y: Int, m: Int, d: Int, h: Int, min: Int): Long =
         LocalDate.of(y, m, d).atTime(h, min).atZone(SpendPeriod.IST).toInstant().toEpochMilli()
 
@@ -76,14 +105,15 @@ class HomeLedgerItemsTest {
         merchantName: String,
         occurredAtEpochMs: Long,
         isReviewed: Boolean = true,
-        categoryId: String? = null
+        categoryId: String? = null,
+        amountMinor: Long = 500_00L
     ): TransactionEntity {
         return TransactionEntity(
             id = id,
             sourceAlertId = "alert-$id",
             sourceBankCode = "HDFC",
             type = "DEBIT",
-            amountMinor = 500_00L,
+            amountMinor = amountMinor,
             currencyCode = "INR",
             channel = "UPI",
             instrumentType = "UNKNOWN",

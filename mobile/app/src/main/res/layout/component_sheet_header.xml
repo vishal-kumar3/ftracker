@@ -30,25 +30,23 @@
 
         <FrameLayout
             android:id="@+id/sheetClose"
-            android:layout_width="@dimen/size_touch_min"
+            android:layout_width="wrap_content"
             android:layout_height="@dimen/size_touch_min"
-            android:contentDescription="@string/component_close">
+            android:contentDescription="@string/component_close"
+            android:focusable="true"
+            android:importantForAccessibility="yes"
+            android:minWidth="@dimen/size_touch_min"
+            android:paddingStart="@dimen/space_8"
+            android:paddingEnd="@dimen/space_8">
 
-            <FrameLayout
-                android:layout_width="@dimen/comp_tile_md"
-                android:layout_height="@dimen/comp_tile_md"
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
                 android:layout_gravity="center"
-                android:background="@drawable/bg_component_oval"
-                android:backgroundTint="@color/c_surface_sunken">
-
-                <ImageView
-                    android:layout_width="@dimen/comp_icon_md"
-                    android:layout_height="@dimen/comp_icon_md"
-                    android:layout_gravity="center"
-                    android:importantForAccessibility="no"
-                    android:src="@drawable/ic_x"
-                    app:tint="@color/c_text_primary" />
-            </FrameLayout>
+                android:importantForAccessibility="no"
+                android:text="@string/component_close"
+                android:textAppearance="@style/TextAppearance.Ftracker.Label.L"
+                android:textColor="@color/c_text_primary" />
         </FrameLayout>
     </LinearLayout>
 </merge>

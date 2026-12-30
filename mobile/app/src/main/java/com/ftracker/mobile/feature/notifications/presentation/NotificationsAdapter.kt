@@ -9,7 +9,7 @@ import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.ftracker.mobile.R
-import com.ftracker.mobile.core.transactions.TransactionChannel
+import com.ftracker.mobile.core.transactions.TransactionType
 import com.ftracker.mobile.core.ui.MoneyFormats
 import com.ftracker.mobile.databinding.ItemNotificationBinding
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
@@ -26,12 +26,23 @@ class NotificationsAdapter(
     private val onToggleSelection: (String) -> Unit,
     private val onWhichAccount: (TransactionInboxItem) -> Unit,
     private val onPayee: (TransactionInboxItem) -> Unit = {},
+    private val onNotDuplicate: (String) -> Unit = {},
+    private val onSameAsDuplicate: (String) -> Unit = {},
     private val onActionHaptic: (View) -> Unit = { }
 ) : ListAdapter<TransactionInboxItem, NotificationsAdapter.NotificationViewHolder>(DiffCallback) {
     var isSelecting: Boolean = false
         private set
     var selectedAlertIds: Set<String> = emptySet()
         private set
+
+    private var categoryLabels: Map<String, String> = emptyMap()
+
+    fun setCategoryLabels(labels: Map<String, String>): Unit {
+        if (categoryLabels != labels) {
+            categoryLabels = labels
+            notifyDataSetChanged()
+        }
+    }
 
     fun setSelectionState(isSelecting: Boolean, selectedAlertIds: Set<String>): Unit {
         val changed: Boolean = this.isSelecting != isSelecting || this.selectedAlertIds != selectedAlertIds
@@ -58,12 +69,14 @@ class NotificationsAdapter(
             onToggleSelection,
             onWhichAccount,
             onPayee,
+            onNotDuplicate,
+            onSameAsDuplicate,
             onActionHaptic
         )
     }
 
     override fun onBindViewHolder(holder: NotificationViewHolder, position: Int): Unit {
-        holder.bind(getItem(position), isSelecting, selectedAlertIds)
+        holder.bind(getItem(position), isSelecting, selectedAlertIds, categoryLabels[getItem(position).alertId])
     }
 
     class NotificationViewHolder(
@@ -76,12 +89,15 @@ class NotificationsAdapter(
         private val onToggleSelection: (String) -> Unit,
         private val onWhichAccount: (TransactionInboxItem) -> Unit,
         private val onPayee: (TransactionInboxItem) -> Unit,
+        private val onNotDuplicate: (String) -> Unit,
+        private val onSameAsDuplicate: (String) -> Unit,
         private val onActionHaptic: (View) -> Unit
     ) : RecyclerView.ViewHolder(binding.root) {
         fun bind(
             item: TransactionInboxItem,
             isSelecting: Boolean,
-            selectedAlertIds: Set<String>
+            selectedAlertIds: Set<String>,
+            categoryLabel: String?
         ): Unit {
             val merchant: String = item.merchantName?.takeIf { value -> value.isNotBlank() }
                 ?: item.title.ifBlank {
@@ -112,7 +128,7 @@ class NotificationsAdapter(
                     )
                 )
             }
-            binding.metaText.text = formatMeta(item)
+            binding.metaText.text = formatMeta(item, categoryLabel)
             binding.accountGuessText.text = formatAccountGuess(item)
             val isLowConfidence: Boolean = (item.confidence ?: 1.0) < LOW_CONFIDENCE_THRESHOLD
             binding.confidenceText.isVisible = isLowConfidence
@@ -120,6 +136,8 @@ class NotificationsAdapter(
                 binding.confidenceText.text = formatConfidence(item)
             }
             binding.statusChip.text = formatStatus(item)
+            binding.statusChip.isVisible = !item.hasParsedTransaction || item.isPossibleDuplicate ||
+                item.isReviewed || isLowConfidence
             binding.rawBodyText.text = InboxRawAlert.format(
                 item = item,
                 unknownFallback = binding.root.context.getString(R.string.accounts_digits_unknown),
@@ -140,14 +158,26 @@ class NotificationsAdapter(
             }
             binding.selectCheckBox.isVisible = isSelecting
             binding.selectCheckBox.isChecked = item.alertId in selectedAlertIds
-            binding.actionsRow.isVisible = !isSelecting
+            binding.selectCheckBox.setOnClickListener {
+                onToggleSelection(item.alertId)
+            }
+            binding.actionsRow.isVisible = !isSelecting && !item.isPossibleDuplicate
+            binding.duplicateActionsRow.isVisible = !isSelecting && item.isPossibleDuplicate
             binding.rawToggle.isVisible = !isSelecting
             val canReview: Boolean = item.transactionId != null && !item.isReviewed
-            binding.approveButton.isVisible = canReview
-            binding.editButton.isVisible = canReview
-            binding.rejectButton.isVisible = canReview
             binding.dismissButton.isVisible = !canReview
             binding.teachButton.isVisible = !canReview && !item.hasParsedTransaction
+            binding.approveButton.isVisible = canReview && !item.isPossibleDuplicate
+            binding.editButton.isVisible = canReview && !item.isPossibleDuplicate
+            binding.rejectButton.isVisible = canReview && !item.isPossibleDuplicate
+            binding.twoSpendsButton.setOnClickListener { button ->
+                onActionHaptic(button)
+                item.transactionId?.let(onNotDuplicate)
+            }
+            binding.sameSpendButton.setOnClickListener { button ->
+                onActionHaptic(button)
+                item.transactionId?.let(onSameAsDuplicate)
+            }
             val needsAccount: Boolean =
                 canReview && item.accountId == null &&
                     item.instrumentType == "CARD" && !item.instrumentLastDigits.isNullOrBlank()
@@ -208,24 +238,23 @@ class NotificationsAdapter(
             }
         }
 
-        private fun formatMeta(item: TransactionInboxItem): String {
-            val dateFormat: DateFormat = if (item.isTimeUnknown) {
-                DateFormat.getDateInstance(DateFormat.SHORT)
+        private fun formatMeta(item: TransactionInboxItem, categoryLabel: String?): String {
+            val context = binding.root.context
+            val time: String = if (item.isTimeUnknown) {
+                DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(item.occurredAtEpochMs))
             } else {
-                DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT)
+                InboxUiModels.timeLabel(item.occurredAtEpochMs, System.currentTimeMillis()) { id, args ->
+                    context.getString(id, *args)
+                }
             }
-            val time: String = dateFormat.format(Date(item.occurredAtEpochMs))
-            val channel: String? = item.channel
-                ?.takeIf { value -> value != TransactionChannel.UNKNOWN }
-                ?.name
-            val digits: String? = item.instrumentLastDigits
-            return listOfNotNull(
-                time,
-                digits?.let { value ->
-                    binding.root.context.getString(R.string.accounts_digits_masked, value)
-                },
-                channel
-            ).joinToString(" · ")
+            val category: String? = categoryLabel
+                ?: context.getString(R.string.inbox_s8_no_category)
+                    .takeIf { item.hasParsedTransaction && item.type == TransactionType.DEBIT }
+            return if (category == null) {
+                time
+            } else {
+                context.getString(R.string.inbox_s8_list_meta, category, time.replaceFirstChar { it.lowercase() })
+            }
         }
 
         private fun formatAccountGuess(item: TransactionInboxItem): String {

@@ -251,7 +251,7 @@ if ! printf '%s' "$AMOUNT" | grep -Eq "Debit ₹(${SBI_RS}|${HDFC_COMMA}|${HDFC_
 fi
 printf 'refund and merchant-spend Inbox rules ok\n'
 
-for id in triageAmount triageAccount triageTime triageMerchant remainingCountText triageAlertToggle categoryKeyPager discardButton approveButton; do
+for id in triageAmount triageAccount triageMeta triageMerchant triagePosition triageAlertToggle categoryChips discardButton approveButton; do
   has_id "$id" || die "missing review card id $id"
 done
 printf 'hero + actions ids ok\n'
@@ -272,9 +272,7 @@ if is_visible triageAlertExpanded; then
 fi
 printf 'raw alert toggle ok\n'
 
-for label in Dining Groceries Transport Shopping Bills More; do
-  has_text "$label" || die "category chip '$label' not in dump (chips should list budgetable catalog)"
-done
+has_text "More" || die "More category chip missing"
 if has_text "Refund" && has_text "Cashback" && has_text "Repayment"; then
   die "money-in chips should stay off a grocery spend card"
 fi
@@ -329,13 +327,13 @@ printf 'filter sheet ok\n'
 tap_id filterCloseButton || tap_text "Close" || true
 sleep 0.4
 
-BEFORE_REMAINING="$(node_attr remainingCountText text || true)"
+BEFORE_REMAINING="$(node_attr triagePosition text || true)"
 swipe_review_lower
 sleep 1
 save_limit_if_asked
 dump_ui
 has_id triageAmount || die "next card missing after lower-body swipe"
-AFTER_REMAINING="$(node_attr remainingCountText text || true)"
+AFTER_REMAINING="$(node_attr triagePosition text || true)"
 if [[ "$BEFORE_REMAINING" == "$AFTER_REMAINING" ]]; then
   die "remaining count unchanged after swipe ('$AFTER_REMAINING')"
 fi

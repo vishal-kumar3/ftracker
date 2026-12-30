@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Widget.Addedit.Chip" parent="Widget.Ftracker.Chip.Filter">
+        <item name="chipBackgroundColor">@color/addedit_chip_bg</item>
+        <item name="chipStrokeWidth">0dp</item>
+        <item name="android:textColor">@color/addedit_chip_fg</item>
+        <item name="chipIconTint">@color/addedit_chip_fg</item>
+        <item name="chipIconSize">@dimen/comp_icon_md</item>
+        <item name="iconStartPadding">@dimen/space_2</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.Addedit.Pill</item>
+    </style>
+
+    <style name="ShapeAppearance.Addedit.Pill" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">50%</item>
+    </style>
+
+    <style name="Widget.Addedit.Segment" parent="Widget.Material3.Button.TextButton">
+        <item name="android:checkable">true</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:minHeight">@dimen/size_touch_min</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:textAppearance">@style/TextAppearance.Ftracker.Label.M</item>
+        <item name="android:textColor">@color/addedit_segment_fg</item>
+        <item name="backgroundTint">@color/addedit_segment_bg</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.Addedit.Pill</item>
+    </style>
+
+    <style name="Widget.Addedit.HeaderButton" parent="">
+        <item name="android:layout_width">@dimen/size_touch_min</item>
+        <item name="android:layout_height">@dimen/size_touch_min</item>
+        <item name="android:background">@drawable/bg_addedit_circle</item>
+        <item name="android:padding">@dimen/space_12</item>
+    </style>
+
+    <style name="ShapeAppearance.Addedit.Art" parent="">
+        <item name="cornerSize">@dimen/space_4</item>
+    </style>
+</resources>

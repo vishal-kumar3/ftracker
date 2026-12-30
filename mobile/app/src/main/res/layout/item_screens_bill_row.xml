@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="?attr/selectableItemBackground"
+    android:focusable="true"
+    android:gravity="center_vertical"
+    android:minHeight="@dimen/screens_row_min_height"
+    android:orientation="horizontal"
+    android:paddingHorizontal="@dimen/space_16"
+    android:paddingVertical="@dimen/space_12">
+
+    <com.google.android.material.imageview.ShapeableImageView
+        android:id="@+id/billSwatch"
+        android:layout_width="@dimen/screens_swatch_width"
+        android:layout_height="@dimen/screens_swatch_height"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        app:shapeAppearanceOverlay="@style/ShapeAppearance.Material3.Corner.Small" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="@dimen/space_12"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/billName"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.Ftracker.Label.L"
+            android:textColor="@color/c_text_primary"
+            tools:text="Sample Ace" />
+
+        <TextView
+            android:id="@+id/billDetail"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.Ftracker.Body.S"
+            android:textColor="@color/c_text_secondary"
+            tools:text="Friday 8 January" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/billAmount"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:textAppearance="@style/TextAppearance.Ftracker.Label.L"
+        android:textColor="@color/c_text_primary"
+        tools:text="₹8,902" />
+
+    <ImageView
+        android:id="@+id/billTrailing"
+        android:layout_width="@dimen/space_20"
+        android:layout_height="@dimen/space_20"
+        android:layout_marginStart="@dimen/space_8"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_chevron_right"
+        app:tint="@color/c_text_secondary" />
+</LinearLayout>

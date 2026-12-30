@@ -193,3 +193,5 @@ P0/P1/P0b are done, so these are in scope. Work the first unchecked slice. Sampl
 - [ ] **P2-D1 · Due-reminder reliability under Doze (exact alarm or WorkManager) (Sonnet · build)**
 - [ ] **P2-E1 · Per-category reward rate editor; move CSV export out of the Inbox overflow (Sonnet · build)**
 - [x] Display formatting without `Double` in `MoneyFormats` (cosmetic; storage is already `Long` paise).
+- [ ] **P2-UI1 · "Open my UPI app" hand-off on Record payment (Sonnet · build)** — blocked: no UPI integration yet; pick only when Harsh asks.  
+  Opens the UPI app with nothing filled in; Ftracker never moves money. Figma: "Later / TODO" section of the Revamp v3 pages.

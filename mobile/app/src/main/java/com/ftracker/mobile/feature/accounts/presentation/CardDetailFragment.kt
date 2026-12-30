@@ -1,14 +1,13 @@
 package com.ftracker.mobile.feature.accounts.presentation
 
-import com.ftracker.mobile.feature.transactions.presentation.LedgerItems
-import com.ftracker.mobile.feature.transactions.presentation.EditTransactionDialog
-import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
-import com.ftracker.mobile.feature.accounts.domain.AccountStatementDay
 import android.os.Bundle
 import android.view.LayoutInflater
+import android.view.Menu
+import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ArrayAdapter
+import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.core.os.bundleOf
 import androidx.core.view.ViewCompat
@@ -23,50 +22,72 @@ import com.ftracker.mobile.R
 import com.ftracker.mobile.core.ui.HapticFeedbacks
 import com.ftracker.mobile.core.ui.MoneyFormats
 import com.ftracker.mobile.core.ui.showAnchoredSnackbar
-import com.ftracker.mobile.databinding.DialogEditAccountBinding
+import com.ftracker.mobile.core.ui.components.SheetHeaderView
 import com.ftracker.mobile.databinding.DialogPointValueBinding
-import com.ftracker.mobile.databinding.DialogUtilizationTargetBinding
-import com.ftracker.mobile.feature.accounts.data.local.UtilizationTarget
 import com.ftracker.mobile.databinding.DialogRewardEntryBinding
+import com.ftracker.mobile.databinding.DialogUtilizationTargetBinding
 import com.ftracker.mobile.databinding.FragmentCardDetailBinding
 import com.ftracker.mobile.databinding.ItemRewardEntryBinding
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
+import com.ftracker.mobile.feature.accounts.data.local.CardStatementEntity
 import com.ftracker.mobile.feature.accounts.data.local.RewardEntryEntity
-import com.ftracker.mobile.feature.accounts.domain.AccountApproval
+import com.ftracker.mobile.feature.accounts.data.local.StatementSummaryEntity
+import com.ftracker.mobile.feature.accounts.data.local.UtilizationTarget
+import com.ftracker.mobile.feature.accounts.domain.CardLook
 import com.ftracker.mobile.feature.accounts.domain.CardRewards
 import com.ftracker.mobile.feature.accounts.domain.RewardsSummary
+import com.ftracker.mobile.feature.accounts.domain.AccountStatementDay
 import com.ftracker.mobile.feature.accounts.domain.StatementCost
-import com.ftracker.mobile.feature.accounts.data.local.StatementSummaryEntity
 import com.ftracker.mobile.feature.insights.domain.SpendLabels
 import com.ftracker.mobile.feature.insights.domain.SpendPeriod
-import com.google.android.material.datepicker.MaterialDatePicker
+import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
+import com.ftracker.mobile.feature.transactions.domain.LedgerCategories
+import com.ftracker.mobile.feature.transactions.presentation.EditTransactionDialog
+import com.ftracker.mobile.feature.transactions.presentation.LedgerItems
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
-import com.google.android.material.chip.Chip
-import com.google.android.material.chip.ChipGroup
+import com.ftracker.mobile.databinding.ItemScreensCategoryTileBinding
+import com.ftracker.mobile.core.ui.components.CategoryVisuals
+import com.ftracker.mobile.core.ui.components.ListRowModel
+import com.ftracker.mobile.core.ui.components.ListRowTrailing
+import com.ftracker.mobile.core.ui.components.ListRowView
+import com.google.android.material.datepicker.MaterialDatePicker
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import android.widget.Spinner
+import java.math.BigDecimal
+import java.math.RoundingMode
 import java.text.NumberFormat
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
-import android.widget.LinearLayout
+import java.time.temporal.ChronoUnit
 import java.util.Locale
 import kotlinx.coroutines.launch
-import java.math.BigDecimal
-import java.math.RoundingMode
-import java.text.DateFormat
-import java.util.Date
 
 class CardDetailFragment : Fragment() {
     private var binding: FragmentCardDetailBinding? = null
     private val viewModel: CardDetailViewModel by viewModels()
-    private val activityAdapter: CardDetailActivityAdapter = CardDetailActivityAdapter { row ->
-        showActivityEditDialog(row)
+    private val accountNameFor: (String?) -> String? = { accountId ->
+        viewModel.uiState.value.accounts.firstOrNull { account -> account.id == accountId }?.displayName
     }
-    private val statementsAdapter: CardDetailStatementsAdapter = CardDetailStatementsAdapter()
+    private val activityAdapter: CardDetailActivityAdapter = CardDetailActivityAdapter(
+        onClick = ::showActivityEditDialog,
+        accountNameFor = accountNameFor
+    )
+    private val sinceBillAdapter: CardDetailActivityAdapter = CardDetailActivityAdapter(
+        onClick = ::showActivityEditDialog,
+        accountNameFor = accountNameFor
+    )
+    private val paymentAdapter: CardDetailActivityAdapter = CardDetailActivityAdapter(
+        onClick = ::showActivityEditDialog,
+        accountNameFor = accountNameFor
+    )
+    private val statementsAdapter: CardDetailStatementsAdapter = CardDetailStatementsAdapter { statement ->
+        viewModel.selectBillOption("statement:${statement.id}")
+    }
+    private var activeTabId: Int = R.id.tabSpends
+    private var isShowingPoints: Boolean = false
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -83,24 +104,71 @@ class CardDetailFragment : Fragment() {
         viewBinding.cardDetailToolbar.setNavigationOnClickListener {
             findNavController().popBackStack()
         }
+        val optionsItem: MenuItem = viewBinding.cardDetailToolbar.menu.add(
+            Menu.NONE,
+            MENU_OPTIONS,
+            Menu.NONE,
+            R.string.card_detail_options
+        ).apply {
+            setIcon(R.drawable.ic_card_more)
+            setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
+            contentDescription = getString(R.string.card_detail_options)
+        }
+        viewBinding.cardDetailToolbar.setNavigationIconTint(
+            requireContext().getColor(R.color.c_text_on_hero)
+        )
+        viewBinding.cardDetailToolbar.setOnMenuItemClickListener { item ->
+            if (item.itemId == optionsItem.itemId) {
+                showOptionsSheet()
+                true
+            } else {
+                false
+            }
+        }
+        viewBinding.pointsToolbar.setNavigationOnClickListener { showPointsScreen(false) }
         viewBinding.activityList.adapter = activityAdapter
+        viewBinding.sinceLastBillList.adapter = sinceBillAdapter
+        viewBinding.paymentHistoryList.adapter = paymentAdapter
+        viewBinding.statementsList.adapter = statementsAdapter
         viewBinding.activityMoreButton.setOnClickListener { button ->
             HapticFeedbacks.performClick(button)
             viewModel.onEvent(AccountsEvent.LoadMoreActivity)
         }
-        viewBinding.statementsList.adapter = statementsAdapter
+        viewBinding.billPickerButton.setOnClickListener { showBillPicker() }
+        viewBinding.accountDetailTabs.setOnCheckedChangeListener { _, checkedId ->
+            activeTabId = checkedId
+            renderTab(viewModel.uiState.value)
+        }
+        viewBinding.pointsToolbar.setSubtitle(R.string.card_detail_points_value_unknown)
+        viewBinding.mergeCardRow.setOnClickListener { row ->
+            HapticFeedbacks.performClick(row)
+            val state: CardDetailUiState = viewModel.uiState.value
+            val account: AccountEntity = state.account ?: return@setOnClickListener
+            showMergePicker(account, state.accounts)
+        }
         viewBinding.editAccountButton.setOnClickListener { button ->
             HapticFeedbacks.performClick(button)
-            val account: AccountEntity = viewModel.uiState.value.account ?: return@setOnClickListener
-            showEditDialog(account)
+            showEditAccount()
+        }
+        viewBinding.editAccountButtonBank.setOnClickListener { button ->
+            HapticFeedbacks.performClick(button)
+            showEditAccount()
         }
         viewBinding.accountIdentifiersButton.setOnClickListener { button ->
             HapticFeedbacks.performClick(button)
-            val account: AccountEntity = viewModel.uiState.value.account ?: return@setOnClickListener
-            findNavController().navigate(
-                R.id.action_cardDetail_to_accountIdentifiers,
-                bundleOf(AccountIdentifiersFragment.ARG_ACCOUNT_ID to account.id)
-            )
+            openAccountIdentifiers()
+        }
+        viewBinding.accountIdentifiersButtonBank.setOnClickListener { button ->
+            HapticFeedbacks.performClick(button)
+            openAccountIdentifiers()
+        }
+        viewBinding.billDayButton.setOnClickListener { button ->
+            HapticFeedbacks.performClick(button)
+            showEditAccount()
+        }
+        viewBinding.pointsSummaryButton.setOnClickListener { button ->
+            HapticFeedbacks.performClick(button)
+            showPointsScreen(true)
         }
         viewBinding.utilizationTargetButton.setOnClickListener { button ->
             HapticFeedbacks.performClick(button)
@@ -118,9 +186,9 @@ class CardDetailFragment : Fragment() {
         }
         viewBinding.markPaidButton.setOnClickListener { button ->
             HapticFeedbacks.performConfirm(button)
-            val statementId: String = viewModel.uiState.value.metrics?.openStatementId
+            val statementId: String = viewModel.uiState.value.selectedBill?.option?.statement?.id
                 ?: return@setOnClickListener
-            viewModel.onEvent(AccountsEvent.MarkStatementPaid(statementId))
+            RecordPaymentSheet.show(parentFragmentManager, statementId)
         }
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -130,19 +198,23 @@ class CardDetailFragment : Fragment() {
                 launch {
                     viewModel.effects.collect { effect ->
                         when (effect) {
-                            is AccountsEffect.MergeConflict -> Unit // Merges are handled on the Accounts screen.
-                            is AccountsEffect.ShowMessage -> showAnchoredSnackbar(effect.messageResId)
-                            is AccountsEffect.StatementMarkedPaid -> {
-                                showAnchoredSnackbar(
-                                    messageResId = R.string.card_detail_marked_paid,
-                                    actionLabelRes = R.string.action_undo_paid,
-                                    onAction = {
-                                        viewModel.onEvent(
-                                            AccountsEvent.ReopenStatement(effect.statementId)
-                                        )
-                                    }
-                                )
+                            is AccountsEffect.MergeConflict -> {
+                                val date: String = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
+                                    .withLocale(resources.configuration.locales[0])
+                                    .format(SpendPeriod.istDate(effect.periodEndEpochMs))
+                                MaterialAlertDialogBuilder(requireContext())
+                                    .setMessage(getString(R.string.card_merge_conflict, date))
+                                    .setPositiveButton(R.string.edit_save_account, null)
+                                    .show()
                             }
+                            is AccountsEffect.ShowMessage -> showAnchoredSnackbar(effect.messageResId)
+                            is AccountsEffect.StatementMarkedPaid -> showAnchoredSnackbar(
+                                messageResId = R.string.card_detail_marked_paid,
+                                actionLabelRes = R.string.action_undo_paid,
+                                onAction = {
+                                    viewModel.onEvent(AccountsEvent.UndoMarkPaid(effect.previous))
+                                }
+                            )
                             is AccountsEffect.ActivityTransactionDeleted -> showAnchoredSnackbar(
                                 messageResId = R.string.transaction_deleted,
                                 actionLabelRes = R.string.action_undo,
@@ -179,101 +251,400 @@ class CardDetailFragment : Fragment() {
             findNavController().popBackStack()
             return
         }
+        val isCard: Boolean = account.kind == "CREDIT_CARD"
+        val locale: Locale = resources.configuration.locales[0]
+        val nowEpochMs: Long = System.currentTimeMillis()
+        val art: Int = when (CardLook.of(account.colorHex, account.id)) {
+            CardLook.INK -> R.drawable.art_card_ink
+            CardLook.PLUM -> R.drawable.art_card_plum
+            CardLook.EMBER -> R.drawable.art_card_ember
+            CardLook.TEAL -> R.drawable.art_card_teal
+        }
+        viewBinding.accountArt.setBackgroundResource(art)
         viewBinding.cardNameText.text = account.displayName
-        viewBinding.cardDetailToolbar.title = account.displayName
         ViewCompat.setAccessibilityHeading(viewBinding.cardNameText, true)
-        val metaParts: MutableList<String> = mutableListOf(
-            AccountCopy.kindAndDigits(requireContext(), account.kind, account.lastDigits)
+        val bankOrKind: String = account.bankCode?.takeIf { value -> value.isNotBlank() }
+            ?: AccountCopy.kindLabel(requireContext(), account.kind)
+        viewBinding.cardMetaText.text = getString(
+            R.string.card_detail_art_meta,
+            bankOrKind,
+            account.lastDigits.orEmpty()
         )
-        account.bankCode?.takeIf { value -> value.isNotBlank() }?.let { bank ->
-            metaParts.add(bank)
-        }
-        viewBinding.cardMetaText.text = metaParts.joinToString(" · ")
-        val metrics = state.metrics
-        val outstanding: Long? = metrics?.outstandingMinor
-        viewBinding.summaryOutstandingText.text = if (outstanding != null) {
-            MoneyFormats.formatAbsolute(outstanding, account.currencyCode)
+        viewBinding.cardMetaText.isVisible = viewBinding.cardMetaText.text.toString() != account.displayName
+        viewBinding.tabPayments.text = getString(
+            if (isCard) R.string.card_detail_tab_payments else R.string.card_detail_tab_in_out
+        )
+        viewBinding.tabCard.text = getString(
+            if (isCard) R.string.card_detail_tab_card else R.string.card_detail_tab_account
+        )
+        viewBinding.tabPayments.isVisible = true
+        viewBinding.billPickerButton.isVisible = true
+        viewBinding.billPickerButton.isClickable = isCard
+        viewBinding.billPickerButton.isFocusable = isCard
+        viewBinding.billPickerButton.text = if (isCard) {
+            billPickerLabel(state, locale)
         } else {
-            getString(R.string.card_detail_outstanding_none)
+            val month: String = DateTimeFormatter.ofPattern("MMMM", locale)
+                .format(SpendPeriod.istDate(nowEpochMs))
+            getString(R.string.card_detail_bank_spent_in, month)
         }
-        val parts: MutableList<String> = mutableListOf()
-        metrics?.nextDueEpochMs?.let { dueAt ->
-            val dueLabel: String = DateFormat.getDateInstance(DateFormat.MEDIUM)
-                .format(Date(dueAt))
-            parts.add(
-                getString(
-                    R.string.accounts_next_due_format,
-                    dueLabel,
-                    AccountCopy.statementStatusLabel(requireContext(), metrics.nextDueStatus.orEmpty())
-                )
+        viewBinding.summaryOutstandingText.text = if (isCard) {
+            val amountMinor: Long = state.selectedBill?.amountMinor
+                ?: state.metrics?.outstandingMinor
+                ?: 0L
+            MoneyFormats.formatAbsolute(amountMinor, account.currencyCode)
+        } else {
+            MoneyFormats.formatAbsolute(state.bankSpendMinor, account.currencyCode)
+        }
+        viewBinding.markPaidButton.isVisible = isCard &&
+            state.selectedBill?.option?.statement?.let { row ->
+                row.status != "PAID" && (row.totalDueMinor - row.paidMinor) > 0L
+            } == true
+        viewBinding.markPaidButton.contentDescription = getString(R.string.card_detail_paid_cta_full)
+        if (isCard) {
+            val statement: CardStatementEntity? = state.selectedBill?.option?.statement
+            viewBinding.summaryMetricsText.isVisible = true
+            viewBinding.summaryMetricsText.text = billSummary(state, statement, locale)
+        } else {
+            viewBinding.summaryMetricsText.isVisible = true
+            viewBinding.summaryMetricsText.text = getString(R.string.card_detail_bank_moves_hint)
+            viewBinding.bankMoneyInRow.bindValue(
+                R.string.card_detail_bank_money_in_row,
+                null,
+                R.drawable.ic_arrow_down_left,
+                MoneyFormats.formatAbsolute(state.bankMoneyInMinor, account.currencyCode)
             )
-        }
-        metrics?.utilizationPct?.let { pct ->
-            parts.add(getString(R.string.accounts_utilization_format, pct))
-        }
-        metrics?.availableMinor?.let { available ->
-            parts.add(
-                getString(
-                    R.string.card_detail_available_format,
-                    MoneyFormats.formatAbsolute(available, account.currencyCode)
-                )
+            viewBinding.bankSpentRow.bindValue(
+                R.string.card_detail_bank_spent_row,
+                null,
+                R.drawable.ic_receipt,
+                MoneyFormats.formatAbsolute(state.bankSpendMinor, account.currencyCode)
             )
-        }
-        if (state.estimatedRewardsMtdMinor > 0L) {
-            parts.add(
-                getString(
-                    R.string.card_detail_rewards_mtd_format,
-                    MoneyFormats.formatAbsolute(state.estimatedRewardsMtdMinor, account.currencyCode)
-                )
+            viewBinding.bankCardBillsRow.bindValue(
+                R.string.card_detail_bank_card_bills_row,
+                R.string.card_detail_bank_card_bills_hint,
+                R.drawable.ic_wallet,
+                MoneyFormats.formatAbsolute(state.bankCardBillsMinor, account.currencyCode)
             )
+            viewBinding.bankTransfersRow.bindValue(
+                R.string.card_detail_bank_transfers_row,
+                R.string.card_detail_bank_transfers_hint,
+                R.drawable.ic_arrow_left_right,
+                MoneyFormats.formatAbsolute(state.bankOtherTransfersMinor, account.currencyCode)
+            )
+            viewBinding.activityTitle.text = getString(R.string.card_detail_activity_title_bank)
+            viewBinding.activityEmptyText.text = getString(R.string.card_detail_activity_empty_bank)
         }
-        if (metrics?.isAboveUtilizationTarget == true) {
-            metrics.utilizationTargetPercent?.let { target ->
-                parts.add(getString(R.string.accounts_above_utilization_target, target))
+        if (isCard) {
+            viewBinding.activityTitle.text = getString(
+                if (state.selectedBill?.option?.isSinceLastBill == true) {
+                    R.string.card_detail_activity_title_since
+                } else {
+                    R.string.card_detail_activity_title_bill
+                }
+            )
+            viewBinding.activityEmptyText.text = getString(R.string.card_detail_activity_empty_bill)
+        }
+        viewBinding.activityEmptyText.isVisible = state.activity.isEmpty()
+        renderActivityHeader(viewBinding, state, account, locale)
+        viewBinding.activityList.isVisible = state.activity.isNotEmpty()
+        activityAdapter.submitList(state.activity)
+        viewBinding.activityMoreButton.isVisible = state.hasMoreActivity
+        renderSinceLastBill(viewBinding, state, account)
+        renderCategoryTotals(viewBinding, state, account)
+        renderPayments(viewBinding, state, account)
+        renderCardSettings(viewBinding, state, account, locale)
+        renderRewards(viewBinding, state, account.currencyCode, locale)
+        renderTab(state)
+        if (isShowingPoints && state.rewards == null) {
+            showPointsScreen(false)
+        }
+    }
+
+    private fun ListRowView.bindValue(titleRes: Int, subtitleRes: Int?, iconRes: Int, value: String): Unit {
+        bind(
+            ListRowModel(
+                title = getString(titleRes),
+                subtitle = subtitleRes?.let { res: Int -> getString(res) },
+                iconRes = iconRes,
+                trailing = ListRowTrailing.VALUE,
+                value = value
+            )
+        )
+        isClickable = false
+        isFocusable = true
+    }
+
+    private fun ListRowView.bindLink(title: String, subtitle: String?, iconRes: Int): Unit {
+        bind(
+            ListRowModel(
+                title = title,
+                subtitle = subtitle,
+                iconRes = iconRes,
+                trailing = ListRowTrailing.CHEVRON
+            )
+        )
+    }
+
+    private fun renderActivityHeader(
+        viewBinding: FragmentCardDetailBinding,
+        state: CardDetailUiState,
+        account: AccountEntity,
+        locale: Locale
+    ): Unit {
+        val selected: CardDetailBillSelection? = state.selectedBill.takeIf { account.kind == "CREDIT_CARD" }
+        viewBinding.activityAmount.isVisible = selected != null
+        viewBinding.activityMeta.isVisible = selected != null
+        if (selected == null) {
+            return
+        }
+        viewBinding.activityAmount.text = MoneyFormats.formatAbsolute(selected.amountMinor, account.currencyCode)
+        val range: String = SpendLabels.range(
+            selected.option.period.startDate,
+            selected.option.period.endDateExclusive.minusDays(1),
+            SpendPeriod.istDate(System.currentTimeMillis()),
+            locale
+        )
+        viewBinding.activityMeta.text = resources.getQuantityString(
+            R.plurals.card_detail_activity_meta_bill,
+            selected.activity.size,
+            range,
+            selected.activity.size
+        )
+    }
+
+    private fun renderTab(state: CardDetailUiState): Unit {
+        val viewBinding: FragmentCardDetailBinding = binding ?: return
+        val isCard: Boolean = state.account?.kind == "CREDIT_CARD"
+        if (!isCard && activeTabId == R.id.tabPayments) {
+            viewBinding.bankInOutSummary.isVisible = true
+            viewBinding.categoryTotalsScroll.isVisible = false
+        } else {
+            viewBinding.bankInOutSummary.isVisible = false
+        }
+        viewBinding.spendsContent.isVisible =
+            activeTabId == R.id.tabSpends || (!isCard && activeTabId == R.id.tabPayments)
+        viewBinding.paymentsContent.isVisible = isCard && activeTabId == R.id.tabPayments
+        viewBinding.cardContent.isVisible = isCard && activeTabId == R.id.tabCard
+        viewBinding.accountContent.isVisible = !isCard && activeTabId == R.id.tabCard
+        if (isShowingPoints) {
+            viewBinding.accountScroll.isVisible = false
+            viewBinding.pointsScroll.isVisible = true
+        } else {
+            viewBinding.accountScroll.isVisible = true
+            viewBinding.pointsScroll.isVisible = false
+        }
+    }
+
+    private fun renderCategoryTotals(
+        viewBinding: FragmentCardDetailBinding,
+        state: CardDetailUiState,
+        account: AccountEntity
+    ): Unit {
+        val totals: Map<String?, Long> = if (account.kind == "CREDIT_CARD") {
+            state.selectedBill?.breakdown?.byCategory.orEmpty()
+        } else {
+            state.bankCategoryTotals
+        }
+        val group = viewBinding.categoryTotalsGroup
+        group.removeAllViews()
+        val categories = totals.entries
+            .filter { entry -> entry.value > 0L }
+            .sortedByDescending { entry -> entry.value }
+            .take(MAX_CATEGORY_CHIPS)
+        for (entry in categories) {
+            val categoryId: String? = entry.key
+            val categoryLabel: String = categoryId?.let { id ->
+                state.categories.firstOrNull { category -> category.id == id }?.label
+                    ?: LedgerCategories.label(id)
+            } ?: getString(R.string.edit_category_uncategorized)
+            val tile: ItemScreensCategoryTileBinding =
+                ItemScreensCategoryTileBinding.inflate(layoutInflater, group, true)
+            tile.categoryTileIcon.setImageResource(CategoryVisuals.forId(categoryId).iconRes)
+            tile.categoryTileLabel.text = categoryLabel
+            tile.categoryTileAmount.text = MoneyFormats.formatAbsolute(entry.value, account.currencyCode)
+            ViewCompat.setScreenReaderFocusable(tile.root, true)
+        }
+        viewBinding.categoryTotalsScroll.isVisible =
+            activeTabId == R.id.tabSpends && categories.isNotEmpty() &&
+                (account.kind == "CREDIT_CARD" || !viewBinding.bankInOutSummary.isVisible)
+    }
+
+    private fun renderSinceLastBill(
+        viewBinding: FragmentCardDetailBinding,
+        state: CardDetailUiState,
+        account: AccountEntity
+    ): Unit {
+        val since: CardDetailBillSelection? = state.sinceLastBill
+        val showSince: Boolean = account.kind == "CREDIT_CARD" &&
+            state.selectedBill?.option?.isSinceLastBill != true &&
+            since != null && (since.activity.isNotEmpty() || since.breakdown.netMinor > 0L)
+        viewBinding.sinceLastBillCard.isVisible = showSince
+        if (!showSince) {
+            return
+        }
+        val sinceBill: CardDetailBillSelection = requireNotNull(since)
+        viewBinding.sinceLastBillTitle.text = getString(R.string.card_detail_activity_title_since)
+        viewBinding.sinceLastBillMeta.text = getString(
+            R.string.card_detail_activity_meta_since,
+            SpendLabels.range(
+                sinceBill.option.period.startDate,
+                sinceBill.option.period.startDate,
+                SpendPeriod.istDate(System.currentTimeMillis()),
+                resources.configuration.locales[0]
+            )
+        )
+        viewBinding.sinceLastBillAmount.text = MoneyFormats.formatAbsolute(
+            sinceBill.breakdown.netMinor,
+            account.currencyCode
+        )
+        sinceBillAdapter.submitList(sinceBill.activity.take(SINCE_ACTIVITY_LIMIT))
+    }
+
+    private fun renderPayments(
+        viewBinding: FragmentCardDetailBinding,
+        state: CardDetailUiState,
+        account: AccountEntity
+    ): Unit {
+        val selected: CardDetailBillSelection? = state.selectedBill
+        val statement: CardStatementEntity? = selected?.option?.statement
+        viewBinding.paymentProgressCard.isVisible = statement != null
+        if (statement != null) {
+            val paid: String = MoneyFormats.formatAbsolute(statement.paidMinor, account.currencyCode)
+            val total: String = MoneyFormats.formatAbsolute(statement.totalDueMinor, account.currencyCode)
+            viewBinding.paymentProgressText.text = getString(
+                R.string.card_detail_paid_summary,
+                paid,
+                total
+            )
+            val progress: Int = if (statement.totalDueMinor <= 0L) {
+                0
+            } else {
+                ((statement.paidMinor.coerceAtLeast(0L) * 100L) / statement.totalDueMinor)
+                    .coerceIn(0L, 100L)
+                    .toInt()
             }
+            viewBinding.paymentProgress.setProgressCompat(progress, false)
         }
-        val hasLimit: Boolean = account.kind == "CREDIT_CARD" && (account.creditLimitMinor ?: 0L) > 0L
-        viewBinding.utilizationTargetButton.isVisible = hasLimit && account.isApproved
+        val paymentHistory: List<TransactionEntity> = selected?.paymentHistory.orEmpty()
+        paymentAdapter.submitList(paymentHistory)
+        viewBinding.paymentHistoryList.isVisible = paymentHistory.isNotEmpty()
+        viewBinding.paymentHistoryTitle.isVisible = paymentHistory.isNotEmpty()
+        val isNothingPaid: Boolean = paymentHistory.isEmpty() && (statement == null || statement.paidMinor <= 0L)
+        viewBinding.paymentEmptyCard.isVisible = isNothingPaid
+        if (isNothingPaid) {
+            viewBinding.paymentProgressCard.isVisible = false
+        }
+        viewBinding.statementsEmptyText.isVisible = state.statements.isEmpty()
+        viewBinding.statementsList.isVisible = state.statements.isNotEmpty()
+        statementsAdapter.submitList(state.statements)
+    }
+
+    private fun renderCardSettings(
+        viewBinding: FragmentCardDetailBinding,
+        state: CardDetailUiState,
+        account: AccountEntity,
+        locale: Locale
+    ): Unit {
+        val isCard: Boolean = account.kind == "CREDIT_CARD"
+        val metrics = state.metrics
+        val limit: Long? = account.creditLimitMinor?.takeIf { value -> isCard && value > 0L }
+        val available: Long? = metrics?.availableMinor
+        viewBinding.cardLimitText.text = if (limit != null && available != null) {
+            getString(
+                R.string.card_detail_card_limit,
+                MoneyFormats.formatAbsolute(available, account.currencyCode),
+                MoneyFormats.formatAbsolute(limit, account.currencyCode)
+            )
+        } else {
+            getString(R.string.card_detail_card_limit_unknown)
+        }
+        val usedPct: Int = metrics?.utilizationPct ?: 0
+        viewBinding.cardUtilizationProgress.progress = usedPct.coerceIn(0, 100)
+        viewBinding.cardUtilizationProgress.isVisible = limit != null
+        viewBinding.cardLimitMetaText.text = if (limit != null) {
+            val threshold: Long = limit * account.utilizationTargetPercent / 100L
+            getString(
+                R.string.card_detail_card_limit_meta,
+                usedPct,
+                account.utilizationTargetPercent,
+                MoneyFormats.formatAbsolute(threshold, account.currencyCode)
+            )
+        } else {
+            getString(R.string.card_detail_card_limit_unknown)
+        }
+        viewBinding.utilizationTargetButton.isVisible = limit != null && account.isApproved
         viewBinding.utilizationTargetButton.text = if (account.utilizationTargetPercent > 0) {
             getString(R.string.utilization_target_row, account.utilizationTargetPercent)
         } else {
             getString(R.string.utilization_target_off)
         }
-        viewBinding.summaryMetricsText.isVisible = parts.isNotEmpty()
-        viewBinding.summaryMetricsText.text = parts.joinToString(" · ")
-        viewBinding.markPaidButton.isVisible =
-            account.isApproved && metrics?.openStatementId != null
-        viewBinding.markPaidButton.contentDescription =
-            getString(R.string.action_mark_paid_content_description)
-        viewBinding.activityEmptyText.isVisible = state.activity.isEmpty()
-        viewBinding.activityList.isVisible = state.activity.isNotEmpty()
-        activityAdapter.submitList(state.activity)
-        viewBinding.activityMoreButton.isVisible = state.hasMoreActivity
-        viewBinding.statementsEmptyText.isVisible = state.statements.isEmpty()
-        viewBinding.statementsList.isVisible = state.statements.isNotEmpty()
-        statementsAdapter.submitList(state.statements)
-        renderRewards(viewBinding, state, account.currencyCode)
-    }
-
-    private fun renderRewards(viewBinding: FragmentCardDetailBinding, state: CardDetailUiState, currency: String): Unit {
+        viewBinding.utilizationTargetButton.contentDescription =
+            getString(R.string.card_detail_target_content_description)
+        val day: Int? = account.statementDay
+            ?: AccountStatementDay.resolve(account, state.statements)
+        viewBinding.billDayButton.bindLink(
+            getString(R.string.card_detail_bill_day_row),
+            day?.let { value: Int -> getString(R.string.card_detail_bill_day_row_value, value) }
+                ?: getString(R.string.card_detail_bill_day_row_unknown),
+            R.drawable.ic_v3_calendar
+        )
+        val identifiersHint: String = account.lastDigits?.takeIf { digits: String -> digits.isNotBlank() }
+            ?.let { digits: String -> getString(R.string.card_detail_identifiers_hint, digits) }
+            ?: getString(R.string.card_detail_identifiers_hint_none)
+        viewBinding.accountIdentifiersButton.bindLink(
+            getString(R.string.card_detail_identifiers_card_row),
+            identifiersHint,
+            R.drawable.ic_search
+        )
+        viewBinding.accountIdentifiersButtonBank.bindLink(
+            getString(R.string.card_detail_identifiers_account_row),
+            identifiersHint,
+            R.drawable.ic_search
+        )
+        viewBinding.billDayButton.isVisible = isCard
+        viewBinding.pointsSummaryButton.isVisible = isCard && state.rewards != null
+        viewBinding.editAccountButton.isVisible = isCard
+        viewBinding.accountIdentifiersButton.isVisible = isCard
+        viewBinding.accountIdentifiersButtonBank.isVisible = !isCard
+        viewBinding.editAccountButtonBank.isVisible = !isCard
+        viewBinding.cardPrivacyHint.isVisible = isCard
+        viewBinding.bankPrivacyHint.isVisible = !isCard
         val rewards: CardRewards? = state.rewards
-        viewBinding.rewardsSection.isVisible = rewards != null
         if (rewards == null) {
             return
         }
-        val locale: Locale = resources.configuration.locales[0]
-        val cycle: SpendPeriod.CardCycle? = state.rewardsCycle
-        viewBinding.rewardsTitle.text = if (cycle != null) {
-            val today: LocalDate = SpendPeriod.istDate(System.currentTimeMillis())
-            getString(
-                R.string.rewards_title_cycle,
-                SpendLabels.range(cycle.startDate, cycle.endDateExclusive.minusDays(1), today, locale)
+        val points: NumberFormat = NumberFormat.getIntegerInstance(locale)
+        val pointValue: Long? = account.pointValueMilliRupees?.toLong()
+        val pointsTitle: String = rewards.pointsBalance?.let { balance ->
+            getString(R.string.card_detail_points_title, points.format(balance))
+        } ?: getString(R.string.card_detail_points_row_none)
+        val pointsHint: String = when {
+            rewards.pointsBalance == null -> getString(R.string.rewards_no_points)
+            rewards.balanceValueMinor != null && pointValue != null -> getString(
+                R.string.card_detail_points_row_hint,
+                MoneyFormats.formatAbsolute(rewards.balanceValueMinor, account.currencyCode),
+                MoneyFormats.formatAbsolute(pointValue / 10L, account.currencyCode)
             )
-        } else {
-            getString(R.string.rewards_title_month)
+            else -> getString(R.string.card_detail_points_row_no_value)
         }
+        viewBinding.pointsSummaryButton.bindLink(pointsTitle, pointsHint, R.drawable.ic_sparkles)
+    }
+
+    private fun renderRewards(
+        viewBinding: FragmentCardDetailBinding,
+        state: CardDetailUiState,
+        currency: String,
+        locale: Locale
+    ): Unit {
+        val rewards: CardRewards? = state.rewards
+        if (rewards == null) {
+            return
+        }
+        val cycle: SpendPeriod.CardCycle? = state.rewardsCycle
+        viewBinding.pointsToolbar.title = getString(R.string.card_detail_points_screen_title, state.account?.displayName.orEmpty())
         val rate: Int? = rewards.returnRateBps
-        viewBinding.rewardsRateText.text = if (rate == null) {
+        val rateText: String = if (rate == null) {
             getString(R.string.rewards_no_spend)
         } else {
             getString(
@@ -285,42 +656,70 @@ class CardDetailFragment : Fragment() {
             )
         }
         val points: NumberFormat = NumberFormat.getIntegerInstance(locale)
-        viewBinding.rewardsPointsText.text = getString(
+        viewBinding.rewardsRateText.text = rewards.pointsBalance?.let { balance ->
+            points.format(balance)
+        } ?: getString(R.string.rewards_no_points)
+        viewBinding.rewardsPointsText.text = if (rewards.balanceValueMinor != null) {
+            getString(
+                R.string.card_detail_point_value_summary,
+                MoneyFormats.formatAbsolute(rewards.balanceValueMinor, currency)
+            )
+        } else {
+            getString(R.string.card_detail_points_row_no_value)
+        }
+        viewBinding.rewardsBalanceText.text = getString(
             R.string.rewards_points_format,
             points.format(rewards.pointsEarned),
             points.format(rewards.pointsRedeemed),
             points.format(rewards.pointsExpired)
         )
-        val balance: Long? = rewards.pointsBalance
-        val balanceValue: Long? = rewards.balanceValueMinor
-        viewBinding.rewardsBalanceText.text = when {
-            balance == null -> getString(R.string.rewards_no_points)
-            balanceValue != null -> getString(
-                R.string.rewards_balance_value_format,
-                points.format(balance),
-                MoneyFormats.formatAbsolute(balanceValue, currency)
-            )
-            else -> getString(R.string.rewards_balance_no_value_format, points.format(balance))
+        viewBinding.rewardsValueHint.isVisible = rate != null || rewards.pointsEarned > 0L && rewards.earnedValueMinor == null
+        viewBinding.rewardsValueHint.text = if (rate != null) {
+            rateText
+        } else {
+            getString(R.string.rewards_value_missing_hint)
         }
-        viewBinding.rewardsValueHint.isVisible = rewards.pointsEarned > 0L && rewards.earnedValueMinor == null
+        val cycleTitle: String = if (cycle != null) {
+            val today: LocalDate = SpendPeriod.istDate(System.currentTimeMillis())
+            getString(
+                R.string.rewards_title_cycle,
+                SpendLabels.range(cycle.startDate, cycle.endDateExclusive.minusDays(1), today, locale)
+            )
+        } else {
+            getString(R.string.rewards_title_month)
+        }
+        viewBinding.rewardHistoryTitle.text = getString(R.string.card_detail_reward_history)
+        viewBinding.rewardsStatementGroup.isVisible = state.lastStatement != null && state.lastStatementCost != null
+        if (!viewBinding.rewardsStatementGroup.isVisible) {
+            viewBinding.rewardsStatementTitle.text = cycleTitle
+        }
         renderLastStatement(viewBinding, state, currency, locale, points)
         val container: LinearLayout = viewBinding.rewardEntriesContainer
         container.removeAllViews()
-        container.isVisible = state.rewardEntries.isNotEmpty()
-        val dates: DateTimeFormatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
-        for (entry: RewardEntryEntity in state.rewardEntries) {
-            val row: ItemRewardEntryBinding = ItemRewardEntryBinding.inflate(layoutInflater, container, true)
-            val label: String = getString(
-                R.string.rewards_entry_row_format,
-                dates.format(SpendPeriod.istDate(entry.occurredAtEpochMs)),
-                kindLabel(entry.kind),
-                points.format(entry.points)
-            )
-            row.rewardEntryText.text = entry.note?.let { note: String -> "$label\n$note" } ?: label
-            row.rewardEntryDelete.contentDescription = getString(R.string.rewards_entry_delete_content_description, label)
-            row.rewardEntryDelete.setOnClickListener { button: View ->
-                HapticFeedbacks.performClick(button)
-                viewModel.onEvent(AccountsEvent.DeleteRewardEntry(entry.id))
+        if (state.rewardEntries.isEmpty()) {
+            val empty: TextView = TextView(requireContext()).apply {
+                text = getString(R.string.card_detail_points_empty)
+                setTextAppearance(R.style.TextAppearance_Ftracker_Body_M)
+                setTextColor(requireContext().getColor(R.color.c_text_secondary))
+            }
+            container.addView(empty)
+        } else {
+            val dates: DateTimeFormatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
+            for (entry: RewardEntryEntity in state.rewardEntries) {
+                val row: ItemRewardEntryBinding = ItemRewardEntryBinding.inflate(layoutInflater, container, true)
+                val label: String = getString(
+                    R.string.rewards_entry_row_format,
+                    dates.format(SpendPeriod.istDate(entry.occurredAtEpochMs)),
+                    kindLabel(entry.kind),
+                    points.format(entry.points)
+                )
+                row.rewardEntryText.text = entry.note?.let { note: String -> "$label\n$note" } ?: label
+                row.rewardEntryDelete.contentDescription =
+                    getString(R.string.rewards_entry_delete_content_description, label)
+                row.rewardEntryDelete.setOnClickListener { button: View ->
+                    HapticFeedbacks.performClick(button)
+                    viewModel.onEvent(AccountsEvent.DeleteRewardEntry(entry.id))
+                }
             }
         }
     }
@@ -372,7 +771,9 @@ class CardDetailFragment : Fragment() {
                 points.format(earned),
                 unit,
                 MoneyFormats.formatAbsolute(
-                    state.account?.pointValueMilliRupees?.let { v: Int -> RewardsSummary.pointsValueMinor(earned, v) } ?: 0L,
+                    state.account?.pointValueMilliRupees?.let { value ->
+                        RewardsSummary.pointsValueMinor(earned, value)
+                    } ?: 0L,
                     currency
                 )
             )
@@ -385,40 +786,378 @@ class CardDetailFragment : Fragment() {
         )
     }
 
-    private fun kindLabel(kind: String): String = getString(
-        when (kind) {
-            RewardsSummary.REDEEMED -> R.string.rewards_kind_redeemed
-            RewardsSummary.EXPIRED -> R.string.rewards_kind_expired
-            RewardsSummary.BALANCE -> R.string.rewards_kind_balance
-            else -> R.string.rewards_kind_earned
+    private fun billPickerLabel(state: CardDetailUiState, locale: Locale): String {
+        val selected: CardDetailBillSelection? = state.selectedBill
+        val option: CardDetailBillOption? = selected?.option
+        if (option == null) {
+            return getString(R.string.card_detail_bill_picker_hint)
         }
-    )
+        return billOptionTitle(option, locale)
+    }
+
+    private fun billOptionTitle(option: CardDetailBillOption, locale: Locale): String {
+        if (option.isSinceLastBill) {
+            return getString(R.string.card_detail_bill_since)
+        }
+        val statement: CardStatementEntity? = option.statement
+        if (statement == null) {
+            return getString(R.string.card_detail_bill_current_cycle)
+        }
+        val closeEpochMs: Long = statement.statementDateEpochMs ?: statement.createdAtEpochMs
+        val month: String = DateTimeFormatter.ofPattern("MMMM", locale)
+            .format(SpendPeriod.istDate(closeEpochMs))
+        return getString(R.string.card_detail_bill_month_format, month)
+    }
+
+    private fun billSummary(
+        state: CardDetailUiState,
+        statement: CardStatementEntity?,
+        locale: Locale
+    ): String {
+        if (statement == null) {
+            return state.selectedBill?.let { selection ->
+                val today: LocalDate = SpendPeriod.istDate(System.currentTimeMillis())
+                SpendLabels.range(
+                    selection.option.period.startDate,
+                    selection.option.period.endDateExclusive.minusDays(1),
+                    today,
+                    locale
+                )
+            } ?: getString(R.string.card_detail_bill_picker_hint)
+        }
+        val dueDate: String = DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)
+            .withLocale(locale)
+            .format(SpendPeriod.istDate(statement.dueDateEpochMs))
+        val daysLeft: Int = ChronoUnit.DAYS.between(
+            SpendPeriod.istDate(System.currentTimeMillis()),
+            SpendPeriod.istDate(statement.dueDateEpochMs)
+        ).toInt().coerceAtLeast(0)
+        val dueText: String = if (daysLeft > 0) {
+            getString(
+                R.string.card_detail_due_format,
+                dueDate,
+                resources.getQuantityString(R.plurals.card_detail_days_left, daysLeft, daysLeft)
+            )
+        } else {
+            getString(R.string.card_detail_due_date_format, dueDate)
+        }
+        val minimum: String = statement.minimumDueMinor?.let { amount ->
+            getString(R.string.card_detail_statement_minimum_format, MoneyFormats.formatAbsolute(amount, "INR"))
+        } ?: getString(R.string.card_detail_statement_no_minimum)
+        val paid: String = if (statement.paidMinor > 0L) {
+            getString(
+                R.string.card_detail_paid_summary,
+                MoneyFormats.formatAbsolute(statement.paidMinor, "INR"),
+                MoneyFormats.formatAbsolute(statement.totalDueMinor, "INR")
+            )
+        } else {
+            getString(R.string.card_detail_statement_status_open)
+        }
+        return getString(R.string.card_detail_due_paid_summary, dueText, minimum, paid)
+    }
+
+    private fun showPointsScreen(show: Boolean): Unit {
+        isShowingPoints = show
+        renderTab(viewModel.uiState.value)
+    }
+
+    private fun showEditAccount(): Unit {
+        val account: AccountEntity = viewModel.uiState.value.account ?: return
+        AccountSheets.showEditDialog(
+            fragment = this,
+            account = account,
+            onEvent = viewModel::onEvent,
+            includeStatementDay = account.kind == "CREDIT_CARD"
+        )
+    }
+
+    private fun openAccountIdentifiers(): Unit {
+        val account: AccountEntity = viewModel.uiState.value.account ?: return
+        findNavController().navigate(
+            R.id.action_cardDetail_to_accountIdentifiers,
+            bundleOf(AccountIdentifiersFragment.ARG_ACCOUNT_ID to account.id)
+        )
+    }
+
+    private fun showBillPicker(): Unit {
+        val state: CardDetailUiState = viewModel.uiState.value
+        val account: AccountEntity = state.account ?: return
+        if (state.billOptions.isEmpty()) {
+            return
+        }
+        val (sheet: BottomSheetDialog, content: LinearLayout) = createBottomSheet(
+            getString(R.string.card_detail_bill_picker_title, account.displayName)
+        )
+        for (option: CardDetailBillOption in state.billOptions) {
+            val selection: CardDetailBillSelection? = state.selectedBill
+                ?.takeIf { row -> row.option.key == option.key }
+                ?: state.sinceLastBill?.takeIf { row -> row.option.key == option.key }
+            val amount: Long = option.statement?.totalDueMinor
+                ?: selection?.breakdown?.netMinor
+                ?: 0L
+            addBillOptionRow(
+                content = content,
+                option = option,
+                title = billOptionTitle(option, resources.configuration.locales[0]),
+                amountMinor = amount,
+                currency = account.currencyCode,
+                isSelected = state.selectedBill?.option?.key == option.key
+            ) {
+                sheet.dismiss()
+                viewModel.selectBillOption(option.key)
+            }
+        }
+        addSheetText(content, getString(R.string.card_detail_privacy_hint), clickable = false)
+        sheet.show()
+    }
+
+    private fun showOptionsSheet(): Unit {
+        val state: CardDetailUiState = viewModel.uiState.value
+        val account: AccountEntity = state.account ?: return
+        val (sheet: BottomSheetDialog, content: LinearLayout) = createBottomSheet(
+            getString(R.string.card_detail_options_title, account.displayName)
+        )
+        addSheetText(content, getString(R.string.card_detail_option_edit)) {
+            sheet.dismiss()
+            showEditAccount()
+        }
+        addSheetText(content, getString(R.string.card_detail_option_identifiers)) {
+            sheet.dismiss()
+            openAccountIdentifiers()
+        }
+        if (account.kind == "CREDIT_CARD") {
+            val latestStatement: CardStatementEntity? = state.statements.maxByOrNull { row ->
+                row.statementDateEpochMs ?: row.createdAtEpochMs
+            }
+            if (latestStatement != null && latestStatement.status == "PAID") {
+                addSheetText(
+                    content,
+                    getString(R.string.card_detail_option_reopen),
+                    getString(R.string.card_detail_option_reopen_hint)
+                ) {
+                    sheet.dismiss()
+                    viewModel.onEvent(AccountsEvent.ReopenStatement(latestStatement.id))
+                    showAnchoredSnackbar(
+                        messageResId = R.string.card_detail_option_reopened,
+                        actionLabelRes = R.string.action_undo,
+                        onAction = {
+                            viewModel.onEvent(AccountsEvent.MarkStatementPaid(latestStatement.id))
+                        }
+                    )
+                }
+            }
+            addSheetText(content, getString(R.string.card_detail_option_merge)) {
+                sheet.dismiss()
+                showMergePicker(account, state.accounts)
+            }
+        }
+        sheet.show()
+    }
+
+    private fun showMergePicker(account: AccountEntity, accounts: List<AccountEntity>): Unit {
+        val targets: List<AccountEntity> = accounts.filter { row ->
+            row.id != account.id && row.kind == "CREDIT_CARD" && row.deletedAtEpochMs == null &&
+                !row.isArchived && row.isApproved
+        }
+        if (targets.isEmpty()) {
+            MaterialAlertDialogBuilder(requireContext())
+                .setMessage(R.string.card_detail_merge_no_cards)
+                .setPositiveButton(R.string.edit_save_account, null)
+                .show()
+            return
+        }
+        val label: (AccountEntity) -> String = { card ->
+            getString(R.string.card_merge_label, card.displayName, card.bankCode, card.lastDigits)
+        }
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.card_detail_merge_choose)
+            .setItems(targets.map(label).toTypedArray()) { _, index ->
+                val target: AccountEntity = targets[index]
+                MaterialAlertDialogBuilder(requireContext())
+                    .setTitle(R.string.card_merge_action)
+                    .setMessage(getString(R.string.card_merge_confirm, label(account), label(target)))
+                    .setNegativeButton(R.string.edit_cancel, null)
+                    .setPositiveButton(R.string.card_merge_action) { _, _ ->
+                        viewModel.onEvent(AccountsEvent.MergeCard(account.id, target.id))
+                    }
+                    .show()
+            }
+            .setNegativeButton(R.string.edit_cancel, null)
+            .show()
+    }
+
+    private fun createBottomSheet(title: String): Pair<BottomSheetDialog, LinearLayout> {
+        val sheet: BottomSheetDialog = BottomSheetDialog(
+            requireContext(),
+            R.style.ThemeOverlay_Ftracker_BottomSheetDialog
+        )
+        val content: LinearLayout = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(
+                resources.getDimensionPixelSize(R.dimen.screen_padding),
+                resources.getDimensionPixelSize(R.dimen.space_16),
+                resources.getDimensionPixelSize(R.dimen.screen_padding),
+                resources.getDimensionPixelSize(R.dimen.space_24)
+            )
+        }
+        addSheetText(content, title, isHeading = true)
+        addSheetText(content, getString(R.string.card_detail_choose_bill_close)) { sheet.dismiss() }
+        sheet.setContentView(content)
+        sheet.setOnShowListener {
+            val frame: View? = sheet.findViewById(com.google.android.material.R.id.design_bottom_sheet)
+            if (frame != null) {
+                BottomSheetBehavior.from(frame).apply {
+                    skipCollapsed = true
+                    state = BottomSheetBehavior.STATE_EXPANDED
+                }
+            }
+        }
+        return sheet to content
+    }
+
+    private fun addBillOptionRow(
+        content: LinearLayout,
+        option: CardDetailBillOption,
+        title: String,
+        amountMinor: Long,
+        currency: String,
+        isSelected: Boolean,
+        onClick: () -> Unit
+    ): Unit {
+        val row: LinearLayout = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            isClickable = true
+            isFocusable = true
+            setBackgroundResource(android.R.drawable.list_selector_background)
+            setPadding(
+                resources.getDimensionPixelSize(R.dimen.space_12),
+                resources.getDimensionPixelSize(R.dimen.space_12),
+                resources.getDimensionPixelSize(R.dimen.space_8),
+                resources.getDimensionPixelSize(R.dimen.space_12)
+            )
+        }
+        val details: LinearLayout = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        val range: String = getString(
+            if (option.isSinceLastBill) R.string.card_detail_bill_range_today
+            else R.string.card_detail_bill_range,
+            DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
+                .withLocale(resources.configuration.locales[0])
+                .format(option.period.startDate),
+            DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
+                .withLocale(resources.configuration.locales[0])
+                .format(option.period.endDateExclusive.minusDays(1))
+        )
+        val titleView: TextView = TextView(requireContext()).apply {
+            text = title
+            setTextAppearance(R.style.TextAppearance_Ftracker_Body_M)
+        }
+        val rangeView: TextView = TextView(requireContext()).apply {
+            text = range
+            setTextAppearance(R.style.TextAppearance_Ftracker_Body_S)
+            setTextColor(requireContext().getColor(R.color.c_text_secondary))
+        }
+        details.addView(titleView)
+        details.addView(rangeView)
+        row.addView(
+            details,
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        )
+        val amountView: TextView = TextView(requireContext()).apply {
+            text = MoneyFormats.formatAbsolute(amountMinor, currency)
+            setTextAppearance(R.style.TextAppearance_Ftracker_Label_M)
+        }
+        row.addView(amountView)
+        val selectedView: TextView = TextView(requireContext()).apply {
+            text = getString(if (isSelected) R.string.card_detail_selected_check else R.string.card_detail_unselected_check)
+            contentDescription = if (isSelected) getString(R.string.card_detail_selected) else null
+            setTextAppearance(R.style.TextAppearance_Ftracker_Body_M)
+            setPadding(
+                resources.getDimensionPixelSize(R.dimen.space_8),
+                0,
+                0,
+                0
+            )
+        }
+        row.addView(selectedView)
+        row.contentDescription = getString(
+            R.string.card_detail_bill_selected,
+            title,
+            MoneyFormats.formatAbsolute(amountMinor, currency)
+        )
+        row.setOnClickListener { onClick() }
+        content.addView(row)
+    }
+
+    private fun addSheetText(
+        content: LinearLayout,
+        text: String,
+        supportingText: String? = null,
+        clickable: Boolean = true,
+        isHeading: Boolean = false,
+        onClick: () -> Unit = {}
+    ): Unit {
+        val item: LinearLayout = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            setMinimumHeight(resources.getDimensionPixelSize(
+                if (isHeading) R.dimen.space_48 else R.dimen.min_touch_target
+            ))
+            setPadding(
+                resources.getDimensionPixelSize(R.dimen.space_8),
+                resources.getDimensionPixelSize(R.dimen.space_8),
+                resources.getDimensionPixelSize(R.dimen.space_8),
+                resources.getDimensionPixelSize(R.dimen.space_8)
+            )
+            isClickable = clickable
+            isFocusable = clickable
+            if (clickable) {
+                setBackgroundResource(android.R.drawable.list_selector_background)
+                setOnClickListener { onClick() }
+            }
+        }
+        val title: TextView = TextView(requireContext()).apply {
+            this.text = text
+            setTextAppearance(
+                if (isHeading) R.style.TextAppearance_Ftracker_SectionTitle
+                else R.style.TextAppearance_Ftracker_Body_M
+            )
+        }
+        item.addView(title)
+        if (supportingText != null) {
+            val subtitle: TextView = TextView(requireContext()).apply {
+                this.text = supportingText
+                setTextAppearance(R.style.TextAppearance_Ftracker_Body_S)
+                setTextColor(requireContext().getColor(R.color.c_text_secondary))
+            }
+            item.addView(subtitle)
+        }
+        content.addView(item)
+    }
 
     private fun showUtilizationTargetDialog(account: AccountEntity): Unit {
         val dialogBinding: DialogUtilizationTargetBinding = DialogUtilizationTargetBinding.inflate(layoutInflater)
         dialogBinding.utilizationTargetInput.setText(
             account.utilizationTargetPercent.takeIf { percent -> percent > 0 }?.toString().orEmpty()
         )
-        val dialog: AlertDialog = MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.utilization_target_title)
-            .setView(dialogBinding.root)
-            .setNegativeButton(R.string.edit_cancel, null)
-            .setPositiveButton(R.string.edit_save_account, null)
-            .create()
-        dialog.setOnShowListener {
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                val text: String = dialogBinding.utilizationTargetInput.text?.toString()?.trim().orEmpty()
-                val percent: Int? = if (text.isBlank()) 0 else text.toIntOrNull()
-                if (percent == null || !UtilizationTarget.isValid(percent)) {
-                    dialogBinding.utilizationTargetLayout.error = getString(R.string.utilization_target_error)
-                    return@setOnClickListener
-                }
-                viewModel.onEvent(AccountsEvent.SetUtilizationTarget(percent))
-                HapticFeedbacks.performConfirm(dialog.getButton(AlertDialog.BUTTON_POSITIVE))
-                dialog.dismiss()
+        val sheet: BottomSheetDialog = openFormSheet(
+            content = dialogBinding.root,
+            header = dialogBinding.utilizationTargetSheetHeader,
+            title = getString(R.string.utilization_target_title)
+        )
+        dialogBinding.utilizationTargetSaveButton.setOnClickListener { button ->
+            val text: String = dialogBinding.utilizationTargetInput.text?.toString()?.trim().orEmpty()
+            val percent: Int? = if (text.isBlank()) 0 else text.toIntOrNull()
+            if (percent == null || !UtilizationTarget.isValid(percent)) {
+                dialogBinding.utilizationTargetLayout.error = getString(R.string.utilization_target_error)
+                return@setOnClickListener
             }
+            viewModel.onEvent(AccountsEvent.SetUtilizationTarget(percent))
+            HapticFeedbacks.performConfirm(button)
+            sheet.dismiss()
         }
-        dialog.show()
     }
 
     private fun showPointValueDialog(account: AccountEntity): Unit {
@@ -428,26 +1167,22 @@ class CardDetailFragment : Fragment() {
                 BigDecimal(milli).divide(BigDecimal("1000")).stripTrailingZeros().toPlainString()
             }.orEmpty()
         )
-        val dialog: AlertDialog = MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.rewards_value_title)
-            .setView(dialogBinding.root)
-            .setNegativeButton(R.string.edit_cancel, null)
-            .setPositiveButton(R.string.edit_save_account, null)
-            .create()
-        dialog.setOnShowListener {
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                val text: String = dialogBinding.pointValueInput.text?.toString()?.trim().orEmpty()
-                val milli: Int? = if (text.isBlank()) null else parsePointValueMilliRupees(text)
-                if (text.isNotBlank() && milli == null) {
-                    dialogBinding.pointValueLayout.error = getString(R.string.rewards_value_error)
-                    return@setOnClickListener
-                }
-                viewModel.onEvent(AccountsEvent.SetPointValue(milli))
-                HapticFeedbacks.performConfirm(dialog.getButton(AlertDialog.BUTTON_POSITIVE))
-                dialog.dismiss()
+        val sheet: BottomSheetDialog = openFormSheet(
+            content = dialogBinding.root,
+            header = dialogBinding.pointValueSheetHeader,
+            title = getString(R.string.card_detail_reward_value_title)
+        )
+        dialogBinding.pointValueSaveButton.setOnClickListener { button ->
+            val text: String = dialogBinding.pointValueInput.text?.toString()?.trim().orEmpty()
+            val milli: Int? = if (text.isBlank()) null else parsePointValueMilliRupees(text)
+            if (text.isNotBlank() && milli == null) {
+                dialogBinding.pointValueLayout.error = getString(R.string.rewards_value_error)
+                return@setOnClickListener
             }
+            viewModel.onEvent(AccountsEvent.SetPointValue(milli))
+            HapticFeedbacks.performConfirm(button)
+            sheet.dismiss()
         }
-        dialog.show()
     }
 
     private fun showRewardEntryDialog(): Unit {
@@ -469,59 +1204,73 @@ class CardDetailFragment : Fragment() {
                 )
                 .build()
             picker.addOnPositiveButtonClickListener { selection: Long ->
-                // The picker returns UTC midnight for the picked day.
                 date = Instant.ofEpochMilli(selection).atZone(ZoneOffset.UTC).toLocalDate()
                 showDate()
             }
             picker.show(parentFragmentManager, "reward_entry_date")
         }
-        val dialog: AlertDialog = MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.rewards_entry_title)
-            .setView(dialogBinding.root)
-            .setNegativeButton(R.string.edit_cancel, null)
-            .setPositiveButton(R.string.edit_save_account, null)
-            .create()
-        dialog.setOnShowListener {
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                val kind: String = when (dialogBinding.rewardKindGroup.checkedChipId) {
-                    R.id.rewardKindRedeemed -> RewardsSummary.REDEEMED
-                    R.id.rewardKindExpired -> RewardsSummary.EXPIRED
-                    R.id.rewardKindBalance -> RewardsSummary.BALANCE
-                    else -> RewardsSummary.EARNED
-                }
-                // A statement balance may be 0; a movement must be at least 1 point.
-                val minPoints: Long = if (kind == RewardsSummary.BALANCE) 0L else 1L
-                val points: Long? = dialogBinding.rewardPointsInput.text?.toString()?.trim()?.toLongOrNull()
-                    ?.takeIf { value: Long -> value in minPoints..MAX_REWARD_POINTS }
-                if (points == null) {
-                    dialogBinding.rewardPointsLayout.error = getString(R.string.rewards_entry_points_error)
-                    return@setOnClickListener
-                }
-                val nowEpochMs: Long = System.currentTimeMillis()
-                val today: LocalDate = SpendPeriod.istDate(nowEpochMs)
-                if (date.isAfter(today)) {
-                    dialogBinding.rewardDateButton.text = getString(R.string.rewards_entry_future_error)
-                    return@setOnClickListener
-                }
-                // Today keeps the current time so same-day entries stay in order; a past day is its IST start.
-                val occurredAtEpochMs: Long = if (date == today) {
-                    nowEpochMs
-                } else {
-                    date.atStartOfDay(SpendPeriod.IST).toInstant().toEpochMilli()
-                }
-                viewModel.onEvent(
-                    AccountsEvent.AddRewardEntry(
-                        kind = kind,
-                        points = points,
-                        occurredAtEpochMs = occurredAtEpochMs,
-                        note = dialogBinding.rewardNoteInput.text?.toString()?.trim()?.ifEmpty { null }
-                    )
+        val sheet: BottomSheetDialog = openFormSheet(
+            content = dialogBinding.root,
+            header = dialogBinding.rewardSheetHeader,
+            title = getString(R.string.card_detail_reward_entry_add)
+        )
+        dialogBinding.rewardEntrySaveButton.setOnClickListener { button ->
+            val kind: String = when (dialogBinding.rewardKindGroup.checkedChipId) {
+                R.id.rewardKindRedeemed -> RewardsSummary.REDEEMED
+                R.id.rewardKindExpired -> RewardsSummary.EXPIRED
+                R.id.rewardKindBalance -> RewardsSummary.BALANCE
+                else -> RewardsSummary.EARNED
+            }
+            val minPoints: Long = if (kind == RewardsSummary.BALANCE) 0L else 1L
+            val points: Long? = dialogBinding.rewardPointsInput.text?.toString()?.trim()?.toLongOrNull()
+                ?.takeIf { value: Long -> value in minPoints..MAX_REWARD_POINTS }
+            if (points == null) {
+                dialogBinding.rewardPointsLayout.error = getString(R.string.rewards_entry_points_error)
+                return@setOnClickListener
+            }
+            val nowEpochMs: Long = System.currentTimeMillis()
+            val today: LocalDate = SpendPeriod.istDate(nowEpochMs)
+            if (date.isAfter(today)) {
+                dialogBinding.rewardDateButton.text = getString(R.string.rewards_entry_future_error)
+                return@setOnClickListener
+            }
+            val occurredAtEpochMs: Long = if (date == today) {
+                nowEpochMs
+            } else {
+                date.atStartOfDay(SpendPeriod.IST).toInstant().toEpochMilli()
+            }
+            viewModel.onEvent(
+                AccountsEvent.AddRewardEntry(
+                    kind = kind,
+                    points = points,
+                    occurredAtEpochMs = occurredAtEpochMs,
+                    note = dialogBinding.rewardNoteInput.text?.toString()?.trim()?.ifEmpty { null }
                 )
-                HapticFeedbacks.performConfirm(dialog.getButton(AlertDialog.BUTTON_POSITIVE))
-                dialog.dismiss()
+            )
+            HapticFeedbacks.performConfirm(button)
+            sheet.dismiss()
+        }
+    }
+
+    private fun openFormSheet(content: View, header: SheetHeaderView, title: String): BottomSheetDialog {
+        val sheet: BottomSheetDialog = BottomSheetDialog(
+            requireContext(),
+            R.style.ThemeOverlay_Ftracker_BottomSheetDialog
+        )
+        header.bind(title)
+        header.setOnCloseClick { sheet.dismiss() }
+        sheet.setContentView(content)
+        sheet.setOnShowListener {
+            val frame: View? = sheet.findViewById(com.google.android.material.R.id.design_bottom_sheet)
+            if (frame != null) {
+                BottomSheetBehavior.from(frame).apply {
+                    skipCollapsed = true
+                    state = BottomSheetBehavior.STATE_EXPANDED
+                }
             }
         }
-        dialog.show()
+        sheet.show()
+        return sheet
     }
 
     private fun parsePointValueMilliRupees(text: String): Int? {
@@ -532,200 +1281,20 @@ class CardDetailFragment : Fragment() {
         return parsed.multiply(BigDecimal("1000")).setScale(0, RoundingMode.UNNECESSARY).intValueExact()
     }
 
-    private fun showEditDialog(account: AccountEntity): Unit {
-        val kinds: List<KindOption> = listOf(
-            KindOption("CREDIT_CARD", getString(R.string.account_kind_credit_card)),
-            KindOption("DEBIT_CARD", getString(R.string.account_kind_debit_card)),
-            KindOption("BANK", getString(R.string.account_kind_bank))
-        )
-        val dialogBinding: DialogEditAccountBinding =
-            DialogEditAccountBinding.inflate(layoutInflater)
-        dialogBinding.displayNameInput.setText(account.displayName)
-        dialogBinding.bankCodeInput.setText(account.bankCode.orEmpty())
-        dialogBinding.lastDigitsInput.setText(account.lastDigits.orEmpty())
-        dialogBinding.kindSpinner.adapter = ArrayAdapter(
-            requireContext(),
-            android.R.layout.simple_spinner_dropdown_item,
-            kinds.map { option -> option.label }
-        )
-        val kindIndex: Int = kinds.indexOfFirst { option -> option.code == account.kind }
-            .coerceAtLeast(0)
-        dialogBinding.kindSpinner.setSelection(kindIndex)
-        dialogBinding.sheetHeader.bind(getString(R.string.edit_account_title))
-        dialogBinding.identityFacts.text = getString(
-            R.string.edit_account_identity,
-            account.bankCode.orEmpty(),
-            AccountCopy.kindLabel(requireContext(), account.kind),
-            account.lastDigits.orEmpty()
-        )
-        bindKindChips(dialogBinding.kindChipGroup, dialogBinding.kindSpinner, kinds, kindIndex) { kind: String ->
-            dialogBinding.creditLimitLayout.isVisible = kind == "CREDIT_CARD"
-            dialogBinding.statementDayLayout.isVisible = kind == "CREDIT_CARD"
+    private fun kindLabel(kind: String): String = getString(
+        when (kind) {
+            RewardsSummary.REDEEMED -> R.string.rewards_kind_redeemed
+            RewardsSummary.EXPIRED -> R.string.rewards_kind_expired
+            RewardsSummary.BALANCE -> R.string.rewards_kind_balance
+            else -> R.string.rewards_kind_earned
         }
-        dialogBinding.creditLimitInput.setText(
-            account.creditLimitMinor?.let { value ->
-                BigDecimal(value).divide(MINOR_UNIT_MULTIPLIER).toPlainString()
-            }.orEmpty()
-        )
-        dialogBinding.rewardBpsInput.setText(
-            account.rewardBaseBps?.let { bps ->
-                BigDecimal(bps).divide(BigDecimal("100")).toPlainString()
-            }.orEmpty()
-        )
-        dialogBinding.archivedSwitch.isChecked = account.isArchived
-        dialogBinding.statementDayInput.setText(account.statementDay?.toString().orEmpty())
-        dialogBinding.sheetActions.isVisible = true
-        val sheet: BottomSheetDialog = BottomSheetDialog(
-            requireContext(),
-            R.style.ThemeOverlay_Ftracker_BottomSheetDialog
-        )
-        sheet.setContentView(dialogBinding.root)
-        sheet.setOnShowListener {
-            val frame: View? = sheet.findViewById(com.google.android.material.R.id.design_bottom_sheet)
-            if (frame != null) {
-                BottomSheetBehavior.from(frame).apply {
-                    skipCollapsed = true
-                    state = BottomSheetBehavior.STATE_EXPANDED
-                }
-            }
-        }
-        dialogBinding.sheetHeader.setOnCloseClick { sheet.dismiss() }
-        dialogBinding.cancelButton.setOnClickListener { sheet.dismiss() }
-        dialogBinding.saveButton.setOnClickListener { button: View ->
-            val displayName: String =
-                dialogBinding.displayNameInput.text?.toString()?.trim().orEmpty()
-            if (displayName.isBlank()) {
-                dialogBinding.displayNameInput.error = getString(R.string.edit_account_name_error)
-                return@setOnClickListener
-            }
-            val bankCode: String =
-                dialogBinding.bankCodeInput.text?.toString()?.trim().orEmpty()
-            if (bankCode.isBlank()) {
-                dialogBinding.bankCodeInput.error = getString(R.string.add_account_bank_error)
-                return@setOnClickListener
-            }
-            val lastDigits: String =
-                dialogBinding.lastDigitsInput.text?.toString()?.trim().orEmpty()
-            if (!lastDigits.matches(LAST_DIGITS_PATTERN)) {
-                dialogBinding.lastDigitsInput.error = getString(R.string.add_account_digits_error)
-                return@setOnClickListener
-            }
-            val creditLimitMinor: Long? = parseOptionalAmountMinor(
-                dialogBinding.creditLimitInput.text?.toString().orEmpty()
-            )
-            val kind: String = kinds[dialogBinding.kindSpinner.selectedItemPosition].code
-            if (!AccountApproval.canApprove(kind, creditLimitMinor)) {
-                dialogBinding.creditLimitInput.error = getString(R.string.edit_credit_limit_required)
-                return@setOnClickListener
-            }
-            val rewardBpsText: String =
-                dialogBinding.rewardBpsInput.text?.toString()?.trim().orEmpty()
-            val rewardBaseBps: Int? = if (rewardBpsText.isBlank()) {
-                null
-            } else {
-                parseRewardPercentToBps(rewardBpsText)
-            }
-            if (rewardBpsText.isNotBlank() && rewardBaseBps == null) {
-                dialogBinding.rewardBpsInput.error = getString(R.string.edit_reward_bps_error)
-                return@setOnClickListener
-            }
-            val dayText: String = dialogBinding.statementDayInput.text?.toString()?.trim().orEmpty()
-            val statementDay: Int? = dayText.toIntOrNull()?.takeIf { day: Int -> day in AccountStatementDay.VALID }
-            if (dayText.isNotBlank() && statementDay == null) {
-                dialogBinding.statementDayLayout.error = getString(R.string.edit_statement_day_error)
-                return@setOnClickListener
-            }
-            viewModel.onEvent(
-                AccountsEvent.SaveAccount(
-                    accountId = account.id,
-                    displayName = displayName,
-                    kind = kind,
-                    bankCode = bankCode,
-                    lastDigits = lastDigits,
-                    creditLimitMinor = creditLimitMinor,
-                    rewardBaseBps = rewardBaseBps,
-                    isArchived = dialogBinding.archivedSwitch.isChecked,
-                    isApproved = account.isApproved,
-                    statementDay = statementDay
-                )
-            )
-            HapticFeedbacks.performConfirm(button)
-            sheet.dismiss()
-        }
-        sheet.show()
-    }
-
-    private fun bindKindChips(
-        group: ChipGroup,
-        spinner: Spinner,
-        kinds: List<KindOption>,
-        selectedIndex: Int,
-        onKind: (String) -> Unit
-    ): Unit {
-        group.removeAllViews()
-        spinner.setSelection(selectedIndex)
-        kinds.forEachIndexed { index: Int, option: KindOption ->
-            val chip: Chip = layoutInflater.inflate(R.layout.view_filter_chip, group, false) as Chip
-            chip.text = option.label
-            chip.isCheckable = true
-            chip.isChecked = index == selectedIndex
-            chip.setOnClickListener {
-                spinner.setSelection(index)
-                for (childIndex: Int in 0 until group.childCount) {
-                    (group.getChildAt(childIndex) as Chip).isChecked = childIndex == index
-                }
-                onKind(option.code)
-            }
-            group.addView(chip)
-        }
-        onKind(kinds[selectedIndex].code)
-    }
-
-    private fun parseOptionalAmountMinor(value: String): Long? {
-        val trimmed: String = value.trim()
-        if (trimmed.isBlank()) {
-            return null
-        }
-        val parsed: BigDecimal = trimmed.toBigDecimalOrNull() ?: return null
-        if (parsed < BigDecimal.ZERO || parsed.scale() > 2) {
-            return null
-        }
-        return parsed.multiply(MINOR_UNIT_MULTIPLIER)
-            .setScale(0, RoundingMode.UNNECESSARY)
-            .longValueExact()
-    }
-
-    private fun parseRewardPercentToBps(text: String): Int? {
-        val trimmed: String = text.trim()
-        if (trimmed.isBlank()) {
-            return null
-        }
-        val parsed: BigDecimal = trimmed.toBigDecimalOrNull() ?: return null
-        if (parsed < BigDecimal.ZERO) {
-            return null
-        }
-        return try {
-            parsed.multiply(BigDecimal("100")).setScale(0, RoundingMode.HALF_UP).intValueExact()
-        } catch (_: ArithmeticException) {
-            null
-        }
-    }
-
-    private data class KindOption(val code: String, val label: String)
-
-    companion object {
-        private val LAST_DIGITS_PATTERN: Regex = Regex("^[0-9]{3,6}$")
-        private val MINOR_UNIT_MULTIPLIER: BigDecimal = BigDecimal("100")
-        private const val MAX_REWARD_POINTS: Long = 100_000_000L
-
-        fun args(accountId: String): Bundle {
-            return bundleOf(CardDetailViewModel.ARG_ACCOUNT_ID to accountId)
-        }
-    }
+    )
 
     private fun showActivityEditDialog(row: TransactionEntity): Unit {
         val state: CardDetailUiState = viewModel.uiState.value
-        val accounts: List<AccountEntity> = state.accounts.filter { account -> account.deletedAtEpochMs == null }
+        val accounts: List<AccountEntity> = state.accounts.filter { account ->
+            account.deletedAtEpochMs == null
+        }
         EditTransactionDialog.show(
             fragment = this,
             item = LedgerItems.fromEntity(row, accounts),
@@ -734,5 +1303,15 @@ class CardDetailFragment : Fragment() {
             onDelete = { viewModel.onEvent(AccountsEvent.DeleteActivityTransaction(row.id)) },
             onSave = { update -> viewModel.onEvent(AccountsEvent.EditActivityTransaction(update)) }
         )
+    }
+
+    companion object {
+        private const val MAX_REWARD_POINTS: Long = 100_000_000L
+        private const val MAX_CATEGORY_CHIPS: Int = 8
+        private const val SINCE_ACTIVITY_LIMIT: Int = 5
+        private const val MENU_OPTIONS: Int = 100
+
+        fun args(accountId: String): Bundle =
+            bundleOf(CardDetailViewModel.ARG_ACCOUNT_ID to accountId)
     }
 }

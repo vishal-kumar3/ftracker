@@ -55,7 +55,9 @@ import com.ftracker.mobile.feature.transactions.domain.CategorySyncUpdate
 import com.ftracker.mobile.feature.transactions.domain.DeleteSyncUpdate
 import com.ftracker.mobile.feature.transactions.domain.CsvExportOptions
 import com.ftracker.mobile.feature.transactions.domain.CsvImportResult
+import com.ftracker.mobile.feature.transactions.domain.CaptureCounts
 import com.ftracker.mobile.feature.transactions.domain.ManualTransactionCreate
+import com.ftracker.mobile.feature.transactions.domain.ManualTransactionTitle
 import com.ftracker.mobile.feature.transactions.domain.StatementImportMiss
 import com.ftracker.mobile.feature.transactions.domain.StatementImportRequest
 import com.ftracker.mobile.feature.transactions.domain.StatementImportResult
@@ -64,6 +66,7 @@ import com.ftracker.mobile.feature.transactions.domain.StatementLineMatcher
 import com.ftracker.mobile.feature.transactions.domain.SyncMutationResult
 import com.ftracker.mobile.feature.transactions.domain.TransactionCandidateUpdate
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
+import com.ftracker.mobile.feature.transactions.domain.TransactionOccurrenceDate
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxRepository
 import com.ftracker.mobile.feature.transactions.domain.UnmatchedTeachAlert
 import com.ftracker.mobile.feature.transactions.domain.FamiliarSpendAutoApprove
@@ -100,6 +103,14 @@ class RoomTransactionInboxRepository(
     private val ruleStore: MerchantRuleStore? = null,
     private val isFamiliarAutoFileEnabled: () -> Boolean = { true }
 ) : TransactionInboxRepository {
+    override fun observeCaptureCounts(dayStartEpochMs: Long): Flow<CaptureCounts> =
+        combine(
+            dao.readSince(dayStartEpochMs),
+            dao.notUnderstoodSince(dayStartEpochMs)
+        ) { readCount: Int, notUnderstoodCount: Int ->
+            CaptureCounts(readCount, notUnderstoodCount)
+        }
+
     override suspend fun assignAccount(transactionId: String, accountId: String, rememberAlias: Boolean): Boolean {
         return database.withTransaction {
             val row: TransactionEntity = dao.findTransactionById(transactionId) ?: return@withTransaction false
@@ -910,6 +921,20 @@ class RoomTransactionInboxRepository(
 
     override suspend fun editAndApprove(update: TransactionCandidateUpdate): Boolean {
         val existing: TransactionEntity? = dao.findTransactionById(update.transactionId)
+        val nowEpochMs: Long = clock.millis()
+        if (update.occurredAtEpochMs?.let { occurredAtEpochMs ->
+                TransactionOccurrenceDate.isAfterToday(occurredAtEpochMs, nowEpochMs)
+            } == true
+        ) {
+            return false
+        }
+        val updatedAtEpochMs: Long = existing?.updatedAtEpochMs?.let { previousUpdatedAtEpochMs ->
+            if (previousUpdatedAtEpochMs == Long.MAX_VALUE) {
+                previousUpdatedAtEpochMs
+            } else {
+                maxOf(nowEpochMs, previousUpdatedAtEpochMs + 1L)
+            }
+        } ?: nowEpochMs
         val wasUpdated: Boolean = dao.editAndApprove(
             id = update.transactionId,
             amountMinor = update.amountMinor,
@@ -921,11 +946,12 @@ class RoomTransactionInboxRepository(
             transferCounterpartyAccountId = update.transferCounterpartyAccountId,
             note = update.note?.trim()?.ifBlank { null },
             tagsJson = TransactionTags.encode(update.tags),
-            updatedAt = clock.millis(),
+            updatedAt = updatedAtEpochMs,
             categoryId = categoryForApprove(
                 existingCategoryId = update.categoryId ?: existing?.categoryId,
                 merchantName = update.merchantName
-            )
+            ),
+            occurredAtEpochMs = update.occurredAtEpochMs
         ) > 0
         if (wasUpdated) {
             val accountId: String? = update.accountId
@@ -957,7 +983,7 @@ class RoomTransactionInboxRepository(
                     fingerprint = fingerprint,
                     notificationKey = fingerprint,
                     sourcePackage = MANUAL_SOURCE_PACKAGE,
-                    title = "Manual spend",
+                    title = ManualTransactionTitle.forType(create.type),
                     text = description,
                     normalizedText = description,
                     postedAtEpochMs = occurredAtEpochMs,

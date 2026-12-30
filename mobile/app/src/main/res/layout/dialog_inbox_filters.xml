@@ -23,16 +23,17 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
+                android:accessibilityHeading="true"
                 android:text="@string/inbox_filter_sheet_title"
                 android:textAppearance="@style/TextAppearance.Ftracker.Title.L" />
 
             <com.google.android.material.button.MaterialButton
-                android:id="@+id/filterCloseButton"
-                style="@style/Widget.Ftracker.Button.Icon"
+                android:id="@+id/filterClearButton"
+                style="@style/Widget.Ftracker.Button.Ghost.M"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:contentDescription="@string/inbox_filter_close"
-                app:icon="@drawable/ic_x" />
+                android:text="@string/inbox_s8_filter_reset"
+                android:visibility="gone" />
         </LinearLayout>
 
         <TextView
@@ -40,9 +41,9 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/section_spacing"
-            android:text="@string/inbox_filter_parse_label"
-            android:textAppearance="@style/TextAppearance.Ftracker.Eyebrow"
-            android:textColor="@color/c_text_secondary" />
+            android:accessibilityHeading="true"
+            android:text="@string/inbox_s8_filter_show"
+            android:textAppearance="@style/TextAppearance.Ftracker.Title.M" />
 
         <com.google.android.material.chip.ChipGroup
             android:id="@+id/filterParseChipGroup"
@@ -55,9 +56,9 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/section_spacing"
-            android:text="@string/inbox_filter_date_label"
-            android:textAppearance="@style/TextAppearance.Ftracker.Eyebrow"
-            android:textColor="@color/c_text_secondary" />
+            android:accessibilityHeading="true"
+            android:text="@string/inbox_s8_filter_when"
+            android:textAppearance="@style/TextAppearance.Ftracker.Title.M" />
 
         <com.google.android.material.chip.ChipGroup
             android:id="@+id/filterDateChipGroup"
@@ -70,14 +71,21 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/section_spacing"
-            android:text="@string/inbox_filter_account_label"
-            android:textAppearance="@style/TextAppearance.Ftracker.Eyebrow"
-            android:textColor="@color/c_text_secondary" />
+            android:accessibilityHeading="true"
+            android:text="@string/inbox_s8_filter_account"
+            android:textAppearance="@style/TextAppearance.Ftracker.Title.M" />
 
         <com.google.android.material.chip.ChipGroup
             android:id="@+id/filterAccountChipGroup"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/content_spacing" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/filterCloseButton"
+            style="@style/Widget.Ftracker.Button.Primary.L"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/section_spacing" />
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

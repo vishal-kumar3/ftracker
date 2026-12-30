@@ -4,7 +4,9 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.ftracker.mobile.FtrackerApplication
+import com.ftracker.mobile.feature.accounts.domain.AccountRepository
 import com.ftracker.mobile.feature.budgets.domain.BudgetableCategories
+import com.ftracker.mobile.feature.budgets.domain.CategoryBudgetRecommendations
 import com.ftracker.mobile.feature.budgets.domain.CategoryBudgetRow
 import com.ftracker.mobile.feature.budgets.domain.CategoryBudgetStore
 import com.ftracker.mobile.feature.transactions.domain.CategoryStore
@@ -25,6 +27,7 @@ class BudgetsViewModel(
     private val app: FtrackerApplication = application as FtrackerApplication
     private val budgetStore: CategoryBudgetStore = app.categoryBudgetStore
     private val categoryStore: CategoryStore = app.categoryStore
+    private val accountRepository: AccountRepository = app.accountRepository
     private val mutableUiState: MutableStateFlow<BudgetsUiState> = MutableStateFlow(BudgetsUiState())
     val uiState: StateFlow<BudgetsUiState> = mutableUiState.asStateFlow()
     private val mutableEffects: MutableSharedFlow<BudgetsEffect> = MutableSharedFlow()
@@ -34,23 +37,32 @@ class BudgetsViewModel(
         viewModelScope.launch {
             combine(
                 categoryStore.observeCategories(),
-                budgetStore.observeBudgets()
-            ) { categories, budgets ->
+                budgetStore.observeBudgets(),
+                accountRepository.observeActiveTransactions()
+            ) { categories, budgets, transactions ->
                 val amounts: Map<String, Long> = budgets.associate { row ->
                     row.categoryId to row.amountMinor
                 }
-                categories.filter { category -> BudgetableCategories.isBudgetable(category.id) }
+                val usualAmounts: Map<String, Long> =
+                    CategoryBudgetRecommendations.usualSpendMinor(transactions, System.currentTimeMillis())
+                val lines: List<BudgetLine> = categories.filter { category ->
+                    BudgetableCategories.isBudgetable(category.id)
+                }
                     .map { category ->
                         BudgetLine(
                             categoryId = category.id,
                             label = category.displayLabel,
                             amountMajor = amounts[category.id]?.let { minor -> formatMajor(minor) }
-                                .orEmpty()
+                                .orEmpty(),
+                            usualAmountMinor = usualAmounts[category.id],
+                            emoji = category.emoji
                         )
                     }
-            }.collect { lines ->
-                mutableUiState.value = BudgetsUiState(lines = lines)
-            }
+                BudgetsUiState(
+                    lines = lines,
+                    totalBudgetMinor = budgets.sumOf { row -> row.amountMinor }
+                )
+            }.collect { state -> mutableUiState.value = state }
         }
     }
 

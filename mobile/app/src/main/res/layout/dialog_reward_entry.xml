@@ -6,7 +6,13 @@
     android:orientation="vertical"
     android:paddingStart="@dimen/section_spacing"
     android:paddingTop="@dimen/content_spacing"
-    android:paddingEnd="@dimen/section_spacing">
+    android:paddingEnd="@dimen/section_spacing"
+    android:paddingBottom="@dimen/section_spacing">
+
+    <com.ftracker.mobile.core.ui.components.SheetHeaderView
+        android:id="@+id/rewardSheetHeader"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
 
     <com.google.android.material.chip.ChipGroup
         android:id="@+id/rewardKindGroup"
@@ -84,4 +90,12 @@
             android:maxLength="120"
             android:minHeight="@dimen/min_touch_target" />
     </com.google.android.material.textfield.TextInputLayout>
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/rewardEntrySaveButton"
+        style="@style/Widget.Ftracker.Button.Primary.M"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/section_spacing"
+        android:text="@string/card_detail_reward_entry_add" />
 </LinearLayout>

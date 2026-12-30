@@ -5,6 +5,7 @@ import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
 import com.ftracker.mobile.feature.transactions.domain.LedgerCategories
 import java.time.Instant
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.ZoneId
 
 object HomeLedgerItems {
@@ -27,6 +28,14 @@ object HomeLedgerItems {
             .toEpochMilli()
         return forPeriod(transactions, query, startMs, endMs, categoryLabels)
     }
+
+    fun monthsWithRows(transactions: List<TransactionEntity>): List<YearMonth> =
+        transactions.asSequence()
+            .filter { row -> row.isReviewed && row.deletedAtEpochMs == null }
+            .map { row -> YearMonth.from(Instant.ofEpochMilli(row.occurredAtEpochMs).atZone(SpendPeriod.IST)) }
+            .distinct()
+            .sortedDescending()
+            .toList()
 
     /** Reviewed rows in [startMs, endMs), newest first. */
     fun forPeriod(
@@ -65,9 +74,14 @@ object HomeLedgerItems {
             ?.let { id -> categoryLabels[id] ?: LedgerCategories.label(id) }
             .orEmpty()
             .lowercase()
+        val amountQuery: String = needle.replace("₹", "").replace(",", "").trim()
+        val amountMatches: Boolean = amountQuery.toBigDecimalOrNull()?.let { rupees ->
+            runCatching { rupees.movePointRight(2).longValueExact() == row.amountMinor }.getOrDefault(false)
+        } ?: false
         return merchant.contains(needle) ||
             note.contains(needle) ||
             categoryId.contains(needle) ||
-            categoryLabel.contains(needle)
+            categoryLabel.contains(needle) ||
+            amountMatches
     }
 }

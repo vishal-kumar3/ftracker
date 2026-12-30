@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="screens_swatch_width">36dp</dimen>
+    <dimen name="screens_swatch_height">24dp</dimen>
+    <dimen name="screens_row_min_height">64dp</dimen>
+    <dimen name="screens_welcome_ticket_width">200dp</dimen>
+    <dimen name="screens_welcome_ticket_height">168dp</dimen>
+    <dimen name="screens_welcome_ticket_lift">-96dp</dimen>
+    <dimen name="screens_welcome_card_left">-76dp</dimen>
+    <dimen name="screens_welcome_card_right">76dp</dimen>
+    <dimen name="screens_welcome_card_drop">32dp</dimen>
+</resources>

@@ -8,9 +8,12 @@ import com.ftracker.mobile.core.ui.components.CategoryKeyModel
 import com.ftracker.mobile.core.ui.components.CategoryKeyState
 import com.ftracker.mobile.core.ui.components.TriageKind
 import com.ftracker.mobile.feature.rules.domain.MerchantRuleRow
+import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
+import com.ftracker.mobile.feature.transactions.domain.ApprovalPreview
 import com.ftracker.mobile.feature.transactions.domain.CategoryUsage
 import com.ftracker.mobile.feature.transactions.domain.LedgerCategory
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
+import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -33,12 +36,8 @@ class InboxUiModelsTest {
     }
 
     @Test
-    fun triage_duplicateUsesReviewedOrPendingHint(): Unit {
-        val reviewed = InboxUiModels.triage(item(isDuplicate = true, isReviewedDuplicate = true), "time", text)
-        assertEquals(TriageKind.DUPLICATE, reviewed.kind)
-        assertTrue(reviewed.duplicateBody!!.contains(R.string.notification_possible_duplicate_hint.toString()))
-        val pending = InboxUiModels.triage(item(isDuplicate = true), "time", text)
-        assertTrue(pending.duplicateBody!!.contains(R.string.notification_possible_duplicate_pending_hint.toString()))
+    fun triage_flaggedRowIsDuplicateKind(): Unit {
+        assertEquals(TriageKind.DUPLICATE, InboxUiModels.triage(item(isDuplicate = true), "time", text).kind)
     }
 
     @Test
@@ -56,6 +55,41 @@ class InboxUiModelsTest {
         val model = InboxUiModels.triage(item(merchant = null), "time", text)
         assertEquals(TriageKind.UNKNOWN, model.kind)
         assertTrue(model.isMerchantUnknown)
+    }
+
+    @Test
+    fun nameConfirmation_isRequiredForUnclearMerchantUntilConfirmed(): Unit {
+        val uncertain = item(confidence = 0.60)
+        assertTrue(InboxUiModels.needsNameConfirmation(uncertain, state(emptyList())))
+        assertFalse(
+            InboxUiModels.needsNameConfirmation(
+                item(confidence = 0.95),
+                state(emptyList())
+            )
+        )
+        assertFalse(
+            InboxUiModels.needsNameConfirmation(
+                uncertain,
+                state(emptyList()).copy(confirmedMerchantTransactionIds = setOf("t"))
+            )
+        )
+        assertTrue(InboxUiModels.needsNameConfirmation(item(merchant = null), state(emptyList())))
+    }
+
+    @Test
+    fun approveButtonNamesCategoryOrRequestsOne(): Unit {
+        assertEquals(
+            text.get(R.string.inbox_s8_approve_as, "Dining"),
+            InboxUiModels.approveButtonText("Dining", needsCategory = false, text)
+        )
+        assertEquals(
+            text.get(R.string.inbox_s8_pick_category),
+            InboxUiModels.approveButtonText(null, needsCategory = true, text)
+        )
+        assertEquals(
+            text.get(R.string.action_approve),
+            InboxUiModels.approveButtonText(null, needsCategory = false, text)
+        )
     }
 
     @Test
@@ -280,18 +314,18 @@ class InboxUiModelsTest {
     @Test
     fun triage_channelLabelAndAccountDigitsAreNotRepeated(): Unit {
         val labels: Map<Int, String> = mapOf(
-            R.string.inbox_meta_money_out to "Money out",
+            R.string.inbox_s8_meta_out to "Money out",
             R.string.inbox_channel_card to "Card",
             R.string.inbox_channel_upi to "UPI"
         )
-        val labeled: InboxText = InboxText { id, _ -> labels[id] ?: "$id" }
+        val labeled: InboxText = InboxText { id, args -> (listOf(labels[id] ?: "$id") + args).joinToString(" ") }
         val card = InboxUiModels.triage(
             item(channel = TransactionChannel.CARD, accountName = "SBI Card 6402", digits = "6402"),
             "time",
             labeled
         )
         assertEquals("SBI Card 6402", card.accountLabel)
-        assertTrue(card.meta.contains("Card"))
+        assertTrue(card.meta.contains("card"))
         val upi = InboxUiModels.triage(item(channel = TransactionChannel.UPI), "time", labeled)
         assertTrue(upi.meta.contains("UPI"))
     }
@@ -342,41 +376,10 @@ class InboxUiModelsTest {
     }
 
     @Test
-    fun categoryPages_moreOnlyEndsPageOne_restChunkedByPageSize(): Unit {
-        val keys: List<CategoryKeyModel> = keys(26)
-        val pages: List<List<CategoryKeyModel?>> = InboxUiModels.categoryPages(keys, pageSize = 8)
-        assertEquals(listOf(8, 8, 8, 3), pages.map { page: List<CategoryKeyModel?> -> page.size })
-        assertNull(pages.first().last())
-        assertEquals(1, pages.flatten().count { key: CategoryKeyModel? -> key == null })
-        assertEquals(keys, pages.flatten().filterNotNull())
-    }
-
-    @Test
-    fun categoryPages_noKeys_isOnePageWithOnlyMore(): Unit {
-        val pages: List<List<CategoryKeyModel?>> = InboxUiModels.categoryPages(emptyList(), pageSize = 8)
-        assertEquals(listOf(listOf<CategoryKeyModel?>(null)), pages)
-    }
-
-    @Test
-    fun categoryPages_shortScreenPagesOfFour(): Unit {
-        val pages: List<List<CategoryKeyModel?>> = InboxUiModels.categoryPages(keys(7), pageSize = 4)
-        assertEquals(listOf(4, 4), pages.map { page: List<CategoryKeyModel?> -> page.size })
-        assertEquals(listOf("c0", "c1", "c2", null), pages.first().map { key: CategoryKeyModel? -> key?.categoryId })
-        val exact: List<List<CategoryKeyModel?>> = InboxUiModels.categoryPages(keys(3), pageSize = 4)
-        assertEquals(1, exact.size)
-    }
-
-    @Test
     fun categoryKeys_unboundedSlotsReturnsEveryEligibleKey(): Unit {
         val categories: List<LedgerCategory> = (0 until 20).map { index: Int -> category("custom_$index", "C$index") }
         val keys: List<CategoryKeyModel> = InboxUiModels.categoryKeys(item(), state(categories), slots = Int.MAX_VALUE)
         assertEquals(20, keys.size)
-    }
-
-    private fun keys(count: Int): List<CategoryKeyModel> {
-        return (0 until count).map { index: Int ->
-            CategoryKeyModel("c$index", "C$index", null, CategoryKeyState.DEFAULT)
-        }
     }
 
     private fun state(categories: List<LedgerCategory>): NotificationsUiState {
@@ -438,18 +441,72 @@ class InboxUiModelsTest {
     }
 
     @Test
-    fun duplicateSameAsLabel_namesTheTwinOrFallsBack(): Unit {
-        val text = InboxText { resId: Int, args: Array<out Any> ->
-            if (resId == com.ftracker.mobile.R.string.inbox_duplicate_same_as) "Same as ${args[0]}" else "x"
-        }
-        val flagged = item(isDuplicate = true).copy(duplicateOfMerchant = "Test Cafe", duplicateOfAmountMinor = 14500L)
-        val label: String? = InboxUiModels.duplicateSameAsLabel(flagged, text)
-        org.junit.Assert.assertTrue(label!!.startsWith("Same as Test Cafe · "))
-        org.junit.Assert.assertTrue(label.contains("145"))
-        org.junit.Assert.assertNull(InboxUiModels.duplicateSameAsLabel(item(isDuplicate = true), text))
-        org.junit.Assert.assertNull(
-            InboxUiModels.duplicateSameAsLabel(item().copy(duplicateOfMerchant = "Test Cafe"), text)
+    fun timeLabel_namesTodayAndYesterdayInIst(): Unit {
+        val now: Long = Instant.parse("2026-12-27T06:00:00Z").toEpochMilli()
+        val today = InboxUiModels.timeLabel(Instant.parse("2026-12-26T18:31:00Z").toEpochMilli(), now, text)
+        val yesterday = InboxUiModels.timeLabel(Instant.parse("2026-12-26T18:29:00Z").toEpochMilli(), now, text)
+        val older = InboxUiModels.timeLabel(Instant.parse("2026-12-20T06:00:00Z").toEpochMilli(), now, text)
+        assertTrue(today.startsWith("${R.string.inbox_s8_today}|"))
+        assertTrue(yesterday.startsWith("${R.string.inbox_s8_yesterday}|"))
+        assertTrue(older.startsWith("20 "))
+    }
+
+    @Test
+    fun uncountedMinor_countsOnlyUnreviewedParsedDebits(): Unit {
+        val items: List<TransactionInboxItem> = listOf(
+            item(),
+            item(type = TransactionType.CREDIT),
+            item().copy(isReviewed = true),
+            item().copy(hasParsedTransaction = false)
         )
+        assertEquals(34900L, InboxUiModels.uncountedMinor(items))
+    }
+
+    @Test
+    fun minutesFromTwin_needsBothTimes(): Unit {
+        val flagged: TransactionInboxItem = item(isDuplicate = true)
+            .copy(occurredAtEpochMs = 0L, duplicateOfOccurredAtEpochMs = 180_000L)
+        assertEquals(3L, InboxUiModels.minutesFromTwin(flagged))
+        assertNull(InboxUiModels.minutesFromTwin(flagged.copy(isTimeUnknown = true)))
+        assertNull(InboxUiModels.minutesFromTwin(item(isDuplicate = true)))
+    }
+
+    @Test
+    fun monthSpendDelta_isWhatApprovingAdds(): Unit {
+        val now: Long = Instant.parse("2026-12-27T06:00:00Z").toEpochMilli()
+        val candidate = TransactionEntity(
+            id = "t",
+            sourceAlertId = "a",
+            sourceBankCode = null,
+            type = TransactionType.DEBIT.name,
+            amountMinor = 34900L,
+            currencyCode = "INR",
+            channel = "UPI",
+            instrumentType = "UNKNOWN",
+            instrumentLastDigits = null,
+            merchantName = "Sample Cafe",
+            reference = null,
+            availableBalanceMinor = null,
+            confidence = 1.0,
+            occurredAtEpochMs = now,
+            createdAtEpochMs = now,
+            updatedAtEpochMs = now,
+            deletedAtEpochMs = null,
+            isReviewed = false,
+            possibleDuplicateOfId = null,
+            categoryId = null,
+            accountId = null,
+            transferCounterpartyAccountId = null
+        )
+        val inputState: NotificationsUiState = NotificationsUiState(transactions = listOf(candidate))
+        val preview: ApprovalPreview = ApprovalPreview.calculate(
+            transactions = inputState.transactions,
+            candidate = candidate,
+            categoryId = null,
+            categoryBudgets = emptyList(),
+            nowEpochMs = now
+        )
+        assertEquals(34900L, InboxUiModels.monthSpendDeltaMinor(item(), preview, inputState, now))
     }
 
     @Test

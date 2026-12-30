@@ -1,0 +1,323 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/paymentScroll"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:clipToPadding="false"
+    android:fillViewport="true"
+    android:paddingStart="@dimen/screen_padding"
+    android:paddingTop="@dimen/space_8"
+    android:paddingEnd="@dimen/screen_padding"
+    android:paddingBottom="@dimen/space_24"
+    tools:context=".feature.accounts.presentation.RecordPaymentSheet">
+
+    <LinearLayout
+        android:id="@+id/paymentContent"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <com.ftracker.mobile.core.ui.components.SheetHeaderView
+            android:id="@+id/paymentHeader"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+        <LinearLayout
+            android:id="@+id/paymentStatementLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_4"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:id="@+id/paymentCardArt"
+                android:layout_width="@dimen/space_32"
+                android:layout_height="@dimen/space_24"
+                android:importantForAccessibility="no"
+                android:scaleType="centerCrop"
+                tools:src="@drawable/art_card_ink" />
+
+            <TextView
+                android:id="@+id/paymentAccountName"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/space_8"
+                android:layout_weight="1"
+                android:textAppearance="@style/TextAppearance.Ftracker.Body.M"
+                android:textColor="@color/c_text_secondary"
+                tools:text="Regalia Gold, December bill" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/paymentOptions"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_12"
+            android:orientation="horizontal">
+
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/paymentFullTile"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="@dimen/space_8"
+                android:layout_weight="1"
+                android:clickable="true"
+                android:focusable="true"
+                android:minHeight="@dimen/space_64"
+                app:cardBackgroundColor="@color/c_accent_default"
+                app:cardCornerRadius="@dimen/radius_tile"
+                app:cardElevation="@dimen/comp_numpad_inset"
+                app:strokeWidth="@dimen/comp_numpad_inset">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="@dimen/space_64"
+                    android:orientation="vertical"
+                    android:paddingStart="@dimen/space_16"
+                    android:paddingTop="@dimen/space_12"
+                    android:paddingEnd="@dimen/space_12"
+                    android:paddingBottom="@dimen/space_12">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/paymentFullLabel"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/component_payment_full_bill"
+                            android:textAppearance="@style/TextAppearance.Ftracker.Label.M"
+                            android:textColor="@color/c_text_on_accent" />
+
+                        <ImageView
+                            android:id="@+id/paymentFullIndicator"
+                            android:layout_width="@dimen/comp_icon_md"
+                            android:layout_height="@dimen/comp_icon_md"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_v3_check"
+                            app:tint="@color/c_text_on_accent" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/paymentFullAmount"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_4"
+                        android:maxLines="2"
+                        android:textAppearance="@style/TextAppearance.Ftracker.Title.S"
+                        android:textColor="@color/c_text_on_accent"
+                        tools:text="₹25,024" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/paymentOtherTile"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/space_8"
+                android:layout_weight="1"
+                android:clickable="true"
+                android:focusable="true"
+                android:minHeight="@dimen/space_64"
+                app:cardBackgroundColor="@color/c_surface_sunken"
+                app:cardCornerRadius="@dimen/radius_tile"
+                app:cardElevation="@dimen/comp_numpad_inset"
+                app:strokeWidth="@dimen/comp_numpad_inset">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="@dimen/space_64"
+                    android:orientation="vertical"
+                    android:paddingStart="@dimen/space_16"
+                    android:paddingTop="@dimen/space_12"
+                    android:paddingEnd="@dimen/space_12"
+                    android:paddingBottom="@dimen/space_12">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/paymentOtherLabel"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/component_payment_other_amount"
+                            android:textAppearance="@style/TextAppearance.Ftracker.Label.M"
+                            android:textColor="@color/c_text_primary" />
+
+                        <com.google.android.material.card.MaterialCardView
+                            android:id="@+id/paymentOtherIndicator"
+                            android:layout_width="@dimen/comp_icon_md"
+                            android:layout_height="@dimen/comp_icon_md"
+                            app:cardBackgroundColor="@color/c_surface_sunken"
+                            app:cardCornerRadius="@dimen/radius_full"
+                            app:cardElevation="@dimen/comp_numpad_inset"
+                            app:strokeColor="@color/c_text_tertiary"
+                            app:strokeWidth="@dimen/comp_stroke">
+
+                            <ImageView
+                                android:id="@+id/paymentOtherCheck"
+                                android:layout_width="@dimen/comp_icon_md"
+                                android:layout_height="@dimen/comp_icon_md"
+                                android:layout_gravity="center"
+                                android:importantForAccessibility="no"
+                                android:src="@drawable/ic_v3_check"
+                                android:visibility="gone"
+                                app:tint="@color/c_text_on_accent" />
+                        </com.google.android.material.card.MaterialCardView>
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/paymentOtherAmount"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_4"
+                        android:maxLines="2"
+                        android:text="@string/component_payment_you_choose"
+                        android:textAppearance="@style/TextAppearance.Ftracker.Title.S"
+                        android:textColor="@color/c_text_primary"
+                        tools:text="You choose" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/paymentShortcuts"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_8"
+            android:orientation="horizontal"
+            android:visibility="gone"
+            tools:visibility="visible">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/paymentMinimum"
+                style="@style/Widget.Ftracker.Button.Secondary.M"
+                android:layout_width="wrap_content"
+                android:layout_height="@dimen/size_touch_min"
+                android:layout_marginEnd="@dimen/space_8"
+                android:textAppearance="@style/TextAppearance.Ftracker.Label.M"
+                tools:text="Minimum ₹1,251.20" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/paymentHalf"
+                style="@style/Widget.Ftracker.Button.Secondary.M"
+                android:layout_width="wrap_content"
+                android:layout_height="@dimen/size_touch_min"
+                android:textAppearance="@style/TextAppearance.Ftracker.Label.M"
+                tools:text="Half ₹12,512" />
+        </LinearLayout>
+
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/paymentEffect"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_12"
+            app:cardBackgroundColor="@color/c_surface_sunken"
+            app:cardCornerRadius="@dimen/radius_tile"
+            app:cardElevation="@dimen/comp_numpad_inset"
+            app:strokeWidth="@dimen/comp_numpad_inset">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="@dimen/space_16">
+
+                <ImageView
+                    android:id="@+id/paymentEffectIcon"
+                    android:layout_width="@dimen/comp_icon_md"
+                    android:layout_height="@dimen/comp_icon_md"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_v3_check"
+                    app:tint="@color/c_money_credit" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/space_12"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/paymentEffectTitle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:accessibilityLiveRegion="polite"
+                        android:textAppearance="@style/TextAppearance.Ftracker.Title.S"
+                        android:textColor="@color/c_text_primary"
+                        tools:text="Nothing left on this bill" />
+
+                    <TextView
+                        android:id="@+id/paymentEffectBody"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_2"
+                        android:textAppearance="@style/TextAppearance.Ftracker.Body.S"
+                        android:textColor="@color/c_text_secondary"
+                        tools:text="Reminders for 4 January stop. You can undo this." />
+                </LinearLayout>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.ftracker.mobile.core.ui.components.NumpadView
+            android:id="@+id/paymentNumpad"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_12"
+            android:visibility="gone"
+            tools:visibility="visible" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/paymentSubmit"
+            style="@style/Widget.Ftracker.Button.Primary.L"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/comp_button_height_l"
+            android:layout_marginTop="@dimen/space_12"
+            android:enabled="false"
+            tools:text="I’ve paid ₹25,024" />
+
+        <TextView
+            android:id="@+id/paymentBankWarning"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_12"
+            android:gravity="center_horizontal"
+            android:text="@string/component_payment_bank_first"
+            android:textAppearance="@style/TextAppearance.Ftracker.Body.S"
+            android:textColor="@color/c_text_tertiary" />
+
+        <FrameLayout
+            android:id="@+id/paymentThingsToNoteButton"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/size_touch_min"
+            android:layout_marginTop="@dimen/space_8"
+            android:clickable="true"
+            android:focusable="true">
+
+            <TextView
+                android:id="@+id/paymentThingsToNoteText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:gravity="center"
+                android:importantForAccessibility="no"
+                android:text="@string/component_payment_things_to_note"
+                android:textAppearance="@style/TextAppearance.Ftracker.Label.M"
+                android:textColor="@color/c_text_primary" />
+        </FrameLayout>
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

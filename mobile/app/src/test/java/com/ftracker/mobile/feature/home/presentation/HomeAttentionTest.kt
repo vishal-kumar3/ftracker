@@ -1,6 +1,7 @@
 package com.ftracker.mobile.feature.home.presentation
 
 import com.ftracker.mobile.R
+import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 import com.ftracker.mobile.feature.home.domain.PeriodSpendComparison
 import com.ftracker.mobile.feature.home.domain.PeriodSpendSummary
 import kotlin.test.Test
@@ -75,6 +76,28 @@ class HomeAttentionTest {
         assertFalse(HomeAttention.isFirstRun(beforeLoad))
         assertFalse(HomeAttention.showsAllClear(beforeLoad))
         assertFalse(HomeAttention.showsNeeds(beforeLoad))
+    }
+
+    @Test
+    fun isFirstRun_falseAfterAnApprovedAccountExists(): Unit {
+        val account: AccountEntity = AccountEntity(
+            id = "bank",
+            displayName = "Sample Savings",
+            kind = "BANK",
+            bankCode = "SBI",
+            lastDigits = "1234",
+            currencyCode = "INR",
+            creditLimitMinor = null,
+            rewardBaseBps = null,
+            rewardCategoryJson = null,
+            colorHex = null,
+            isArchived = false,
+            isApproved = true,
+            createdAtEpochMs = 0L,
+            updatedAtEpochMs = 0L,
+            deletedAtEpochMs = null
+        )
+        assertFalse(HomeAttention.isFirstRun(loaded().copy(accounts = listOf(account))))
     }
 
     private fun loaded(): HomeUiState {

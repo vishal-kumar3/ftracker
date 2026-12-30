@@ -133,49 +133,83 @@
             app:layout_constraintTop_toBottomOf="@id/rawBodyText">
 
             <com.google.android.material.button.MaterialButton
-                android:id="@+id/approveButton"
-                style="@style/Widget.Ftracker.Button.Secondary"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="@string/action_approve" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/editButton"
-                style="@style/Widget.Material3.Button.TextButton"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:minHeight="@dimen/min_touch_target"
-                android:text="@string/action_edit" />
-
-            <com.google.android.material.button.MaterialButton
                 android:id="@+id/rejectButton"
-                style="@style/Widget.Material3.Button.TextButton"
+                style="@style/Widget.Ftracker.Button.Secondary.M"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:minHeight="@dimen/min_touch_target"
+                android:paddingStart="@dimen/space_8"
+                android:paddingEnd="@dimen/space_8"
                 android:text="@string/inbox_discard" />
 
             <com.google.android.material.button.MaterialButton
-                android:id="@+id/teachButton"
-                style="@style/Widget.Material3.Button.TextButton"
+                android:id="@+id/editButton"
+                style="@style/Widget.Ftracker.Button.Secondary.M"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/space_8"
                 android:layout_weight="1"
-                android:minHeight="@dimen/min_touch_target"
-                android:text="@string/inbox_teach"
-                android:visibility="gone" />
+                android:paddingStart="@dimen/space_8"
+                android:paddingEnd="@dimen/space_8"
+                android:text="@string/action_edit" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/approveButton"
+                style="@style/Widget.Ftracker.Button.Secondary.M"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/space_8"
+                android:layout_weight="1"
+                android:paddingStart="@dimen/space_8"
+                android:paddingEnd="@dimen/space_8"
+                android:text="@string/action_approve" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/dismissButton"
-                style="@style/Widget.Material3.Button.TextButton"
+                style="@style/Widget.Ftracker.Button.Secondary.M"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:minHeight="@dimen/min_touch_target"
-                android:text="@string/action_dismiss" />
+                android:text="@string/inbox_s8_not_a_spend" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/teachButton"
+                style="@style/Widget.Ftracker.Button.Secondary.M"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/space_8"
+                android:layout_weight="1"
+                android:text="@string/inbox_s8_teach"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/duplicateActionsRow"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/list_item_inner_spacing"
+            android:orientation="horizontal"
+            android:visibility="gone"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="@id/merchantText"
+            app:layout_constraintTop_toBottomOf="@id/rawBodyText">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/twoSpendsButton"
+                style="@style/Widget.Ftracker.Button.Secondary.M"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/inbox_s8_two_spends" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/sameSpendButton"
+                style="@style/Widget.Ftracker.Button.Primary.M"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/space_8"
+                android:layout_weight="1"
+                android:text="@string/inbox_s8_same_spend" />
         </LinearLayout>
     </androidx.constraintlayout.widget.ConstraintLayout>
 </com.google.android.material.card.MaterialCardView>

@@ -26,6 +26,12 @@ interface TransactionInboxDao {
     suspend fun restoreCounterparty(ids: List<String>, id: String, now: Long): Int
     @Query("UPDATE transactions SET counterpartyId = :counterpartyId, updatedAtEpochMs = MAX(updatedAtEpochMs + 1, :now) WHERE id = :id")
     suspend fun setCounterparty(id: String, counterpartyId: String, now: Long): Int
+    @Query("""
+        UPDATE transactions
+        SET merchantName = :newName, updatedAtEpochMs = MAX(updatedAtEpochMs + 1, :now)
+        WHERE counterpartyId = :counterpartyId AND merchantName = :oldName
+    """)
+    suspend fun renameMerchantRows(counterpartyId: String, oldName: String, newName: String, now: Long): Int
     @Query("SELECT * FROM transactions WHERE counterpartyId IS NULL AND merchantName IS NOT NULL AND isReviewed = 1 AND deletedAtEpochMs IS NULL")
     suspend fun listUnlinkedNamed(): List<TransactionEntity>
     @Query("SELECT * FROM transactions WHERE counterpartyId = :counterpartyId AND deletedAtEpochMs IS NULL")
@@ -98,6 +104,26 @@ interface TransactionInboxDao {
         """
     )
     fun observeInbox(): Flow<List<CapturedAlertWithTransaction>>
+
+    @Query(
+        """
+        SELECT COUNT(*) FROM captured_alerts
+        WHERE firstSeenAtEpochMs >= :epochMs
+          AND sourcePackage != 'manual.entry'
+        """
+    )
+    fun readSince(epochMs: Long): Flow<Int>
+
+    @Query(
+        """
+        SELECT COUNT(*) FROM captured_alerts
+        WHERE firstSeenAtEpochMs >= :epochMs
+          AND hasParsedTransaction = 0
+          AND dismissedAtEpochMs IS NULL
+          AND sourcePackage != 'manual.entry'
+        """
+    )
+    fun notUnderstoodSince(epochMs: Long): Flow<Int>
 
     @Query(
         """
@@ -320,6 +346,7 @@ interface TransactionInboxDao {
             transferCounterpartyAccountId = :transferCounterpartyAccountId,
             note = :note,
             tagsJson = :tagsJson,
+            occurredAtEpochMs = COALESCE(:occurredAtEpochMs, occurredAtEpochMs),
             isReviewed = 1,
             categoryId = COALESCE(:categoryId, categoryId),
             possibleDuplicateOfId = NULL,
@@ -339,7 +366,8 @@ interface TransactionInboxDao {
         note: String?,
         tagsJson: String?,
         updatedAt: Long,
-        categoryId: String?
+        categoryId: String?,
+        occurredAtEpochMs: Long?
     ): Int
 
     @Query(

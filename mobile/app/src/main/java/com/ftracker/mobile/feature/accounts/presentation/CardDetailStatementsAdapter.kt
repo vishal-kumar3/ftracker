@@ -9,10 +9,14 @@ import com.ftracker.mobile.R
 import com.ftracker.mobile.core.ui.MoneyFormats
 import com.ftracker.mobile.databinding.ItemCardStatementBinding
 import com.ftracker.mobile.feature.accounts.data.local.CardStatementEntity
-import java.text.DateFormat
-import java.util.Date
+import com.ftracker.mobile.feature.insights.domain.SpendPeriod
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.util.Locale
 
-class CardDetailStatementsAdapter :
+class CardDetailStatementsAdapter(
+    private val onClick: (CardStatementEntity) -> Unit
+) :
     ListAdapter<CardStatementEntity, CardDetailStatementsAdapter.Holder>(Diff) {
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
         return Holder(
@@ -21,27 +25,48 @@ class CardDetailStatementsAdapter :
     }
 
     override fun onBindViewHolder(holder: Holder, position: Int): Unit {
-        holder.bind(getItem(position))
+        val row: CardStatementEntity = getItem(position)
+        holder.bind(row)
+        holder.itemView.setOnClickListener { onClick(row) }
     }
 
     class Holder(
         private val binding: ItemCardStatementBinding
     ) : RecyclerView.ViewHolder(binding.root) {
         fun bind(row: CardStatementEntity): Unit {
-            val outstanding: Long = (row.totalDueMinor - row.paidMinor).coerceAtLeast(0L)
-            binding.statementAmountText.text = MoneyFormats.formatAbsolute(outstanding, "INR")
             val dateEpochMs: Long = row.statementDateEpochMs ?: row.dueDateEpochMs
-            val dateLabel: String = DateFormat.getDateInstance(DateFormat.MEDIUM)
-                .format(Date(dateEpochMs))
-            val minLabel: String = row.minimumDueMinor?.let { minDue ->
-                MoneyFormats.formatAbsolute(minDue, "INR")
-            } ?: binding.root.context.getString(R.string.accounts_digits_unknown)
-            binding.statementMetaText.text = binding.root.context.getString(
-                R.string.card_detail_statement_meta,
-                dateLabel,
-                MoneyFormats.formatAbsolute(row.totalDueMinor, "INR"),
-                minLabel,
-                MoneyFormats.formatAbsolute(row.paidMinor, "INR")
+            val locale: Locale = binding.root.resources.configuration.locales[0]
+            val dateLabel: String = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
+                .withLocale(locale)
+                .format(SpendPeriod.istDate(dateEpochMs))
+            val monthLabel: String = DateTimeFormatter.ofPattern("MMMM", locale)
+                .format(SpendPeriod.istDate(dateEpochMs))
+            val remainingMinor: Long = (row.totalDueMinor - row.paidMinor).coerceAtLeast(0L)
+            binding.statementTitleText.text = binding.root.context.getString(
+                R.string.card_detail_statement_month_format,
+                monthLabel
+            )
+            binding.statementAmountText.text = MoneyFormats.formatAbsolute(remainingMinor, "INR")
+            binding.statementMetaText.text = when {
+                row.status == "PAID" || remainingMinor == 0L -> binding.root.context.getString(
+                    R.string.card_detail_statement_paid_meta,
+                    dateLabel
+                )
+                row.paidMinor > 0L -> binding.root.context.getString(
+                    R.string.card_detail_statement_partial_meta,
+                    MoneyFormats.formatAbsolute(row.paidMinor, "INR"),
+                    dateLabel
+                )
+                else -> binding.root.context.getString(
+                    R.string.card_detail_statement_due_meta,
+                    dateLabel
+                )
+            }
+            binding.root.contentDescription = binding.root.context.getString(
+                R.string.card_detail_statement_content_description,
+                monthLabel,
+                MoneyFormats.formatAbsolute(remainingMinor, "INR"),
+                binding.statementMetaText.text
             )
         }
     }

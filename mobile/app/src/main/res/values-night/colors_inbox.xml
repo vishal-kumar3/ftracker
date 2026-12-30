@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="inbox_paper_stack_near">#6B6458</color>
+    <color name="inbox_paper_stack_far">#3B3730</color>
+</resources>

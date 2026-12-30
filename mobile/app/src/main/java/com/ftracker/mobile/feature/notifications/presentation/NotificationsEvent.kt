@@ -24,6 +24,7 @@ sealed interface NotificationsEvent {
     data class AssignAccount(val transactionId: String, val accountId: String, val rememberAlias: Boolean) : NotificationsEvent
     data class ApplyToSimilar(val counterpartyId: String) : NotificationsEvent
     data class Reject(val transactionId: String) : NotificationsEvent
+    data class RejectMany(val transactionIds: List<String>) : NotificationsEvent
     data class Dismiss(val alertId: String) : NotificationsEvent
     /** Possible duplicate: it is a separate spend; clear the flag and keep it in the Inbox to file. */
     data class NotDuplicate(val transactionId: String) : NotificationsEvent
@@ -31,6 +32,7 @@ sealed interface NotificationsEvent {
     data class SameAsDuplicate(val transactionId: String) : NotificationsEvent
     data class Undo(val undo: InboxUndo) : NotificationsEvent
     data object ClearInbox : NotificationsEvent
+    data object ReparseUnmatched : NotificationsEvent
     data class ExportCsv(
         val uri: Uri,
         val options: CsvExportOptions
@@ -38,12 +40,12 @@ sealed interface NotificationsEvent {
     data class ExportCardStatementsCsv(val uri: Uri, val privacy: ExportPrivacy) : NotificationsEvent
     data class ImportCsv(val uri: Uri) : NotificationsEvent
     data object ToggleCompactView : NotificationsEvent
-    data object ToggleFilterRow : NotificationsEvent
     data class SetParseStatus(val status: InboxParseStatus) : NotificationsEvent
     data class SetAccountFilter(val accountId: String?) : NotificationsEvent
     data class SetDateFilter(val date: InboxDateFilter) : NotificationsEvent
     data object ClearFilters : NotificationsEvent
     data class SelectCategory(val transactionId: String, val categoryId: String?) : NotificationsEvent
+    data class ConfirmMerchant(val transactionId: String) : NotificationsEvent
     data class ToggleSelection(val alertId: String) : NotificationsEvent
     data object SelectAllVisible : NotificationsEvent
     data object ClearSelection : NotificationsEvent

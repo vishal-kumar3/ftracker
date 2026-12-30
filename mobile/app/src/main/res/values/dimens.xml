@@ -15,12 +15,14 @@
     <dimen name="radius_sm">10dp</dimen>
     <dimen name="radius_md">14dp</dimen>
     <dimen name="radius_lg">20dp</dimen>
-    <dimen name="radius_xl">28dp</dimen>
+    <dimen name="radius_tile">18dp</dimen>
+    <dimen name="radius_group">24dp</dimen>
+    <dimen name="radius_xl">32dp</dimen>
     <dimen name="radius_full">999dp</dimen>
     <dimen name="size_touch_min">48dp</dimen>
     <dimen name="size_icon">20dp</dimen>
 
-    <dimen name="screen_padding">@dimen/space_24</dimen>
+    <dimen name="screen_padding">@dimen/space_20</dimen>
     <dimen name="section_spacing">@dimen/space_16</dimen>
     <dimen name="content_spacing">@dimen/space_8</dimen>
     <dimen name="list_item_spacing">@dimen/space_12</dimen>

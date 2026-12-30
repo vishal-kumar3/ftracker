@@ -21,6 +21,36 @@ import kotlin.test.assertTrue
 
 class HomeUiModelsTest {
     @Test
+    fun homeDeck_withoutAccountsKeepsMonthAndAddPages(): Unit {
+        val pages: List<HomeDeckPage> = HomeUiModels.deckPages(emptyList())
+        assertEquals(listOf(HomeDeckPageType.MONTH, HomeDeckPageType.ADD_ACCOUNT), pages.map { page -> page.type })
+        assertEquals(0, HomeUiModels.initialDeckPageIndex(pages, null))
+        assertEquals(0, HomeUiModels.initialDeckPageIndex(pages, "missing"))
+    }
+
+    @Test
+    fun homeDeck_includesApprovedBankAndSkipsArchivedOrUnapprovedAccounts(): Unit {
+        val pages: List<HomeDeckPage> = HomeUiModels.deckPages(
+            listOf(
+                HomeDeckAccount("bank", true, false),
+                HomeDeckAccount("pending", false, false),
+                HomeDeckAccount("archived", true, true),
+                HomeDeckAccount("debit", true, false, "DEBIT_CARD")
+            )
+        )
+        assertEquals(listOf("month", "account:bank", "add"), pages.map { page -> page.key })
+        assertEquals(1, HomeUiModels.initialDeckPageIndex(pages, "bank"))
+    }
+
+    @Test
+    fun homeDeck_selectsTheMostUrgentOverdueAccountWhenItHasAPage(): Unit {
+        val pages: List<HomeDeckPage> = HomeUiModels.deckPages(
+            listOf(HomeDeckAccount("overdue", true, false), HomeDeckAccount("later", true, false))
+        )
+        assertEquals(1, HomeUiModels.initialDeckPageIndex(pages, "overdue"))
+    }
+
+    @Test
     fun pace_usesPeriodDaysAndHidesPerDayOnceClosed(): Unit {
         val open: HomeBudgetPace = HomeUiModels.pace(10_00L, 150_00L, 5, 15, true)
         assertEquals(50_00L, 150_00L * 5 / 15)

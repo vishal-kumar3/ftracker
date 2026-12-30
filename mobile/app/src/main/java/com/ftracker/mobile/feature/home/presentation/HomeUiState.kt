@@ -1,6 +1,8 @@
 package com.ftracker.mobile.feature.home.presentation
 
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
+import com.ftracker.mobile.feature.accounts.domain.DueTimelineItem
+import com.ftracker.mobile.feature.home.domain.HomeDigest
 import com.ftracker.mobile.feature.home.domain.PeriodSpendSummary
 import com.ftracker.mobile.feature.insights.domain.CardCycleRow
 import com.ftracker.mobile.feature.insights.domain.ResolvedSpendChoice
@@ -11,6 +13,7 @@ import com.ftracker.mobile.feature.insights.domain.SpendChoice
 import com.ftracker.mobile.feature.insights.domain.SpendComparisonResult
 import com.ftracker.mobile.feature.transactions.domain.LedgerCategory
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
+import com.ftracker.mobile.feature.budgets.domain.CategoryBudgetRow
 
 data class HomeNextDue(
     val accountDisplayName: String,
@@ -29,7 +32,11 @@ data class HomeUiState(
     val ledgerQuery: String = "",
     val ledgerItems: List<TransactionInboxItem> = emptyList(),
     val accounts: List<AccountEntity> = emptyList(),
+    val dueTimelineItems: List<DueTimelineItem> = emptyList(),
+    val mostUrgentAccountId: String? = null,
+    val accountSpendMinor: Map<String, Long> = emptyMap(),
     val categories: List<LedgerCategory> = emptyList(),
+    val categoryBudgets: List<CategoryBudgetRow> = emptyList(),
     val periodSpend: PeriodSpendSummary? = null,
     val nowEpochMs: Long = 0L,
     val spendChoice: SpendChoice = SpendChoice(),
@@ -41,9 +48,12 @@ data class HomeUiState(
     val insightRows: Map<String, TransactionEntity> = emptyMap(),
     /** Set when the spend scope is one account: its display name. */
     val scopeName: String? = null,
+    val periodName: String = "",
     val scopeAccounts: List<AccountEntity> = emptyList(),
     /** Resolved statement day per scope-able account (credit cards with a known day only). */
     val statementDays: Map<String, Int> = emptyMap(),
     val cardCycles: List<CardCycleRow> = emptyList(),
-    val cyclelessCards: List<AccountEntity> = emptyList()
+    val cyclelessCards: List<AccountEntity> = emptyList(),
+    /** Figures behind the Home deck, rows and bills sheet. */
+    val digest: HomeDigest = HomeDigest()
 )

@@ -1,6 +1,6 @@
 # Feature: spending insights (what changed, and why)
 
-Status: deferred · build sequence finished (slices 1–8); remaining items under "Missing or wrong" are the ordered P2 slices in [`pending.md`](../planning/pending.md). Statement day from alerts and merchant normalization wait on [`parser-accuracy-plan.md`](parser-accuracy-plan.md). · slices 1–5 and 6a shipped (calendar, custom, rolling, and card-cycle periods; all four comparisons; Combined or one-account scope; money-kind tags and the bridge; the insight strip on Home and web Overview; the per-card rewards block with a manual points ledger); 6b-1 and 6b-2 shipped (HDFC and slice card statements parse in the browser; their rewards and charges are saved on the phone with the import, points as one Earned entry, and card detail shows the last statement's cost beside its rewards); slice 7 shipped (the insight strip adds budget pace and card due); slice 8 shipped (insight corrections: change category and "Not recurring"); P2-I1 shipped (Home and web Overview can scope insights to two or more approved accounts)  
+Status: deferred · build sequence finished (slices 1–8); remaining items under "Missing or wrong" are the ordered P2 slices in [`pending.md`](../planning/pending.md). Statement day from alerts and merchant normalization wait on [`parser-accuracy-plan.md`](parser-accuracy-plan.md). · slices 1–5 and 6a shipped (calendar, custom, rolling, and card-cycle periods; all four comparisons; Combined or one-account scope; money-kind tags and the bridge; the insight strip on Home and web Overview; the per-card rewards block with a manual points ledger); 6b-1 and 6b-2 shipped (HDFC and slice card statements parse in the browser; their rewards and charges are saved on the phone with the import, points as one Earned entry, and card detail shows the last statement's cost beside its rewards); slice 7 shipped (the insight strip adds budget pace and card due); slice 8 shipped (insight corrections: change category and "Not recurring"); P2-I1 shipped (Home and web Overview can scope insights to two or more approved accounts); S12 shipped (Month has What changed / Budgets / Adds up tabs, and budget setup shows three-full-month category averages when history exists)
 Audience: product + implementers  
 Related screens: Home (M1), Budgets (M6), Accounts & card detail (M5), web Overview  
 Prerequisite: [`parser-accuracy-plan.md`](parser-accuracy-plan.md) (dedupe, account matching, statements/cycles)
@@ -88,16 +88,15 @@ Per-card view adds cycle facts: spend so far this cycle, days left, last bill, d
 
 **Selected set** (shipped): two or more live approved accounts. Combined still includes cash and unapproved-account rows. Selected keeps only rows whose `accountId` is in the set; cash is out. Default period is the calendar month. Combined and Selected never offer mixed card cycles; a stored `this_cycle` on Selected resolves as this month. The hero is spend only: no Combined budget and no one-card available credit. The Card cycles strip and the budget-pace insight stay Combined-only. Card due lists bills for cards in the set. Phone and web persist the choice locally; web does not sync it from the phone.
 
-## Home presentation
+## Month presentation
 
-Order on Home:
+The Home deck remains the entry point; period analysis lives on the Month screen, split into three tabs:
 
-1. **What changed (3–5 insights).** One sentence each, plus a link to the transactions. Picked by priority: biggest change with cause → one-offs → budget pace → card cycle / due → upcoming recurring.
-2. **Real spend for the period.** One number, tappable into the bridge.
-3. **Compared with {comparison}.** Change in rupees, then the top 3 causes by category and merchant. Category causes count gross spend only (refund and cashback show as their own lines); merchant causes stay net. The web category table (`sumSpendByCategory`) stays net, while phone category causes are gross.
-4. **Budgets as pace.** The existing budget bar and pace marker, plus the 2–3 categories running ahead.
-5. **Cards.** One row per card for its current cycle (per-card scope or a card strip in combined scope).
-6. **Ledger.** The existing list, filtered by whichever insight was tapped.
+1. **What changed.** The selected period and scope, reviewed-spend total, comparison headline and causes, insights with their correction actions, budget pace, and card cycles. Comparison causes stay expandable; card rows still open card detail or statement-day setup.
+2. **Budgets.** Combined-account category caps and progress, with an all-accounts note for a narrower spend scope. Budget setup shows "Usually ₹X" for categories with countable spend in the previous three complete IST months; the current partial month and categories without history do not produce recommendations.
+3. **Adds up.** The text-first `SpendBridge`, including its correction actions for transfers, investments, one-offs, and split paybacks.
+
+The period/scope chooser and comparison sheet retain the existing calendar, card-cycle, custom, and rolling choices, plus previous period, same period last year, three-period average, and custom comparison. The Month screen does not add prior-month ledger browsing; older transaction history and statement PDF import still require the dashboard.
 
 ### The bridge (synthetic example, combined, calendar month)
 
@@ -153,6 +152,7 @@ Every insight has a correction action: "Not a one-off", "This is a transfer", "S
 ## Budgets relationship
 
 - Budgets stay as they are today: per-category caps in `category_budgets`, per calendar month. The Home total is the sum of caps.
+- The Month Budgets tab shows category progress for the selected period when scope is Combined; for one account or a selected set, it explains that caps apply across all accounts rather than implying scoped caps. The budget editor's "Usually" amount is the mean spend for that category over the prior three complete IST months that contain spend, using the existing spend filter; no history means no recommendation.
 - Budgets are **support** for insights, not the headline. Insight "budget pace" cards only appear when a category is running ahead of pace.
 - For a card cycle or custom period, budget pace uses a **prorated** cap and says so ("prorated for 15 days").
 - Budget bars use **net spend** (refunds and credited cashback already reduce spend, matching `PeriodSpend` today). The strip's per-category budget-pace insight uses **gross** spend in that category, like the category causes, because refunds and cashback carry their own categories. Points estimates never reduce budget usage.
@@ -202,7 +202,7 @@ Combined:
 
 ## What the app has today vs what is missing
 
-From reading `origin/main` after slices 1–4 plus the slice 5 change (unit tests only; no device run).
+Historical implementation snapshot before S12, from reading `origin/main` after slices 1–4 plus the slice 5 change (unit tests only; no device run). See "Month presentation" above for the later phone UI.
 
 **Already there**
 

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:layout_marginEnd="@dimen/space_8"
+    android:background="@drawable/bg_screens_group"
+    android:gravity="center_vertical"
+    android:minHeight="@dimen/size_touch_min"
+    android:orientation="horizontal"
+    android:paddingHorizontal="@dimen/space_12"
+    android:paddingVertical="@dimen/space_8">
+
+    <ImageView
+        android:id="@+id/categoryTileIcon"
+        android:layout_width="@dimen/comp_icon_md"
+        android:layout_height="@dimen/comp_icon_md"
+        android:importantForAccessibility="no"
+        app:tint="@color/c_text_secondary"
+        tools:src="@drawable/ic_shopping_bag" />
+
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/space_8"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/categoryTileLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.Ftracker.Caption"
+            android:textColor="@color/c_text_secondary"
+            tools:text="Shopping" />
+
+        <TextView
+            android:id="@+id/categoryTileAmount"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.Ftracker.Label.L"
+            android:textColor="@color/c_text_primary"
+            tools:text="₹17,366" />
+    </LinearLayout>
+</LinearLayout>

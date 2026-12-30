@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.chip.Chip xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    style="@style/Widget.Material3.Chip.Assist"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:minHeight="@dimen/min_touch_target"
+    android:textAppearance="@style/TextAppearance.Ftracker.Label.M"
+    app:chipCornerRadius="@dimen/radius_full"
+    app:chipIconSize="@dimen/comp_icon_md"
+    app:chipMinHeight="@dimen/inbox_chip_height"
+    app:chipStrokeWidth="0dp"
+    app:textEndPadding="@dimen/space_4"
+    app:chipEndPadding="@dimen/space_8"
+    app:ensureMinTouchTargetSize="true" />

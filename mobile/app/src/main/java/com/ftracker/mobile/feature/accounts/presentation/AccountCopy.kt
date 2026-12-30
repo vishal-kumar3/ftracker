@@ -17,6 +17,8 @@ object AccountCopy {
             "CREDIT_CARD" -> R.string.account_kind_credit_card
             "DEBIT_CARD" -> R.string.account_kind_debit_card
             "WALLET" -> R.string.account_kind_wallet
+            "CARD" -> R.string.accounts_kind_card
+            "UNKNOWN" -> R.string.accounts_kind_unknown
             else -> R.string.account_kind_bank
         }
         return context.getString(resId)

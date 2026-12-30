@@ -11,31 +11,45 @@
         android:layout_width="0dp"
         android:layout_height="0dp"
         app:defaultNavHost="true"
-        app:layout_constraintBottom_toTopOf="@id/bottomNavDivider"
+        app:layout_constraintBottom_toTopOf="@id/bottomDock"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
         app:navGraph="@navigation/main_navigation" />
 
-    <com.google.android.material.divider.MaterialDivider
-        android:id="@+id/bottomNavDivider"
+    <LinearLayout
+        android:id="@+id/bottomDock"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        app:dividerColor="@color/c_border_subtle"
-        app:dividerThickness="@dimen/comp_stroke"
-        app:layout_constraintBottom_toTopOf="@id/bottomNavigation"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent" />
-
-    <com.google.android.material.bottomnavigation.BottomNavigationView
-        android:id="@+id/bottomNavigation"
-        style="@style/Widget.Ftracker.BottomNavigation.Pill"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="@dimen/screen_padding"
+        android:paddingEnd="@dimen/screen_padding"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:menu="@menu/main_bottom_navigation" />
+        app:layout_constraintStart_toStartOf="parent">
+
+        <com.google.android.material.bottomnavigation.BottomNavigationView
+            android:id="@+id/bottomNavigation"
+            style="@style/Widget.Ftracker.BottomNavigation.Pill"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:background="@drawable/bg_dock"
+            app:menu="@menu/main_bottom_navigation" />
+
+        <com.google.android.material.floatingactionbutton.FloatingActionButton
+            android:id="@+id/addButton"
+            android:layout_width="@dimen/comp_button_height_l"
+            android:layout_height="@dimen/comp_button_height_l"
+            android:layout_marginStart="@dimen/space_12"
+            android:backgroundTint="@color/c_surface_raised"
+            android:contentDescription="@string/nav_add"
+            app:elevation="0dp"
+            app:tint="?attr/colorOnSurface"
+            app:srcCompat="@drawable/ic_plus" />
+
+    </LinearLayout>
 
     <com.ftracker.mobile.core.ui.components.ToastView
         android:id="@+id/activityToast"
@@ -44,7 +58,7 @@
         android:layout_marginStart="@dimen/screen_padding"
         android:layout_marginEnd="@dimen/screen_padding"
         android:layout_marginBottom="@dimen/space_8"
-        app:layout_constraintBottom_toTopOf="@id/bottomNavDivider"
+        app:layout_constraintBottom_toTopOf="@id/bottomDock"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent" />
 

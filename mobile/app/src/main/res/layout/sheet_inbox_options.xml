@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="@dimen/screen_padding">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:minHeight="@dimen/min_touch_target"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/optionsTitle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/inbox_s8_options_title"
+                android:textAppearance="@style/TextAppearance.Ftracker.Title.L"
+                android:textColor="@color/c_text_primary" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/optionsClose"
+                style="@style/Widget.Ftracker.Button.Icon"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:contentDescription="@string/inbox_s8_close"
+                app:icon="@drawable/ic_v3_close" />
+        </LinearLayout>
+
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_12"
+            app:cardBackgroundColor="@color/c_surface_raised"
+            app:cardCornerRadius="@dimen/radius_group"
+            app:cardElevation="0dp"
+            app:strokeColor="@color/c_border_subtle"
+            app:strokeWidth="@dimen/comp_stroke">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingHorizontal="@dimen/space_12">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/optionsViewButton"
+                    style="@style/Widget.Ftracker.Button.Ghost.L"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="start|center_vertical"
+                    android:minHeight="@dimen/min_touch_target"
+                    android:text="@string/inbox_s8_list_view"
+                    app:icon="@drawable/ic_inbox_compact"
+                    app:iconGravity="textStart"
+                    app:iconTint="@color/c_text_secondary" />
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/comp_stroke"
+                    android:background="@color/c_border_subtle" />
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/optionsAutoFileSwitch"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="@dimen/min_touch_target"
+                    android:text="@string/inbox_s8_auto_file_title"
+                    android:textAppearance="@style/TextAppearance.Ftracker.Label.M"
+                    android:textColor="@color/c_text_primary" />
+
+                <TextView
+                    android:id="@+id/optionsAutoFileDetail"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="@dimen/space_12"
+                    android:paddingStart="@dimen/space_32"
+                    android:text="@string/inbox_s8_auto_file_detail"
+                    android:textAppearance="@style/TextAppearance.Ftracker.Caption"
+                    android:textColor="@color/c_text_secondary" />
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/comp_stroke"
+                    android:background="@color/c_border_subtle" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/optionsListenerButton"
+                    style="@style/Widget.Ftracker.Button.Ghost.L"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="start|center_vertical"
+                    android:minHeight="@dimen/min_touch_target"
+                    android:text="@string/inbox_s8_listener_settings" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/optionsReparseButton"
+                    style="@style/Widget.Ftracker.Button.Ghost.L"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="start|center_vertical"
+                    android:minHeight="@dimen/min_touch_target"
+                    android:text="@string/inbox_s8_reparse" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/optionsExportButton"
+                    style="@style/Widget.Ftracker.Button.Ghost.L"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="start|center_vertical"
+                    android:minHeight="@dimen/min_touch_target"
+                    android:text="@string/inbox_s8_export" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/optionsImportButton"
+                    style="@style/Widget.Ftracker.Button.Ghost.L"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="start|center_vertical"
+                    android:minHeight="@dimen/min_touch_target"
+                    android:text="@string/inbox_s8_import" />
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/comp_stroke"
+                    android:background="@color/c_border_subtle" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/optionsClearButton"
+                    style="@style/Widget.Ftracker.Button.Ghost.L"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="start|center_vertical"
+                    android:minHeight="@dimen/min_touch_target"
+                    android:text="@string/inbox_s8_clear" />
+
+                <TextView
+                    android:id="@+id/optionsClearDetail"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="@dimen/space_12"
+                    android:paddingStart="@dimen/space_32"
+                    android:textAppearance="@style/TextAppearance.Ftracker.Caption"
+                    android:textColor="@color/c_text_secondary" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>
