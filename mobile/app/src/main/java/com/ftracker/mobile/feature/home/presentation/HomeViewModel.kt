@@ -130,7 +130,10 @@ class HomeViewModel(
                 val budgetTotalMinor: Long = budgets.sumOf { row -> row.amountMinor }
                 HomeCombineResult(
                     pendingCount = pendingCount,
-                    transactions = transactions,
+                    transactions = HomeDigest.withoutDiscarded(
+                        transactions,
+                        items.mapNotNull { item -> item.transactionId }.toSet()
+                    ),
                     statements = statements,
                     allAccounts = accounts,
                     budgetTotalMinor = budgetTotalMinor,

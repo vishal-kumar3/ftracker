@@ -108,6 +108,10 @@ data class HomeDigest(
             }
         }
 
+        /** Discarding in Inbox only dismisses the alert, so its unreviewed row stays in the table. */
+        fun withoutDiscarded(rows: List<TransactionEntity>, inboxIds: Set<String>): List<TransactionEntity> =
+            rows.filter { row -> row.isReviewed || row.id in inboxIds }
+
         fun compute(
             rows: List<TransactionEntity>,
             accounts: List<AccountEntity>,
