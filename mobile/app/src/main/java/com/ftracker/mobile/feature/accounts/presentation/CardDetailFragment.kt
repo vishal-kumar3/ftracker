@@ -270,6 +270,7 @@ class CardDetailFragment : Fragment() {
             bankOrKind,
             account.lastDigits.orEmpty()
         )
+        viewBinding.cardMetaText.isVisible = viewBinding.cardMetaText.text.toString() != account.displayName
         viewBinding.tabPayments.text = getString(
             if (isCard) R.string.card_detail_tab_payments else R.string.card_detail_tab_in_out
         )

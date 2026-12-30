@@ -19,6 +19,7 @@
         android:layout_width="@dimen/comp_tile_lg"
         android:layout_height="@dimen/comp_tile_lg"
         android:background="@drawable/bg_component_tile"
+        android:backgroundTint="@color/c_surface_sunken"
         android:gravity="center"
         android:textAppearance="@style/TextAppearance.Ftracker.Title.S"
         android:textColor="@color/c_text_primary" />

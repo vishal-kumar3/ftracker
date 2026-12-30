@@ -103,7 +103,12 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:textAppearance="@style/TextAppearance.Ftracker.Money" />
+                    android:maxLines="1"
+                    android:textAppearance="@style/TextAppearance.Ftracker.Money.Hero"
+                    android:textColor="@color/c_text_primary"
+                    app:autoSizeMaxTextSize="56sp"
+                    app:autoSizeMinTextSize="24sp"
+                    app:autoSizeTextType="uniform" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/markPaidButton"

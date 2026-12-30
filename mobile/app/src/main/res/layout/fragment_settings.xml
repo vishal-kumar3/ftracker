@@ -234,15 +234,19 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <com.ftracker.mobile.core.ui.components.ListRowView
-            android:id="@+id/openAccountsRow"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_8"
-            app:listRowIcon="@drawable/ic_nav_accounts"
-            app:listRowSubtitle="@string/nav_accounts"
-            app:listRowTitle="@string/phone_cards_accounts"
-            app:listRowTrailing="chevron" />
+        <LinearLayout
+            style="@style/Widget.Screens.Group"
+            android:layout_marginTop="@dimen/space_8">
+
+            <com.ftracker.mobile.core.ui.components.ListRowView
+                android:id="@+id/openAccountsRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:listRowIcon="@drawable/ic_nav_accounts"
+                app:listRowSubtitle="@string/screens_phone_cards_accounts_detail"
+                app:listRowTitle="@string/phone_cards_accounts"
+                app:listRowTrailing="chevron" />
+        </LinearLayout>
 
         <TextView
             android:layout_width="match_parent"

@@ -3,6 +3,7 @@
     <string name="screens_month_compare">Compare</string>
     <string name="screens_phone_turn_capture_on">Turn capture on</string>
     <string name="screens_phone_fix">Fix</string>
+    <string name="screens_phone_cards_accounts_detail">Limits, statement days and merges</string>
     <string name="screens_bills_not_billed">Not billed yet</string>
     <string name="screens_bills_paid">Paid</string>
     <string name="screens_bills_days_left">%1$s, %2$s</string>
