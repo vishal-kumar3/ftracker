@@ -109,6 +109,7 @@ class AddTransactionFragment : Fragment() {
         binding.merchantInput.doAfterTextChanged { text ->
             viewModel.onEvent(AddTransactionEvent.SetMerchant(text?.toString().orEmpty()))
         }
+        wrapLongText(binding.merchantInput)
         binding.merchantPickerButton.setOnClickListener { openMerchantPicker(binding) }
         binding.addExtrasRow.setOnClickListener { showExtras(binding) }
         binding.addSaveButton.setOnClickListener { button ->
@@ -280,6 +281,14 @@ class AddTransactionFragment : Fragment() {
             ) {
                 viewModel.onEvent(AddTransactionEvent.SetAccount(account?.id))
             }
+        }
+        binding.accountChipGroup.addPillChip(
+            getString(R.string.addedit_add_account),
+            R.drawable.ic_plus,
+            checked = false,
+            checkable = false
+        ) {
+            addAccountFromSheet(this) { account -> viewModel.onEvent(AddTransactionEvent.SetAccount(account.id)) }
         }
     }
 

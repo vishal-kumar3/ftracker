@@ -1,12 +1,19 @@
 package com.ftracker.mobile.feature.transactions.presentation
 
 import android.view.LayoutInflater
+import android.widget.EditText
 import androidx.annotation.DrawableRes
 import com.ftracker.mobile.R
 import com.ftracker.mobile.core.ui.components.CategoryVisuals
 import com.ftracker.mobile.feature.transactions.domain.LedgerCategory
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
+
+/** Keeps a single-line input (Enter never adds a newline) but wraps a long name instead of clipping it. */
+internal fun wrapLongText(input: EditText): Unit {
+    input.setHorizontallyScrolling(false)
+    input.maxLines = 3
+}
 
 /** Pill chips shared by the Add screen and the Edit sheet. */
 internal fun ChipGroup.addPillChip(

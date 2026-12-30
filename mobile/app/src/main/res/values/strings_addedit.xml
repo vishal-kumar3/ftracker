@@ -88,6 +88,8 @@
     <string name="addedit_account_matches">Matches this alert</string>
     <string name="addedit_remember_digits">Remember for these digits</string>
     <string name="addedit_account_use">Use %1$s</string>
+    <string name="addedit_add_account">Add a new account</string>
+    <string name="addedit_add_account_failed">Couldn’t add that account. Check it isn’t already in your list. Your entry is still here.</string>
     <string name="addedit_date_future_error">Choose today or an earlier date.</string>
     <string name="addedit_type_hint">Transaction type</string>
     <string name="addedit_channel_hint">Channel</string>

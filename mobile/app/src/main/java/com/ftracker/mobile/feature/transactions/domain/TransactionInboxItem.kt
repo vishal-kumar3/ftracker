@@ -31,6 +31,9 @@ data class ManualTransactionCreate(
     val occurredAtEpochMs: Long? = null
 )
 
+/** The stored alert behind a ledger row. Shown to the user only; never log it. */
+data class BankMessage(val sourcePackage: String, val title: String, val text: String)
+
 data class TransactionInboxItem(
     val alertId: String,
     val transactionId: String?,

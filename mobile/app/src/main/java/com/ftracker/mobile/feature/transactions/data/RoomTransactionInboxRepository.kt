@@ -69,6 +69,7 @@ import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
 import com.ftracker.mobile.feature.transactions.domain.TransactionOccurrenceDate
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxRepository
 import com.ftracker.mobile.feature.transactions.domain.UnmatchedTeachAlert
+import com.ftracker.mobile.feature.transactions.domain.BankMessage
 import com.ftracker.mobile.feature.transactions.domain.FamiliarSpendAutoApprove
 import com.ftracker.mobile.feature.transactions.domain.PossibleDuplicateMatcher
 import com.ftracker.mobile.feature.transactions.domain.TransactionSyncCursor
@@ -416,6 +417,15 @@ class RoomTransactionInboxRepository(
 
     // ponytail: O(n) regex over visible unmatched on each cold start. n is leftover
     // unknown-format inbox. If n grows, gate by parserVersion.
+    override suspend fun bankMessage(alertId: String): BankMessage? {
+        val alert: CapturedAlertEntity = dao.findAlertById(alertId) ?: return null
+        // title == text is a CSV import that carried no alert text.
+        if (alert.sourcePackage == MANUAL_SOURCE_PACKAGE || alert.title == alert.text) {
+            return null
+        }
+        return BankMessage(alert.sourcePackage, alert.title, alert.text)
+    }
+
     override suspend fun reparseUnmatchedAlerts(): Int {
         val parser: RegexTransactionParser = RegexTransactionParser()
         val alerts: List<CapturedAlertEntity> = dao.listVisibleUnmatchedAlerts()

@@ -1,6 +1,8 @@
 package com.ftracker.mobile.feature.transactions.presentation
 
+import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 import java.util.Locale
 
@@ -19,6 +21,42 @@ class AddEditFormatsTest {
         assertEquals(listOf("a", "b", "c"), AddEditFormats.visibleCategoryIds(ids, "b"))
         assertEquals(listOf("a", "b", "e"), AddEditFormats.visibleCategoryIds(ids, "e"))
         assertEquals(listOf("a", "b", "c"), AddEditFormats.visibleCategoryIds(ids, "gone"))
+    }
+
+    @Test
+    fun typedAmountUsesIndianGrouping(): Unit {
+        assertEquals("999", AddEditFormats.groupAmount("999"))
+        assertEquals("1,000", AddEditFormats.groupAmount("1000"))
+        assertEquals("1,23,45,678.50", AddEditFormats.groupAmount("12345678.50"))
+        assertEquals("12,345.", AddEditFormats.groupAmount("1,2345."))
+        assertEquals("", AddEditFormats.groupAmount(""))
+        assertEquals(4, AddEditFormats.cursorAfter("1,23,456", 3))
+    }
+
+    @Test
+    fun moneyReceivedDefaultsToABankUntilTheUserPicks(): Unit {
+        val bank: AccountEntity = AccountEntity(
+            id = "bank",
+            displayName = "Sample Savings",
+            kind = "BANK",
+            bankCode = "AXIS",
+            lastDigits = "1234",
+            creditLimitMinor = null,
+            currencyCode = "INR",
+            rewardBaseBps = 0,
+            rewardCategoryJson = "{}",
+            colorHex = null,
+            isApproved = true,
+            isArchived = false,
+            createdAtEpochMs = 0L,
+            updatedAtEpochMs = 0L,
+            deletedAtEpochMs = null
+        )
+        val spent: AddTransactionUiState = AddTransactionUiState(accounts = listOf(bank))
+        assertNull(spent.selectedAccountId)
+        val received: AddTransactionUiState = spent.copy(segment = AddTransactionSegment.RECEIVED)
+        assertEquals("bank", received.selectedAccountId)
+        assertNull(received.copy(isAccountPicked = true).selectedAccountId)
     }
 
     @Test

@@ -17,6 +17,8 @@ interface TransactionInboxRepository {
     suspend fun unmatchedAlertForTeach(alertId: String): UnmatchedTeachAlert? = null
     suspend fun teachUnmatchedAlert(alertId: String, spans: List<TeachSpan>): Boolean = false
     suspend fun backfillCaptureMetadata(): Int = 0
+    /** Null for rows the user typed in themselves. */
+    suspend fun bankMessage(alertId: String): BankMessage? = null
     suspend fun approve(transactionId: String, categoryId: String? = null): Boolean
     suspend fun creditCardNeedingLimit(transactionId: String): String?
     suspend fun setCreditLimit(accountId: String, creditLimitMinor: Long): Boolean

@@ -30,7 +30,8 @@ data class AddTransactionUiState(
     val receivedKind: ReceivedTransactionKind = ReceivedTransactionKind.FRIEND_PAID_BACK,
     val amountMinor: Long = 0L,
     val merchantName: String = "",
-    val selectedAccountId: String? = null,
+    val pickedAccountId: String? = null,
+    val isAccountPicked: Boolean = false,
     val selectedCategoryId: String? = null,
     val occurredAtEpochMs: Long = System.currentTimeMillis(),
     val channel: TransactionChannel = TransactionChannel.UNKNOWN,
@@ -41,7 +42,15 @@ data class AddTransactionUiState(
     val transactions: List<TransactionEntity> = emptyList(),
     val budgets: List<CategoryBudgetRow> = emptyList(),
     val isSaving: Boolean = false
-)
+) {
+    /** Null means Cash. Until the user picks, money received goes to the first bank account. */
+    val selectedAccountId: String?
+        get() = when {
+            isAccountPicked -> pickedAccountId
+            segment == AddTransactionSegment.RECEIVED -> accounts.firstOrNull { account -> account.kind == "BANK" }?.id
+            else -> null
+        }
+}
 
 sealed interface AddTransactionEvent {
     data class SetSegment(val segment: AddTransactionSegment) : AddTransactionEvent
@@ -113,7 +122,7 @@ class AddTransactionViewModel(application: Application) : AndroidViewModel(appli
                 state.copy(merchantName = event.merchantName)
             }
             is AddTransactionEvent.SetAccount -> mutableUiState.update { state ->
-                state.copy(selectedAccountId = event.accountId)
+                state.copy(pickedAccountId = event.accountId, isAccountPicked = true)
             }
             is AddTransactionEvent.SetCategory -> mutableUiState.update { state ->
                 state.copy(selectedCategoryId = event.categoryId)
