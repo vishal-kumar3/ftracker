@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_checked="true">
+        <layer-list>
+            <item
+                android:width="@dimen/space_24"
+                android:height="@dimen/space_24">
+                <shape android:shape="oval">
+                    <solid android:color="@color/c_accent_default" />
+                </shape>
+            </item>
+            <item
+                android:width="@dimen/comp_icon_xs"
+                android:height="@dimen/comp_icon_xs"
+                android:drawable="@drawable/ic_addedit_tick"
+                android:gravity="center" />
+        </layer-list>
+    </item>
+    <item>
+        <shape android:shape="oval">
+            <size
+                android:width="@dimen/space_24"
+                android:height="@dimen/space_24" />
+            <stroke
+                android:width="@dimen/comp_stroke_focus"
+                android:color="@color/c_border_strong" />
+        </shape>
+    </item>
+</selector>
