@@ -95,7 +95,7 @@ Settings → Start Sync Mode → SyncForegroundService → Ktor :8080
 
 **Spend math:** period spend = reviewed DEBIT (except `repayment` / `bill_payment` tags) − reviewed CREDIT tagged `refund` or `cashback`, floored at ₹0 (refunds larger than spends show ₹0, on phone and web). Unreviewed Inbox rows and flagged possible-duplicates (`possibleDuplicateOfId`) are excluded. Possible duplicates are flagged by a valid explicit reference (UPI Ref / UTR / Ref No) with matching type, amount, and a ±3-day IST window, or by the same identified account (or, when either row has no identified account, the same source bank), amount, close occurrence time, and similar merchant when known (known gateway prefixes like `RSP*` and legal suffixes like `PVT LTD` are ignored). The same notification text re-posted under a new key within ±60 s is stored once (Gmail re-posts one email). Approving a flagged row as a new spend clears the duplicate flag so it counts in spend and sync totals. Untagged credits (salary, UPI receive) do not reduce spend. Refund / cashback / repayment / bill-payment captures auto-categorize and auto-approve (skip Inbox) unless flagged as a possible duplicate or parser confidence is below 0.70; cashback and repayment with no identified account wait in Inbox. Familiar merchant debits can also skip Inbox (`FamiliarSpendAutoApprove`) when Settings → Auto-file familiar spends is on, tagged `auto_filed`. See `PeriodSpend` and `MoneyInSignals`.
 
-## Data (Room v25)
+## Data (Room v26)
 
 Database: `FtrackerDatabase` → `mobile/schemas/com.ftracker.mobile.core.database.FtrackerDatabase/`. Schema export is required. Never bump `version` without a `Migration` and a new JSON schema.
 
@@ -104,14 +104,15 @@ Database: `FtrackerDatabase` → `mobile/schemas/com.ftracker.mobile.core.databa
 | `captured_alerts` | Raw finance-like notifications (matched and unmatched) |
 | `transaction_facts` | Identifier facts extracted from captured transactions (VPA, masks, IFSC, UTR/RRN/order, gateway); full on-device values |
 | `transactions` | Candidates + reviewed ledger; FK to alert + optional account |
-| `counterparties` | Merchant/person identity, default category, and timestamps; written when the user approves a row with a merchant |
+| `counterparties` | Merchant/person identity, default category, and timestamps; written when the user approves a row with a merchant; `isAutoApproveAllowed` (default on) lets one payee opt out of familiar auto-file |
 | `counterparty_identifiers` | VPA and NAME_ALIAS identifiers stored in full with USER/PARSER source and timestamps |
-| `accounts` | Unique `(bankCode, lastDigits, kind)`; `isApproved` gate; optional user-set `statementDay` (card cycle closing day, 1–31); optional `pointValueMilliRupees` (value of one reward point, ₹0.25 = 250). A merged tombstone keeps `mergedIntoAccountId` locally so issuer alerts reach the surviving card. |
+| `accounts` | Unique `(bankCode, lastDigits, kind)`; `isApproved` gate; optional user-set `statementDay` (card cycle closing day, 1–31); optional `pointValueMilliRupees` (value of one reward point, ₹0.25 = 250). A merged tombstone keeps `mergedIntoAccountId` locally so issuer alerts reach the surviving card. `isOwnAccount` (default on); off stops own-transfer proposals to it. |
 | `account_identifiers` | Extra account identity (`ISSUER_ALIAS` `"BANK:digits"` written on card merge; last digits stay on `accounts`) |
 | `reward_entries` | Manual points ledger per credit card: `EARNED` / `REDEEMED` / `EXPIRED` / `BALANCE` snapshot; soft-delete |
 | `statement_summaries` | Rewards and charges from an imported card statement (cashback, points earned, interest, fees, GST; null = not printed); one per `(accountId, periodEndEpochMs)`, a re-import updates it; `rewardEntryId` is the one `EARNED` entry it created |
 | `card_statements` | Total/min due, due date, paid, status |
 | `statement_payments` | Repayment → statement links `(statementId, transactionId, amountMinor)`; rebuilt per card by `StatementPaymentLinker`, which derives `paidMinor`/status unless the user set them |
+| `statement_hand_payments` | Phone-only hand-recorded part payments; they add to detected repayments, and a matching repayment (same amount within −7/+3 days) counts once |
 | `category_budgets` | Category caps (phone is SoT when Sync is connected) |
 | `merchant_rules` | Merchant substring → categoryId |
 | `ledger_categories` | User-editable category catalog (seeded with the 13 built-in ids); optional `emoji` for custom rows |

@@ -837,7 +837,8 @@ class RoomTransactionInboxRepository(
                 priorByCounterparty = priorByCounterparty,
                 priorByMerchantRule = priorByMerchantRule,
                 accountKind = account?.kind,
-                creditLimitMinor = account?.creditLimitMinor
+                creditLimitMinor = account?.creditLimitMinor,
+                counterpartyAllowsAutoFile = counterparty?.isAutoApproveAllowed != false
             )
         ) ?: return
         val nowEpochMs: Long = clock.millis()
@@ -1661,7 +1662,7 @@ class RoomTransactionInboxRepository(
     }
 
     private suspend fun linkOwnTransfer(account: AccountEntity, leg: ParsedTransaction, occurred: Long, now: Long): Boolean {
-        if (!account.isApproved || account.isArchived || account.kind !in setOf("BANK", "DEBIT_CARD") ||
+        if (!account.isOwnAccount || !account.isApproved || account.isArchived || account.kind !in setOf("BANK", "DEBIT_CARD") ||
             leg.channel.name !in setOf("IMPS", "NEFT", "UPI") || leg.type == TransactionType.TRANSFER
         ) return false
         val reference: String = PossibleDuplicateMatcher.validReference(leg.reference) ?: return false
@@ -1674,6 +1675,7 @@ class RoomTransactionInboxRepository(
             return account.id == (if (incomingDebit) first.accountId else first.transferCounterpartyAccountId)
         }
         val other: String = first.accountId ?: return false
+        if (accountDao.findAccountById(other)?.isOwnAccount == false) return false
         if (other == account.id || first.type != (if (incomingDebit) "CREDIT" else "DEBIT") ||
             first.possibleDuplicateOfId != null || TransactionTags.decode(first.tagsJson).isNotEmpty()
         ) return false

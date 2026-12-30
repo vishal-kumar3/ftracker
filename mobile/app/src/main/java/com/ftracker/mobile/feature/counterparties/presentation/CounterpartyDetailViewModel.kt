@@ -56,7 +56,7 @@ class CounterpartyDetailViewModel(
             CounterpartyDetailEvent.Refresh -> refresh()
             is CounterpartyDetailEvent.SetDefaultCategory -> setDefaultCategory(event.categoryId)
             is CounterpartyDetailEvent.SetAutoApprove -> setAutoApprove(event.isEnabled)
-            is CounterpartyDetailEvent.LinkVpa -> linkVpa(event.value)
+            is CounterpartyDetailEvent.LinkVpa -> linkVpa(event.value, event.applyToPast)
             is CounterpartyDetailEvent.ForgetIdentifier -> forgetIdentifier(event.identifierId)
             is CounterpartyDetailEvent.Rename -> rename(event.name)
             is CounterpartyDetailEvent.UndoRename -> undoRename(event.oldName)
@@ -171,7 +171,8 @@ class CounterpartyDetailViewModel(
                     monthLabel
                 ),
                 spendRows = spendRows,
-                isAutoApproveEnabled = AutoFilePreferences(getApplication()).isFamiliarAutoFileEnabled(),
+                isAutoFileOn = AutoFilePreferences(getApplication()).isFamiliarAutoFileEnabled(),
+                isAutoApproveAllowed = row.isAutoApproveAllowed,
                 isMissing = false,
                 canEdit = row.kind != "OWN_ACCOUNT"
             )
@@ -273,13 +274,15 @@ class CounterpartyDetailViewModel(
     }
 
     private fun setAutoApprove(isEnabled: Boolean): Unit {
-        AutoFilePreferences(getApplication()).setFamiliarAutoFileEnabled(isEnabled)
-        refresh()
+        viewModelScope.launch {
+            repository.setAutoApproveAllowed(counterpartyId, isEnabled)
+            refresh()
+        }
     }
 
-    private fun linkVpa(vpa: String): Unit {
+    private fun linkVpa(vpa: String, applyToPast: Boolean): Unit {
         viewModelScope.launch {
-            app.transactionInboxRepository.linkVpa(counterpartyId, vpa, applyToPast = true)
+            app.transactionInboxRepository.linkVpa(counterpartyId, vpa, applyToPast)
             refresh()
         }
     }

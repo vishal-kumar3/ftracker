@@ -72,6 +72,9 @@ class RoomCounterpartyRepository(
     }
     override suspend fun create(displayName: String, kind: String): String? =
         learner.createNamed(displayName, kind, clock.millis())
+    override suspend fun setAutoApproveAllowed(id: String, isAllowed: Boolean): Unit {
+        dao.setAutoApproveAllowed(id, isAllowed, clock.millis())
+    }
     override suspend fun rename(id: String, name: String): Boolean {
         val displayName: String = CounterpartyRename.trimmedName(name) ?: return false
         return renameTo(id, displayName)

@@ -70,6 +70,15 @@ class CounterpartiesViewModel(application: Application) : AndroidViewModel(appli
                         transaction.occurredAtEpochMs >= monthStartEpochMs &&
                         transaction.occurredAtEpochMs < monthEndEpochMs
                 }
+                val refundCount: Int = transactions.count { transaction ->
+                    transaction.isReviewed &&
+                        transaction.deletedAtEpochMs == null &&
+                        transaction.possibleDuplicateOfId == null &&
+                        transaction.type == "CREDIT" &&
+                        transaction.tagsJson?.contains("\"refund\"") == true &&
+                        transaction.occurredAtEpochMs >= monthStartEpochMs &&
+                        transaction.occurredAtEpochMs < monthEndEpochMs
+                }
                 val assignedCategoryId: String? = rules.firstOrNull { rule -> rule.counterpartyId == row.id }?.categoryId
                     ?: row.defaultCategoryId
                 val categoryLabel: String? = assignedCategoryId?.let { id -> categoryLabels[id] }
@@ -79,7 +88,14 @@ class CounterpartiesViewModel(application: Application) : AndroidViewModel(appli
                         R.plurals.organise_counterparty_spends,
                         count,
                         count
-                    )
+                    ),
+                    refundCount.takeIf { it > 0 }?.let {
+                        getApplication<Application>().resources.getQuantityString(
+                            R.plurals.organise_counterparty_refunds,
+                            it,
+                            it
+                        )
+                    }
                 ).joinToString(", ")
                 val searchableText: String = listOf(row.displayName, meta)
                     .plus(identifiers.map { identifier -> identifier.normalizedValue })
@@ -89,7 +105,8 @@ class CounterpartiesViewModel(application: Application) : AndroidViewModel(appli
                     name = row.displayName,
                     meta = meta,
                     amount = MoneyFormats.formatAbsolute(totals.debitMinor, "INR"),
-                    searchableText = searchableText
+                    searchableText = searchableText,
+                    hasActivity = count > 0 || refundCount > 0 || totals.debitMinor > 0L
                 ) to totals.debitMinor
             }
             allItems = rows.sortedByDescending { item -> item.second }.map { item -> item.first }

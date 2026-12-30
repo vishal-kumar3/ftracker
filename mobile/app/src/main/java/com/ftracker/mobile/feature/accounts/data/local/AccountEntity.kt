@@ -39,5 +39,8 @@ data class AccountEntity(
      * tip, not a rule) for every account; only shown for a credit card with a limit.
      */
     @ColumnInfo(defaultValue = "30")
-    val utilizationTargetPercent: Int = UtilizationTarget.DEFAULT_PERCENT
+    val utilizationTargetPercent: Int = UtilizationTarget.DEFAULT_PERCENT,
+    /** Bank accounts: false stops moves to or from it being detected as own transfers. Phone-only. */
+    @ColumnInfo(defaultValue = "1")
+    val isOwnAccount: Boolean = true
 )

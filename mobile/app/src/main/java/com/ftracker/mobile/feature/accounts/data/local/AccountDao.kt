@@ -350,6 +350,29 @@ interface AccountDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertStatementPayments(links: List<StatementPaymentEntity>): Unit
 
+    @Query(
+        """
+        SELECT * FROM statement_hand_payments
+        WHERE statementId IN (SELECT id FROM card_statements WHERE accountId = :accountId)
+        """
+    )
+    suspend fun listHandPaymentsForAccount(accountId: String): List<StatementHandPaymentEntity>
+
+    @Query("SELECT * FROM statement_hand_payments WHERE statementId = :statementId")
+    suspend fun listHandPayments(statementId: String): List<StatementHandPaymentEntity>
+
+    @Query("SELECT * FROM statement_hand_payments")
+    fun observeHandPayments(): kotlinx.coroutines.flow.Flow<List<StatementHandPaymentEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertHandPayment(payment: StatementHandPaymentEntity): Unit
+
+    @Query("DELETE FROM statement_hand_payments WHERE id = :id")
+    suspend fun deleteHandPayment(id: String): Int
+
+    @Query("DELETE FROM statement_hand_payments WHERE statementId = :statementId")
+    suspend fun deleteHandPayments(statementId: String): Int
+
     /** What linked repayments cover per statement; equal to its paid amount means "paid" was detected, not marked. */
     @Query("SELECT statementId, SUM(amountMinor) AS linkedMinor FROM statement_payments GROUP BY statementId")
     fun observeLinkedStatementSums(): kotlinx.coroutines.flow.Flow<List<LinkedStatementSum>>
@@ -492,6 +515,9 @@ interface AccountDao {
 
     @Query("UPDATE accounts SET utilizationTargetPercent = :percent, updatedAtEpochMs = :now WHERE id = :id AND deletedAtEpochMs IS NULL AND kind = 'CREDIT_CARD'")
     suspend fun setUtilizationTarget(id: String, percent: Int, now: Long): Int
+
+    @Query("UPDATE accounts SET isOwnAccount = :isOwn, updatedAtEpochMs = :now WHERE id = :id AND deletedAtEpochMs IS NULL")
+    suspend fun setOwnAccount(id: String, isOwn: Boolean, now: Long): Int
 }
 
 data class LinkedStatementSum(val statementId: String, val linkedMinor: Long)

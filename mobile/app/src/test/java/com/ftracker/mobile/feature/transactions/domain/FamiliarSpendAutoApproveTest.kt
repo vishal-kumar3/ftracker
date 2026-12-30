@@ -64,6 +64,15 @@ class FamiliarSpendAutoApproveTest {
     }
 
     @Test
+    fun skipsPayeeOptedOutOfAutoApprove(): Unit {
+        assertNull(
+            FamiliarSpendAutoApprove.categoryToAutoFile(
+                input(priorByCounterparty = 2).copy(counterpartyAllowsAutoFile = false)
+            )
+        )
+    }
+
+    @Test
     fun skipsCreditCardWithoutLimit(): Unit {
         assertNull(
             FamiliarSpendAutoApprove.categoryToAutoFile(

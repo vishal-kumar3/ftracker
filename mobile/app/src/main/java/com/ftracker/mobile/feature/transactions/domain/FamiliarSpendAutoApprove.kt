@@ -23,11 +23,12 @@ object FamiliarSpendAutoApprove {
         val priorByCounterparty: Int,
         val priorByMerchantRule: Int,
         val accountKind: String?,
-        val creditLimitMinor: Long?
+        val creditLimitMinor: Long?,
+        val counterpartyAllowsAutoFile: Boolean = true
     )
 
     fun categoryToAutoFile(input: Input): String? {
-        if (!input.autoFileEnabled) {
+        if (!input.autoFileEnabled || !input.counterpartyAllowsAutoFile) {
             return null
         }
         if (input.kind != CaptureKind.OTHER) {
