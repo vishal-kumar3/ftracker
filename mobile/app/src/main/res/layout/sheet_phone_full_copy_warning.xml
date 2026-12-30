@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="@dimen/phone_sheet_horizontal">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/phone_full_copy_title"
+        android:textAppearance="@style/TextAppearance.Ftracker.Title.L"
+        android:textColor="@color/c_text_primary" />
+
+    <com.google.android.material.card.MaterialCardView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_12"
+        app:cardBackgroundColor="@color/c_status_warning_subtle"
+        app:cardCornerRadius="@dimen/radius_tile"
+        app:cardElevation="0dp"
+        app:strokeWidth="0dp"
+        xmlns:app="http://schemas.android.com/apk/res-auto">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:drawableStart="@drawable/ic_triangle_alert"
+            android:drawablePadding="@dimen/space_8"
+            android:padding="@dimen/space_16"
+            android:text="@string/phone_full_copy_body"
+            android:textAppearance="@style/TextAppearance.Ftracker.Body.M"
+            android:textColor="@color/c_text_primary" />
+    </com.google.android.material.card.MaterialCardView>
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/saveFullCopyButton"
+        style="@style/Widget.Ftracker.Button.Primary.M"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_16"
+        android:text="@string/phone_save_full_copy" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/hideIdentifiersInsteadButton"
+        style="@style/Widget.Ftracker.Button.Secondary.M"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_8"
+        android:text="@string/phone_hide_identifiers_instead" />
+</LinearLayout>

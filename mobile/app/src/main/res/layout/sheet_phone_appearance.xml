@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="@dimen/phone_sheet_horizontal">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/phone_appearance_title"
+        android:textAppearance="@style/TextAppearance.Ftracker.Title.L"
+        android:textColor="@color/c_text_primary" />
+
+    <RadioGroup
+        android:id="@+id/appearanceOptions"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_16">
+
+        <com.google.android.material.radiobutton.MaterialRadioButton
+            android:id="@+id/appearanceDark"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="@dimen/size_touch_min"
+            android:text="@string/phone_appearance_dark" />
+
+        <com.google.android.material.radiobutton.MaterialRadioButton
+            android:id="@+id/appearanceLight"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="@dimen/size_touch_min"
+            android:text="@string/phone_appearance_light" />
+
+        <com.google.android.material.radiobutton.MaterialRadioButton
+            android:id="@+id/appearancePhone"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="@dimen/size_touch_min"
+            android:text="@string/phone_appearance_phone" />
+    </RadioGroup>
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_12"
+        android:text="@string/phone_appearance_motion"
+        android:textAppearance="@style/TextAppearance.Ftracker.Caption"
+        android:textColor="@color/c_text_tertiary" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/appearanceDoneButton"
+        style="@style/Widget.Ftracker.Button.Primary.M"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_16"
+        android:text="@string/phone_appearance_done" />
+</LinearLayout>
