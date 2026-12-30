@@ -10,7 +10,10 @@ import androidx.lifecycle.viewModelScope
 import com.ftracker.mobile.FtrackerApplication
 import com.ftracker.mobile.R
 import com.ftracker.mobile.core.notifications.CaptureHeartbeat
+import com.ftracker.mobile.core.transactions.TeachSpan
 import com.ftracker.mobile.core.ui.MoneyFormats
+import com.ftracker.mobile.feature.transactions.domain.UnmatchedTeachAlert
+import kotlinx.coroutines.flow.first
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 import com.ftracker.mobile.feature.accounts.domain.AccountRepository
 import com.ftracker.mobile.feature.budgets.domain.CategoryBudgetRow
@@ -159,6 +162,9 @@ class NotificationsViewModel internal constructor(
             }
             is NotificationsEvent.Approve -> viewModelScope.launch {
                 approveOne(event.transactionId, event.categoryId)
+            }
+            is NotificationsEvent.TeachAndApprove -> viewModelScope.launch {
+                teachAndApprove(event.alertId, event.spans)
             }
             is NotificationsEvent.SaveLimitAndApprove -> {
                 isSavingLimit = true
@@ -496,6 +502,25 @@ class NotificationsViewModel internal constructor(
             return label
         }
         return readString(R.string.inbox_credit_limit_this_card, emptyList())
+    }
+
+    /** Null when the alert was parsed, dismissed or is noise, so there is nothing to teach. */
+    suspend fun unreadableAlert(alertId: String): UnmatchedTeachAlert? = repository.unmatchedAlertForTeach(alertId)
+
+    private suspend fun teachAndApprove(alertId: String, spans: List<TeachSpan>): Unit {
+        if (!repository.teachUnmatchedAlert(alertId, spans)) {
+            mutableEffects.emit(NotificationsEffect.ShowMessage(R.string.inbox_s8_teach_failed))
+            return
+        }
+        val filed: TransactionInboxItem? = repository.observeInbox().first()
+            .firstOrNull { item -> item.alertId == alertId && item.transactionId != null }
+        val transactionId: String? = filed?.transactionId
+        // A possible duplicate stays in the queue so the user decides; an auto-approved row is already filed.
+        if (transactionId != null && !filed.isReviewed && !filed.isPossibleDuplicate) {
+            approveOne(transactionId, null)
+        } else {
+            mutableEffects.emit(NotificationsEffect.ShowMessage(R.string.inbox_s8_teach_saved))
+        }
     }
 
     private suspend fun approveOne(transactionId: String, categoryId: String?): Unit {

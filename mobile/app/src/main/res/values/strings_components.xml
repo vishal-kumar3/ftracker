@@ -16,7 +16,6 @@
     <string name="component_keep_both">Not a duplicate</string>
     <string name="component_discard_this">Discard this one</string>
     <string name="component_add_merchant">Add merchant</string>
-    <string name="component_original_alert">Original alert</string>
     <string name="component_unknown_merchant">Unknown merchant</string>
     <string name="component_statement_due">Statement due</string>
     <string name="component_mark_paid">Mark paid</string>

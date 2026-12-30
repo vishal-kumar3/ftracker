@@ -34,7 +34,8 @@ data class AmountModel(
     val tone: AmountTone,
     val isSigned: Boolean = false,
     val isStruck: Boolean = false,
-    val currencyCode: String = "INR"
+    val currencyCode: String = "INR",
+    val hideZeroPaise: Boolean = false
 )
 
 class AmountView @JvmOverloads constructor(
@@ -107,7 +108,8 @@ class AmountView @JvmOverloads constructor(
         )
         val parts: AmountParts = AmountText.split(formatted, locale)
         binding.amountWhole.text = parts.whole
-        binding.amountCents.text = parts.cents
+        val isWhole: Boolean = model.hideZeroPaise && model.amountMinor % 100L == 0L
+        binding.amountCents.text = if (isWhole) "" else parts.cents
         val wholeColor: Int = ContextCompat.getColor(
             context,
             when {

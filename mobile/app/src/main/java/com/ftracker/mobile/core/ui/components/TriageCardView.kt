@@ -9,6 +9,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import androidx.annotation.DrawableRes
 import androidx.core.view.isVisible
 import androidx.core.widget.TextViewCompat
 import com.ftracker.mobile.R
@@ -27,7 +28,6 @@ data class TriageCardModel(
     val kind: TriageKind,
     val creditPillText: String? = null,
     val rawAlert: String? = null,
-    val alertSource: String? = null,
     val identifier: String? = null,
     val confidenceChip: String? = null,
     val whyLine: String? = null
@@ -51,7 +51,7 @@ class TriageCardView @JvmOverloads constructor(
         LayoutInflater.from(paper),
         this
     )
-    private var isAlertExpanded: Boolean = false
+    private var onAlertClick: (() -> Unit)? = null
     private var swipeProgress: Float = 0f
     private var boundWhyLine: String? = null
     private var boundIdentifier: String? = null
@@ -59,7 +59,6 @@ class TriageCardView @JvmOverloads constructor(
     var isCompact: Boolean = false
         set(value) {
             field = value
-            applyAlert()
             applyIdentifier()
             applyWhy()
             applyCompactSpacing()
@@ -73,10 +72,7 @@ class TriageCardView @JvmOverloads constructor(
         binding.triageAccountPrompt.setOnClickListener { onWhichAccountClick?.invoke() }
         binding.triageMerchant.setOnClickListener { onPayeeClick?.invoke() }
         binding.triageIdentifier.setOnClickListener { onPayeeClick?.invoke() }
-        binding.triageAlertToggle.setOnClickListener {
-            isAlertExpanded = !isAlertExpanded
-            applyAlert()
-        }
+        binding.triageAlertToggle.setOnClickListener { onAlertClick?.invoke() }
         // The notches are holes in the slip, so they take the screen colour behind it.
         val canvas: ColorStateList = ColorStateList.valueOf(context.getColor(R.color.c_surface_canvas))
         binding.triageNotchStart.backgroundTintList = canvas
@@ -98,6 +94,9 @@ class TriageCardView @JvmOverloads constructor(
     }
     fun setOnWhichAccountClick(listener: (() -> Unit)?): Unit {
         onWhichAccountClick = listener
+    }
+    fun setOnAlertClick(listener: (() -> Unit)?): Unit {
+        onAlertClick = listener
     }
     fun setOnPayeeClick(listener: (() -> Unit)?): Unit {
         onPayeeClick = listener
@@ -132,7 +131,6 @@ class TriageCardView @JvmOverloads constructor(
     }
 
     fun bind(model: TriageCardModel): Unit {
-        isAlertExpanded = false
         binding.triageBank.bind(model.bankCode)
         binding.triageAccount.text = model.accountLabel
         boundMerchantUnknown = model.isMerchantUnknown
@@ -161,10 +159,15 @@ class TriageCardView @JvmOverloads constructor(
         val hasAlert: Boolean = !model.rawAlert.isNullOrBlank()
         binding.triageTear.isVisible = hasAlert
         binding.triageAlertToggle.isVisible = hasAlert
-        binding.triageAlertText.text = model.rawAlert.orEmpty()
-        binding.triageAlertSource.text = model.alertSource.orEmpty()
-        binding.triageAlertSource.isVisible = !model.alertSource.isNullOrBlank()
-        applyAlert()
+    }
+
+    /** Card art in place of the bank mark, or back to the mark when the row has no account. */
+    fun setCardArt(@DrawableRes art: Int?): Unit {
+        binding.triageBank.isVisible = art == null
+        binding.triageCardArt.isVisible = art != null
+        if (art != null) {
+            binding.triageCardArt.setBackgroundResource(art)
+        }
     }
 
     fun setSwipeProgress(progress: Float): Unit {
@@ -256,17 +259,7 @@ class TriageCardView @JvmOverloads constructor(
         view.layoutParams = params
     }
 
-    private fun applyAlert(): Unit {
-        binding.triageAlertExpanded.isVisible = binding.triageAlertToggle.isVisible && isAlertExpanded
-        // ponytail: cap expanded alert lines so a long body cannot cover the action row. Upgrade: open the full alert in a sheet.
-        binding.triageAlertText.maxLines = if (isCompact) COMPACT_ALERT_MAX_LINES else Int.MAX_VALUE
-        binding.triageAlertChevron.rotation = if (isAlertExpanded) EXPANDED_CHEVRON_DEGREES else 0f
-        binding.triageAlertToggle.contentDescription = context.getString(R.string.component_original_alert)
-    }
-
     private companion object {
         private const val MAX_CARD_ROTATION_DEGREES: Float = 4f
-        private const val COMPACT_ALERT_MAX_LINES: Int = 4
-        private const val EXPANDED_CHEVRON_DEGREES: Float = 180f
     }
 }

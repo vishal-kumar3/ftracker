@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="@dimen/screen_padding">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:minHeight="@dimen/min_touch_target"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:accessibilityHeading="true"
+                android:text="@string/inbox_s8_message_title"
+                android:textAppearance="@style/TextAppearance.Ftracker.Title.L" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/messageClose"
+                style="@style/Widget.Ftracker.Button.Ghost.M"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/inbox_s8_close" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/messageSubtitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.Ftracker.Body.S"
+            android:textColor="@color/c_text_secondary" />
+
+        <TextView
+            android:id="@+id/messageBody"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_16"
+            android:background="@drawable/bg_component_field"
+            android:padding="@dimen/space_16"
+            android:textAppearance="@style/TextAppearance.Ftracker.Body.M"
+            android:textColor="@color/c_text_primary"
+            android:textIsSelectable="true" />
+
+        <TextView
+            android:id="@+id/messageSource"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_8"
+            android:textAppearance="@style/TextAppearance.Ftracker.Caption"
+            android:textColor="@color/c_text_secondary" />
+
+        <TextView
+            android:id="@+id/messageMarkedNote"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_12"
+            android:drawablePadding="@dimen/space_8"
+            android:textAppearance="@style/TextAppearance.Ftracker.Caption"
+            android:textColor="@color/c_text_secondary"
+            app:drawableStartCompat="@drawable/ic_v3_info"
+            app:drawableTint="@color/c_text_secondary" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/messageWrong"
+            style="@style/Widget.Ftracker.Button.Secondary.L"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_16"
+            android:text="@string/inbox_s8_message_wrong" />
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>
