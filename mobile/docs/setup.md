@@ -20,7 +20,7 @@ This document covers the Android project conventions and the durable inbox found
 - Coroutines and Flow for asynchronous work and observable state.
 - Feature-first Clean Architecture for domain boundaries.
 - MVI at the presentation boundary: user actions become events, the ViewModel produces immutable state, and the UI renders that state.
-- Navigation Component with bottom navigation for Home, Inbox, Accounts, and Settings.
+- Navigation Component with bottom navigation for Home, Inbox, and Spends. Accounts is reached from Home and Settings; Spends → Organise holds Merchants, Rules, Categories, Budgets, and Settings.
 
 Room is wired for the transaction inbox (card review + compact list; see [`inbox.md`](./inbox.md)). Local Sync Mode uses an explicit foreground-service lifecycle; see [`local_sync.md`](./local_sync.md).
 

@@ -13,10 +13,6 @@
         app:destination="@id/notificationsFragment" />
 
     <action
-        android:id="@+id/action_global_teachParser"
-        app:destination="@id/teachParserFragment" />
-
-    <action
         android:id="@+id/action_global_accounts"
         app:destination="@id/accountsFragment" />
 

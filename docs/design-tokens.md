@@ -150,7 +150,7 @@ Names must be identical on both platforms.
 
 ## Android components
 
-The 2026 component set is in `mobile/`. Home, Inbox, Accounts, Settings, and nested screens use it (amount, transaction row, triage card, category key, empty state, toast, extended FAB). The gallery still uses the same widgets. Styles are `Widget.Ftracker.*` in `values/styles_components.xml`. Compound views are `com.ftracker.mobile.core.ui.components`. A debug gallery (`ComponentGalleryActivity`) shows every component; launch it with adb (see `mobile/docs/setup.md`). Open sheet uses `Widget.Ftracker.BottomSheet` via `ThemeOverlay.Ftracker.BottomSheetDialog` (`bottomSheetDialogTheme` on the gallery theme).
+The 2026 component set is in `mobile/`. Home, Inbox, Spends, Accounts, Settings, and nested screens use it (amount, transaction row, triage card, category key, empty state, toast, extended FAB). The gallery still uses the same widgets. Styles are `Widget.Ftracker.*` in `values/styles_components.xml`. Compound views are `com.ftracker.mobile.core.ui.components`. A debug gallery (`ComponentGalleryActivity`) shows every component; launch it with adb (see `mobile/docs/setup.md`). Open sheet uses `Widget.Ftracker.BottomSheet` via `ThemeOverlay.Ftracker.BottomSheetDialog` (`bottomSheetDialogTheme` on the gallery theme).
 
 Structural sizes that are not space/radius/size tokens live only in `values/dimens_components.xml` as `comp_*`.
 

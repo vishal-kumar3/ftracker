@@ -771,6 +771,15 @@ export default function PlanImplementationGaps() {
         </Text>
       </Stack>
 
+      <Callout tone="warning" title="Redesign 2026 (S16) is NOT tested on a device">
+        The 2026 redesign (bottom nav Home / Inbox / Spends, Spends → Organise, card-review Inbox,
+        2026 components) passes unit tests, lint, and assembleDebug, but has not been walked on a
+        phone. Known limitations: a hand-recorded part payment blocks later detected repayments
+        from counting (needs a schema change); per-merchant auto-approve is not built (the switch is
+        global); the LinkVpa sheet uses a plain dialog; the UPI-app hand-off is not built (P2-UI1).
+        Animations beyond the existing transitions were skipped as not trivial.
+      </Callout>
+
       <Grid columns={4} gap={12}>
         <Stat value={String(shipped)} label="Workstreams shipped" tone="success" />
         <Stat value={String(remaining)} label="Partial / missing / deferred" tone="warning" />
