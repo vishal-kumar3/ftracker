@@ -46,7 +46,11 @@ import com.ftracker.mobile.feature.transactions.presentation.EditTransactionDial
 import com.ftracker.mobile.feature.transactions.presentation.LedgerItems
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
-import com.google.android.material.chip.Chip
+import com.ftracker.mobile.databinding.ItemScreensCategoryTileBinding
+import com.ftracker.mobile.core.ui.components.CategoryVisuals
+import com.ftracker.mobile.core.ui.components.ListRowModel
+import com.ftracker.mobile.core.ui.components.ListRowTrailing
+import com.ftracker.mobile.core.ui.components.ListRowView
 import com.google.android.material.datepicker.MaterialDatePicker
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import java.math.BigDecimal
@@ -131,11 +135,16 @@ class CardDetailFragment : Fragment() {
             viewModel.onEvent(AccountsEvent.LoadMoreActivity)
         }
         viewBinding.billPickerButton.setOnClickListener { showBillPicker() }
-        viewBinding.accountDetailTabs.addOnButtonCheckedListener { _, checkedId, isChecked ->
-            if (isChecked) {
-                activeTabId = checkedId
-                renderTab(viewModel.uiState.value)
-            }
+        viewBinding.accountDetailTabs.setOnCheckedChangeListener { _, checkedId ->
+            activeTabId = checkedId
+            renderTab(viewModel.uiState.value)
+        }
+        viewBinding.pointsToolbar.setSubtitle(R.string.card_detail_points_value_unknown)
+        viewBinding.mergeCardRow.setOnClickListener { row ->
+            HapticFeedbacks.performClick(row)
+            val state: CardDetailUiState = viewModel.uiState.value
+            val account: AccountEntity = state.account ?: return@setOnClickListener
+            showMergePicker(account, state.accounts)
         }
         viewBinding.editAccountButton.setOnClickListener { button ->
             HapticFeedbacks.performClick(button)
@@ -261,6 +270,7 @@ class CardDetailFragment : Fragment() {
             bankOrKind,
             account.lastDigits.orEmpty()
         )
+        viewBinding.cardMetaText.isVisible = viewBinding.cardMetaText.text.toString() != account.displayName
         viewBinding.tabPayments.text = getString(
             if (isCard) R.string.card_detail_tab_payments else R.string.card_detail_tab_in_out
         )
@@ -298,20 +308,28 @@ class CardDetailFragment : Fragment() {
         } else {
             viewBinding.summaryMetricsText.isVisible = true
             viewBinding.summaryMetricsText.text = getString(R.string.card_detail_bank_moves_hint)
-            viewBinding.bankSpentText.text = getString(
-                R.string.card_detail_bank_spent,
-                MoneyFormats.formatAbsolute(state.bankSpendMinor, account.currencyCode)
-            )
-            viewBinding.bankMoneyInText.text = getString(
-                R.string.card_detail_bank_money_in,
+            viewBinding.bankMoneyInRow.bindValue(
+                R.string.card_detail_bank_money_in_row,
+                null,
+                R.drawable.ic_arrow_down_left,
                 MoneyFormats.formatAbsolute(state.bankMoneyInMinor, account.currencyCode)
             )
-            viewBinding.bankCardBillsText.text = getString(
-                R.string.card_detail_bank_card_bills,
+            viewBinding.bankSpentRow.bindValue(
+                R.string.card_detail_bank_spent_row,
+                null,
+                R.drawable.ic_receipt,
+                MoneyFormats.formatAbsolute(state.bankSpendMinor, account.currencyCode)
+            )
+            viewBinding.bankCardBillsRow.bindValue(
+                R.string.card_detail_bank_card_bills_row,
+                R.string.card_detail_bank_card_bills_hint,
+                R.drawable.ic_wallet,
                 MoneyFormats.formatAbsolute(state.bankCardBillsMinor, account.currencyCode)
             )
-            viewBinding.bankTransfersText.text = getString(
-                R.string.card_detail_bank_transfers,
+            viewBinding.bankTransfersRow.bindValue(
+                R.string.card_detail_bank_transfers_row,
+                R.string.card_detail_bank_transfers_hint,
+                R.drawable.ic_arrow_left_right,
                 MoneyFormats.formatAbsolute(state.bankOtherTransfersMinor, account.currencyCode)
             )
             viewBinding.activityTitle.text = getString(R.string.card_detail_activity_title_bank)
@@ -328,6 +346,7 @@ class CardDetailFragment : Fragment() {
             viewBinding.activityEmptyText.text = getString(R.string.card_detail_activity_empty_bill)
         }
         viewBinding.activityEmptyText.isVisible = state.activity.isEmpty()
+        renderActivityHeader(viewBinding, state, account, locale)
         viewBinding.activityList.isVisible = state.activity.isNotEmpty()
         activityAdapter.submitList(state.activity)
         viewBinding.activityMoreButton.isVisible = state.hasMoreActivity
@@ -340,6 +359,58 @@ class CardDetailFragment : Fragment() {
         if (isShowingPoints && state.rewards == null) {
             showPointsScreen(false)
         }
+    }
+
+    private fun ListRowView.bindValue(titleRes: Int, subtitleRes: Int?, iconRes: Int, value: String): Unit {
+        bind(
+            ListRowModel(
+                title = getString(titleRes),
+                subtitle = subtitleRes?.let { res: Int -> getString(res) },
+                iconRes = iconRes,
+                trailing = ListRowTrailing.VALUE,
+                value = value
+            )
+        )
+        isClickable = false
+        isFocusable = true
+    }
+
+    private fun ListRowView.bindLink(title: String, subtitle: String?, iconRes: Int): Unit {
+        bind(
+            ListRowModel(
+                title = title,
+                subtitle = subtitle,
+                iconRes = iconRes,
+                trailing = ListRowTrailing.CHEVRON
+            )
+        )
+    }
+
+    private fun renderActivityHeader(
+        viewBinding: FragmentCardDetailBinding,
+        state: CardDetailUiState,
+        account: AccountEntity,
+        locale: Locale
+    ): Unit {
+        val selected: CardDetailBillSelection? = state.selectedBill.takeIf { account.kind == "CREDIT_CARD" }
+        viewBinding.activityAmount.isVisible = selected != null
+        viewBinding.activityMeta.isVisible = selected != null
+        if (selected == null) {
+            return
+        }
+        viewBinding.activityAmount.text = MoneyFormats.formatAbsolute(selected.amountMinor, account.currencyCode)
+        val range: String = SpendLabels.range(
+            selected.option.period.startDate,
+            selected.option.period.endDateExclusive.minusDays(1),
+            SpendPeriod.istDate(System.currentTimeMillis()),
+            locale
+        )
+        viewBinding.activityMeta.text = resources.getQuantityString(
+            R.plurals.card_detail_activity_meta_bill,
+            selected.activity.size,
+            range,
+            selected.activity.size
+        )
     }
 
     private fun renderTab(state: CardDetailUiState): Unit {
@@ -387,17 +458,12 @@ class CardDetailFragment : Fragment() {
                 state.categories.firstOrNull { category -> category.id == id }?.label
                     ?: LedgerCategories.label(id)
             } ?: getString(R.string.edit_category_uncategorized)
-            val chip: Chip = Chip(requireContext()).apply {
-                text = getString(
-                    R.string.card_detail_category_total,
-                    categoryLabel,
-                    MoneyFormats.formatAbsolute(entry.value, account.currencyCode)
-                )
-                isCheckable = false
-                isClickable = false
-                contentDescription = text
-            }
-            group.addView(chip)
+            val tile: ItemScreensCategoryTileBinding =
+                ItemScreensCategoryTileBinding.inflate(layoutInflater, group, true)
+            tile.categoryTileIcon.setImageResource(CategoryVisuals.forId(categoryId).iconRes)
+            tile.categoryTileLabel.text = categoryLabel
+            tile.categoryTileAmount.text = MoneyFormats.formatAbsolute(entry.value, account.currencyCode)
+            ViewCompat.setScreenReaderFocusable(tile.root, true)
         }
         viewBinding.categoryTotalsScroll.isVisible =
             activeTabId == R.id.tabSpends && categories.isNotEmpty() &&
@@ -419,6 +485,15 @@ class CardDetailFragment : Fragment() {
         }
         val sinceBill: CardDetailBillSelection = requireNotNull(since)
         viewBinding.sinceLastBillTitle.text = getString(R.string.card_detail_activity_title_since)
+        viewBinding.sinceLastBillMeta.text = getString(
+            R.string.card_detail_activity_meta_since,
+            SpendLabels.range(
+                sinceBill.option.period.startDate,
+                sinceBill.option.period.startDate,
+                SpendPeriod.istDate(System.currentTimeMillis()),
+                resources.configuration.locales[0]
+            )
+        )
         viewBinding.sinceLastBillAmount.text = MoneyFormats.formatAbsolute(
             sinceBill.breakdown.netMinor,
             account.currencyCode
@@ -454,11 +529,12 @@ class CardDetailFragment : Fragment() {
         val paymentHistory: List<TransactionEntity> = selected?.paymentHistory.orEmpty()
         paymentAdapter.submitList(paymentHistory)
         viewBinding.paymentHistoryList.isVisible = paymentHistory.isNotEmpty()
-        viewBinding.paymentHistoryEmptyText.isVisible = paymentHistory.isEmpty()
-        viewBinding.paymentHistoryEmptyText.text = getString(
-            if (statement == null) R.string.card_detail_no_payment_yet
-            else R.string.card_detail_payment_empty
-        )
+        viewBinding.paymentHistoryTitle.isVisible = paymentHistory.isNotEmpty()
+        val isNothingPaid: Boolean = paymentHistory.isEmpty() && (statement == null || statement.paidMinor <= 0L)
+        viewBinding.paymentEmptyCard.isVisible = isNothingPaid
+        if (isNothingPaid) {
+            viewBinding.paymentProgressCard.isVisible = false
+        }
         viewBinding.statementsEmptyText.isVisible = state.statements.isEmpty()
         viewBinding.statementsList.isVisible = state.statements.isNotEmpty()
         statementsAdapter.submitList(state.statements)
@@ -507,9 +583,25 @@ class CardDetailFragment : Fragment() {
             getString(R.string.card_detail_target_content_description)
         val day: Int? = account.statementDay
             ?: AccountStatementDay.resolve(account, state.statements)
-        viewBinding.billDayButton.text = day?.let { value: Int ->
-            getString(R.string.card_detail_bill_day, value)
-        } ?: getString(R.string.card_detail_bill_day_unknown)
+        viewBinding.billDayButton.bindLink(
+            getString(R.string.card_detail_bill_day_row),
+            day?.let { value: Int -> getString(R.string.card_detail_bill_day_row_value, value) }
+                ?: getString(R.string.card_detail_bill_day_row_unknown),
+            R.drawable.ic_v3_calendar
+        )
+        val identifiersHint: String = account.lastDigits?.takeIf { digits: String -> digits.isNotBlank() }
+            ?.let { digits: String -> getString(R.string.card_detail_identifiers_hint, digits) }
+            ?: getString(R.string.card_detail_identifiers_hint_none)
+        viewBinding.accountIdentifiersButton.bindLink(
+            getString(R.string.card_detail_identifiers_card_row),
+            identifiersHint,
+            R.drawable.ic_search
+        )
+        viewBinding.accountIdentifiersButtonBank.bindLink(
+            getString(R.string.card_detail_identifiers_account_row),
+            identifiersHint,
+            R.drawable.ic_search
+        )
         viewBinding.billDayButton.isVisible = isCard
         viewBinding.pointsSummaryButton.isVisible = isCard && state.rewards != null
         viewBinding.editAccountButton.isVisible = isCard
@@ -523,18 +615,20 @@ class CardDetailFragment : Fragment() {
             return
         }
         val points: NumberFormat = NumberFormat.getIntegerInstance(locale)
-        viewBinding.pointsSummaryButton.text = when {
+        val pointValue: Long? = account.pointValueMilliRupees?.toLong()
+        val pointsTitle: String = rewards.pointsBalance?.let { balance ->
+            getString(R.string.card_detail_points_title, points.format(balance))
+        } ?: getString(R.string.card_detail_points_row_none)
+        val pointsHint: String = when {
             rewards.pointsBalance == null -> getString(R.string.rewards_no_points)
-            rewards.balanceValueMinor != null -> getString(
-                R.string.card_detail_points_estimate,
-                getString(R.string.card_detail_points_title, points.format(rewards.pointsBalance)),
-                MoneyFormats.formatAbsolute(rewards.balanceValueMinor, account.currencyCode)
+            rewards.balanceValueMinor != null && pointValue != null -> getString(
+                R.string.card_detail_points_row_hint,
+                MoneyFormats.formatAbsolute(rewards.balanceValueMinor, account.currencyCode),
+                MoneyFormats.formatAbsolute(pointValue / 10L, account.currencyCode)
             )
-            else -> getString(
-                R.string.card_detail_points_no_value,
-                points.format(rewards.pointsBalance)
-            )
+            else -> getString(R.string.card_detail_points_row_no_value)
         }
+        viewBinding.pointsSummaryButton.bindLink(pointsTitle, pointsHint, R.drawable.ic_sparkles)
     }
 
     private fun renderRewards(
@@ -548,7 +642,6 @@ class CardDetailFragment : Fragment() {
             return
         }
         val cycle: SpendPeriod.CardCycle? = state.rewardsCycle
-        viewBinding.rewardsTitle.text = getString(R.string.card_detail_points_screen_title, state.account?.displayName.orEmpty())
         viewBinding.pointsToolbar.title = getString(R.string.card_detail_points_screen_title, state.account?.displayName.orEmpty())
         val rate: Int? = rewards.returnRateBps
         val rateText: String = if (rate == null) {
@@ -572,7 +665,7 @@ class CardDetailFragment : Fragment() {
                 MoneyFormats.formatAbsolute(rewards.balanceValueMinor, currency)
             )
         } else {
-            getString(R.string.card_detail_points_value_unknown)
+            getString(R.string.card_detail_points_row_no_value)
         }
         viewBinding.rewardsBalanceText.text = getString(
             R.string.rewards_points_format,

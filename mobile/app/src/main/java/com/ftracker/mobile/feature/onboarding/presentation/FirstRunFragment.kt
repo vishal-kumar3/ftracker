@@ -2,16 +2,12 @@ package com.ftracker.mobile.feature.onboarding.presentation
 
 import android.content.Intent
 import android.os.Bundle
-import android.text.InputType
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.LinearLayout
-import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
@@ -23,14 +19,15 @@ import com.ftracker.mobile.FtrackerApplication
 import com.ftracker.mobile.R
 import com.ftracker.mobile.core.notifications.CaptureHeartbeat
 import com.ftracker.mobile.core.ui.HapticFeedbacks
+import com.ftracker.mobile.core.ui.components.TornPaperDrawable
 import com.ftracker.mobile.core.ui.showAnchoredSnackbar
 import com.ftracker.mobile.databinding.FragmentFirstRunBinding
+import com.ftracker.mobile.databinding.ItemScreensFirstRunCardBinding
 import com.ftracker.mobile.databinding.SheetPhoneImportFinishedBinding
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
+import com.ftracker.mobile.feature.accounts.domain.CardLook
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
-import com.google.android.material.button.MaterialButton
-import com.google.android.material.card.MaterialCardView
 import com.google.android.material.checkbox.MaterialCheckBox
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.TextInputEditText
@@ -181,129 +178,48 @@ class FirstRunFragment : Fragment() {
 
     private fun renderAccounts(accounts: List<AccountEntity>): Unit {
         val viewBinding: FragmentFirstRunBinding = binding ?: return
-        val context = requireContext()
         val rows: MutableMap<String, AccountRowViews> = mutableMapOf()
         viewBinding.firstRunAccountList.removeAllViews()
         accounts.forEach { account ->
-            val card: MaterialCardView = MaterialCardView(context).apply {
-                setCardBackgroundColor(ContextCompat.getColor(context, R.color.c_surface_raised))
-                radius = resources.getDimension(R.dimen.radius_tile)
-                setStrokeColor(ContextCompat.getColor(context, R.color.c_border_subtle))
-                strokeWidth = resources.getDimensionPixelSize(R.dimen.comp_stroke)
-                cardElevation = 0f
-                layoutParams = LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply {
-                    bottomMargin = resources.getDimensionPixelSize(R.dimen.space_12)
-                }
-            }
-            val content: LinearLayout = LinearLayout(context).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding(
-                    resources.getDimensionPixelSize(R.dimen.space_16),
-                    resources.getDimensionPixelSize(R.dimen.space_12),
-                    resources.getDimensionPixelSize(R.dimen.space_16),
-                    resources.getDimensionPixelSize(R.dimen.space_12)
-                )
-            }
-            val header: LinearLayout = LinearLayout(context).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = android.view.Gravity.CENTER_VERTICAL
-            }
-            val checkBox: MaterialCheckBox = MaterialCheckBox(context).apply {
-                minHeight = resources.getDimensionPixelSize(R.dimen.size_touch_min)
-                text = account.displayName
-                setTextAppearance(R.style.TextAppearance_Ftracker_Title_S)
-                setTextColor(ContextCompat.getColor(context, R.color.c_text_primary))
-                isChecked = account.id in viewModel.uiState.value.selectedAccountIds
-                setOnCheckedChangeListener { _, isChecked ->
-                    viewModel.onEvent(FirstRunEvent.ToggleAccount(account.id, isChecked))
-                }
-            }
-            header.addView(
-                checkBox,
-                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            val card: ItemScreensFirstRunCardBinding = ItemScreensFirstRunCardBinding.inflate(
+                layoutInflater, viewBinding.firstRunAccountList, false
             )
-            val notMine: MaterialButton = MaterialButton(
-                context,
-                null,
-                com.google.android.material.R.attr.materialButtonOutlinedStyle
-            ).apply {
-                text = getString(R.string.phone_first_run_not_mine)
-                setTextAppearance(R.style.TextAppearance_Ftracker_Label_M)
-                minHeight = resources.getDimensionPixelSize(R.dimen.size_touch_min)
-                setOnClickListener { button ->
-                    HapticFeedbacks.performClick(button)
-                    confirmReject(account)
+            card.cardSwatch.setImageResource(
+                when (CardLook.of(account.colorHex, account.id)) {
+                    CardLook.INK -> R.drawable.art_card_ink
+                    CardLook.PLUM -> R.drawable.art_card_plum
+                    CardLook.EMBER -> R.drawable.art_card_ember
+                    CardLook.TEAL -> R.drawable.art_card_teal
                 }
-            }
-            header.addView(
-                notMine,
-                LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT
-                )
             )
-            content.addView(
-                header,
-                LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT
-                )
+            card.cardName.text = account.displayName
+            card.cardIdentity.text = getString(
+                R.string.phone_first_run_account_identity,
+                accountKindLabel(account.kind),
+                account.lastDigits.orEmpty()
             )
-            val identity: TextView = TextView(context).apply {
-                text = getString(
-                    R.string.phone_first_run_account_identity,
-                    accountKindLabel(account.kind),
-                    account.lastDigits.orEmpty()
-                )
-                setTextAppearance(R.style.TextAppearance_Ftracker_Body_S)
-                setTextColor(ContextCompat.getColor(context, R.color.c_text_secondary))
-                setPadding(
-                    resources.getDimensionPixelSize(R.dimen.space_40),
-                    0,
-                    0,
-                    resources.getDimensionPixelSize(R.dimen.space_8)
-                )
+            // Every row shares these view ids, so saved view state would copy one row onto all.
+            card.cardCheck.isSaveEnabled = false
+            card.cardLimitInput.isSaveEnabled = false
+            card.cardCheck.contentDescription = account.displayName
+            card.cardCheck.isChecked = account.id in viewModel.uiState.value.selectedAccountIds
+            card.cardCheck.setOnCheckedChangeListener { _, isChecked ->
+                viewModel.onEvent(FirstRunEvent.ToggleAccount(account.id, isChecked))
             }
-            content.addView(
-                identity,
-                LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT
-                )
-            )
-            var limitLayout: TextInputLayout? = null
-            var limitInput: TextInputEditText? = null
-            if (account.kind == "CREDIT_CARD") {
-                limitLayout = TextInputLayout(context).apply {
-                    boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_OUTLINE
-                    hint = getString(R.string.phone_first_run_credit_limit)
-                    prefixText = getString(R.string.phone_inr_symbol)
-                    setBoxStrokeColor(ContextCompat.getColor(context, R.color.c_border_strong))
-                    setPadding(resources.getDimensionPixelSize(R.dimen.space_40), 0, 0, 0)
-                }
-                limitInput = TextInputEditText(context).apply {
-                    inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
-                    setText(account.creditLimitMinor?.let { amount -> minorToInput(amount) }.orEmpty())
-                    setTextColor(ContextCompat.getColor(context, R.color.c_text_primary))
-                }
-                limitLayout.addView(limitInput)
-                content.addView(
-                    limitLayout,
-                    LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.WRAP_CONTENT
-                    )
-                )
+            card.cardNotMine.setOnClickListener { button ->
+                HapticFeedbacks.performClick(button)
+                confirmReject(account)
             }
-            card.addView(content)
-            viewBinding.firstRunAccountList.addView(card)
+            val isCreditCard: Boolean = account.kind == "CREDIT_CARD"
+            card.cardLimitLayout.isVisible = isCreditCard
+            if (isCreditCard) {
+                card.cardLimitInput.setText(account.creditLimitMinor?.let { amount -> minorToInput(amount) }.orEmpty())
+            }
+            viewBinding.firstRunAccountList.addView(card.root)
             rows[account.id] = AccountRowViews(
-                checkBox = checkBox,
-                limitInput = limitInput,
-                limitLayout = limitLayout
+                checkBox = card.cardCheck,
+                limitInput = card.cardLimitInput.takeIf { isCreditCard },
+                limitLayout = card.cardLimitLayout.takeIf { isCreditCard }
             )
         }
         accountRows = rows
@@ -415,6 +331,7 @@ class FirstRunFragment : Fragment() {
         val content: View = layoutInflater.inflate(R.layout.sheet_phone_import_finished, null, false)
         val dialog: BottomSheetDialog = BottomSheetDialog(requireContext())
         val sheetBinding: SheetPhoneImportFinishedBinding = SheetPhoneImportFinishedBinding.bind(content)
+        sheetBinding.importReceipt.background = TornPaperDrawable(requireContext())
         sheetBinding.importAddedCount.text = added.toString()
         sheetBinding.importSkippedCount.text = skipped.toString()
         sheetBinding.seeSpendsButton.setOnClickListener {

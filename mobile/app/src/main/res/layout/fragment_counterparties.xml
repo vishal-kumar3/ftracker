@@ -12,7 +12,7 @@
         android:minHeight="@dimen/min_touch_target"
         app:navigationContentDescription="@string/edit_cancel"
         app:navigationIcon="?attr/homeAsUpIndicator"
-        app:title="@string/counterparties_title"
+        app:title="@string/organise_counterparties_title"
         app:titleTextAppearance="?attr/textAppearanceTitleLarge" />
 
     <TextView

@@ -93,14 +93,11 @@
     <string name="home_capture_missed_since">Bank alerts since %1$s were not read, so these totals may be missing spends.</string>
     <string name="home_capture_missed">Bank alerts may not be read, so these totals may be missing spends.</string>
     <string name="home_capture_turn_on">Turn capture on</string>
-    <string name="home_bills_close">Close</string>
     <string name="home_bills_not_billed">Not billed yet</string>
     <string name="home_bills_paid">Paid</string>
     <string name="home_bills_due_today_line">%1$s, due today</string>
     <string name="home_bills_part_paid">%1$s. %2$s paid</string>
     <string name="home_bills_past_line">Was due %1$s</string>
-    <string name="home_bills_comes_around">Bill comes around %1$s</string>
-    <string name="home_bills_paid_name">%1$s, %2$s</string>
     <string name="home_bills_sheet_title">Bills</string>
     <string name="home_bills_sheet_note">%1$s to pay. Ftracker records payments, it cannot make them.</string>
     <string name="home_bills_overdue">Past due</string>

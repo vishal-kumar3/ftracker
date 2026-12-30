@@ -34,6 +34,7 @@ import com.ftracker.mobile.feature.accounts.domain.DueTimelineItem
 import com.ftracker.mobile.feature.accounts.presentation.AccountSheets
 import com.ftracker.mobile.feature.accounts.presentation.AccountsEvent
 import com.ftracker.mobile.feature.accounts.presentation.AccountsViewModel
+import com.ftracker.mobile.feature.accounts.presentation.BillsSheet
 import com.ftracker.mobile.feature.accounts.presentation.CardDetailFragment
 import com.ftracker.mobile.feature.accounts.presentation.RecordPaymentSheet
 import com.ftracker.mobile.feature.insights.domain.SpendPeriod
@@ -140,7 +141,7 @@ class HomeFragment : Fragment(), HomeNavigation {
         }
         viewBinding.headerText.setOnClickListener { header: View ->
             HapticFeedbacks.performClick(header)
-            HomeBillsSheet.show(requireContext(), latestState, this)
+            BillsSheet.show(this)
         }
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -207,7 +208,10 @@ class HomeFragment : Fragment(), HomeNavigation {
             )
             else -> getString(R.string.home_on_this_phone)
         }
-        val hasBills: Boolean = !isFirstRun && HomeBillsSheet.hasContent(state)
+        val hasBills: Boolean = !isFirstRun && (
+            state.dueTimelineItems.any { item -> item.outstandingMinor > 0L } ||
+                state.digest.unbilledCards.isNotEmpty() || state.digest.paidStatements.isNotEmpty()
+            )
         viewBinding.headerText.isClickable = hasBills
         viewBinding.headerText.isFocusable = hasBills
         if (hasBills) {

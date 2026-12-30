@@ -10,19 +10,9 @@
     android:paddingEnd="@dimen/space_8"
     android:paddingBottom="@dimen/space_8">
 
-    <TextView
-        android:id="@+id/counterpartySpendIcon"
-        android:layout_width="@dimen/comp_tile_md"
-        android:layout_height="@dimen/comp_tile_md"
-        android:background="@drawable/bg_component_tile"
-        android:gravity="center"
-        android:textAppearance="@style/TextAppearance.Ftracker.Label.M"
-        android:textColor="@color/c_text_primary" />
-
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="@dimen/space_8"
         android:layout_weight="1"
         android:orientation="vertical">
 

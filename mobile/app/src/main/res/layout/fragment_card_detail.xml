@@ -103,7 +103,12 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:textAppearance="@style/TextAppearance.Ftracker.Money" />
+                    android:maxLines="1"
+                    android:textAppearance="@style/TextAppearance.Ftracker.Money.Hero"
+                    android:textColor="@color/c_text_primary"
+                    app:autoSizeMaxTextSize="56sp"
+                    app:autoSizeMinTextSize="24sp"
+                    app:autoSizeTextType="uniform" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/markPaidButton"
@@ -124,40 +129,39 @@
                 android:textAppearance="?attr/textAppearanceBodyMedium"
                 android:textColor="?attr/colorOnSurfaceVariant" />
 
-            <com.google.android.material.button.MaterialButtonToggleGroup
+            <RadioGroup
                 android:id="@+id/accountDetailTabs"
+                style="@style/Widget.Screens.Segmented"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginHorizontal="@dimen/screen_padding"
                 android:layout_marginTop="@dimen/section_spacing"
-                app:checkedButton="@id/tabSpends"
-                app:selectionRequired="true"
-                app:singleSelection="true">
+                android:checkedButton="@id/tabSpends">
 
-                <com.google.android.material.button.MaterialButton
+                <RadioButton
                     android:id="@+id/tabSpends"
-                    style="@style/Widget.Ftracker.Button.Secondary.M"
+                    style="@style/Widget.Screens.Segment"
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
+                    android:layout_height="match_parent"
                     android:layout_weight="1"
                     android:text="@string/card_detail_tab_spends" />
 
-                <com.google.android.material.button.MaterialButton
+                <RadioButton
                     android:id="@+id/tabPayments"
-                    style="@style/Widget.Ftracker.Button.Secondary.M"
+                    style="@style/Widget.Screens.Segment"
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
+                    android:layout_height="match_parent"
                     android:layout_weight="1"
                     android:text="@string/card_detail_tab_payments" />
 
-                <com.google.android.material.button.MaterialButton
+                <RadioButton
                     android:id="@+id/tabCard"
-                    style="@style/Widget.Ftracker.Button.Secondary.M"
+                    style="@style/Widget.Screens.Segment"
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
+                    android:layout_height="match_parent"
                     android:layout_weight="1"
                     android:text="@string/card_detail_tab_card" />
-            </com.google.android.material.button.MaterialButtonToggleGroup>
+            </RadioGroup>
 
             <LinearLayout
                 android:id="@+id/spendsContent"
@@ -168,43 +172,29 @@
 
                 <LinearLayout
                     android:id="@+id/bankInOutSummary"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
+                    style="@style/Widget.Screens.Group.Divided"
                     android:layout_marginTop="@dimen/section_spacing"
-                    android:orientation="vertical"
                     android:visibility="gone">
 
-                    <TextView
-                        android:id="@+id/bankMoneyInText"
+                    <com.ftracker.mobile.core.ui.components.ListRowView
+                        android:id="@+id/bankMoneyInRow"
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:minHeight="@dimen/min_touch_target"
-                        android:gravity="center_vertical"
-                        android:textAppearance="?attr/textAppearanceBodyLarge" />
+                        android:layout_height="wrap_content" />
 
-                    <TextView
-                        android:id="@+id/bankSpentText"
+                    <com.ftracker.mobile.core.ui.components.ListRowView
+                        android:id="@+id/bankSpentRow"
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:minHeight="@dimen/min_touch_target"
-                        android:gravity="center_vertical"
-                        android:textAppearance="?attr/textAppearanceBodyLarge" />
+                        android:layout_height="wrap_content" />
 
-                    <TextView
-                        android:id="@+id/bankCardBillsText"
+                    <com.ftracker.mobile.core.ui.components.ListRowView
+                        android:id="@+id/bankCardBillsRow"
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:minHeight="@dimen/min_touch_target"
-                        android:gravity="center_vertical"
-                        android:textAppearance="?attr/textAppearanceBodyLarge" />
+                        android:layout_height="wrap_content" />
 
-                    <TextView
-                        android:id="@+id/bankTransfersText"
+                    <com.ftracker.mobile.core.ui.components.ListRowView
+                        android:id="@+id/bankTransfersRow"
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:minHeight="@dimen/min_touch_target"
-                        android:gravity="center_vertical"
-                        android:textAppearance="?attr/textAppearanceBodyLarge" />
+                        android:layout_height="wrap_content" />
                 </LinearLayout>
 
                 <HorizontalScrollView
@@ -215,89 +205,125 @@
                     android:clipToPadding="false"
                     android:scrollbars="none">
 
-                    <com.google.android.material.chip.ChipGroup
+                    <LinearLayout
                         android:id="@+id/categoryTotalsGroup"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        app:singleLine="true" />
+                        android:orientation="horizontal" />
                 </HorizontalScrollView>
 
-                <com.google.android.material.card.MaterialCardView
+                <LinearLayout
                     android:id="@+id/sinceLastBillCard"
-                    style="@style/Widget.Ftracker.Card.Section"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
+                    style="@style/Widget.Screens.Group"
                     android:layout_marginTop="@dimen/section_spacing"
+                    android:paddingVertical="@dimen/space_12"
                     android:visibility="gone">
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:padding="@dimen/space_16">
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="@dimen/space_16">
 
-                        <LinearLayout
-                            android:layout_width="match_parent"
+                        <TextView
+                            android:id="@+id/sinceLastBillTitle"
+                            android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal">
+                            android:layout_weight="1"
+                            android:accessibilityHeading="true"
+                            android:textAppearance="@style/TextAppearance.Ftracker.Title.M"
+                            android:textColor="@color/c_text_primary" />
 
-                            <TextView
-                                android:id="@+id/sinceLastBillTitle"
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:textAppearance="?attr/textAppearanceTitleSmall" />
-
-                            <TextView
-                                android:id="@+id/sinceLastBillAmount"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:textAppearance="?attr/textAppearanceTitleSmall" />
-                        </LinearLayout>
-
-                        <androidx.recyclerview.widget.RecyclerView
-                            android:id="@+id/sinceLastBillList"
-                            android:layout_width="match_parent"
+                        <TextView
+                            android:id="@+id/sinceLastBillAmount"
+                            android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="@dimen/space_8"
-                            android:nestedScrollingEnabled="false"
-                            app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager" />
+                            android:textAppearance="@style/TextAppearance.Ftracker.Label.L"
+                            android:textColor="@color/c_text_secondary" />
                     </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
 
-                <TextView
-                    android:id="@+id/activityTitle"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
+                    <TextView
+                        android:id="@+id/sinceLastBillMeta"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:paddingHorizontal="@dimen/space_16"
+                        android:textAppearance="@style/TextAppearance.Ftracker.Body.S"
+                        android:textColor="@color/c_text_secondary" />
+
+                    <androidx.recyclerview.widget.RecyclerView
+                        android:id="@+id/sinceLastBillList"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_8"
+                        android:nestedScrollingEnabled="false"
+                        app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager" />
+                </LinearLayout>
+
+                <LinearLayout
+                    style="@style/Widget.Screens.Group"
                     android:layout_marginTop="@dimen/section_spacing"
-                    android:accessibilityHeading="true"
-                    android:textAppearance="@style/TextAppearance.Ftracker.SectionTitle" />
+                    android:paddingVertical="@dimen/space_12">
 
-                <TextView
-                    android:id="@+id/activityEmptyText"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/content_spacing"
-                    android:textAppearance="?attr/textAppearanceBodyMedium"
-                    android:textColor="?attr/colorOnSurfaceVariant"
-                    android:visibility="gone" />
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="@dimen/space_16">
 
-                <androidx.recyclerview.widget.RecyclerView
-                    android:id="@+id/activityList"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/content_spacing"
-                    android:nestedScrollingEnabled="false"
-                    app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager" />
+                        <TextView
+                            android:id="@+id/activityTitle"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:accessibilityHeading="true"
+                            android:textAppearance="@style/TextAppearance.Ftracker.Title.M"
+                            android:textColor="@color/c_text_primary" />
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/activityMoreButton"
-                    style="@style/Widget.Ftracker.Button.Ghost.M"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/card_detail_activity_more"
-                    android:visibility="gone" />
+                        <TextView
+                            android:id="@+id/activityAmount"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textAppearance="@style/TextAppearance.Ftracker.Label.L"
+                            android:textColor="@color/c_text_secondary"
+                            android:visibility="gone" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/activityMeta"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:paddingHorizontal="@dimen/space_16"
+                        android:textAppearance="@style/TextAppearance.Ftracker.Body.S"
+                        android:textColor="@color/c_text_secondary"
+                        android:visibility="gone" />
+
+                    <TextView
+                        android:id="@+id/activityEmptyText"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/content_spacing"
+                        android:paddingHorizontal="@dimen/space_16"
+                        android:textAppearance="?attr/textAppearanceBodyMedium"
+                        android:textColor="?attr/colorOnSurfaceVariant"
+                        android:visibility="gone" />
+
+                    <androidx.recyclerview.widget.RecyclerView
+                        android:id="@+id/activityList"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_8"
+                        android:nestedScrollingEnabled="false"
+                        app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/activityMoreButton"
+                        style="@style/Widget.Ftracker.Button.Ghost.M"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/space_8"
+                        android:text="@string/card_detail_activity_more"
+                        android:visibility="gone" />
+                </LinearLayout>
             </LinearLayout>
 
             <LinearLayout
@@ -308,35 +334,55 @@
                 android:paddingHorizontal="@dimen/screen_padding"
                 android:visibility="gone">
 
-                <com.google.android.material.card.MaterialCardView
+                <LinearLayout
                     android:id="@+id/paymentProgressCard"
-                    style="@style/Widget.Ftracker.Card.Section"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/section_spacing">
+                    style="@style/Widget.Screens.Group"
+                    android:layout_marginTop="@dimen/section_spacing"
+                    android:padding="@dimen/space_16">
 
-                    <LinearLayout
+                    <TextView
+                        android:id="@+id/paymentProgressText"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:padding="@dimen/space_16">
+                        android:textAppearance="@style/TextAppearance.Ftracker.Title.M"
+                        android:textColor="@color/c_text_primary" />
 
-                        <TextView
-                            android:id="@+id/paymentProgressText"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:textAppearance="?attr/textAppearanceTitleSmall" />
+                    <com.google.android.material.progressindicator.LinearProgressIndicator
+                        android:id="@+id/paymentProgress"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_12"
+                        android:importantForAccessibility="no"
+                        app:indicatorColor="@color/c_money_credit"
+                        app:trackColor="?attr/colorSurfaceVariant"
+                        app:trackCornerRadius="@dimen/radius_full"
+                        app:trackThickness="@dimen/comp_bar" />
+                </LinearLayout>
 
-                        <com.google.android.material.progressindicator.LinearProgressIndicator
-                            android:id="@+id/paymentProgress"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="@dimen/space_12"
-                            android:importantForAccessibility="no"
-                            app:indicatorColor="?attr/colorPrimary"
-                            app:trackColor="?attr/colorSurfaceVariant" />
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
+                <LinearLayout
+                    android:id="@+id/paymentEmptyCard"
+                    style="@style/Widget.Screens.Group"
+                    android:layout_marginTop="@dimen/section_spacing"
+                    android:padding="@dimen/space_16"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:accessibilityHeading="true"
+                        android:drawablePadding="@dimen/space_8"
+                        android:text="@string/card_detail_no_payment_yet"
+                        android:textAppearance="@style/TextAppearance.Ftracker.Title.M"
+                        android:textColor="@color/c_text_primary" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_8"
+                        android:text="@string/card_detail_payment_hint"
+                        android:textAppearance="@style/TextAppearance.Ftracker.Body.S"
+                        android:textColor="@color/c_text_secondary" />
+                </LinearLayout>
 
                 <TextView
                     android:id="@+id/paymentHistoryTitle"
@@ -347,20 +393,13 @@
                     android:text="@string/card_detail_payment_history"
                     android:textAppearance="@style/TextAppearance.Ftracker.SectionTitle" />
 
-                <TextView
-                    android:id="@+id/paymentHistoryEmptyText"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/content_spacing"
-                    android:textAppearance="?attr/textAppearanceBodyMedium"
-                    android:textColor="?attr/colorOnSurfaceVariant"
-                    android:visibility="gone" />
-
                 <androidx.recyclerview.widget.RecyclerView
                     android:id="@+id/paymentHistoryList"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/content_spacing"
+                    android:background="@drawable/bg_screens_group"
+                    android:clipToOutline="true"
                     android:nestedScrollingEnabled="false"
                     app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager" />
 
@@ -378,7 +417,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/content_spacing"
-                    android:text="@string/card_detail_statements_empty"
+                    android:text="@string/card_detail_statements_empty_card"
                     android:textAppearance="?attr/textAppearanceBodyMedium"
                     android:textColor="?attr/colorOnSurfaceVariant"
                     android:visibility="gone" />
@@ -388,6 +427,8 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/content_spacing"
+                    android:background="@drawable/bg_screens_group"
+                    android:clipToOutline="true"
                     android:nestedScrollingEnabled="false"
                     app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager" />
             </LinearLayout>
@@ -400,85 +441,82 @@
                 android:paddingHorizontal="@dimen/screen_padding"
                 android:visibility="gone">
 
-                <com.google.android.material.card.MaterialCardView
-                    style="@style/Widget.Ftracker.Card.Section"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/section_spacing">
+                <LinearLayout
+                    style="@style/Widget.Screens.Group"
+                    android:layout_marginTop="@dimen/section_spacing"
+                    android:padding="@dimen/space_16">
 
-                    <LinearLayout
+                    <TextView
+                        android:id="@+id/cardLimitText"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:padding="@dimen/space_16">
+                        android:textAppearance="@style/TextAppearance.Ftracker.Title.M"
+                        android:textColor="@color/c_text_primary" />
 
-                        <TextView
-                            android:id="@+id/cardLimitText"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:textAppearance="?attr/textAppearanceTitleSmall" />
+                    <com.google.android.material.progressindicator.LinearProgressIndicator
+                        android:id="@+id/cardUtilizationProgress"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_12"
+                        android:importantForAccessibility="no"
+                        app:indicatorColor="?attr/colorPrimary"
+                        app:trackColor="?attr/colorSurfaceVariant"
+                        app:trackCornerRadius="@dimen/radius_full"
+                        app:trackThickness="@dimen/comp_bar" />
 
-                        <com.google.android.material.progressindicator.LinearProgressIndicator
-                            android:id="@+id/cardUtilizationProgress"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="@dimen/space_12"
-                            android:importantForAccessibility="no"
-                            app:indicatorColor="?attr/colorPrimary"
-                            app:trackColor="?attr/colorSurfaceVariant" />
+                    <TextView
+                        android:id="@+id/cardLimitMetaText"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_8"
+                        android:textAppearance="@style/TextAppearance.Ftracker.Body.S"
+                        android:textColor="@color/c_text_secondary" />
 
-                        <TextView
-                            android:id="@+id/cardLimitMetaText"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="@dimen/space_8"
-                            android:textAppearance="?attr/textAppearanceBodyMedium"
-                            android:textColor="?attr/colorOnSurfaceVariant" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/utilizationTargetButton"
+                        style="@style/Widget.Ftracker.Button.Ghost.M"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_4"
+                        android:visibility="gone" />
+                </LinearLayout>
 
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/utilizationTargetButton"
-                            style="@style/Widget.Ftracker.Button.Ghost.M"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="@dimen/space_8"
-                            android:gravity="start|center_vertical"
-                            android:visibility="gone" />
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
+                <LinearLayout
+                    style="@style/Widget.Screens.Group.Divided"
+                    android:layout_marginTop="@dimen/section_spacing">
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/billDayButton"
-                    style="@style/Widget.Ftracker.Button.Ghost.M"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/section_spacing"
-                    android:gravity="start|center_vertical" />
+                    <com.ftracker.mobile.core.ui.components.ListRowView
+                        android:id="@+id/pointsSummaryButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:visibility="gone" />
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/pointsSummaryButton"
-                    style="@style/Widget.Ftracker.Button.Secondary.M"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/space_8"
-                    android:gravity="start|center_vertical"
-                    android:visibility="gone" />
+                    <com.ftracker.mobile.core.ui.components.ListRowView
+                        android:id="@+id/billDayButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content" />
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/editAccountButton"
-                    style="@style/Widget.Ftracker.Button.Ghost.M"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/section_spacing"
-                    android:gravity="start|center_vertical"
-                    android:text="@string/card_detail_edit_settings" />
+                    <com.ftracker.mobile.core.ui.components.ListRowView
+                        android:id="@+id/accountIdentifiersButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content" />
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/accountIdentifiersButton"
-                    style="@style/Widget.Ftracker.Button.Ghost.M"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="start|center_vertical"
-                    android:text="@string/account_identifiers_title" />
+                    <com.ftracker.mobile.core.ui.components.ListRowView
+                        android:id="@+id/editAccountButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        app:listRowIcon="@drawable/ic_pencil"
+                        app:listRowSubtitle="@string/card_detail_settings_hint"
+                        app:listRowTitle="@string/card_detail_settings_row" />
+
+                    <com.ftracker.mobile.core.ui.components.ListRowView
+                        android:id="@+id/mergeCardRow"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        app:listRowIcon="@drawable/ic_layers"
+                        app:listRowSubtitle="@string/card_detail_merge_hint"
+                        app:listRowTitle="@string/card_detail_option_merge" />
+                </LinearLayout>
 
                 <TextView
                     android:id="@+id/cardPrivacyHint"
@@ -498,29 +536,30 @@
                 android:paddingHorizontal="@dimen/screen_padding"
                 android:visibility="gone">
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/accountIdentifiersButtonBank"
-                    style="@style/Widget.Ftracker.Button.Ghost.M"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/section_spacing"
-                    android:gravity="start|center_vertical"
-                    android:text="@string/account_identifiers_title" />
+                <LinearLayout
+                    style="@style/Widget.Screens.Group.Divided"
+                    android:layout_marginTop="@dimen/section_spacing">
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/editAccountButtonBank"
-                    style="@style/Widget.Ftracker.Button.Ghost.M"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="start|center_vertical"
-                    android:text="@string/card_detail_edit_settings" />
+                    <com.ftracker.mobile.core.ui.components.ListRowView
+                        android:id="@+id/accountIdentifiersButtonBank"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content" />
+
+                    <com.ftracker.mobile.core.ui.components.ListRowView
+                        android:id="@+id/editAccountButtonBank"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        app:listRowIcon="@drawable/ic_pencil"
+                        app:listRowSubtitle="@string/card_detail_account_settings_hint"
+                        app:listRowTitle="@string/card_detail_account_settings_row" />
+                </LinearLayout>
 
                 <TextView
                     android:id="@+id/bankPrivacyHint"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/content_spacing"
-                    android:text="@string/card_detail_privacy_hint"
+                    android:text="@string/card_detail_bank_privacy_hint"
                     android:textAppearance="?attr/textAppearanceBodySmall"
                     android:textColor="?attr/colorOnSurfaceVariant" />
             </LinearLayout>
@@ -549,80 +588,67 @@
                 app:navigationIcon="?attr/homeAsUpIndicator"
                 app:titleTextAppearance="?attr/textAppearanceTitleSmall" />
 
-            <TextView
-                android:id="@+id/rewardsTitle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:accessibilityHeading="true"
-                android:textAppearance="@style/TextAppearance.Ftracker.SectionTitle" />
+            <LinearLayout
+                style="@style/Widget.Screens.Group"
+                android:background="@drawable/bg_screens_paper_card"
+                android:padding="@dimen/space_20">
 
-            <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.Ftracker.Card.Section"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/section_spacing">
-
-                <LinearLayout
+                <TextView
+                    android:id="@+id/rewardsRateText"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="@dimen/space_16">
+                    android:textAppearance="@style/TextAppearance.Ftracker.Money"
+                    android:textColor="@color/screens_ink" />
 
-                    <TextView
-                        android:id="@+id/rewardsRateText"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:textAppearance="@style/TextAppearance.Ftracker.Money" />
+                <TextView
+                    android:id="@+id/rewardsPointsText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textAppearance="@style/TextAppearance.Ftracker.Title.M"
+                    android:textColor="@color/screens_ink" />
 
-                    <TextView
-                        android:id="@+id/rewardsPointsText"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/content_spacing"
-                        android:textAppearance="?attr/textAppearanceBodyMedium" />
+                <TextView
+                    android:id="@+id/rewardsBalanceText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_4"
+                    android:textAppearance="@style/TextAppearance.Ftracker.Body.S"
+                    android:textColor="@color/screens_ink_soft" />
 
-                    <TextView
-                        android:id="@+id/rewardsBalanceText"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/space_4"
-                        android:textAppearance="?attr/textAppearanceBodyMedium" />
+                <TextView
+                    android:id="@+id/rewardsValueHint"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_4"
+                    android:text="@string/rewards_value_missing_hint"
+                    android:textAppearance="@style/TextAppearance.Ftracker.Body.S"
+                    android:textColor="@color/screens_ink_soft"
+                    android:visibility="gone" />
+            </LinearLayout>
 
-                    <TextView
-                        android:id="@+id/rewardsValueHint"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/space_4"
-                        android:text="@string/rewards_value_missing_hint"
-                        android:textAppearance="?attr/textAppearanceBodyMedium"
-                        android:textColor="?attr/colorOnSurfaceVariant"
-                        android:visibility="gone" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/section_spacing"
+                android:orientation="horizontal">
 
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/section_spacing"
-                        android:orientation="horizontal">
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/rewardsAddEntryButton"
+                    style="@style/Widget.Ftracker.Button.Primary.M"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="@dimen/space_8"
+                    android:layout_weight="1"
+                    android:text="@string/rewards_add_entry" />
 
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/rewardsSetValueButton"
-                            style="@style/Widget.Ftracker.Button.Secondary.M"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginEnd="@dimen/space_8"
-                            android:layout_weight="1"
-                            android:text="@string/rewards_set_value" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/rewardsAddEntryButton"
-                            style="@style/Widget.Ftracker.Button.Primary.M"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="@string/rewards_add_entry" />
-                    </LinearLayout>
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/rewardsSetValueButton"
+                    style="@style/Widget.Ftracker.Button.Tonal.M"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/rewards_set_value" />
+            </LinearLayout>
 
             <TextView
                 android:id="@+id/rewardHistoryTitle"
@@ -635,10 +661,9 @@
 
             <LinearLayout
                 android:id="@+id/rewardEntriesContainer"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
+                style="@style/Widget.Screens.Group.Divided"
                 android:layout_marginTop="@dimen/content_spacing"
-                android:orientation="vertical" />
+                android:paddingHorizontal="@dimen/space_16" />
 
             <TextView
                 android:id="@+id/rewardsStatementTitle"
@@ -650,10 +675,9 @@
 
             <LinearLayout
                 android:id="@+id/rewardsStatementGroup"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
+                style="@style/Widget.Screens.Group"
                 android:layout_marginTop="@dimen/content_spacing"
-                android:orientation="vertical">
+                android:padding="@dimen/space_16">
 
                 <TextView
                     android:id="@+id/rewardsStatementCostText"

@@ -94,14 +94,10 @@ class AccountsFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
         val viewBinding: FragmentAccountsBinding = binding!!
         viewBinding.accountsList.adapter = adapter
-        viewBinding.accountsList.addItemDecoration(
-            com.google.android.material.divider.MaterialDividerItemDecoration(
-                requireContext(),
-                com.google.android.material.divider.MaterialDividerItemDecoration.VERTICAL
-            ).apply {
-                isLastItemDecorated = false
-            }
-        )
+        viewBinding.accountsBackButton.setOnClickListener { button ->
+            HapticFeedbacks.performClick(button)
+            findNavController().navigateUp()
+        }
         viewBinding.emptyState.emptyStateTitle.setText(R.string.accounts_empty_title)
         viewBinding.emptyState.emptyStateBody.setText(R.string.accounts_empty)
         viewBinding.emptyState.emptyStateAction.setText(R.string.add_account_content_description)

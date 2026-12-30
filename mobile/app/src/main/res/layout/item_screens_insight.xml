@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="?attr/selectableItemBackground"
+    android:clickable="true"
+    android:focusable="true"
+    android:gravity="center_vertical"
+    android:minHeight="@dimen/space_64"
+    android:orientation="horizontal"
+    android:paddingStart="@dimen/space_16"
+    android:paddingTop="@dimen/space_12"
+    android:paddingEnd="@dimen/space_12"
+    android:paddingBottom="@dimen/space_12">
+
+    <ImageView
+        android:id="@+id/insightIcon"
+        android:layout_width="@dimen/comp_icon_md"
+        android:layout_height="@dimen/comp_icon_md"
+        android:importantForAccessibility="no"
+        app:tint="@color/c_text_secondary"
+        tools:src="@drawable/ic_target" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/space_12"
+        android:layout_marginEnd="@dimen/space_8"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/insightTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.Ftracker.Label.L"
+            android:textColor="@color/c_text_primary" />
+
+        <TextView
+            android:id="@+id/insightDetail"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.Ftracker.Body.S"
+            android:textColor="@color/c_text_secondary" />
+    </LinearLayout>
+
+    <ImageView
+        android:layout_width="@dimen/comp_icon_md"
+        android:layout_height="@dimen/comp_icon_md"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_chevron_right"
+        app:tint="@color/c_text_tertiary" />
+</LinearLayout>
