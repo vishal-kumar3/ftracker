@@ -25,6 +25,7 @@
         android:orientation="horizontal">
 
         <TextView
+            android:id="@+id/categorySheetTitle"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
@@ -74,7 +75,7 @@
             android:layout_marginStart="@dimen/space_8"
             android:layout_weight="1"
             android:background="@android:color/transparent"
-            android:hint="@string/inbox_category_search_hint"
+            android:hint="@string/organise_category_pick_search"
             android:imeOptions="actionDone"
             android:importantForAutofill="no"
             android:inputType="textCapWords"
@@ -102,11 +103,12 @@
         android:layout_marginTop="@dimen/space_8"
         android:fillViewport="true">
 
-        <LinearLayout
+        <GridLayout
             android:id="@+id/categoryMatchList"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical" />
+        android:columnCount="4"
+        android:orientation="horizontal" />
     </androidx.core.widget.NestedScrollView>
 
     <LinearLayout
@@ -152,4 +154,23 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/space_16" />
     </LinearLayout>
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/categoryPickCreate"
+        style="@style/Widget.Ftracker.Button.Secondary.M"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_8"
+        android:minHeight="@dimen/size_touch_min"
+        android:text="@string/organise_category_pick_create"
+        app:icon="@drawable/ic_plus" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/categoryPickUse"
+        style="@style/Widget.Ftracker.Button.Primary.M"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_8"
+        android:minHeight="@dimen/size_touch_min"
+        android:text="@string/organise_category_pick_use" />
 </LinearLayout>

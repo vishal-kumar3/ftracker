@@ -5,7 +5,7 @@
     android:id="@+id/categoryPickCard"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="@dimen/space_4"
+    android:layout_margin="@dimen/space_4"
     android:clickable="true"
     android:focusable="true"
     app:cardBackgroundColor="@android:color/transparent"
@@ -17,18 +17,15 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:minHeight="@dimen/size_touch_min"
-        android:orientation="horizontal"
-        android:paddingStart="@dimen/space_8"
-        android:paddingTop="@dimen/space_8"
-        android:paddingEnd="@dimen/space_12"
-        android:paddingBottom="@dimen/space_8">
+        android:gravity="center"
+        android:minHeight="@dimen/space_64"
+        android:orientation="vertical"
+        android:padding="@dimen/space_8">
 
         <FrameLayout
             android:id="@+id/categoryPickTile"
-            android:layout_width="@dimen/comp_tile_lg"
-            android:layout_height="@dimen/comp_tile_lg"
+            android:layout_width="@dimen/comp_tile_xl"
+            android:layout_height="@dimen/comp_tile_xl"
             android:background="@drawable/bg_component_tile">
 
             <ImageView
@@ -53,12 +50,12 @@
 
         <TextView
             android:id="@+id/categoryPickLabel"
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/space_12"
-            android:layout_weight="1"
+            android:layout_marginTop="@dimen/space_4"
             android:ellipsize="end"
             android:maxLines="1"
+            android:gravity="center"
             android:textAppearance="@style/TextAppearance.Ftracker.Title.S"
             android:textColor="@color/c_text_primary"
             tools:text="Dining" />
@@ -67,7 +64,9 @@
             android:id="@+id/categoryPickMark"
             android:layout_width="@dimen/comp_icon_md"
             android:layout_height="@dimen/comp_icon_md"
+            android:layout_gravity="top|end"
             android:importantForAccessibility="no"
-            android:src="@drawable/bg_category_pick_radio" />
+            android:src="@drawable/bg_category_pick_radio"
+            android:visibility="gone" />
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>
