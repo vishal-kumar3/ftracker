@@ -114,6 +114,8 @@ class CounterpartyDetailFragment : Fragment() {
             item.counterpartyIdentifierType.text = row.typeLabel
             item.counterpartyIdentifierValue.text = row.value
             item.counterpartyIdentifierRemove.isVisible = state.canEdit
+            item.counterpartyIdentifierRemove.contentDescription =
+                getString(R.string.organise_counterparty_remove_identifier, row.value)
             item.counterpartyIdentifierRemove.setOnClickListener {
                 row.identifierIds.forEach { id ->
                     viewModel.onEvent(CounterpartyDetailEvent.ForgetIdentifier(id))

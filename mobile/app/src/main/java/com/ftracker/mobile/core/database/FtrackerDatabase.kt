@@ -569,7 +569,10 @@ abstract class FtrackerDatabase : RoomDatabase() {
                     INSERT INTO statement_hand_payments
                         (id, statementId, amountMinor, recordedAtEpochMs, excludedTransactionIds, matchedMinor)
                     SELECT 'v26-' || s.id, s.id, s.paidMinor - COALESCE(SUM(p.amountMinor), 0), s.updatedAtEpochMs,
-                        COALESCE(group_concat(p.transactionId), ''), 0
+                        COALESCE((
+                            SELECT group_concat(q.transactionId) FROM statement_payments q
+                            JOIN card_statements t ON t.id = q.statementId WHERE t.accountId = s.accountId
+                        ), ''), 0
                     FROM card_statements s LEFT JOIN statement_payments p ON p.statementId = s.id
                     WHERE s.deletedAtEpochMs IS NULL AND s.paidMinor < s.totalDueMinor
                     GROUP BY s.id

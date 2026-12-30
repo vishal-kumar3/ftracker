@@ -123,6 +123,17 @@ class PartPaymentTest {
     }
 
     @Test
+    fun earlierManualAmountStaysApartSoTheNewPartMatchesItsRepayment(): Unit = runTest {
+        insertStatement(paidMinor = 2_000L, status = "PARTIAL")
+        val previous: StatementPaymentUpdate = repository.recordStatementPayment("st-test", 1_000L)!!
+        val amounts: List<Long> = database.accountDao().listHandPayments("st-test").map { row -> row.amountMinor }
+        assertEquals(listOf(1_000L, 2_000L), amounts.sorted())
+        repository.restoreStatementPayment(previous)
+        assertEquals(2_000L, database.accountDao().findStatementById("st-test")!!.paidMinor)
+        assertTrue(database.accountDao().listHandPayments("st-test").isEmpty())
+    }
+
+    @Test
     fun invalidPaymentsDoNotChangeStatement(): Unit = runTest {
         insertStatement(paidMinor = 10_000L, status = "PAID")
         assertNull(repository.recordStatementPayment("st-test", 100L))

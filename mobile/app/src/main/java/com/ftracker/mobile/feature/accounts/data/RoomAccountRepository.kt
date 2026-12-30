@@ -541,13 +541,23 @@ class RoomAccountRepository(
         val handPayment: StatementHandPaymentEntity = StatementHandPaymentEntity(
             id = UUID.randomUUID().toString(),
             statementId = statementId,
-            amountMinor = paidMinor - derivedMinor,
+            amountMinor = paidMinor - existing.paidMinor,
             recordedAtEpochMs = nowEpochMs,
             excludedTransactionIds = dao.listStatementPaymentsForAccount(existing.accountId)
                 .joinToString(",") { link -> link.transactionId },
             matchedMinor = 0L
         )
         dao.upsertHandPayment(handPayment)
+        // An amount set earlier (web edit, pre-v19) is kept apart so each can match its own repayment.
+        if (existing.paidMinor > derivedMinor) {
+            dao.upsertHandPayment(
+                handPayment.copy(
+                    id = handPayment.id + PRIOR_HAND_PAYMENT_SUFFIX,
+                    amountMinor = existing.paidMinor - derivedMinor,
+                    recordedAtEpochMs = existing.updatedAtEpochMs
+                )
+            )
+        }
         statementPaymentLinker.reallocateCard(existing.accountId)
         previous.copy(handPaymentId = handPayment.id)
     }
@@ -563,6 +573,7 @@ class RoomAccountRepository(
         val updatedAtEpochMs: Long = maxOf(clock.millis(), existing.updatedAtEpochMs + 1L)
         previous.handPaymentId?.let { handPaymentId ->
             dao.deleteHandPayment(handPaymentId)
+            dao.deleteHandPayment(handPaymentId + PRIOR_HAND_PAYMENT_SUFFIX)
             // Repayments detected since the record was made still count after undoing it.
             paidMinor = maxOf(previous.paidMinor, derivedPaidMinor(existing))
             status = StatementPaymentAllocation.statusFor(
@@ -695,6 +706,7 @@ class RoomAccountRepository(
     }
 
     private companion object {
+        private const val PRIOR_HAND_PAYMENT_SUFFIX: String = ":prior"
         private val ALLOWED_KINDS: Set<String> = setOf("CREDIT_CARD", "DEBIT_CARD", "BANK")
         private val ALLOWED_STATEMENT_STATUSES: Set<String> =
             setOf("OPEN", "PARTIAL", "OVERDUE", "PAID")

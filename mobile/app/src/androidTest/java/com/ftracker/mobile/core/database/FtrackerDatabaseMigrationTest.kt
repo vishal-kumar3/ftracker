@@ -566,9 +566,15 @@ class FtrackerDatabaseMigrationTest {
                     ('st-paid', 'acc-1', 10000, 100, 10000, 'PAID', 1, 7)
                 """.trimIndent()
             )
+            // Another bill's detected repayment must never be matched to st-part's hand record.
+            execSQL("INSERT INTO statement_payments (statementId, transactionId, amountMinor) VALUES ('st-paid', 'txn-a', 10000)")
             close()
         }
         helper.runMigrationsAndValidate(name, 26, true, FtrackerDatabase.MIGRATION_25_26).use { db ->
+            db.query("SELECT excludedTransactionIds FROM statement_hand_payments").use { cursor ->
+                assert(cursor.moveToFirst())
+                assert(cursor.getString(0) == "txn-a")
+            }
             db.query("SELECT statementId, amountMinor, recordedAtEpochMs, matchedMinor FROM statement_hand_payments")
                 .use { cursor ->
                     assert(cursor.count == 1)

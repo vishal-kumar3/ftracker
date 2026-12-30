@@ -405,7 +405,10 @@ class CardDetailFragment : Fragment() {
         if (selected == null) {
             return
         }
-        viewBinding.activityAmount.text = MoneyFormats.formatAbsolute(selected.amountMinor, account.currencyCode)
+        viewBinding.activityAmount.text = MoneyFormats.formatAbsolute(
+            selected.option.statement?.totalDueMinor ?: selected.amountMinor,
+            account.currencyCode
+        )
         val range: String = SpendLabels.range(
             selected.option.period.startDate,
             selected.option.period.endDateExclusive.minusDays(1),
@@ -567,6 +570,7 @@ class CardDetailFragment : Fragment() {
         val usedPct: Int = metrics?.utilizationPct ?: 0
         viewBinding.cardUtilizationProgress.progress = usedPct.coerceIn(0, 100)
         viewBinding.cardUtilizationProgress.isVisible = limit != null
+        viewBinding.cardLimitMetaText.isVisible = limit != null
         viewBinding.cardLimitMetaText.text = if (limit != null) {
             val threshold: Long = limit * account.utilizationTargetPercent / 100L
             getString(

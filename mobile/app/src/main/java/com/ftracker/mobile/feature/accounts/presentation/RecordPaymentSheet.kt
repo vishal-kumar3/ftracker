@@ -167,6 +167,7 @@ class RecordPaymentSheet : BottomSheetDialogFragment() {
         binding.paymentFullTile.setCardBackgroundColor(fullBackground)
         binding.paymentFullLabel.setTextColor(fullText)
         binding.paymentFullAmount.setTextColor(fullText)
+        binding.paymentFullAmount.text = outstandingText
         binding.paymentFullIndicator.isVisible = isFull
         binding.paymentOtherTile.setCardBackgroundColor(otherBackground)
         binding.paymentOtherLabel.setTextColor(otherText)

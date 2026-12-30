@@ -67,7 +67,7 @@
     <string name="component_payment_mark_paid">I’ve paid %1$s</string>
     <string name="component_payment_no_statement">This bill is no longer available.</string>
     <string name="component_payment_saved_full">Marked %1$s as paid</string>
-    <string name="component_payment_saved_part">%1$s as paid</string>
+    <string name="component_payment_saved_part">Recorded %1$s as paid</string>
     <string name="component_payment_undo">Undo</string>
     <string name="component_payment_bank_first">This only updates Ftracker. Pay the bank in its own app first.</string>
     <string name="component_payment_things_to_note">Things to note</string>

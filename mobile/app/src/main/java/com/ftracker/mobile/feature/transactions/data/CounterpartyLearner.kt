@@ -18,7 +18,9 @@ data class MergeUndo(
     val fromId: String,
     val intoId: String,
     val identifierIds: List<String>,
-    val transactionIds: List<String>
+    val transactionIds: List<String>,
+    /** The target took the source's auto-approve opt-out, so undo gives it back. */
+    val didOptOutTarget: Boolean = false
 )
 
 data class SplitUndo(
@@ -108,8 +110,12 @@ class CounterpartyLearner(
             dao.moveIdentifiers(fromId, intoId, now)
             transactionDao.moveTransactions(fromId, intoId, now)
             dao.repointMerchantRules(fromId, intoId, now)
+            val didOptOutTarget: Boolean = !source.isAutoApproveAllowed && target.isAutoApproveAllowed
+            if (didOptOutTarget) {
+                dao.setAutoApproveAllowed(intoId, false, now)
+            }
             dao.softDelete(fromId, now)
-            MergeUndo(fromId, intoId, identifierIds, transactionIds)
+            MergeUndo(fromId, intoId, identifierIds, transactionIds, didOptOutTarget)
         }
         return if (database != null) database.withTransaction { run() } else run()
     }
@@ -119,6 +125,9 @@ class CounterpartyLearner(
             dao.moveSome(undo.identifierIds, undo.fromId, now)
             transactionDao.restoreCounterparty(undo.transactionIds, undo.fromId, now)
             dao.repointMerchantRules(undo.intoId, undo.fromId, now)
+            if (undo.didOptOutTarget) {
+                dao.setAutoApproveAllowed(undo.intoId, true, now)
+            }
         }
         if (database != null) database.withTransaction { run() } else run()
     }
@@ -147,7 +156,8 @@ class CounterpartyLearner(
                     ownAccountId = null,
                     createdAtEpochMs = now,
                     updatedAtEpochMs = now,
-                    deletedAtEpochMs = null
+                    deletedAtEpochMs = null,
+                    isAutoApproveAllowed = source.isAutoApproveAllowed
                 )
             )
             dao.moveSome(moving, id, now)
