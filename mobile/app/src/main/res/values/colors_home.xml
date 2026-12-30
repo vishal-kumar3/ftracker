@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The month card is printed paper: the same ink on cream in light and dark. -->
+    <color name="home_paper_highlight">#FBF6EC</color>
+    <color name="home_paper_over">#A83A22</color>
+    <color name="home_paper_future">#4D2A1E14</color>
+    <color name="home_card_chip">#E2C27A</color>
+    <color name="home_card_chip_line">#8A6A2F</color>
+</resources>

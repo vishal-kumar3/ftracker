@@ -1,8 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <dimen name="home_deck_card_height">264dp</dimen>
-    <dimen name="home_deck_peek">64dp</dimen>
-    <dimen name="home_deck_chip_size">32dp</dimen>
+    <dimen name="home_deck_card_height">300dp</dimen>
+    <dimen name="home_deck_peek">76dp</dimen>
     <dimen name="home_capture_slash_width">20dp</dimen>
     <dimen name="home_capture_slash_height">2dp</dimen>
+    <dimen name="home_deck_bleed">-20dp</dimen>
+    <dimen name="home_chart_label_size">12sp</dimen>
+    <dimen name="home_chip_width">14dp</dimen>
+    <dimen name="home_chip_height">10dp</dimen>
+    <dimen name="home_chip_width_selected">22dp</dimen>
+    <dimen name="home_chip_height_selected">14dp</dimen>
+    <dimen name="home_chip_radius">3dp</dimen>
+    <dimen name="home_swatch_width">28dp</dimen>
+    <dimen name="home_swatch_height">20dp</dimen>
+    <dimen name="home_example_width">212dp</dimen>
+    <dimen name="home_card_chip_width">28dp</dimen>
+    <dimen name="home_card_chip_height">22dp</dimen>
 </resources>

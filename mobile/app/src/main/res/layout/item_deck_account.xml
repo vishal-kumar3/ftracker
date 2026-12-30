@@ -25,35 +25,41 @@
             android:orientation="vertical"
             android:padding="@dimen/space_16">
 
-            <TextView
-                android:id="@+id/accountName"
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:maxLines="2"
-                android:textAppearance="@style/TextAppearance.Ftracker.Title.S"
-                android:textColor="@color/c_text_on_hero" />
+                android:orientation="horizontal">
 
-            <TextView
-                android:id="@+id/accountKind"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_4"
-                android:textAppearance="@style/TextAppearance.Ftracker.Caption"
-                android:textColor="@color/c_text_on_hero" />
+                <TextView
+                    android:id="@+id/accountName"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:maxLines="2"
+                    android:textAppearance="@style/TextAppearance.Ftracker.Title.S"
+                    android:textColor="@color/c_text_on_hero" />
+
+                <ImageView
+                    android:id="@+id/accountKindIcon"
+                    android:layout_width="@dimen/space_20"
+                    android:layout_height="@dimen/space_20"
+                    android:layout_marginStart="@dimen/space_8"
+                    android:importantForAccessibility="no"
+                    app:tint="@color/c_text_on_hero" />
+            </LinearLayout>
 
             <Space
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
                 android:layout_weight="1" />
 
-            <ImageView
-                android:id="@+id/accountKindIcon"
-                android:layout_width="@dimen/home_deck_chip_size"
-                android:layout_height="@dimen/home_deck_chip_size"
-                android:importantForAccessibility="no"
-                android:src="@drawable/ic_v3_smartphone"
-                app:tint="@color/c_text_on_hero" />
+            <View
+                android:id="@+id/accountChip"
+                android:layout_width="@dimen/home_card_chip_width"
+                android:layout_height="@dimen/home_card_chip_height"
+                android:background="@drawable/bg_home_card_chip"
+                android:importantForAccessibility="no" />
 
             <LinearLayout
                 android:layout_width="match_parent"
