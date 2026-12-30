@@ -17,6 +17,7 @@
     <string name="home_deck_day_count">Day %1$d of %2$d</string>
     <string name="home_deck_budget">Budget %1$s</string>
     <string name="home_deck_period_spent">%1$s spent so far</string>
+    <string name="home_month_scope_only">%1$s only</string>
     <string name="home_deck_available">Available %1$s</string>
     <string name="home_deck_spent_from">Spent from %1$s in %2$s</string>
     <string name="home_deck_paid_bill">I’ve paid this bill</string>

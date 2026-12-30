@@ -771,10 +771,12 @@ export default function PlanImplementationGaps() {
         </Text>
       </Stack>
 
-      <Callout tone="warning" title="Redesign 2026 (S16) is NOT tested on a device">
+      <Callout tone="warning" title="Redesign v3: only partly tested on a device">
         The 2026 redesign (bottom nav Home / Inbox / Spends, Spends → Organise, card-review Inbox,
-        2026 components) passes unit tests, lint, and assembleDebug, but has not been walked on a
-        phone. Known limitations: a hand-recorded part payment blocks later detected repayments
+        2026 components) passes unit tests, lint, and assembleDebug, and its main screens were
+        opened on a phone. Duplicates, Inbox swipes and empty states, first run, bank detail and
+        import receipt are untested. Figma differences remain: no could-not-read Inbox card, no
+        auto-approve prompt on Home, ungrouped merchants list. Known limitations: a hand-recorded part payment blocks later detected repayments
         from counting (needs a schema change); per-merchant auto-approve is not built (the switch is
         global); the LinkVpa sheet uses a plain dialog; the UPI-app hand-off is not built (P2-UI1).
         Animations beyond the existing transitions were skipped as not trivial.

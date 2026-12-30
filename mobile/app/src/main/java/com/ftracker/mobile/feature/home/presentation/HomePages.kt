@@ -131,12 +131,13 @@ class HomePageBuilder(
         val available: String? = summary.comparisonMinor
             ?.takeIf { summary.comparison == PeriodSpendComparison.AVAILABLE }
             ?.let { amount -> context.getString(R.string.home_deck_available, money(amount)) }
+        val scopeNote: String? = state.scopeName?.let { name -> context.getString(R.string.home_month_scope_only, name) }
         return HomePageContent(
             action = HomeAction(string(R.string.home_deck_see_month), !isAllClear, navigation::openMonth),
             amount = money(summary.spendMinor),
             amountDescription = context.getString(R.string.home_deck_period_spent, money(summary.spendMinor)),
             chip = budgetMinor?.let { budget -> budgetChip(summary.spendMinor, budget) },
-            note = listOfNotNull(available, delta()).joinToString(" · ").ifEmpty { null },
+            note = listOfNotNull(scopeNote, available, delta()).joinToString(" · ").ifEmpty { null },
             rows = rows
         )
     }

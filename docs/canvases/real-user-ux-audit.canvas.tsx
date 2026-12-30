@@ -94,10 +94,11 @@ export default function RealUserUxAudit() {
         </Text>
       </Stack>
 
-      <Callout tone="warning" title="Redesign 2026 (S16) is NOT tested on a device">
-        The 2026 redesign has NOT been walked on a device. The ADB walk below is from the
-        pre-redesign build. Re-walk Inbox card review, Spends → Organise, and Accounts on a phone
-        before trusting these findings.
+      <Callout tone="warning" title="Redesign v3: only partly walked on a device">
+        Home, Inbox cards, Add/Edit, Spends and This phone were opened on the phone, and Add a
+        spend Undo and part-payment Undo passed. Duplicates, Inbox swipes and empty states, first
+        run, bank detail and import receipt are untested. The walk below is from the pre-redesign
+        build, so re-check a finding before trusting it.
       </Callout>
 
       <Callout tone="info" title="Phone-only daily use still has sharp edges">
