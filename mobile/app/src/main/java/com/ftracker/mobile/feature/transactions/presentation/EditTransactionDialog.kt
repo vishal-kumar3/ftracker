@@ -3,16 +3,26 @@ package com.ftracker.mobile.feature.transactions.presentation
 import android.annotation.SuppressLint
 import android.app.DatePickerDialog
 import android.content.Context
+import android.content.res.ColorStateList
+import android.graphics.drawable.Drawable
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
+import android.text.style.TextAppearanceSpan
+import android.view.Gravity
 import android.view.MotionEvent
 import android.view.SoundEffectConstants
 import android.view.View
 import android.view.ViewGroup
+import android.view.inputmethod.InputMethodManager
 import android.widget.ArrayAdapter
 import android.widget.EditText
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.RadioButton
 import android.widget.Spinner
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import androidx.core.os.bundleOf
 import androidx.core.view.isVisible
 import androidx.core.widget.NestedScrollView
@@ -25,14 +35,17 @@ import com.ftracker.mobile.core.transactions.TransactionChannel
 import com.ftracker.mobile.core.transactions.MoneyInSignals
 import com.ftracker.mobile.core.transactions.TransactionType
 import com.ftracker.mobile.core.ui.HapticFeedbacks
-import com.ftracker.mobile.core.ui.MoneyFormats
 import com.ftracker.mobile.core.ui.components.ListRowModel
+import com.ftracker.mobile.core.ui.components.ListRowTrailing
 import com.ftracker.mobile.databinding.DialogEditTransactionBinding
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
+import com.ftracker.mobile.feature.accounts.domain.CardLook
 import com.ftracker.mobile.feature.budgets.domain.BudgetableCategories
 import com.ftracker.mobile.feature.budgets.domain.CategoryBudgetRow
 import com.ftracker.mobile.feature.insights.domain.MoneyKindTags
+import com.ftracker.mobile.feature.insights.domain.SpendBridge
 import com.ftracker.mobile.feature.insights.domain.SpendPeriod
+import com.ftracker.mobile.feature.insights.domain.SpendScope
 import com.ftracker.mobile.feature.pickers.domain.PickerOption
 import com.ftracker.mobile.feature.pickers.presentation.OptionPickerDialog
 import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
@@ -44,16 +57,22 @@ import com.ftracker.mobile.feature.transactions.domain.TransactionCandidateUpdat
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
 import com.ftracker.mobile.feature.transactions.domain.TransactionOccurrenceDate
 import com.ftracker.mobile.feature.transactions.domain.TransactionTags
+import com.ftracker.mobile.feature.transactions.domain.categoryStreak
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.bottomsheet.BottomSheetDragHandleView
+import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.switchmaterial.SwitchMaterial
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.Instant
 import java.time.LocalDate
+import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
 import java.util.Locale
 
 object EditTransactionDialog {
@@ -150,11 +169,8 @@ object EditTransactionDialog {
         var selectedOccurredAtEpochMs: Long? = null
         var rememberDigits: Boolean = false
         lateinit var sheet: BottomSheetDialog
-        if (item == null || item.sourcePackage.isBlank()) {
-            dialogBinding.notificationContentTitle.isVisible = false
-            dialogBinding.notificationContentText.isVisible = false
-            dialogBinding.bankMessageRow.isVisible = false
-        } else {
+        var merchantPageId: String? = item?.counterpartyId
+        if (item != null && item.sourcePackage.isNotBlank()) {
             dialogBinding.notificationContentText.text = listOf(item.title, item.text)
                 .filter { text -> text.isNotBlank() }
                 .joinToString("\n")
@@ -164,15 +180,8 @@ object EditTransactionDialog {
             dialogBinding.transferCounterpartySpinner.isVisible = false
         }
         dialogBinding.screenTitle.setText(titleResId)
-        dialogBinding.screenSubtitle.text = if (isCreate) {
-            context.getString(R.string.addedit_add_subtitle)
-        } else if (item?.isReviewed == true) {
-            val month: String = Instant.ofEpochMilli(item.occurredAtEpochMs)
-                .atZone(SpendPeriod.IST)
-                .format(DateTimeFormatter.ofPattern("LLLL", Locale.getDefault()))
-            context.getString(R.string.addedit_edit_subtitle_approved, month)
-        } else {
-            context.getString(R.string.addedit_edit_subtitle_pending)
+        if (item?.isReviewed == true) {
+            dialogBinding.backButton.setImageResource(R.drawable.ic_v3_back)
         }
         dialogBinding.amountInput.setText(
             item?.amountMinor?.let { amount -> BigDecimal(amount).divide(MINOR_UNIT_MULTIPLIER).toPlainString() }.orEmpty()
@@ -210,7 +219,12 @@ object EditTransactionDialog {
             categoryIds.indexOf(id).let { index -> if (index >= 0) index + 1 else 0 }
         } ?: 0
         dialogBinding.categorySpinner.setSelection(selectedCategoryIndex)
-        bindCategoryChips(fragment, dialogBinding, categoryIds, labelsById, selectedCategoryIndex)
+        bindCategoryChips(
+            fragment,
+            dialogBinding,
+            categoryIds,
+            categories.ifEmpty { LedgerCategories.IDS.map { id -> fallbackCategory(id) } }
+        )
         val accountLabels: List<String> = listOf(context.getString(R.string.addedit_account_none)) +
             activeAccounts.map { account -> account.displayName }
         val accountAdapter: ArrayAdapter<String> = ArrayAdapter(
@@ -223,6 +237,17 @@ object EditTransactionDialog {
             .let { index -> if (index >= 0) index + 1 else 0 }
         dialogBinding.accountSpinner.setSelection(selectedAccountIndex)
         dialogBinding.accountSpinner.isFocusable = false
+        val refresh: () -> Unit = {
+            bindRows(
+                context,
+                dialogBinding,
+                item,
+                activeAccounts.getOrNull(dialogBinding.accountSpinner.selectedItemPosition - 1),
+                selectedKind,
+                selectedOccurredAtEpochMs ?: item?.occurredAtEpochMs,
+                merchantPageId
+            )
+        }
         val openAccountPicker: () -> Unit = {
             showAccountPicker(
                 fragment,
@@ -234,15 +259,7 @@ object EditTransactionDialog {
                         .let { found -> if (found >= 0) found + 1 else 0 }
                     dialogBinding.accountSpinner.setSelection(index)
                     rememberDigits = shouldRemember
-                    bindRows(
-                        context,
-                        dialogBinding,
-                        item,
-                        activeAccounts.getOrNull(index - 1),
-                        selectedKind,
-                        noteText = dialogBinding.noteInput.text?.toString().orEmpty(),
-                        tags = parseTags(dialogBinding.tagsInput.text?.toString().orEmpty())
-                    )
+                    refresh()
                 }
             )
         }
@@ -252,24 +269,39 @@ object EditTransactionDialog {
             account.id == item?.transferCounterpartyAccountId
         }.let { index -> if (index >= 0) index + 1 else 0 }
         dialogBinding.transferCounterpartySpinner.setSelection(selectedCounterpartyIndex)
-        val initialAccount: AccountEntity? = activeAccounts.getOrNull(selectedAccountIndex - 1)
-        bindRows(
-            context,
-            dialogBinding,
-            item,
-            initialAccount,
-            selectedKind,
-            noteText = item?.note.orEmpty(),
-            tags = initialTags
+        listOf(
+            dialogBinding.kindRow,
+            dialogBinding.accountRow,
+            dialogBinding.dateRow,
+            dialogBinding.noteRow,
+            dialogBinding.tagsRow,
+            dialogBinding.merchantPageRow,
+            dialogBinding.bankMessageRow
+        ).forEach { row -> row.findViewById<View>(R.id.listRowTile).background = null }
+        refresh()
+        dialogBinding.screenSubtitle.text = subtitle(context, item, selectedKind)
+        dialogBinding.amountPrefix.setText(
+            if (item?.type == TransactionType.CREDIT) R.string.addedit_rupee_prefix_in
+            else R.string.addedit_rupee_prefix
         )
-        dialogBinding.moreRow.bind(
-            ListRowModel(
-                title = context.getString(R.string.addedit_more),
-                subtitle = null,
-                iconRes = R.drawable.ic_layers,
-                trailing = com.ftracker.mobile.core.ui.components.ListRowTrailing.CHEVRON
-            )
-        )
+        dialogBinding.amountEditButton.setOnClickListener {
+            dialogBinding.amountInput.requestFocus()
+            dialogBinding.amountInput.setSelection(dialogBinding.amountInput.text?.length ?: 0)
+            context.getSystemService(InputMethodManager::class.java)
+                .showSoftInput(dialogBinding.amountInput, InputMethodManager.SHOW_IMPLICIT)
+        }
+        if (item != null && item.isReviewed) {
+            fragment.viewLifecycleOwner.lifecycleScope.launch {
+                val app: FtrackerApplication =
+                    fragment.activity?.application as? FtrackerApplication ?: return@launch
+                merchantPageId = merchantPageId
+                    ?: item.transactionId?.let { id -> app.transactionInboxRepository.counterpartyIdForTransaction(id) }
+                refresh()
+            }
+        }
+        if (item != null && !item.isReviewed) {
+            showStreakReason(fragment, dialogBinding, item, categories)
+        }
         dialogBinding.kindRow.setOnClickListener {
             if (item != null) {
                 showKindPicker(fragment, item, selectedKind, wasOneOff, dialogBinding) { newKind ->
@@ -281,15 +313,8 @@ object EditTransactionDialog {
                     )
                     dialogBinding.typeInput.setText(formatTypeLabel(context, mapped.type), false)
                     dialogBinding.tagsInput.setText(mapped.tags.joinToString(", "))
-                    bindRows(
-                        context,
-                        dialogBinding,
-                        item,
-                        activeAccounts.getOrNull(dialogBinding.accountSpinner.selectedItemPosition - 1),
-                        selectedKind,
-                        dialogBinding.noteInput.text?.toString().orEmpty(),
-                        mapped.tags
-                    )
+                    dialogBinding.screenSubtitle.text = subtitle(context, item, newKind)
+                    refresh()
                 }
             }
         }
@@ -329,14 +354,7 @@ object EditTransactionDialog {
                         selectedOccurredAtEpochMs = pickedEpochMs.takeIf { epochMs ->
                             epochMs != dateItem.occurredAtEpochMs
                         }
-                        dialogBinding.dateRow.bind(
-                            ListRowModel(
-                                context.getString(R.string.addedit_row_date),
-                                formatDate(pickedEpochMs, dateItem.isTimeUnknown),
-                                R.drawable.ic_v3_calendar,
-                                com.ftracker.mobile.core.ui.components.ListRowTrailing.CHEVRON
-                            )
-                        )
+                        refresh()
                     }
                 },
                 currentDate.year,
@@ -349,63 +367,27 @@ object EditTransactionDialog {
                 .toEpochMilli() - 1L
             datePicker.show()
         }
+        val noteField: TextField = TextField(R.string.addedit_note_hint, dialogBinding.noteInput, multiline = true)
+        val tagsField: TextField = TextField(R.string.addedit_tags_hint, dialogBinding.tagsInput, multiline = false)
         dialogBinding.noteRow.setOnClickListener {
+            val separate: Boolean = dialogBinding.tagsRow.isVisible
             showTextEditor(
                 fragment,
-                R.string.addedit_note,
-                R.string.addedit_note_hint,
-                dialogBinding.noteInput.text?.toString().orEmpty(),
-                multiline = true
-            ) { value ->
-                dialogBinding.noteInput.setText(value)
-                bindRows(
-                    context,
-                    dialogBinding,
-                    item,
-                    activeAccounts.getOrNull(dialogBinding.accountSpinner.selectedItemPosition - 1),
-                    selectedKind,
-                    value,
-                    parseTags(dialogBinding.tagsInput.text?.toString().orEmpty())
-                )
-            }
+                if (separate) R.string.addedit_note else R.string.addedit_row_note,
+                if (separate) listOf(noteField) else listOf(noteField, tagsField),
+                onSaved = refresh
+            )
         }
         dialogBinding.tagsRow.setOnClickListener {
-            showTextEditor(
-                fragment,
-                R.string.addedit_tags,
-                R.string.addedit_tags_hint,
-                dialogBinding.tagsInput.text?.toString().orEmpty(),
-                multiline = false
-            ) { value ->
-                dialogBinding.tagsInput.setText(value)
-                bindRows(
-                    context,
-                    dialogBinding,
-                    item,
-                    activeAccounts.getOrNull(dialogBinding.accountSpinner.selectedItemPosition - 1),
-                    selectedKind,
-                    dialogBinding.noteInput.text?.toString().orEmpty(),
-                    parseTags(value)
-                )
-            }
+            showTextEditor(fragment, R.string.addedit_tags, listOf(tagsField), onSaved = refresh)
         }
         dialogBinding.merchantPageRow.setOnClickListener {
-            val counterpartyId: String? = item?.counterpartyId
-            if (counterpartyId != null) {
-                sheet.dismiss()
-                fragment.findNavController().navigate(
-                    R.id.action_global_counterpartyDetail,
-                    bundleOf("counterpartyId" to counterpartyId)
-                )
-            } else {
-                val merchantName: String = dialogBinding.merchantInput.text?.toString().orEmpty()
-                    .ifBlank { context.getString(R.string.addedit_merchant_empty) }
-                MaterialAlertDialogBuilder(context)
-                    .setTitle(merchantName)
-                    .setMessage(R.string.addedit_row_merchant_hint)
-                    .setPositiveButton(R.string.addedit_close, null)
-                    .show()
-            }
+            val counterpartyId: String = merchantPageId ?: return@setOnClickListener
+            sheet.dismiss()
+            fragment.findNavController().navigate(
+                R.id.action_global_counterpartyDetail,
+                bundleOf("counterpartyId" to counterpartyId)
+            )
         }
         dialogBinding.merchantPickerButton.setOnClickListener {
             fragment.viewLifecycleOwner.lifecycleScope.launch {
@@ -423,9 +405,12 @@ object EditTransactionDialog {
                 }
             }
         }
+        val messageChevron: View = dialogBinding.bankMessageRow.findViewById(R.id.listRowChevron)
+        messageChevron.rotation = CHEVRON_DOWN
         dialogBinding.bankMessageRow.setOnClickListener {
-            dialogBinding.notificationContentTitle.isVisible = !dialogBinding.notificationContentText.isVisible
-            dialogBinding.notificationContentText.isVisible = !dialogBinding.notificationContentText.isVisible
+            val expand: Boolean = !dialogBinding.notificationContentText.isVisible
+            dialogBinding.notificationContentText.isVisible = expand
+            messageChevron.rotation = if (expand) -CHEVRON_DOWN else CHEVRON_DOWN
         }
         dialogBinding.editOverflow.setOnClickListener {
             dialogBinding.extrasGroup.isVisible = !dialogBinding.extrasGroup.isVisible
@@ -435,29 +420,19 @@ object EditTransactionDialog {
                 }
             }
         }
-        dialogBinding.moreRow.setOnClickListener { row ->
-            HapticFeedbacks.performClick(row)
-            dialogBinding.extrasGroup.isVisible = !dialogBinding.extrasGroup.isVisible
-        }
         sheet = BottomSheetDialog(
             context,
             R.style.ThemeOverlay_Ftracker_BottomSheetDialog
         )
         sheet.setContentView(dialogBinding.root)
         dialogBinding.backButton.setOnClickListener { sheet.dismiss() }
-        dialogBinding.cancelButton.setOnClickListener { sheet.dismiss() }
         dialogBinding.saveButton.setText(positiveResId)
         if (onDelete != null) {
-            dialogBinding.cancelButton.isVisible = false
             dialogBinding.deleteTransactionButton.isVisible = true
             dialogBinding.deleteTransactionButton.setOnClickListener {
                 sheet.dismiss()
                 onDelete()
             }
-        } else {
-            dialogBinding.deleteTransactionButton.isVisible = false
-            dialogBinding.cancelButton.isVisible = true
-            dialogBinding.cancelButton.setText(R.string.addedit_close)
         }
         dialogBinding.saveButton.setOnClickListener { button ->
             val categoryPosition: Int = dialogBinding.categorySpinner.selectedItemPosition
@@ -513,148 +488,275 @@ object EditTransactionDialog {
         sheet.show()
     }
 
+    private fun subtitle(context: Context, item: TransactionInboxItem?, kind: EditTransactionKind): String {
+        if (item == null) {
+            return context.getString(R.string.addedit_add_subtitle)
+        }
+        if (!item.isReviewed) {
+            return context.getString(R.string.addedit_edit_subtitle_pending)
+        }
+        val month: String = Instant.ofEpochMilli(item.occurredAtEpochMs)
+            .atZone(SpendPeriod.IST)
+            .format(DateTimeFormatter.ofPattern("LLLL", Locale.getDefault()))
+        val resId: Int = when (AddEditFormats.monthEffect(kind)) {
+            MonthEffect.COUNTED -> R.string.addedit_edit_subtitle_approved
+            MonthEffect.LOWERS -> R.string.addedit_edit_subtitle_lowers
+            MonthEffect.NOT_COUNTED -> R.string.addedit_edit_subtitle_not_counted
+        }
+        return context.getString(resId, month)
+    }
+
     private fun bindRows(
         context: Context,
         binding: DialogEditTransactionBinding,
         item: TransactionInboxItem?,
         account: AccountEntity?,
         kind: EditTransactionKind,
-        noteText: String,
-        tags: List<String>
+        occurredAtEpochMs: Long?,
+        merchantPageId: String?
     ): Unit {
-        val amount: String = item?.amountMinor?.let { minor -> MoneyFormats.formatAbsolute(minor, "INR") }.orEmpty()
-        val merchant: String = item?.merchantName.orEmpty()
-        val kindSummary: String = context.getString(kindLabelRes(kind))
+        val note: String = binding.noteInput.text?.toString().orEmpty().trim()
+        val tags: String = parseTags(binding.tagsInput.text?.toString().orEmpty()).joinToString(", ")
+        val none: String = context.getString(R.string.addedit_row_note_empty)
+        val accountName: String = account?.displayName ?: context.getString(R.string.addedit_cash)
+        val accountDetail: String = account?.let { row ->
+            listOf(row.displayName, maskedAccount(row))
+                .filter { part -> part.isNotBlank() }
+                .distinctBy { part -> part.filterNot(Char::isWhitespace) }
+                .joinToString(", ")
+        } ?: accountName
+        bindCard(context, binding, item, account, kind, occurredAtEpochMs)
         binding.kindRow.bind(
             ListRowModel(
                 context.getString(R.string.addedit_kind_title),
-                kindSummary,
-                R.drawable.ic_layers,
-                com.ftracker.mobile.core.ui.components.ListRowTrailing.CHEVRON
+                context.getString(kindLabelRes(kind)),
+                R.drawable.ic_addedit_hand_coins,
+                ListRowTrailing.CHEVRON
             )
         )
-        val accountName: String = account?.let { row ->
-            listOfNotNull(row.displayName, row.bankCode, row.lastDigits?.let { digits -> "•••• $digits" })
-                .joinToString(", ")
-        } ?: item?.accountDisplayName ?: context.getString(R.string.addedit_cash)
-        binding.accountSummary.text = accountName
         binding.accountRow.bind(
             ListRowModel(
-                context.getString(R.string.addedit_row_account),
-                accountName,
-                R.drawable.ic_v3_smartphone,
-                com.ftracker.mobile.core.ui.components.ListRowTrailing.CHEVRON
+                context.getString(R.string.addedit_row_account_title),
+                accountDetail,
+                accountIconRes(account),
+                ListRowTrailing.CHEVRON
             )
         )
         binding.dateRow.bind(
             ListRowModel(
                 context.getString(R.string.addedit_row_date),
-                item?.let { row -> formatDate(row.occurredAtEpochMs, row.isTimeUnknown) }
+                occurredAtEpochMs?.let { epochMs -> formatDate(epochMs, item?.isTimeUnknown == true) }
                     ?: context.getString(R.string.addedit_unknown),
                 R.drawable.ic_v3_calendar,
-                com.ftracker.mobile.core.ui.components.ListRowTrailing.CHEVRON
+                ListRowTrailing.CHEVRON
             )
         )
+        val separateTags: Boolean = item?.isReviewed == true && kindType(kind) == TransactionType.DEBIT
+        val noteAndTags: String = listOf(note, tags).filter { part -> part.isNotBlank() }.joinToString(" · ")
         binding.noteRow.bind(
             ListRowModel(
-                context.getString(R.string.addedit_row_note),
-                noteText.ifBlank { context.getString(R.string.addedit_row_note_empty) },
+                context.getString(if (separateTags) R.string.addedit_note else R.string.addedit_row_note),
+                (if (separateTags) note else noteAndTags).ifBlank { none },
                 R.drawable.ic_pencil,
-                com.ftracker.mobile.core.ui.components.ListRowTrailing.CHEVRON
+                ListRowTrailing.CHEVRON
             )
         )
         binding.tagsRow.bind(
             ListRowModel(
                 context.getString(R.string.addedit_tags),
-                tags.joinToString(", ").ifBlank { context.getString(R.string.addedit_row_note_empty) },
+                tags.ifBlank { none },
                 R.drawable.ic_tag,
-                com.ftracker.mobile.core.ui.components.ListRowTrailing.CHEVRON
+                ListRowTrailing.CHEVRON
             )
         )
+        binding.tagsRow.isVisible = separateTags
         binding.merchantPageRow.bind(
             ListRowModel(
-                merchant.ifBlank { context.getString(R.string.addedit_row_merchant) },
-                context.getString(R.string.addedit_row_merchant_hint),
-                R.drawable.ic_shopping_bag,
-                com.ftracker.mobile.core.ui.components.ListRowTrailing.CHEVRON
+                item?.merchantName?.takeIf { name -> name.isNotBlank() }
+                    ?: context.getString(R.string.addedit_row_merchant),
+                context.getString(R.string.addedit_merchant_subtitle),
+                R.drawable.ic_addedit_store,
+                ListRowTrailing.CHEVRON
             )
         )
+        binding.merchantPageRow.isVisible = item?.isReviewed == true && merchantPageId != null
         binding.bankMessageRow.bind(
             ListRowModel(
                 context.getString(R.string.addedit_row_message),
                 context.getString(R.string.addedit_row_message_hint),
                 R.drawable.ic_v3_message_square,
-                    com.ftracker.mobile.core.ui.components.ListRowTrailing.CHEVRON
+                ListRowTrailing.CHEVRON
             )
         )
         binding.bankMessageRow.isVisible = item?.sourcePackage?.isNotBlank() == true
         binding.dateRow.isVisible = item != null
-        binding.merchantPageRow.isVisible = item != null
         binding.kindRow.isVisible = item != null
     }
+
+    private fun bindCard(
+        context: Context,
+        binding: DialogEditTransactionBinding,
+        item: TransactionInboxItem?,
+        account: AccountEntity?,
+        kind: EditTransactionKind,
+        occurredAtEpochMs: Long?
+    ): Unit {
+        binding.accountSummary.text = account?.displayName ?: context.getString(R.string.addedit_cash)
+        if (account?.kind == CARD_KIND) {
+            binding.accountArt.imageTintList = null
+            binding.accountArt.scaleType = ImageView.ScaleType.CENTER_CROP
+            binding.accountArt.setImageResource(cardArtRes(account))
+        } else {
+            binding.accountArt.imageTintList = ColorStateList.valueOf(context.getColor(R.color.card_on_ink))
+            binding.accountArt.scaleType = ImageView.ScaleType.CENTER_INSIDE
+            binding.accountArt.setImageResource(accountIconRes(account))
+        }
+        if (occurredAtEpochMs == null) {
+            binding.accountMeta.isVisible = false
+            return
+        }
+        val zoned: ZonedDateTime = Instant.ofEpochMilli(occurredAtEpochMs).atZone(SpendPeriod.IST)
+        val day: String = if (zoned.toLocalDate() == LocalDate.now(SpendPeriod.IST)) {
+            context.getString(R.string.addedit_meta_today)
+        } else {
+            zoned.format(DateTimeFormatter.ofPattern("d MMM", Locale.getDefault()))
+        }
+        val whenLabel: String = if (item?.isTimeUnknown == true) {
+            day
+        } else {
+            context.getString(R.string.addedit_date_value, day, formatTime(zoned))
+        }
+        val isCard: Boolean = account?.kind == CARD_KIND
+        val how: Int = when (kindType(kind)) {
+            TransactionType.TRANSFER -> R.string.addedit_meta_moved
+            TransactionType.CREDIT -> when {
+                isCard -> R.string.addedit_meta_back_card
+                account == null -> R.string.addedit_meta_in_cash
+                else -> R.string.addedit_meta_into_account
+            }
+            TransactionType.DEBIT -> when {
+                item?.channel == TransactionChannel.UPI -> R.string.addedit_meta_spent_upi
+                isCard || item?.channel == TransactionChannel.CARD -> R.string.addedit_meta_spent_card
+                account == null && item?.sourcePackage.isNullOrBlank() -> R.string.addedit_meta_spent_cash
+                else -> R.string.addedit_meta_spent_account
+            }
+        }
+        binding.accountMeta.text = context.getString(R.string.addedit_meta, whenLabel, context.getString(how))
+    }
+
+    private fun kindType(kind: EditTransactionKind): TransactionType =
+        TransactionMoneyKindMapping.forEdit(kind, emptyList(), wasOneOff = false).type
+
+    private fun maskedAccount(account: AccountEntity): String =
+        listOfNotNull(account.bankCode, account.lastDigits?.let { digits -> "•••• $digits" }).joinToString(" ")
+
+    private fun accountIconRes(account: AccountEntity?): Int {
+        return when (account?.kind) {
+            null -> R.drawable.ic_addedit_cash
+            CARD_KIND -> R.drawable.ic_addedit_card
+            BANK_KIND -> R.drawable.ic_addedit_bank
+            else -> R.drawable.ic_wallet
+        }
+    }
+
+    private fun cardArtRes(account: AccountEntity): Int {
+        return when (CardLook.of(account.colorHex, account.id)) {
+            CardLook.INK -> R.drawable.art_card_ink
+            CardLook.PLUM -> R.drawable.art_card_plum
+            CardLook.EMBER -> R.drawable.art_card_ember
+            CardLook.TEAL -> R.drawable.art_card_teal
+        }
+    }
+
+    private fun fallbackCategory(id: String): LedgerCategory = LedgerCategory(
+        id = id,
+        label = LedgerCategories.label(id),
+        position = LedgerCategories.IDS.indexOf(id),
+        isBuiltIn = true,
+        updatedAtEpochMs = 0L
+    )
 
     private fun bindCategoryChips(
         fragment: Fragment,
         binding: DialogEditTransactionBinding,
         categoryIds: List<String>,
-        labelsById: Map<String, String>,
-        selectedIndex: Int
+        categories: List<LedgerCategory>
     ): Unit {
         binding.categoryChipGroup.removeAllViews()
-        val shownIds: List<String> = categoryIds.filter { id -> BudgetableCategories.isBudgetable(id) }.take(3)
-        val shownLabels: List<String> = shownIds.map { id -> labelsById[id] ?: LedgerCategories.label(id) }
-        shownIds.forEachIndexed { index, id ->
-            val chip: com.google.android.material.chip.Chip = fragment.layoutInflater.inflate(
-                R.layout.view_filter_chip,
-                binding.categoryChipGroup,
-                false
-            ) as com.google.android.material.chip.Chip
-            chip.text = shownLabels[index]
-            chip.isChecked = id == categoryIds.getOrNull(selectedIndex - 1)
-            chip.setOnClickListener {
-                val newIndex: Int = categoryIds.indexOf(id) + 1
-                binding.categorySpinner.setSelection(newIndex)
-                checkCategoryChip(binding, newIndex - 1)
+        val selectedId: String? = categoryIds.getOrNull(binding.categorySpinner.selectedItemPosition - 1)
+        val budgetable: List<LedgerCategory> = categoryIds
+            .filter { id -> BudgetableCategories.isBudgetable(id) }
+            .map { id -> categories.firstOrNull { row -> row.id == id } ?: fallbackCategory(id) }
+        val shownIds: List<String> = AddEditFormats.visibleCategoryIds(budgetable.map { row -> row.id }, selectedId)
+        val select: (String?) -> Unit = { id ->
+            val index: Int = categoryIds.indexOf(id)
+            if (index >= 0) {
+                binding.categorySpinner.setSelection(index + 1)
+                bindCategoryChips(fragment, binding, categoryIds, categories)
             }
-            binding.categoryChipGroup.addView(chip)
         }
-        if (categoryIds.count { id -> BudgetableCategories.isBudgetable(id) } > shownIds.size) {
-            val moreChip: com.google.android.material.chip.Chip = fragment.layoutInflater.inflate(
-                R.layout.view_filter_chip,
-                binding.categoryChipGroup,
-                false
-            ) as com.google.android.material.chip.Chip
-            moreChip.text = fragment.getString(R.string.addedit_more)
-            moreChip.isCheckable = false
-            moreChip.setOnClickListener {
-                val options: List<PickerOption> = categoryIds
-                    .filter { id -> BudgetableCategories.isBudgetable(id) }
-                    .map { id -> PickerOption(id, labelsById[id] ?: LedgerCategories.label(id), null, 0, null) }
+        shownIds.mapNotNull { id -> budgetable.firstOrNull { row -> row.id == id } }.forEach { category ->
+            binding.categoryChipGroup.addCategoryChip(category, category.id == selectedId) { select(category.id) }
+        }
+        if (budgetable.size > shownIds.size) {
+            binding.categoryChipGroup.addPillChip(
+                fragment.getString(R.string.addedit_more),
+                iconRes = null,
+                checked = false,
+                checkable = false
+            ) {
                 OptionPickerDialog.show(
                     fragment,
                     fragment.getString(R.string.addedit_category),
-                    options,
+                    budgetable.map { row -> PickerOption(row.id, row.displayLabel, null, 0, null) },
                     allowCustom = false
-                ) { option, _ ->
-                    val newIndex: Int = categoryIds.indexOf(option?.id)
-                    if (newIndex >= 0) {
-                        binding.categorySpinner.setSelection(newIndex + 1)
-                        checkCategoryChip(binding, shownIds.indexOf(option?.id))
-                    }
-                }
+                ) { option, _ -> select(option?.id) }
             }
-            binding.categoryChipGroup.addView(moreChip)
         }
-        binding.categorySpinner.setSelection(selectedIndex)
     }
 
-    private fun checkCategoryChip(binding: DialogEditTransactionBinding, selectedIndex: Int): Unit {
-        for (index: Int in 0 until binding.categoryChipGroup.childCount) {
-            val view: View = binding.categoryChipGroup.getChildAt(index)
-            if (view is com.google.android.material.chip.Chip) {
-                view.isChecked = index == selectedIndex
+    private fun showStreakReason(
+        fragment: Fragment,
+        binding: DialogEditTransactionBinding,
+        item: TransactionInboxItem,
+        categories: List<LedgerCategory>
+    ): Unit {
+        val categoryId: String = item.categoryId ?: return
+        val merchantName: String = item.merchantName?.takeIf { name -> name.isNotBlank() } ?: return
+        fragment.viewLifecycleOwner.lifecycleScope.launch {
+            val app: FtrackerApplication = fragment.activity?.application as? FtrackerApplication ?: return@launch
+            val streak: Int = categoryStreak(
+                app.accountRepository.observeActiveTransactions().first(),
+                merchantName,
+                categoryId
+            )
+            if (streak <= 0) {
+                return@launch
             }
+            val category: LedgerCategory = categories.firstOrNull { row -> row.id == categoryId }
+                ?: fallbackCategory(categoryId)
+            binding.categoryReason.text = fragment.resources.getQuantityString(
+                R.plurals.addedit_category_streak,
+                streak,
+                category.displayLabel,
+                merchantName.trim(),
+                streak
+            )
+            binding.categoryReason.setCompoundDrawablesRelative(
+                sizedIcon(fragment.requireContext(), R.drawable.ic_sparkles),
+                null,
+                null,
+                null
+            )
+            binding.categoryReason.isVisible = true
         }
+    }
+
+    private fun sizedIcon(context: Context, iconRes: Int): Drawable? {
+        val icon: Drawable? = ContextCompat.getDrawable(context, iconRes)?.mutate()
+        val size: Int = context.resources.getDimensionPixelSize(R.dimen.comp_icon_md)
+        icon?.setBounds(0, 0, size, size)
+        return icon
     }
 
     private fun showAccountPicker(
@@ -666,130 +768,116 @@ object EditTransactionDialog {
     ): Unit {
         val context: Context = fragment.requireContext()
         val sheet: BottomSheetDialog = BottomSheetDialog(context, R.style.ThemeOverlay_Ftracker_BottomSheetDialog)
-        val content = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(
-                resources.getDimensionPixelSize(R.dimen.screen_padding),
-                resources.getDimensionPixelSize(R.dimen.space_16),
-                resources.getDimensionPixelSize(R.dimen.screen_padding),
-                resources.getDimensionPixelSize(R.dimen.space_16)
+        val content: LinearLayout = sheetContent(context)
+        content.addView(sheetTitle(context, R.string.addedit_account_picker_title, sheet))
+        content.addView(
+            sheetSubtitle(
+                context,
+                listOfNotNull(
+                    item?.merchantName,
+                    item?.amountMinor?.let { amount -> AddEditFormats.rupees(amount) }
+                ).joinToString(", ")
+            )
+        )
+        val options: List<AccountEntity?> = listOf<AccountEntity?>(null) + accounts
+        var selected: AccountEntity? = accounts.getOrNull(selectedAccountIndex - 1)
+        val rows: LinearLayout = groupLayout(context)
+        val remember: SwitchMaterial = SwitchMaterial(context).apply {
+            text = twoLines(
+                context,
+                context.getString(R.string.addedit_remember_digits),
+                context.getString(R.string.addedit_remember_hint)
+            )
+            setTextColor(context.getColor(R.color.c_text_primary))
+            minHeight = px(context, R.dimen.size_touch_min)
+            setPadding(px(context, R.dimen.space_16), px(context, R.dimen.space_12), px(context, R.dimen.space_16), px(context, R.dimen.space_12))
+        }
+        val rememberGroup: LinearLayout = groupLayout(context).apply { addView(remember) }
+        val useButton: MaterialButton = primaryButton(context)
+        val updateSelection: (AccountEntity?) -> Unit = { account ->
+            selected = account
+            rememberGroup.isVisible = account != null && !item?.instrumentLastDigits.isNullOrBlank()
+            remember.isChecked = rememberGroup.isVisible
+            useButton.text = context.getString(
+                R.string.addedit_account_use,
+                account?.displayName ?: context.getString(R.string.addedit_cash)
             )
         }
-        val title = TextView(context).apply {
-            text = context.getString(R.string.addedit_account_picker_title)
-            setTextAppearance(R.style.TextAppearance_Ftracker_Title_M)
-        }
-        content.addView(title)
-        val subtitle = TextView(context).apply {
-            text = listOfNotNull(
-                item?.merchantName,
-                item?.amountMinor?.let { amount -> MoneyFormats.formatAbsolute(amount, "INR") }
-            ).joinToString(", ")
-            setTextAppearance(R.style.TextAppearance_Ftracker_Body_S)
-            setTextColor(context.getColor(R.color.c_text_secondary))
-        }
-        content.addView(subtitle)
-        val options: List<Pair<String?, String>> = listOf(null to context.getString(R.string.addedit_cash)) +
-            accounts.map { account ->
-                val masked: String = account.lastDigits?.let { digits -> "•••• $digits" }.orEmpty()
-                account.id to listOfNotNull(account.displayName, account.bankCode, masked.ifBlank { null }).joinToString(", ")
+        val radios: MutableList<RadioButton> = mutableListOf()
+        options.forEach { account ->
+            val matches: String? = context.getString(R.string.addedit_account_matches)
+                .takeIf { account != null && account.id == item?.accountId }
+            val digits: String? = account?.let { row -> maskedAccount(row) }?.takeUnless { masked ->
+                account.displayName.filterNot(Char::isWhitespace).endsWith(masked.filterNot(Char::isWhitespace))
             }
-        var selectedId: String? = accounts.getOrNull(selectedAccountIndex - 1)?.id
-        val radioButtons: MutableList<Pair<String?, RadioButton>> = mutableListOf()
-        val accountOptions = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-        options.forEach { (id, label) ->
-            val rowLabel: String = if (id != null && id == item?.accountId) {
-                "$label · ${context.getString(R.string.addedit_account_matches)}"
+            val hint: String = listOfNotNull(digits, matches)
+                .filter { part -> part.isNotBlank() }
+                .joinToString(", ")
+            val start: Drawable? = if (account?.kind == CARD_KIND) {
+                ContextCompat.getDrawable(context, cardArtRes(account))?.mutate()?.apply {
+                    setBounds(0, 0, px(context, R.dimen.comp_tile_xl), px(context, R.dimen.comp_tile_xs))
+                }
             } else {
-                label
+                secondaryIcon(context, accountIconRes(account))
             }
-            val radio = RadioButton(context).apply {
-                text = rowLabel
-                minHeight = context.resources.getDimensionPixelSize(R.dimen.size_touch_min)
-                isChecked = id == selectedId
-                setOnClickListener {
-                    selectedId = id
-                    radioButtons.forEach { (_, button) -> button.isChecked = button === this }
-                }
-            }
-            radioButtons.add(id to radio)
-            accountOptions.addView(radio)
-        }
-        val accountScroll = NestedScrollView(context).apply {
-            addView(accountOptions)
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                minOf(
-                    options.size * context.resources.getDimensionPixelSize(R.dimen.size_touch_min),
-                    context.resources.getDimensionPixelSize(R.dimen.picker_max_height)
-                )
+            val radio: RadioButton = radioRow(
+                context,
+                account?.displayName ?: context.getString(R.string.addedit_cash),
+                hint,
+                start
             )
-        }
-        content.addView(accountScroll)
-        val remember = com.google.android.material.switchmaterial.SwitchMaterial(context).apply {
-            text = context.getString(R.string.addedit_remember_digits)
-            minHeight = context.resources.getDimensionPixelSize(R.dimen.size_touch_min)
-            isVisible = selectedId != null && !item?.instrumentLastDigits.isNullOrBlank()
-            isChecked = isVisible
-        }
-        content.addView(remember)
-        val useButton = com.google.android.material.button.MaterialButton(
-            context,
-            null,
-            com.google.android.material.R.attr.materialButtonStyle
-        ).apply {
-            minHeight = context.resources.getDimensionPixelSize(R.dimen.comp_button_height_l)
-            text = context.getString(R.string.addedit_account_use, selectedLabel(options, selectedId))
-            setOnClickListener {
-                onUse(selectedId, remember.isChecked)
-                sheet.dismiss()
+            radio.isChecked = account?.id == selected?.id
+            radio.setOnClickListener {
+                radios.forEach { button -> button.isChecked = button === radio }
+                updateSelection(account)
             }
+            radios.add(radio)
+            rows.addView(radio)
         }
-        content.addView(useButton)
-        radioButtons.forEach { (id, button) ->
-            button.setOnClickListener {
-                selectedId = id
-                radioButtons.forEach { (_, radio) -> radio.isChecked = radio === button }
-                remember.isVisible = id != null && !item?.instrumentLastDigits.isNullOrBlank()
-                remember.isChecked = remember.isVisible
-                useButton.text = context.getString(R.string.addedit_account_use, selectedLabel(options, id))
-            }
+        content.addView(rows)
+        content.addView(rememberGroup, spacedParams(context))
+        updateSelection(selected)
+        useButton.setOnClickListener {
+            onUse(selected?.id, rememberGroup.isVisible && remember.isChecked)
+            sheet.dismiss()
         }
-        sheet.setContentView(content)
-        sheet.setOnShowListener {
-            val frame: View? = sheet.findViewById(com.google.android.material.R.id.design_bottom_sheet)
-            if (frame != null) {
-                frame.layoutParams = frame.layoutParams.apply { height = ViewGroup.LayoutParams.MATCH_PARENT }
-                BottomSheetBehavior.from(frame).apply {
-                    skipCollapsed = true
-                    state = BottomSheetBehavior.STATE_EXPANDED
-                }
-            }
-        }
-        sheet.show()
+        content.addView(useButton, spacedParams(context))
+        showSheet(sheet, content)
     }
+
+    /** A note or tags input, bound to the hidden field that validation reads. */
+    private data class TextField(val hintResId: Int, val target: EditText, val multiline: Boolean)
 
     private fun showTextEditor(
         fragment: Fragment,
         titleResId: Int,
-        hintResId: Int,
-        initialValue: String,
-        multiline: Boolean,
-        onSave: (String) -> Unit
+        fields: List<TextField>,
+        onSaved: () -> Unit
     ): Unit {
-        val input = EditText(fragment.requireContext()).apply {
-            hint = fragment.getString(hintResId)
-            setText(initialValue)
-            minHeight = resources.getDimensionPixelSize(R.dimen.size_touch_min)
-            if (multiline) {
-                maxLines = 4
+        val context: Context = fragment.requireContext()
+        val container: LinearLayout = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(px(context, R.dimen.space_20), 0, px(context, R.dimen.space_20), 0)
+        }
+        val inputs: List<EditText> = fields.map { field ->
+            EditText(context).apply {
+                hint = context.getString(field.hintResId)
+                setText(field.target.text)
+                minHeight = px(context, R.dimen.size_touch_min)
+                if (field.multiline) {
+                    maxLines = 4
+                }
+                container.addView(this)
             }
         }
-        MaterialAlertDialogBuilder(fragment.requireContext())
+        MaterialAlertDialogBuilder(context)
             .setTitle(titleResId)
-            .setView(input)
+            .setView(container)
             .setNegativeButton(R.string.edit_cancel, null)
-            .setPositiveButton(R.string.edit_save) { _, _ -> onSave(input.text?.toString().orEmpty()) }
+            .setPositiveButton(R.string.edit_save) { _, _ ->
+                fields.forEachIndexed { index, field -> field.target.setText(inputs[index].text?.toString().orEmpty()) }
+                onSaved()
+            }
             .show()
     }
 
@@ -802,7 +890,8 @@ object EditTransactionDialog {
         onSave: (EditTransactionKind) -> Unit
     ): Unit {
         val context: Context = fragment.requireContext()
-        val kinds: List<EditTransactionKind> = if (item.type == TransactionType.CREDIT) {
+        val isMoneyIn: Boolean = item.type == TransactionType.CREDIT
+        val kinds: List<EditTransactionKind> = if (isMoneyIn) {
             listOf(
                 EditTransactionKind.REFUND,
                 EditTransactionKind.CASHBACK,
@@ -821,132 +910,77 @@ object EditTransactionDialog {
             )
         }
         val sheet: BottomSheetDialog = BottomSheetDialog(context, R.style.ThemeOverlay_Ftracker_BottomSheetDialog)
-        val content = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(
-                resources.getDimensionPixelSize(R.dimen.screen_padding),
-                resources.getDimensionPixelSize(R.dimen.space_16),
-                resources.getDimensionPixelSize(R.dimen.screen_padding),
-                resources.getDimensionPixelSize(R.dimen.space_16)
-            )
-        }
-        val header = TextView(context).apply {
-            text = context.getString(R.string.addedit_kind_title)
-            setTextAppearance(R.style.TextAppearance_Ftracker_Title_M)
-        }
-        val headerRow = LinearLayout(context).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = android.view.Gravity.CENTER_VERTICAL
-        }
-        headerRow.addView(
-            header,
-            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-        )
-        val close = TextView(context).apply {
-            text = context.getString(R.string.addedit_close)
-            gravity = android.view.Gravity.CENTER
-            minWidth = context.resources.getDimensionPixelSize(R.dimen.size_touch_min)
-            minHeight = context.resources.getDimensionPixelSize(R.dimen.size_touch_min)
-            setTextAppearance(R.style.TextAppearance_Ftracker_Label_M)
-            setOnClickListener { sheet.dismiss() }
-        }
-        headerRow.addView(close)
-        content.addView(headerRow)
-        val subtitle = TextView(context).apply {
-            text = context.getString(
-                R.string.addedit_kind_subtitle,
-                item.merchantName ?: context.getString(R.string.addedit_merchant_empty),
-                item.amountMinor?.let { amount -> MoneyFormats.formatAbsolute(amount, "INR") }.orEmpty()
-            )
-            setTextAppearance(R.style.TextAppearance_Ftracker_Body_S)
-            setTextColor(context.getColor(R.color.c_text_secondary))
-        }
-        content.addView(subtitle)
-        val rows = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(
-                resources.getDimensionPixelSize(R.dimen.space_12),
-                resources.getDimensionPixelSize(R.dimen.space_8),
-                resources.getDimensionPixelSize(R.dimen.space_12),
-                resources.getDimensionPixelSize(R.dimen.space_8)
-            )
-            setBackgroundResource(R.drawable.bg_component_sunken_sm)
-        }
-        var selected: EditTransactionKind = currentKind
-        val radios: MutableList<Pair<EditTransactionKind, RadioButton>> = mutableListOf()
-        kinds.forEach { kind ->
-            val radio = RadioButton(context).apply {
-                text = context.getString(kindLabelRes(kind)) + "\n" + context.getString(kindHintRes(kind))
-                minHeight = context.resources.getDimensionPixelSize(R.dimen.size_touch_min)
-                isChecked = kind == selected
-            }
-            radios.add(kind to radio)
-            rows.addView(radio)
-        }
-        val kindScroll = NestedScrollView(context).apply {
-            addView(rows)
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                minOf(
-                    kinds.size * context.resources.getDimensionPixelSize(R.dimen.space_64),
-                    context.resources.getDimensionPixelSize(R.dimen.picker_max_height)
+        val content: LinearLayout = sheetContent(context)
+        content.addView(sheetTitle(context, R.string.addedit_kind_title, sheet))
+        content.addView(
+            sheetSubtitle(
+                context,
+                context.getString(
+                    R.string.addedit_kind_subtitle,
+                    binding.merchantInput.text?.toString().orEmpty()
+                        .ifBlank { context.getString(R.string.addedit_merchant_empty) },
+                    item.amountMinor?.let { amount -> AddEditFormats.rupees(amount) }.orEmpty()
                 )
             )
+        )
+        val rows: LinearLayout = groupLayout(context)
+        val previewTitle: TextView = TextView(context).apply {
+            setTextAppearance(R.style.TextAppearance_Ftracker_Title_S)
+            setTextColor(context.getColor(R.color.c_text_primary))
         }
-        content.addView(kindScroll)
-        val previewText = TextView(context).apply {
-            setPadding(
-                resources.getDimensionPixelSize(R.dimen.space_12),
-                resources.getDimensionPixelSize(R.dimen.space_12),
-                resources.getDimensionPixelSize(R.dimen.space_12),
-                resources.getDimensionPixelSize(R.dimen.space_12)
-            )
-            setTextAppearance(R.style.TextAppearance_Ftracker_Body_M)
-            setBackgroundResource(R.drawable.bg_component_sunken_sm)
+        val previewDetail: TextView = sheetSubtitle(context, "")
+        val previewGroup: LinearLayout = groupLayout(context).apply {
+            setPadding(px(context, R.dimen.space_16), px(context, R.dimen.space_12), px(context, R.dimen.space_16), px(context, R.dimen.space_12))
+            showDividers = LinearLayout.SHOW_DIVIDER_NONE
+            addView(previewTitle)
+            addView(previewDetail)
+            isVisible = false
         }
-        content.addView(previewText)
-        val saveButton = com.google.android.material.button.MaterialButton(
-            context,
-            null,
-            com.google.android.material.R.attr.materialButtonStyle
-        ).apply {
-            minHeight = context.resources.getDimensionPixelSize(R.dimen.comp_button_height_l)
-            text = context.getString(R.string.addedit_kind_save, context.getString(kindShortLabelRes(selected)))
-            setOnClickListener {
-                onSave(selected)
-                sheet.dismiss()
+        val saveButton: MaterialButton = primaryButton(context)
+        var selected: EditTransactionKind = currentKind
+        val showSelection: () -> Unit = {
+            saveButton.text = context.getString(R.string.addedit_kind_save, context.getString(kindShortLabelRes(selected)))
+            if (!isMoneyIn) {
+                updateKindPreview(fragment, item, currentKind, selected, wasOneOff, previewGroup, previewTitle, previewDetail)
             }
         }
-        content.addView(saveButton)
-        radios.forEach { (kind, radio) ->
+        val radios: MutableList<RadioButton> = mutableListOf()
+        kinds.forEach { kind ->
+            val radio: RadioButton = radioRow(
+                context,
+                context.getString(kindLabelRes(kind)),
+                context.getString(kindHintRes(kind)),
+                secondaryIcon(context, kindIconRes(kind))
+            )
+            radio.isChecked = kind == selected
             radio.setOnClickListener {
                 selected = kind
-                radios.forEach { (rowKind, button) -> button.isChecked = rowKind == selected }
-                updateKindPreview(fragment, item, kind, wasOneOff, previewText)
-                saveButton.text = context.getString(R.string.addedit_kind_save, context.getString(kindShortLabelRes(kind)))
+                radios.forEach { button -> button.isChecked = button === radio }
+                showSelection()
             }
+            radios.add(radio)
+            rows.addView(radio)
         }
-        updateKindPreview(fragment, item, selected, wasOneOff, previewText)
-        sheet.setContentView(content)
-        sheet.setOnShowListener {
-            val frame: View? = sheet.findViewById(com.google.android.material.R.id.design_bottom_sheet)
-            if (frame != null) {
-                frame.layoutParams = frame.layoutParams.apply { height = ViewGroup.LayoutParams.MATCH_PARENT }
-                BottomSheetBehavior.from(frame).apply {
-                    skipCollapsed = true
-                    state = BottomSheetBehavior.STATE_EXPANDED
-                }
-            }
+        content.addView(rows)
+        content.addView(previewGroup, spacedParams(context))
+        saveButton.setOnClickListener {
+            onSave(selected)
+            sheet.dismiss()
         }
-        sheet.show()
+        content.addView(saveButton, spacedParams(context))
+        showSelection()
+        showSheet(sheet, content)
     }
 
     private fun updateKindPreview(
         fragment: Fragment,
         item: TransactionInboxItem,
+        currentKind: EditTransactionKind,
         kind: EditTransactionKind,
         wasOneOff: Boolean,
-        target: TextView
+        group: View,
+        title: TextView,
+        detail: TextView
     ): Unit {
         val app: FtrackerApplication? = fragment.activity?.application as? FtrackerApplication
         fragment.viewLifecycleOwner.lifecycleScope.launch {
@@ -954,28 +988,179 @@ object EditTransactionDialog {
             val hostApp: FtrackerApplication = app ?: return@launch
             val rows: List<TransactionEntity> = hostApp.accountRepository.observeActiveTransactions().first()
             val existing: TransactionEntity = rows.firstOrNull { row -> row.id == transactionId } ?: return@launch
-            val mapping: TransactionMoneyKind = TransactionMoneyKindMapping.forEdit(kind, item.tags, wasOneOff)
-            val candidate: TransactionEntity = existing.copy(
-                type = mapping.type.name,
-                tagsJson = TransactionTags.encode(mapping.tags)
-            )
             val budgets: List<CategoryBudgetRow> = hostApp.categoryBudgetStore.listBudgets()
-            val preview: ApprovalPreview = ApprovalPreview.calculate(
-                transactions = rows,
-                candidate = candidate,
-                categoryId = item.categoryId,
-                categoryBudgets = budgets,
-                nowEpochMs = System.currentTimeMillis()
-            )
-            val month: String = preview.month.month.getDisplayName(
-                java.time.format.TextStyle.FULL,
-                Locale.getDefault()
-            )
-            target.text = fragment.getString(
-                R.string.addedit_kind_month_stays,
+            val previewFor: (EditTransactionKind) -> Pair<ApprovalPreview, Long> = { rowKind ->
+                val mapping: TransactionMoneyKind = TransactionMoneyKindMapping.forEdit(rowKind, item.tags, wasOneOff)
+                val candidate: TransactionEntity = existing.copy(
+                    type = mapping.type.name,
+                    tagsJson = TransactionTags.encode(mapping.tags),
+                    isReviewed = true,
+                    possibleDuplicateOfId = null
+                )
+                val preview: ApprovalPreview = ApprovalPreview.calculate(
+                    transactions = rows,
+                    candidate = candidate,
+                    categoryId = item.categoryId,
+                    categoryBudgets = budgets,
+                    nowEpochMs = System.currentTimeMillis()
+                )
+                val everyday: Long = SpendBridge.compute(
+                    rows.filterNot { row -> row.id == transactionId } + candidate,
+                    emptyList(),
+                    SpendScope.Combined,
+                    preview.month.atDay(1).atStartOfDay(SpendPeriod.IST).toInstant().toEpochMilli(),
+                    preview.month.plusMonths(1).atDay(1).atStartOfDay(SpendPeriod.IST).toInstant().toEpochMilli()
+                ).everydayMinor
+                preview to everyday
+            }
+            val (before: ApprovalPreview, everydayBefore: Long) = previewFor(currentKind)
+            val (after: ApprovalPreview, everydayAfter: Long) = previewFor(kind)
+            val month: String = after.month.month.getDisplayName(TextStyle.FULL, Locale.getDefault())
+            title.text = fragment.getString(
+                if (before.monthSpendAfterMinor == after.monthSpendAfterMinor) R.string.addedit_kind_month_stays
+                else R.string.addedit_kind_month_becomes,
                 month,
-                MoneyFormats.formatAbsolute(preview.monthSpendAfterMinor, "INR")
+                AddEditFormats.rupees(after.monthSpendAfterMinor)
             )
+            detail.isVisible = everydayBefore != everydayAfter
+            detail.text = fragment.getString(
+                R.string.addedit_kind_everyday_change,
+                AddEditFormats.rupees(everydayBefore),
+                AddEditFormats.rupees(everydayAfter)
+            )
+            group.isVisible = true
+        }
+    }
+
+    private fun sheetContent(context: Context): LinearLayout {
+        return LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(
+                px(context, R.dimen.screen_padding),
+                0,
+                px(context, R.dimen.screen_padding),
+                px(context, R.dimen.space_16)
+            )
+            addView(BottomSheetDragHandleView(context))
+        }
+    }
+
+    private fun showSheet(sheet: BottomSheetDialog, content: View): Unit {
+        sheet.setContentView(NestedScrollView(content.context).apply { addView(content) })
+        sheet.behavior.skipCollapsed = true
+        sheet.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        sheet.show()
+    }
+
+    private fun sheetTitle(context: Context, titleResId: Int, sheet: BottomSheetDialog): View {
+        val title: TextView = TextView(context).apply {
+            setText(titleResId)
+            setTextAppearance(R.style.TextAppearance_Ftracker_Title_M)
+            setTextColor(context.getColor(R.color.c_text_primary))
+        }
+        val close: TextView = TextView(context).apply {
+            setText(R.string.addedit_close)
+            gravity = Gravity.CENTER
+            minWidth = px(context, R.dimen.size_touch_min)
+            minHeight = px(context, R.dimen.size_touch_min)
+            setTextAppearance(R.style.TextAppearance_Ftracker_Label_M)
+            setTextColor(context.getColor(R.color.c_text_primary))
+            setOnClickListener { sheet.dismiss() }
+        }
+        return LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(title, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            addView(close)
+        }
+    }
+
+    private fun sheetSubtitle(context: Context, value: String): TextView {
+        return TextView(context).apply {
+            text = value
+            setTextAppearance(R.style.TextAppearance_Ftracker_Body_S)
+            setTextColor(context.getColor(R.color.c_text_secondary))
+        }
+    }
+
+    private fun groupLayout(context: Context): LinearLayout {
+        return LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundResource(R.drawable.bg_addedit_group)
+            dividerDrawable = ContextCompat.getDrawable(context, R.drawable.divider_addedit_row)
+            showDividers = LinearLayout.SHOW_DIVIDER_MIDDLE
+            layoutParams = spacedParams(context)
+        }
+    }
+
+    private fun spacedParams(context: Context): LinearLayout.LayoutParams {
+        return LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = px(context, R.dimen.space_12) }
+    }
+
+    private fun radioRow(context: Context, title: String, hint: String, start: Drawable?): RadioButton {
+        return RadioButton(context).apply {
+            text = twoLines(context, title, hint)
+            setTextAppearance(R.style.TextAppearance_Ftracker_Title_S)
+            setTextColor(context.getColor(R.color.c_text_primary))
+            buttonDrawable = null
+            minHeight = px(context, R.dimen.comp_button_height_l)
+            val end: Drawable? = ContextCompat.getDrawable(context, R.drawable.sel_addedit_radio)
+            end?.setBounds(0, 0, px(context, R.dimen.space_24), px(context, R.dimen.space_24))
+            setCompoundDrawablesRelative(start, null, end, null)
+            compoundDrawablePadding = px(context, R.dimen.space_12)
+            setPadding(px(context, R.dimen.space_16), px(context, R.dimen.space_12), px(context, R.dimen.space_16), px(context, R.dimen.space_12))
+        }
+    }
+
+    private fun twoLines(context: Context, title: String, hint: String): CharSequence {
+        if (hint.isBlank()) {
+            return title
+        }
+        val text: SpannableStringBuilder = SpannableStringBuilder(title).append("\n")
+        val start: Int = text.length
+        text.append(hint)
+        text.setSpan(
+            TextAppearanceSpan(context, R.style.TextAppearance_Ftracker_Body_S),
+            start,
+            text.length,
+            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+        )
+        text.setSpan(
+            ForegroundColorSpan(context.getColor(R.color.c_text_secondary)),
+            start,
+            text.length,
+            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+        )
+        return text
+    }
+
+    private fun secondaryIcon(context: Context, iconRes: Int): Drawable? =
+        sizedIcon(context, iconRes)?.apply { setTint(context.getColor(R.color.c_text_secondary)) }
+
+    private fun primaryButton(context: Context): MaterialButton {
+        return MaterialButton(context, null, com.google.android.material.R.attr.materialButtonStyle).apply {
+            minHeight = px(context, R.dimen.comp_button_height_l)
+        }
+    }
+
+    private fun px(context: Context, dimenRes: Int): Int = context.resources.getDimensionPixelSize(dimenRes)
+
+    private fun kindIconRes(kind: EditTransactionKind): Int {
+        return when (kind) {
+            EditTransactionKind.EVERYDAY -> R.drawable.ic_utensils
+            EditTransactionKind.ONE_OFF -> R.drawable.ic_addedit_plane
+            EditTransactionKind.MOVED_OWN,
+            EditTransactionKind.MOVED_FROM_OWN -> R.drawable.ic_addedit_bank
+            EditTransactionKind.INVESTMENT -> R.drawable.ic_addedit_trend
+            EditTransactionKind.CARD_BILL_PAYMENT,
+            EditTransactionKind.CARD_PAYMENT_RECEIVED -> R.drawable.ic_addedit_card
+            EditTransactionKind.REFUND -> R.drawable.ic_rotate_ccw
+            EditTransactionKind.CASHBACK -> R.drawable.ic_sparkles
+            EditTransactionKind.FRIEND_PAYING_BACK -> R.drawable.ic_addedit_hand_coins
+            EditTransactionKind.INCOME -> R.drawable.ic_addedit_cash
         }
     }
 
@@ -1047,13 +1232,13 @@ object EditTransactionDialog {
     }
 
     private fun formatDate(epochMs: Long, isTimeUnknown: Boolean): String {
-        val formatter: DateTimeFormatter = if (isTimeUnknown) {
-            DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.getDefault())
-        } else {
-            DateTimeFormatter.ofPattern("EEEE d MMMM, h:mm a", Locale.getDefault())
-        }
-        return Instant.ofEpochMilli(epochMs).atZone(SpendPeriod.IST).format(formatter)
+        val zoned: ZonedDateTime = Instant.ofEpochMilli(epochMs).atZone(SpendPeriod.IST)
+        val date: String = zoned.format(DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.getDefault()))
+        return if (isTimeUnknown) date else "$date, ${formatTime(zoned)}"
     }
+
+    private fun formatTime(zoned: ZonedDateTime): String =
+        zoned.format(DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault())).lowercase(Locale.getDefault())
 
     private fun kindLabelRes(kind: EditTransactionKind): Int {
         return when (kind) {
@@ -1188,9 +1373,6 @@ object EditTransactionDialog {
         value.split(',').map { tag -> tag.trim() }
     )
 
-    private fun selectedLabel(options: List<Pair<String?, String>>, selectedId: String?): String =
-        options.firstOrNull { (id, _) -> id == selectedId }?.second.orEmpty()
-
     @SuppressLint("ClickableViewAccessibility")
     internal fun bindAccountPicker(spinner: Spinner, openPicker: () -> Unit): Unit {
         spinner.setOnTouchListener { view: View, event: MotionEvent ->
@@ -1202,6 +1384,9 @@ object EditTransactionDialog {
         }
     }
 
+    private const val CARD_KIND: String = "CREDIT_CARD"
+    private const val BANK_KIND: String = "BANK"
+    private const val CHEVRON_DOWN: Float = 90f
     private const val MINOR_UNIT_MULTIPLIER_STRING: String = "100"
     private val MINOR_UNIT_MULTIPLIER: BigDecimal = BigDecimal(MINOR_UNIT_MULTIPLIER_STRING)
     private val INSTRUMENT_DIGITS: Regex = Regex("^[0-9]{3,6}$")

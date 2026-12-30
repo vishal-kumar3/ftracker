@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="addedit_edit_subtitle_lowers">Approved. Lowers %1$s’s total</string>
+    <string name="addedit_edit_subtitle_not_counted">Approved. Not counted in %1$s’s total</string>
+    <string name="addedit_meta">%1$s. %2$s</string>
+    <string name="addedit_meta_today">Today</string>
+    <string name="addedit_meta_spent_card">Spent by card.</string>
+    <string name="addedit_meta_spent_upi">Spent by UPI.</string>
+    <string name="addedit_meta_spent_cash">Spent in cash.</string>
+    <string name="addedit_meta_spent_account">Spent from your account.</string>
+    <string name="addedit_meta_back_card">Back to your card.</string>
+    <string name="addedit_meta_into_account">Into your account.</string>
+    <string name="addedit_meta_in_cash">Received in cash.</string>
+    <string name="addedit_meta_moved">Moved.</string>
+    <string name="addedit_rupee_prefix">₹</string>
+    <string name="addedit_rupee_prefix_in">+₹</string>
+    <string name="addedit_edit_amount">Edit amount</string>
+    <string name="addedit_row_account_title">Account</string>
+    <string name="addedit_merchant_subtitle">Merchant page: rule, UPI ID, history</string>
+    <string name="addedit_remember_hint">Next time it picks this account by itself</string>
+    <string name="addedit_kind_month_becomes">%1$s becomes %2$s</string>
+    <string name="addedit_kind_everyday_change">Everyday spend goes from %1$s to %2$s.</string>
+</resources>

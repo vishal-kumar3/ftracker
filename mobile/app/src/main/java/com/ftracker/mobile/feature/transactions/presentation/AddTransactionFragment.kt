@@ -20,15 +20,21 @@ import androidx.navigation.fragment.findNavController
 import com.ftracker.mobile.FtrackerApplication
 import com.ftracker.mobile.MainActivity
 import com.ftracker.mobile.R
+import com.ftracker.mobile.core.ui.applySystemBarInsets
 import com.ftracker.mobile.core.ui.components.ToastModel
 import com.ftracker.mobile.core.ui.components.ToastType
 import com.ftracker.mobile.feature.transactions.domain.DeleteSyncUpdate
 import com.ftracker.mobile.feature.transactions.domain.TransactionOccurrenceDate
 import com.ftracker.mobile.core.transactions.TransactionChannel
 import com.ftracker.mobile.core.ui.HapticFeedbacks
-import com.ftracker.mobile.core.ui.MoneyFormats
-import com.ftracker.mobile.core.ui.components.ListRowModel
+import com.ftracker.mobile.core.ui.components.NumpadView
 import com.ftracker.mobile.core.ui.showAnchoredSnackbar
+import com.ftracker.mobile.feature.transactions.domain.ApprovalPreview
+import com.google.android.material.button.MaterialButton
+import android.content.res.ColorStateList
+import android.graphics.Color
+import android.graphics.drawable.Drawable
+import androidx.core.content.ContextCompat
 import com.ftracker.mobile.databinding.FragmentAddTransactionBinding
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 import com.ftracker.mobile.feature.budgets.domain.BudgetableCategories
@@ -36,7 +42,6 @@ import com.ftracker.mobile.feature.pickers.domain.PickerOption
 import com.ftracker.mobile.feature.pickers.presentation.OptionPickerDialog
 import com.ftracker.mobile.feature.transactions.domain.LedgerCategory
 import com.ftracker.mobile.feature.transactions.domain.categoryStreak
-import com.google.android.material.chip.Chip
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.launch
 import java.time.format.TextStyle
@@ -60,6 +65,8 @@ class AddTransactionFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?): Unit {
         super.onViewCreated(view, savedInstanceState)
+        // The dock is hidden here, so this screen has to clear the gesture bar itself.
+        view.applySystemBarInsets(applyTop = false)
         val rawType: String? = arguments?.getString("type")
         val initialSegment: AddTransactionSegment = when (rawType?.lowercase(Locale.ROOT)) {
             "received", "credit" -> AddTransactionSegment.RECEIVED
@@ -85,6 +92,7 @@ class AddTransactionFragment : Fragment() {
     }
 
     private fun bindActions(binding: FragmentAddTransactionBinding): Unit {
+        styleNumpad(binding.addNumpad)
         binding.addCloseButton.setOnClickListener { findNavController().navigateUp() }
         binding.segmentSpent.setOnClickListener {
             viewModel.onEvent(AddTransactionEvent.SetSegment(AddTransactionSegment.SPENT))
@@ -128,10 +136,17 @@ class AddTransactionFragment : Fragment() {
                 AddTransactionSegment.MOVED -> R.string.addedit_moved_subtitle
             }
         )
+        binding.merchantInput.setHint(
+            if (state.segment == AddTransactionSegment.RECEIVED) {
+                R.string.addedit_received_merchant_hint
+            } else {
+                R.string.addedit_merchant_hint
+            }
+        )
         val amountText: String = if (state.amountMinor == 0L) {
             getString(R.string.addedit_amount_zero)
         } else {
-            MoneyFormats.formatAbsolute(state.amountMinor, "INR")
+            AddEditFormats.rupees(state.amountMinor)
         }
         binding.addAmountText.text = amountText
         if (binding.addNumpad.amountMinor != state.amountMinor) {
@@ -141,45 +156,13 @@ class AddTransactionFragment : Fragment() {
             binding.merchantInput.setText(state.merchantName)
             binding.merchantInput.setSelection(state.merchantName.length)
         }
-        binding.categorySection.isVisible = state.segment == AddTransactionSegment.SPENT
-        binding.receivedKindSection.isVisible = state.segment == AddTransactionSegment.RECEIVED
-        binding.accountHint.isVisible = state.selectedAccountId == null
+        binding.categoryChipGroup.isVisible = state.segment == AddTransactionSegment.SPENT
+        binding.receivedKindChipGroup.isVisible = state.segment == AddTransactionSegment.RECEIVED
         renderAccounts(binding, state)
         renderCategories(binding, state)
         renderReceivedKinds(binding, state)
-        val preview = viewModel.approvalPreview(state)
-        binding.approvalPreview.isVisible = preview != null
-        if (preview != null) {
-            val month: String = preview.month.month.getDisplayName(TextStyle.FULL, Locale.getDefault())
-            val monthTotal: String = MoneyFormats.formatAbsolute(preview.monthSpendAfterMinor, "INR")
-            binding.approvalPreview.text = when (state.segment) {
-                AddTransactionSegment.SPENT -> getString(R.string.addedit_preview_spend, month, monthTotal)
-                AddTransactionSegment.RECEIVED -> if (state.receivedKind == ReceivedTransactionKind.INCOME) {
-                    getString(R.string.addedit_preview_spend, month, monthTotal)
-                } else {
-                    getString(R.string.addedit_preview_received, month, monthTotal)
-                }
-                AddTransactionSegment.MOVED -> getString(R.string.addedit_preview_moved, month, monthTotal)
-            }
-        }
-        val category: LedgerCategory? = state.categories.firstOrNull { row ->
-            row.id == state.selectedCategoryId
-        }
-        val streak: Int = if (category != null && state.merchantName.isNotBlank()) {
-            categoryStreak(state.transactions, state.merchantName, category.id)
-        } else {
-            0
-        }
-        binding.categoryReason.isVisible = streak > 0
-        if (streak > 0 && category != null) {
-            binding.categoryReason.text = resources.getQuantityString(
-                R.plurals.addedit_category_streak,
-                streak,
-                category.displayLabel,
-                state.merchantName.trim(),
-                streak
-            )
-        }
+        val preview: ApprovalPreview? = viewModel.approvalPreview(state)
+        renderHint(binding, state, preview)
         val selectedDate: java.time.LocalDate = java.time.Instant.ofEpochMilli(state.occurredAtEpochMs)
             .atZone(com.ftracker.mobile.feature.insights.domain.SpendPeriod.IST)
             .toLocalDate()
@@ -189,22 +172,16 @@ class AddTransactionFragment : Fragment() {
         val dateLabel: String = selectedDate.format(
             DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.getDefault())
         )
-        binding.addExtrasRow.bind(
-            ListRowModel(
-                title = if (selectedDate == currentDate) {
-                    getString(R.string.addedit_extras_today)
-                } else {
-                    getString(R.string.addedit_extras_other_date, dateLabel)
-                },
-                subtitle = if (state.note.isBlank() && state.tagsText.isBlank()) {
-                    null
-                } else {
-                    listOf(state.note.trim(), state.tagsText.trim()).filter { it.isNotBlank() }.joinToString(" · ")
-                },
-                iconRes = R.drawable.ic_v3_calendar,
-                trailing = com.ftracker.mobile.core.ui.components.ListRowTrailing.CHEVRON
-            )
-        )
+        val extrasTitle: String = if (selectedDate == currentDate) {
+            getString(R.string.addedit_extras_today)
+        } else {
+            getString(R.string.addedit_extras_other_date, dateLabel)
+        }
+        val extrasDetail: String = listOf(state.note.trim(), state.tagsText.trim())
+            .filter { text -> text.isNotBlank() }
+            .joinToString(" · ")
+        binding.addExtrasRow.text = listOf(extrasTitle, extrasDetail).filter { text -> text.isNotBlank() }
+            .joinToString("\n")
         binding.addSaveButton.isEnabled = state.amountMinor > 0L && !state.isSaving
         if (state.isSaving) {
             binding.addSaveButton.setText(R.string.addedit_saving)
@@ -213,31 +190,96 @@ class AddTransactionFragment : Fragment() {
         } else if (state.segment == AddTransactionSegment.RECEIVED) {
             binding.addSaveButton.text = getString(
                 R.string.addedit_add_received_amount,
-                MoneyFormats.formatAbsolute(state.amountMinor, "INR")
+                AddEditFormats.rupees(state.amountMinor)
+            )
+        } else if (state.segment == AddTransactionSegment.MOVED) {
+            binding.addSaveButton.text = getString(
+                R.string.addedit_add_moved_amount,
+                AddEditFormats.rupees(state.amountMinor)
             )
         } else if (preview != null) {
-            val month: String = preview.month.month.getDisplayName(TextStyle.FULL, Locale.getDefault())
             binding.addSaveButton.text = getString(
                 R.string.addedit_add_amount,
-                MoneyFormats.formatAbsolute(state.amountMinor, "INR"),
-                month,
-                MoneyFormats.formatAbsolute(preview.monthSpendAfterMinor, "INR")
+                AddEditFormats.rupees(state.amountMinor),
+                monthName(preview),
+                AddEditFormats.rupees(preview.monthSpendAfterMinor)
             )
         }
     }
 
+    private fun monthName(preview: ApprovalPreview): String =
+        preview.month.month.getDisplayName(TextStyle.FULL, Locale.getDefault())
+
+    /** One line under the chips: why the category is picked, what the amount does to the month, or the cash note. */
+    private fun renderHint(
+        binding: FragmentAddTransactionBinding,
+        state: AddTransactionUiState,
+        preview: ApprovalPreview?
+    ): Unit {
+        val category: LedgerCategory? = state.categories.firstOrNull { row -> row.id == state.selectedCategoryId }
+        val streak: Int = if (
+            state.segment == AddTransactionSegment.SPENT && category != null && state.merchantName.isNotBlank()
+        ) {
+            categoryStreak(state.transactions, state.merchantName, category.id)
+        } else {
+            0
+        }
+        var iconRes: Int = R.drawable.ic_info
+        val text: String? = if (streak > 0 && category != null) {
+            iconRes = R.drawable.ic_sparkles
+            resources.getQuantityString(
+                R.plurals.addedit_category_streak,
+                streak,
+                category.displayLabel,
+                state.merchantName.trim(),
+                streak
+            )
+        } else if (state.segment != AddTransactionSegment.SPENT && preview != null) {
+            val lowers: Boolean = state.segment == AddTransactionSegment.RECEIVED &&
+                state.receivedKind != ReceivedTransactionKind.INCOME
+            iconRes = if (lowers) R.drawable.ic_addedit_trend else R.drawable.ic_info
+            getString(
+                if (lowers) R.string.addedit_preview_received else R.string.addedit_preview_moved,
+                monthName(preview),
+                AddEditFormats.rupees(preview.monthSpendAfterMinor)
+            )
+        } else if (state.selectedAccountId == null && state.segment == AddTransactionSegment.SPENT) {
+            getString(R.string.addedit_cash_hint)
+        } else {
+            null
+        }
+        binding.addHint.isVisible = text != null
+        binding.addHint.text = text
+        val icon: Drawable? = ContextCompat.getDrawable(requireContext(), iconRes)?.mutate()
+        val size: Int = resources.getDimensionPixelSize(R.dimen.comp_icon_md)
+        icon?.setBounds(0, 0, size, size)
+        binding.addHint.setCompoundDrawablesRelative(icon, null, null, null)
+    }
+
     private fun renderAccounts(binding: FragmentAddTransactionBinding, state: AddTransactionUiState): Unit {
         binding.accountChipGroup.removeAllViews()
-        val accounts: List<Pair<String?, String>> = listOf(null to getString(R.string.addedit_cash)) +
-            state.accounts.map { account -> account.id to account.displayName }
-        accounts.forEach { (accountId, label) ->
-            val chip: Chip = layoutInflater.inflate(R.layout.view_filter_chip, binding.accountChipGroup, false) as Chip
-            chip.text = label
-            chip.isChecked = accountId == state.selectedAccountId
-            chip.setOnClickListener {
-                viewModel.onEvent(AddTransactionEvent.SetAccount(accountId))
+        val banks: List<AccountEntity> = state.accounts.filter { account -> account.kind != CARD_KIND }
+        val cards: List<AccountEntity> = state.accounts.filter { account -> account.kind == CARD_KIND }
+        val cash: AccountEntity? = null
+        val ordered: List<AccountEntity?> = if (state.segment == AddTransactionSegment.RECEIVED) {
+            banks + cash + cards
+        } else {
+            listOf(cash) + banks + cards
+        }
+        ordered.forEach { account ->
+            val iconRes: Int = when (account?.kind) {
+                null -> R.drawable.ic_addedit_cash
+                CARD_KIND -> R.drawable.ic_addedit_card
+                BANK_KIND -> R.drawable.ic_addedit_bank
+                else -> R.drawable.ic_wallet
             }
-            binding.accountChipGroup.addView(chip)
+            binding.accountChipGroup.addPillChip(
+                account?.displayName ?: getString(R.string.addedit_cash),
+                iconRes,
+                checked = account?.id == state.selectedAccountId
+            ) {
+                viewModel.onEvent(AddTransactionEvent.SetAccount(account?.id))
+            }
         }
     }
 
@@ -246,45 +288,56 @@ class AddTransactionFragment : Fragment() {
         val categories: List<LedgerCategory> = state.categories
             .filter { category -> BudgetableCategories.isBudgetable(category.id) }
             .sortedBy { category -> category.position }
-        categories.take(3).forEach { category ->
-            val chip: Chip = layoutInflater.inflate(R.layout.view_filter_chip, binding.categoryChipGroup, false) as Chip
-            chip.text = category.displayLabel
-            chip.isChecked = category.id == state.selectedCategoryId
-            chip.setOnClickListener {
+        val shownIds: List<String> = AddEditFormats.visibleCategoryIds(
+            categories.map { category -> category.id },
+            state.selectedCategoryId
+        )
+        shownIds.mapNotNull { id -> categories.firstOrNull { row -> row.id == id } }.forEach { category ->
+            binding.categoryChipGroup.addCategoryChip(category, category.id == state.selectedCategoryId) {
                 viewModel.onEvent(
                     AddTransactionEvent.SetCategory(
                         if (state.selectedCategoryId == category.id) null else category.id
                     )
                 )
             }
-            binding.categoryChipGroup.addView(chip)
         }
-        if (categories.size > 3) {
-            val moreChip: Chip = layoutInflater.inflate(R.layout.view_filter_chip, binding.categoryChipGroup, false) as Chip
-            moreChip.text = getString(R.string.addedit_more)
-            moreChip.isCheckable = false
-            moreChip.setOnClickListener { openCategoryPicker(state) }
-            binding.categoryChipGroup.addView(moreChip)
+        if (categories.size > shownIds.size) {
+            binding.categoryChipGroup.addPillChip(
+                getString(R.string.addedit_more),
+                iconRes = null,
+                checked = false,
+                checkable = false
+            ) { openCategoryPicker(state) }
         }
     }
 
     private fun renderReceivedKinds(binding: FragmentAddTransactionBinding, state: AddTransactionUiState): Unit {
         binding.receivedKindChipGroup.removeAllViews()
         listOf(
-            ReceivedTransactionKind.FRIEND_PAID_BACK to R.string.addedit_received_friend,
-            ReceivedTransactionKind.REFUND to R.string.addedit_received_refund,
-            ReceivedTransactionKind.INCOME to R.string.addedit_received_income
-        ).forEach { (kind, labelResId) ->
-            val chip: Chip = layoutInflater.inflate(
-                R.layout.view_filter_chip,
-                binding.receivedKindChipGroup,
-                false
-            ) as Chip
-            chip.text = getString(labelResId)
-            chip.isChecked = state.receivedKind == kind
-            chip.setOnClickListener { viewModel.onEvent(AddTransactionEvent.SetReceivedKind(kind)) }
-            binding.receivedKindChipGroup.addView(chip)
+            Triple(ReceivedTransactionKind.FRIEND_PAID_BACK, R.string.addedit_received_friend, R.drawable.ic_addedit_hand_coins),
+            Triple(ReceivedTransactionKind.REFUND, R.string.addedit_received_refund, R.drawable.ic_rotate_ccw),
+            Triple(ReceivedTransactionKind.INCOME, R.string.addedit_received_income, null)
+        ).forEach { (kind, labelResId, iconRes) ->
+            binding.receivedKindChipGroup.addPillChip(getString(labelResId), iconRes, state.receivedKind == kind) {
+                viewModel.onEvent(AddTransactionEvent.SetReceivedKind(kind))
+            }
         }
+    }
+
+    /** The shared numpad draws every key filled; Figma leaves "." and delete bare with a centred icon. */
+    private fun styleNumpad(numpad: NumpadView): Unit {
+        val bare: ColorStateList = ColorStateList.valueOf(Color.TRANSPARENT)
+        numpad.findViewById<MaterialButton>(R.id.numpadDecimal).backgroundTintList = bare
+        numpad.findViewById<MaterialButton>(R.id.numpadBackspace).apply {
+            backgroundTintList = bare
+            iconGravity = MaterialButton.ICON_GRAVITY_TEXT_START
+            iconPadding = 0
+        }
+    }
+
+    private companion object {
+        const val CARD_KIND: String = "CREDIT_CARD"
+        const val BANK_KIND: String = "BANK"
     }
 
     private fun openCategoryPicker(state: AddTransactionUiState): Unit {
