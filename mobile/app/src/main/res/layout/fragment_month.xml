@@ -23,71 +23,50 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@drawable/bg_screens_paper_header"
-                android:orientation="vertical">
+                android:gravity="center_vertical"
+                android:minHeight="@dimen/size_touch_min"
+                android:orientation="horizontal"
+                android:paddingStart="@dimen/space_4"
+                android:paddingEnd="@dimen/space_4"
+                android:paddingTop="@dimen/space_4"
+                android:paddingBottom="@dimen/space_4">
 
-                <LinearLayout
-                    android:layout_width="match_parent"
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/monthBackButton"
+                    style="@style/Widget.Ftracker.Button.Icon"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:minHeight="@dimen/size_touch_min"
-                    android:orientation="horizontal"
-                    android:paddingStart="@dimen/space_8"
-                    android:paddingTop="@dimen/space_8"
-                    android:paddingEnd="@dimen/space_8"
-                    android:paddingBottom="@dimen/space_8">
+                    android:contentDescription="@string/month_back_home"
+                    app:icon="@drawable/ic_v3_back" />
 
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/monthBackButton"
-                        style="@style/Widget.Screens.PaperIconButton"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:contentDescription="@string/month_back_home"
-                        app:icon="@drawable/ic_v3_back" />
-
-                    <Space
-                        android:layout_width="0dp"
-                        android:layout_height="0dp"
-                        android:layout_weight="1" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/monthMoreButton"
-                        style="@style/Widget.Screens.PaperIconButton"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:contentDescription="@string/month_more_actions"
-                        android:text="@string/month_more_symbol"
-                        android:textAppearance="@style/TextAppearance.Ftracker.Title.L"
-                        android:textColor="@color/screens_paper_top" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:layout_width="match_parent"
+                <TextView
+                    android:id="@+id/monthPeriodTitle"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/bg_screens_paper_strip"
-                    android:gravity="center_vertical"
-                    android:minHeight="@dimen/space_48"
-                    android:orientation="horizontal"
-                    android:paddingStart="@dimen/space_16"
-                    android:paddingEnd="@dimen/space_16">
+                    android:layout_marginStart="@dimen/space_8"
+                    android:layout_weight="1"
+                    android:accessibilityHeading="true"
+                    android:textAppearance="@style/TextAppearance.Ftracker.Title.M"
+                    android:textColor="@color/c_text_primary"
+                    tools:targetApi="28" />
 
-                    <TextView
-                        android:id="@+id/monthPeriodTitle"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:accessibilityHeading="true"
-                        android:textAppearance="@style/TextAppearance.Ftracker.Title.M"
-                        android:textColor="@color/screens_ink"
-                        tools:targetApi="28" />
+                <TextView
+                    android:id="@+id/monthPeriodDay"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/space_8"
+                    android:textAppearance="@style/TextAppearance.Ftracker.Label.M"
+                    android:textColor="@color/c_text_secondary" />
 
-                    <TextView
-                        android:id="@+id/monthPeriodDay"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:textAppearance="@style/TextAppearance.Ftracker.Label.M"
-                        android:textColor="@color/screens_ink" />
-                </LinearLayout>
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/monthMoreButton"
+                    style="@style/Widget.Ftracker.Button.Icon"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:contentDescription="@string/month_more_actions"
+                    android:text="@string/month_more_symbol"
+                    android:textAppearance="@style/TextAppearance.Ftracker.Title.L"
+                    android:textColor="@color/c_text_primary" />
             </LinearLayout>
 
             <com.google.android.material.button.MaterialButton
@@ -554,6 +533,20 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="@dimen/space_8"
                             android:orientation="vertical" />
+
+                        <TextView
+                            android:id="@+id/monthBridgeTransfer"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/space_8"
+                            android:background="?attr/selectableItemBackground"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:minHeight="@dimen/size_touch_min"
+                            android:gravity="center_vertical"
+                            android:textAppearance="@style/TextAppearance.Ftracker.Caption"
+                            android:textColor="@color/screens_ink_soft"
+                            android:visibility="gone" />
 
                         <TextView
                             android:layout_width="match_parent"

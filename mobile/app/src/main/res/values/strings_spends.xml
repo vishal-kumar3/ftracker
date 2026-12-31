@@ -50,6 +50,9 @@
     <string name="spends_saved">Changes saved</string>
     <string name="spends_empty_month_title">Approved spends live here</string>
     <string name="spends_empty_month_body">Approve one from Inbox, or type in something you paid in cash.</string>
+    <string name="spends_empty_new_month_title">Nothing in %1$s yet</string>
+    <string name="spends_empty_new_month_body">Your earlier spends are still here.</string>
+    <string name="spends_see_month">See %1$s</string>
     <string name="spends_empty_search_title">No spend matches “%1$s”</string>
     <string name="spends_empty_search_body">Try another search or look through every month.</string>
     <string name="spends_search_everything">Search everything</string>

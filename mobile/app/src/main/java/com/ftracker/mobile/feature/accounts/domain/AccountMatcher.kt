@@ -142,7 +142,7 @@ object AccountMatcher {
             creditLimitMinor = null,
             rewardBaseBps = null,
             rewardCategoryJson = null,
-            colorHex = null,
+            colorHex = CardLook.leastUsed(existing.map { row -> CardLook.of(row.colorHex, row.id) }).hex,
             isArchived = false,
             isApproved = false,
             createdAtEpochMs = nowEpochMs,

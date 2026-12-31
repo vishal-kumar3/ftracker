@@ -12,6 +12,8 @@ import com.ftracker.mobile.feature.transactions.data.local.TransactionInboxDao
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 import androidx.room.RoomDatabase
 import androidx.room.withTransaction
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.util.UUID
 
 data class MergeUndo(
@@ -123,7 +125,10 @@ class CounterpartyLearner(
         val run: suspend () -> Unit = {
             dao.restore(undo.fromId, now)
             dao.moveSome(undo.identifierIds, undo.fromId, now)
-            transactionDao.restoreCounterparty(undo.transactionIds, undo.fromId, now)
+            // SQLite before 3.32 (Android < 11) caps one statement at 999 variables.
+            undo.transactionIds.chunked(500).forEach { ids ->
+                transactionDao.restoreCounterparty(ids, undo.fromId, now)
+            }
             dao.repointMerchantRules(undo.intoId, undo.fromId, now)
             if (undo.didOptOutTarget) {
                 dao.setAutoApproveAllowed(undo.intoId, true, now)
@@ -440,7 +445,14 @@ class CounterpartyLearner(
     suspend fun similar(counterpartyId: String): List<TransactionEntity> {
         val aliases: Set<String> = dao.listIdentifiers(counterpartyId)
             .filter { it.idType == CounterpartyIdentifiers.NAME_ALIAS }.map { it.normalizedValue }.toSet()
-        return transactionDao.listUnlinkedNamed().filter { CounterpartyIdentifiers.normalizeName(it.merchantName) in aliases }
+        if (aliases.isEmpty()) return emptyList()
+        val rows: List<TransactionEntity> = transactionDao.listUnlinkedNamed()
+        // Callers are on Main; this regex pass covers every unlinked row in the ledger.
+        return withContext(Dispatchers.Default) {
+            rows.groupBy { it.merchantName }
+                .filterKeys { CounterpartyIdentifiers.normalizeName(it) in aliases }
+                .values.flatten()
+        }
     }
     suspend fun applyToSimilar(counterpartyId: String, nowEpochMs: Long): Int {
         val categoryId: String? = dao.findCounterparty(counterpartyId)?.defaultCategoryId

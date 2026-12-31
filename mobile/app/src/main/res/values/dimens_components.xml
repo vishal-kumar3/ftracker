@@ -35,6 +35,7 @@
     <dimen name="comp_numpad_key_height">52dp</dimen>
     <dimen name="comp_numpad_inset">0dp</dimen>
     <dimen name="comp_card_glow_radius">260dp</dimen>
+    <dimen name="comp_card_look_width">124dp</dimen>
     <dimen name="comp_ring_outer">112dp</dimen>
     <dimen name="comp_ring_inner">72dp</dimen>
     <dimen name="comp_empty_body_max_width">280dp</dimen>

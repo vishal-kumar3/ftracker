@@ -522,6 +522,7 @@ class CounterpartyLearningTest {
                 accountId = next.accountId
             )
         )
+        assertEquals("DEBIT", database.transactionInboxDao().findTransactionById(nextId)!!.type)
         val laterId: String = capture("pair-later", "Rs.9000.00 debited from HDFC Bank A/c XX1234 on 12-07-26 towards DEMO USER. UPI Ref 600000000305.")
         assertNull(database.transactionInboxDao().findTransactionById(laterId)!!.transferCounterpartyAccountId)
     }

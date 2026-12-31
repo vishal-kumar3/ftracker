@@ -1,5 +1,6 @@
 package com.ftracker.mobile.feature.accounts.presentation
 
+import android.graphics.Rect
 import android.view.View
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
@@ -50,7 +51,7 @@ object AccountSheets {
         )
         bindBankSuggestions(fragment, dialogBinding.bankCodeInput)
         dialogBinding.sheetHeader.bind(fragment.getString(R.string.accounts_add_title))
-        var selectedLook: CardLook = AccountsFormValidator.preferredCardLook(existingLooks)
+        var selectedLook: CardLook = CardLook.leastUsed(existingLooks)
         fun updatePreview(): Unit {
             val name: String = dialogBinding.displayNameInput.text?.toString()?.trim().orEmpty()
             val bank: String = dialogBinding.bankCodeInput.text?.toString()?.trim().orEmpty()
@@ -61,7 +62,7 @@ object AccountSheets {
                 fragment.getString(R.string.accounts_digits_masked, value.takeLast(4))
             } ?: fragment.getString(R.string.accounts_preview_digits_empty)
             dialogBinding.cardPreviewIssuer.text = bank.ifBlank { fragment.getString(R.string.accounts_preview_bank) }
-            dialogBinding.cardPreview.setBackgroundResource(cardLookArt(selectedLook))
+            dialogBinding.cardPreview.setBackgroundResource(selectedLook.artRes())
             dialogBinding.saveButton.text = fragment.getString(
                 R.string.accounts_add_button,
                 name.ifBlank { fallbackName }
@@ -215,7 +216,7 @@ object AccountSheets {
             dialogBinding.creditLimitLayout.isVisible = kind == "CREDIT_CARD"
         }
         dialogBinding.lastDigitsLayout.isVisible = false
-        dialogBinding.cardLookOptions.isVisible = false
+        dialogBinding.cardLookScroll.isVisible = false
         dialogBinding.cardLookTitle.isVisible = false
         dialogBinding.optionalFieldsToggle.isVisible = false
         dialogBinding.optionalFieldsGroup.isVisible = false
@@ -229,7 +230,7 @@ object AccountSheets {
         } ?: fragment.getString(R.string.accounts_preview_digits_empty)
         dialogBinding.cardPreviewIssuer.text = account.bankCode.orEmpty()
         val selectedLook: CardLook = CardLook.of(account.colorHex, account.id)
-        dialogBinding.cardPreview.setBackgroundResource(cardLookArt(selectedLook))
+        dialogBinding.cardPreview.setBackgroundResource(selectedLook.artRes())
         dialogBinding.displayNameInput.doAfterTextChanged {
             dialogBinding.cardPreviewName.text = it?.toString()?.trim().orEmpty()
                 .ifBlank { fragment.getString(R.string.accounts_preview_new_card) }
@@ -359,7 +360,7 @@ object AccountSheets {
                 fragment.getString(R.string.accounts_digits_masked, value.takeLast(4))
             } ?: fragment.getString(R.string.accounts_preview_digits_empty)
             dialogBinding.cardPreviewIssuer.text = bank.ifBlank { fragment.getString(R.string.accounts_preview_bank) }
-            dialogBinding.cardPreview.setBackgroundResource(cardLookArt(selectedLook))
+            dialogBinding.cardPreview.setBackgroundResource(selectedLook.artRes())
         }
         bindCardLookPicker(fragment, dialogBinding.cardLookOptions, selectedLook) { look: CardLook ->
             selectedLook = look
@@ -629,60 +630,44 @@ object AccountSheets {
         CardLook.entries.forEach { look ->
             val option: ItemAccountCardLookBinding =
                 ItemAccountCardLookBinding.inflate(fragment.layoutInflater, container, false)
-            option.accountCardLookPreview.setBackgroundResource(cardLookArt(look))
-            option.accountCardLookName.text = cardLookLabel(fragment, look)
+            option.accountCardLookPreview.setBackgroundResource(look.artRes())
+            option.accountCardLookName.text = fragment.getString(look.labelRes())
             option.accountCardLookCard.tag = look
-            option.accountCardLookCard.strokeColor = fragment.requireContext().getColor(
-                if (look == selected) R.color.c_focus_ring else R.color.c_border_subtle
-            )
-            option.accountCardLookCard.strokeWidth = fragment.resources.getDimensionPixelSize(
-                R.dimen.space_2
-            )
-            option.accountCardLookCard.contentDescription = fragment.getString(
-                if (look == selected) R.string.accounts_card_look_selected else R.string.accounts_card_look_choice,
-                cardLookLabel(fragment, look)
-            )
-            option.accountCardLookCard.isSelected = look == selected
             option.accountCardLookCard.setOnClickListener {
-                for (index: Int in 0 until container.childCount) {
-                    val child: ItemAccountCardLookBinding =
-                        ItemAccountCardLookBinding.bind(container.getChildAt(index))
-                    val childLook: CardLook = child.accountCardLookCard.tag as CardLook
-                    val isSelected: Boolean = childLook == look
-                    child.accountCardLookCard.isSelected = isSelected
-                    child.accountCardLookCard.strokeColor = fragment.requireContext().getColor(
-                        if (isSelected) R.color.c_focus_ring else R.color.c_border_subtle
-                    )
-                    child.accountCardLookCard.strokeWidth = fragment.resources.getDimensionPixelSize(
-                        R.dimen.space_2
-                    )
-                    child.accountCardLookCard.contentDescription = fragment.getString(
-                        if (isSelected) R.string.accounts_card_look_selected else R.string.accounts_card_look_choice,
-                        cardLookLabel(fragment, childLook)
-                    )
-                }
+                renderCardLookSelection(fragment, container, look)
                 onSelected(look)
             }
             val params: LinearLayout.LayoutParams = LinearLayout.LayoutParams(
-                0,
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                1f
+                fragment.resources.getDimensionPixelSize(R.dimen.comp_card_look_width),
+                LinearLayout.LayoutParams.WRAP_CONTENT
             )
-            if (container.childCount > 0) {
-                params.marginStart = fragment.resources.getDimensionPixelSize(R.dimen.space_4)
-            }
             container.addView(option.root, params)
+        }
+        renderCardLookSelection(fragment, container, selected)
+        // With a dozen covers the chosen one can start off screen.
+        container.post {
+            container.findViewWithTag<View>(selected)?.let { card ->
+                card.requestRectangleOnScreen(Rect(0, 0, card.width, card.height), true)
+            }
         }
     }
 
-    private fun cardLookLabel(fragment: Fragment, look: CardLook): String {
-        val stringRes: Int = when (look) {
-            CardLook.INK -> R.string.accounts_card_look_ink
-            CardLook.PLUM -> R.string.accounts_card_look_plum
-            CardLook.EMBER -> R.string.accounts_card_look_ember
-            CardLook.TEAL -> R.string.accounts_card_look_teal
+    /** Selection shows as a focus-ring stroke, a check mark and the accessible name; colour is never the only signal. */
+    private fun renderCardLookSelection(fragment: Fragment, container: LinearLayout, selected: CardLook): Unit {
+        for (index: Int in 0 until container.childCount) {
+            val child: ItemAccountCardLookBinding = ItemAccountCardLookBinding.bind(container.getChildAt(index))
+            val look: CardLook = child.accountCardLookCard.tag as CardLook
+            val isSelected: Boolean = look == selected
+            child.accountCardLookCard.isSelected = isSelected
+            child.accountCardLookCard.strokeColor = fragment.requireContext().getColor(
+                if (isSelected) R.color.c_focus_ring else R.color.c_border_subtle
+            )
+            child.accountCardLookCheck.isVisible = isSelected
+            child.accountCardLookCard.contentDescription = fragment.getString(
+                if (isSelected) R.string.accounts_card_look_selected else R.string.accounts_card_look_choice,
+                fragment.getString(look.labelRes())
+            )
         }
-        return fragment.getString(stringRes)
     }
 
     private fun bindBankSuggestions(fragment: Fragment, input: AutoCompleteTextView): Unit {
@@ -694,15 +679,6 @@ object AccountSheets {
                 BankCodes.codes.sorted()
             )
         )
-    }
-
-    private fun cardLookArt(look: CardLook): Int {
-        return when (look) {
-            CardLook.INK -> R.drawable.art_card_ink
-            CardLook.PLUM -> R.drawable.art_card_plum
-            CardLook.EMBER -> R.drawable.art_card_ember
-            CardLook.TEAL -> R.drawable.art_card_teal
-        }
     }
 
     private data class KindOption(val code: String, val label: String)

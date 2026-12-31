@@ -20,12 +20,6 @@
         <item name="android:textColor">@color/c_text_primary</item>
     </style>
 
-    <style name="Widget.Screens.PaperIconButton" parent="Widget.Ftracker.Button.Icon">
-        <item name="backgroundTint">@color/screens_ink</item>
-        <item name="iconTint">@color/screens_paper_top</item>
-        <item name="android:textColor">@color/screens_paper_top</item>
-    </style>
-
     <style name="Widget.Screens.Group" parent="">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>

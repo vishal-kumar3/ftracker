@@ -190,4 +190,17 @@ class SpendBridgeTest {
         assertTrue(stored.hideInvestments)
         assertFalse(SpendChoice.fromStored(null, null, null, null, null, null, null).hideInvestments)
     }
+
+    @Test
+    fun transferRowsAreAnInformationalNoteAndNeverChangeTheMath(): Unit {
+        val b: SpendBridge = bridge(
+            listOf(row("move", "TRANSFER", 700), row("own", "DEBIT", 200, listOf(MoneyKindTags.OWN_TRANSFER)),
+                row("plain", "DEBIT", 300))
+        )
+        assertEquals(700L, b.transferMinor)
+        assertEquals(listOf("move"), b.rows.getValue(BridgeLine.TRANSFER).map { row -> row.id })
+        assertEquals(500L, b.moneyOutMinor)
+        assertEquals(300L, b.grossMinor)
+        assertEquals(300L, b.everydayMinor)
+    }
 }

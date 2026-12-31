@@ -177,6 +177,12 @@ class SpendsFragment : Fragment() {
             )
             screen.spendsEmptySecondary.isVisible = true
             screen.spendsEmptySecondary.text = getString(R.string.spends_add_cash)
+            earlierMonth(state)?.let { earlier ->
+                val shown: YearMonth = (state.filters.range as SpendsRange.Month).month
+                screen.spendsEmptyTitle.text = getString(R.string.spends_empty_new_month_title, monthLabel(shown))
+                screen.spendsEmptyBody.text = getString(R.string.spends_empty_new_month_body)
+                screen.spendsEmptyPrimary.text = getString(R.string.spends_see_month, monthLabel(earlier))
+            }
         } else {
             screen.spendsEmptySecondary.isVisible = false
         }
@@ -485,7 +491,10 @@ class SpendsFragment : Fragment() {
     }
 
     private fun onEmptyPrimary(state: SpendsUiState): Unit {
-        if (state.query.isNotBlank() || state.filters.accountId != null ||
+        val earlier: YearMonth? = earlierMonth(state)
+        if (earlier != null) {
+            viewModel.onEvent(SpendsEvent.FiltersChanged(state.filters.copy(range = SpendsRange.Month(earlier))))
+        } else if (state.query.isNotBlank() || state.filters.accountId != null ||
             state.filters.cashOnly || state.filters.categoryId != null || state.filters.kind != null
         ) {
             viewModel.onEvent(
@@ -547,8 +556,20 @@ class SpendsFragment : Fragment() {
         )
     }
 
-    private fun monthLabel(month: YearMonth): String =
-        month.format(DateTimeFormatter.ofPattern("LLLL", Locale.getDefault()))
+    private fun monthLabel(month: YearMonth): String {
+        val today: LocalDate = SpendPeriod.istDate(viewModel.uiState.value.nowEpochMs)
+        val pattern: String = if (month.year == today.year) "LLLL" else "LLLL yyyy"
+        return month.format(DateTimeFormatter.ofPattern(pattern, Locale.getDefault()))
+    }
+
+    /** The newest month with spends, when the screen is empty only because the shown month has none. */
+    private fun earlierMonth(state: SpendsUiState): YearMonth? {
+        val filters: SpendsFilters = state.filters
+        val isPlainMonth: Boolean = state.query.isBlank() && filters.accountId == null && !filters.cashOnly &&
+            filters.categoryId == null && filters.kind == null
+        val shown: YearMonth = (filters.range as? SpendsRange.Month)?.month ?: return null
+        return state.result.monthsWithRows.filter { month -> month < shown }.maxOrNull().takeIf { isPlainMonth }
+    }
 
     private fun SpendsKind.labelResId(): Int = when (this) {
         SpendsKind.EVERYDAY -> R.string.spends_kind_everyday

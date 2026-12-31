@@ -48,6 +48,10 @@ interface AccountDao {
     )
     suspend fun listActiveAccounts(): List<AccountEntity>
 
+    // No updatedAtEpochMs bump: a cover style is cosmetic and must not beat a real edit from the dashboard.
+    @Query("UPDATE accounts SET colorHex = :colorHex WHERE id = :id AND colorHex IS NULL")
+    suspend fun fillMissingLook(id: String, colorHex: String)
+
     @Query("SELECT * FROM accounts WHERE deletedAtEpochMs IS NULL OR mergedIntoAccountId IS NOT NULL")
     suspend fun listCaptureIdentities(): List<AccountEntity>
 

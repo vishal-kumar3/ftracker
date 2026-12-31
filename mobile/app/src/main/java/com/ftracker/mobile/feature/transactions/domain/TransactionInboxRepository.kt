@@ -11,6 +11,8 @@ import com.ftracker.mobile.feature.transactions.domain.ExportPrivacy
 
 interface TransactionInboxRepository {
     fun observeInbox(): Flow<List<TransactionInboxItem>>
+    /** [observeInbox] without rows already filed, so screens never reload the whole ledger to show the Inbox. */
+    fun observePendingInbox(): Flow<List<TransactionInboxItem>> = observeInbox()
     fun observeCaptureCounts(dayStartEpochMs: Long): Flow<CaptureCounts> = flowOf(CaptureCounts())
     /** Alerts the user removed from Inbox since [sinceEpochMs]. */
     fun observeRemovedCount(sinceEpochMs: Long): Flow<Int> = flowOf(0)

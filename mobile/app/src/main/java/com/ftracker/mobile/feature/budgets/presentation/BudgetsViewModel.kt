@@ -10,6 +10,7 @@ import com.ftracker.mobile.feature.budgets.domain.CategoryBudgetRecommendations
 import com.ftracker.mobile.feature.budgets.domain.CategoryBudgetRow
 import com.ftracker.mobile.feature.budgets.domain.CategoryBudgetStore
 import com.ftracker.mobile.feature.transactions.domain.CategoryStore
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -17,6 +18,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -62,7 +64,7 @@ class BudgetsViewModel(
                     lines = lines,
                     totalBudgetMinor = budgets.sumOf { row -> row.amountMinor }
                 )
-            }.collect { state -> mutableUiState.value = state }
+            }.flowOn(Dispatchers.Default).collect { state -> mutableUiState.value = state }
         }
     }
 
