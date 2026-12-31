@@ -34,19 +34,20 @@ Overview metrics use the phone's ledger rules: reviewed debit spend excludes rep
 ## Architecture
 
 ```text
-ConnectForm ──connect──► App shell
+ConnectView ──connect──► App shell (rail / top bar + tabs)
                            │
-                           ├─ hash router (router.ts)
+                           ├─ hash router (router.ts) + canonicalizeLocation()
                            ├─ ledger store (ledger.svelte.ts) — rows, accounts, statements, categories
-                           └─ views
-                                Overview → cards + burn + charts + recent
-                                Review   → pending categories (grouped by account)
-                                Ledger   → search/filter + categorize/delete
-                                Counterparties → read-only name/identifier view
-                                Cards    → stack tiles + due timeline
-                                Card     → same tile summary + activity/settings
-                                Budgets  → phone Room caps (localStorage cache)
-                                Rules    → phone Room merchant → category (localStorage cache)
+                           └─ views (one per route)
+                                Home (HomeView)     → next bill, needs you, what changed, month bars, recent
+                                Inbox (InboxView)   → review of uncategorised spends (until Inbox lands)
+                                Spends (LedgerView) → search/filter + categorize/delete
+                                Month (MonthView)   → Overview report for a month (until Month lands)
+                                Accounts (CardsView) → stack tiles + due timeline
+                                Card (CardDetailView) → same tile summary + activity/settings
+                                Organise (OrganiseView) → Budgets, Rules, Categories, Merchants
+                                Merchant (MerchantView) → one payee and its spends
+                                Settings (SettingsView) → phone-only notes, Disconnect
 ```
 
 | Layer | Role | Primary files |
@@ -88,7 +89,7 @@ All screens share tokens and primitives from `app.css` so headers, panels, butto
   --content-max: 72rem;
   --page-pad-x: calc(var(--space) * 4);
   --page-pad-y: calc(var(--space) * 3);
-  --font: "IBM Plex Sans", "Segoe UI", sans-serif;
+  --font: "Geist", "Segoe UI", sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
   --border: color-mix(in srgb, var(--brand-on-surface) 12%, transparent);
   --border-strong: color-mix(in srgb, var(--brand-on-surface) 22%, transparent);
@@ -167,38 +168,16 @@ export function parseHash(hash: string): Route {
   // ...
 ```
 
-Nav is grouped into **Work** (Overview, Review, Ledger) and **Manage** (Cards, Budgets, Rules). Review and Cards show badge counts from the ledger store.
-
-```27:46:web/src/App.svelte
-  const navGroups: NavGroup[] = [
-    {
-      id: "work",
-      label: "Work",
-      items: [
-        { name: "overview", label: "Overview", href: hrefFor({ name: "overview" }) },
-        { name: "review", label: "Review", href: hrefFor({ name: "review" }) },
-        { name: "ledger", label: "Ledger", href: hrefFor({ name: "ledger" }) },
-      ],
-    },
-    {
-      id: "manage",
-      label: "Manage",
-      items: [
-        { name: "cards", label: "Cards", href: hrefFor({ name: "cards" }) },
-        { name: "budgets", label: "Budgets", href: hrefFor({ name: "budgets" }) },
-        { name: "rules", label: "Rules", href: hrefFor({ name: "rules" }) },
-      ],
-    },
-  ];
-```
+The shell is a left **rail** from 900px up (Home, Inbox, Spends, Accounts, Organise, Settings, Add a spend, and a phone status box with Refresh and Disconnect). Below 900px it becomes a top bar plus bottom tabs (Home, Inbox, Spends, Accounts, round add button). `sectionFor(route)` in `router.ts` decides which item is active. Add a spend is `shellUi.openAddSpend()` and opens `AddSpendPanel`, which posts through `ledger.addSpend`.
 
 Shell behaviors worth knowing:
 
 | Behavior | Implementation |
 | --- | --- |
-| Desktop sidebar | Sticky aside; content capped at `--content-max` |
-| Mobile drawer | Top bar + slide-over nav + scrim; Escape / route change closes it |
-| Body scroll lock | `document.body.style.overflow` while drawer open |
+| Desktop rail | Sticky 232px rail; content in the page grid |
+| Narrow shell | Sticky top bar (sync time, Organise, Settings) and bottom tabs under 900px |
+| Side panel and dialog | `ds/SidePanel` (440px, docked or modal) and `ds/Dialog` (480px); Escape closes; focus trapped when modal and returned to the opener |
+| Undo and errors | `ds/UndoBar` at bottom centre, 5 s hold; `ledger.toast` drives it, so "Save mine" and delete Undo use the same bar |
 | Document title | `$effect` sets `Overview · Ftracker`, etc. |
 | Refresh feedback | Thin top progress strip while `ledger.isLoading` |
 | Skip link | `.skip-link` jumps to `#main-content` |
@@ -343,7 +322,7 @@ Endpoints (PIN-guarded): `GET /api/v1/rewards?afterUpdatedAtEpochMs=0` (includes
 
 ## Connect session
 
-`ConnectForm` stores the last Sync URL in `localStorage` (`ftracker.sync.baseUrl`) so reconnects are faster. PIN is never persisted.
+`ConnectView` stores the last Sync URL in `localStorage` (`ftracker.sync.baseUrl`) so reconnects are faster. PIN is never persisted. Connect shows one notice per `ledger.failure` kind: wrong PIN, locked for 30 s (the button shows the time it unlocks), phone unreachable, and sharing stopped on the phone.
 
 ---
 
@@ -357,7 +336,7 @@ Endpoints (PIN-guarded): `GET /api/v1/rewards?afterUpdatedAtEpochMs=0` (includes
 | `formatOccurredCompact` | List timestamps (omit year in current year) |
 | `formatOccurredAt` | Full audit timestamp when needed |
 
-Tabular numerals use `.tabular` / IBM Plex Mono.
+Tabular numerals use `.tabular` (Geist, `tabular-nums`).
 
 ---
 
