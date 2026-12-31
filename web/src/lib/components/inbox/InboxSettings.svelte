@@ -2,6 +2,7 @@
   import { onMount } from "svelte";
   import { inbox } from "../../inbox/inbox.svelte";
   import type { DateWindow } from "../../inbox/inboxLogic";
+  import { hrefFor } from "../../router";
   import { ledger } from "../../store/ledger.svelte";
   import Button from "../ds/Button.svelte";
   import Segmented from "../ds/Segmented.svelte";
@@ -52,6 +53,12 @@
           onchange={(isOn) => void inbox.setAutoFile(isOn)}
         />
         <p class="text-body-s">Spends from payees you already know go straight to your spends, tagged as auto-filed.</p>
+      </section>
+
+      <section class="block">
+        <h3 class="text-title-s">CSV export and import</h3>
+        <p class="text-body-s">Download your spends or add a Ftracker CSV in Settings.</p>
+        <a class="text-label-m" href={hrefFor({ name: "settings" })} onclick={() => inbox.close()}>Open Settings</a>
       </section>
 
       <section class="block danger">

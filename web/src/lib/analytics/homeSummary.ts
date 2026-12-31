@@ -167,12 +167,6 @@ export function istDateParts(nowMs: number): IstDateParts {
   };
 }
 
-/** "2026-12", the route value for the Month screen. */
-export function istYearMonthValue(nowMs: number): string {
-  const { year, monthIndex } = istDateParts(nowMs);
-  return `${year}-${String(monthIndex + 1).padStart(2, "0")}`;
-}
-
 export function monthNameOf(nowMs: number): string {
   return istDateParts(nowMs).monthName;
 }

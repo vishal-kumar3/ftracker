@@ -7,18 +7,19 @@
     scopeLabel,
     scopeRows,
     type SpendChoice,
-  } from "../analytics/spendChoice";
-  import { computeBridge } from "../analytics/spendBridge";
-  import { INVESTMENT, NOT_RECURRING, ONE_OFF, OWN_TRANSFER, SPLIT_PAYBACK, istDayStartMs } from "../analytics/aggregates";
-  import { notRecurringTarget, pickInsights, type Insight } from "../analytics/insightStrip";
-  import { compareSpend, comparisonHeadlineLabel, daysBetween, merchantKey } from "../analytics/spendComparison";
-  import { formatDateOnly, formatInrMajor } from "../format/money";
-  import type { SyncAccount, SyncStatement, SyncTransaction } from "../api/types";
-  import { catalogOptions, labelCategory, type CatalogRow } from "../categories";
-  import CategoryPicker from "./CategoryPicker.svelte";
-  import { hrefFor } from "../router";
+  } from "../../analytics/spendChoice";
+  import { computeBridge } from "../../analytics/spendBridge";
+  import { INVESTMENT, NOT_RECURRING, ONE_OFF, OWN_TRANSFER, SPLIT_PAYBACK, istDayStartMs } from "../../analytics/aggregates";
+  import { notRecurringTarget, pickInsights, type Insight } from "../../analytics/insightStrip";
+  import { compareSpend, comparisonHeadlineLabel, daysBetween, merchantKey, type SpendPeriod } from "../../analytics/spendComparison";
+  import { formatDateOnly, formatInrMajor } from "../../format/money";
+  import type { SyncAccount, SyncStatement, SyncTransaction } from "../../api/types";
+  import { catalogOptions, labelCategory, type CatalogRow } from "../../categories";
+  import CategoryPicker from "../CategoryPicker.svelte";
+  import { hrefFor } from "../../router";
 
   type Props = {
+    periodOverride?: SpendPeriod;
     rows: readonly SyncTransaction[];
     accounts: readonly SyncAccount[];
     statements: readonly SyncStatement[];
@@ -30,11 +31,11 @@
     onSetCategory: (id: string, categoryId: string | null) => void;
   };
 
-  let { rows, accounts, statements, budgets, catalog, choice, nowMs, onSetTags, onSetCategory }: Props = $props();
+  let { rows, accounts, statements, budgets, catalog, choice, nowMs, onSetTags, onSetCategory, periodOverride }: Props = $props();
 
   const eff = $derived(effectiveSpendChoice(choice, accounts, statements));
   const active = $derived(eff.choice);
-  const resolved = $derived(resolveSpendChoice(active, nowMs, eff.statementDay));
+  const resolved = $derived(resolveSpendChoice(active, nowMs, eff.statementDay, periodOverride));
   const scoped = $derived(scopeRows(rows, active.scope));
   const label = $derived(periodLabel(resolved.period, nowMs, scopeLabel(active.scope, eff.account?.displayName ?? null)));
   const result = $derived(
@@ -167,8 +168,8 @@
 </script>
 
 {#if insights.length > 0}
-  <section class="panel card" aria-label="What changed">
-    <h2 class="headline">What changed</h2>
+  <section class="card" aria-label="Worth a look">
+    <h3 class="headline">Worth a look</h3>
     <p class="sub">{label}. Select an insight to see its transactions and correct them.</p>
     <ul class="insights">
       {#each insights as insight (insight.kind + (insight.merchantKey ?? ""))}
@@ -224,18 +225,17 @@
 {/if}
 
 <style>
-  .card { margin-bottom: calc(var(--space) * 3); }
-  .headline { margin: 0; font-size: 1.25rem; font-weight: 600; }
-  .sub, .honest { margin: calc(var(--space) * 0.5) 0 0; color: var(--c-text-secondary); font-size: 0.9rem; }
-  .insights, .rows { list-style: none; margin: var(--space) 0 0; padding: 0; }
-  .insights > li { border-bottom: 1px solid var(--c-border-subtle); }
-  summary, .due { display: grid; gap: calc(var(--space) * 0.25); padding: calc(var(--space) * 0.75) 0; cursor: pointer; min-height: 44px; }
+  .card { display: grid; gap: var(--space-8); padding: var(--space-16) var(--space-20); border: 1px solid var(--v3-line-soft); border-radius: var(--radius-lg); background: var(--v3-surface-1); }
+  .headline { margin: 0; font: var(--v3-type-title-m); }
+  .sub, .honest, .detail { margin: 0; color: var(--v3-text-2); font: var(--v3-type-body-s); }
+  .insights, .rows { list-style: none; margin: 0; padding: 0; }
+  .insights > li { border-bottom: 1px solid var(--v3-line-soft); }
+  summary, .due { display: grid; gap: var(--space-4); padding: var(--space-12) 0; cursor: pointer; min-height: var(--space-48); }
   .due { color: inherit; text-decoration: none; }
-  .open { color: var(--c-accent-default); font-size: 0.9rem; }
-  .title { font-weight: 600; }
-  .detail { color: var(--c-text-secondary); font-size: 0.9rem; }
-  .rows li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space); padding: calc(var(--space) * 0.5) 0; }
-  .corrections { flex-basis: 100%; border: 0; margin: 0; padding: 0; display: grid; gap: calc(var(--space) * 0.5); }
-  .corrections label { min-height: 44px; display: flex; align-items: center; gap: var(--space); }
-  .link { background: none; border: 0; color: var(--c-accent-default); text-decoration: underline; cursor: pointer; font: inherit; min-height: 44px; }
+  .open { text-decoration: underline; font: var(--v3-type-label-m); }
+  .title { font: var(--v3-type-label-l); }
+  .rows li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-8); padding: var(--space-8) 0; }
+  .corrections { flex-basis: 100%; border: 0; margin: 0; padding: 0; display: grid; gap: var(--space-4); }
+  .corrections label { min-height: var(--space-48); display: flex; align-items: center; gap: var(--space-8); }
+  .link { background: none; border: 0; color: inherit; text-decoration: underline; cursor: pointer; font: inherit; min-height: var(--space-48); }
 </style>

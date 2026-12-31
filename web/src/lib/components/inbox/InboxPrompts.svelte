@@ -216,6 +216,20 @@
       <Button variant="danger" size="m" onclick={() => void inbox.clearAll()}>Clear Inbox</Button>
     {/snippet}
   </Dialog>
+{:else if prompt?.kind === "keys"}
+  <Dialog open title="Keyboard shortcuts" onclose={() => inbox.close()}>
+    <p class="text-body-m">These work on the card view.</p>
+    <ul class="choices text-body-m">
+      <li><kbd>A</kbd> Approve, or keep both for a possible duplicate</li>
+      <li><kbd>D</kbd> Discard</li>
+      <li><kbd>E</kbd> Edit, then approve</li>
+      <li><kbd>B</kbd> Bank message</li>
+      <li><kbd>1</kbd>–<kbd>3</kbd> Pick a category, <kbd>M</kbd> more categories</li>
+      <li><kbd>J</kbd> <kbd>K</kbd> Next and previous</li>
+      <li><kbd>Z</kbd> Undo</li>
+      <li><kbd>?</kbd> This help</li>
+    </ul>
+  </Dialog>
 {:else if prompt?.kind === "edit"}
   <EditApprovePanel item={prompt.item} />
 {:else if prompt?.kind === "bank"}

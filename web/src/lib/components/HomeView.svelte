@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { loadBudgets, totalBudgetMinor } from "../budgets/categoryBudgets";
+  import { totalBudgetMinor } from "../budgets/categoryBudgets";
+  import { organise } from "../store/organise.svelte";
   import { categoryVisual } from "./ds/logic";
   import { cardLookOf } from "../accounts/cardLook";
   import CardArt from "./accounts/CardArt.svelte";
@@ -22,7 +23,6 @@
     homeWhatChanged,
     istDateParts,
     istDayMonth,
-    istYearMonthValue,
     previousMonthNameOf,
     spendSinceMinor,
   } from "../analytics/homeSummary";
@@ -34,11 +34,10 @@
 
 
   let nowMs: number = $state(Date.now());
-  let budgets = $state(loadBudgets());
+  const budgets = $derived(organise.budgets);
 
   onMount(() => {
     nowMs = Date.now();
-    budgets = loadBudgets();
   });
 
   const isEmptyInstall: boolean = $derived(
@@ -324,7 +323,7 @@
       <section class="panel month" aria-labelledby="month-title">
         <div class="section-head">
           <h2 id="month-title">{today.monthName} so far, {formatInrWhole(month.totalMinor)}</h2>
-          <a class="link" href={hrefFor({ name: "month", month: istYearMonthValue(nowMs) })}>Open month</a>
+          <a class="link" href={hrefFor({ name: "month", month: null })}>Open month</a>
         </div>
         {#if budgetSentence || compareSentence}
           <p class="sub">{[budgetSentence, compareSentence].filter(Boolean).join(" ")}</p>

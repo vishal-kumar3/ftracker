@@ -1,6 +1,6 @@
 import { render } from "svelte/server";
 import { describe, expect, it } from "vitest";
-import ComparisonCard from "../components/ComparisonCard.svelte";
+import ComparePanel from "../components/month/ComparePanel.svelte";
 import fixture from "./spendComparison.fixture.json";
 import type { SyncAccount, SyncStatement, SyncTransaction } from "../api/types";
 import { istDayStartMs } from "./aggregates";
@@ -225,18 +225,18 @@ describe("stored choice", () => {
   });
 
   it("ticks the account of a one-account scope so no stale box survives a scope change", () => {
-    const { body } = render(ComparisonCard, {
+    const { body } = render(ComparePanel, {
       props: {
-        rows,
         accounts,
         statements,
         choice: { ...DEFAULT_SPEND_CHOICE, scope: { kind: "account", accountId: accounts[0].id } },
-        catalog: [],
         nowMs: istDayStartMs(2026, 9, 20),
-        onChange: () => {},
+        onchange: () => {},
+        onclose: () => {},
       },
     });
-    expect(body.match(/<input type="checkbox"[^>]*\schecked/g)).toHaveLength(1);
+    const scopeChips: string = body.slice(body.indexOf('id="accounts-label"'), body.indexOf('id="period-label"'));
+    expect(scopeChips.match(/aria-pressed="true"/g)).toHaveLength(1);
   });
 });
 

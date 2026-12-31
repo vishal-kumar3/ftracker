@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { loadBudgets } from "../../budgets/categoryBudgets";
+  import { organise } from "../../store/organise.svelte";
   import { bankMoneyInOut } from "../../analytics/accountMoney";
   import { categoryBurns, currentMonthBounds, istYearMonth, sumSpendByCategory, type CategoryBurn } from "../../analytics/aggregates";
   import { labelCategory } from "../../categories";
@@ -29,7 +29,7 @@
   const burns: CategoryBurn[] = $derived.by(() => {
     const ym = istYearMonth(new Date());
     const spends = sumSpendByCategory(rows, month.startMs, month.endMs);
-    return categoryBurns(spends, loadBudgets(), new Date(), ym.year, ym.monthIndex).filter((burn) => burn.budgetMinor !== null);
+    return categoryBurns(spends, organise.budgets, new Date(), ym.year, ym.monthIndex).filter((burn) => burn.budgetMinor !== null);
   });
 
   function burnTone(burn: CategoryBurn): ProgressTone {

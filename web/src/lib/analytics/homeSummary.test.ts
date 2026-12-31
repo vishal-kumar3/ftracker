@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SyncAccount, SyncStatement, SyncTransaction } from "../api/types";
-import { daysUntilDue, greetingFor, homeDues, homeMonth, HOME_BAR_LIMIT, istDateParts, istDayMonth, istYearMonthValue, previousMonthNameOf, spendSinceMinor } from "./homeSummary";
+import { daysUntilDue, greetingFor, homeDues, homeMonth, HOME_BAR_LIMIT, istDateParts, istDayMonth, previousMonthNameOf, spendSinceMinor } from "./homeSummary";
 
 const NOW_MS: number = Date.parse("2026-12-30T13:12:00Z");
 
@@ -62,8 +62,6 @@ describe("greetingFor", () => {
     expect(istDateParts(NOW_MS)).toMatchObject({ weekday: "Wednesday", day: 30, monthIndex: 11, monthName: "December" });
     expect(previousMonthNameOf(NOW_MS)).toBe("November");
     expect(previousMonthNameOf(Date.parse("2027-01-10T06:00:00Z"))).toBe("December");
-    expect(istYearMonthValue(NOW_MS)).toBe("2026-12");
-    expect(istYearMonthValue(Date.parse("2027-01-01T00:05:00+05:30"))).toBe("2027-01");
   });
 });
 

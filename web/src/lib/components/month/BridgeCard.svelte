@@ -1,11 +1,13 @@
 <script lang="ts">
-  import { effectiveSpendChoice, resolveSpendChoice, periodLabel, scopeLabel, scopeRows, type SpendChoice } from "../analytics/spendChoice";
-  import { applyMoneyKindCorrection, computeBridge, type BridgeLine } from "../analytics/spendBridge";
-  import { INVESTMENT, ONE_OFF, OWN_TRANSFER, SPLIT_PAYBACK, istDayStartMs } from "../analytics/aggregates";
-  import { formatDateOnly, formatInrMajor } from "../format/money";
-  import type { SyncAccount, SyncStatement, SyncTransaction } from "../api/types";
+  import { effectiveSpendChoice, resolveSpendChoice, periodLabel, scopeLabel, scopeRows, type SpendChoice } from "../../analytics/spendChoice";
+  import { applyMoneyKindCorrection, computeBridge, type BridgeLine } from "../../analytics/spendBridge";
+  import { INVESTMENT, ONE_OFF, OWN_TRANSFER, SPLIT_PAYBACK, istDayStartMs } from "../../analytics/aggregates";
+  import type { SpendPeriod } from "../../analytics/spendComparison";
+  import { formatDateOnly, formatInrMajor } from "../../format/money";
+  import type { SyncAccount, SyncStatement, SyncTransaction } from "../../api/types";
 
   type Props = {
+    periodOverride?: SpendPeriod;
     rows: readonly SyncTransaction[];
     accounts: readonly SyncAccount[];
     statements: readonly SyncStatement[];
@@ -15,11 +17,11 @@
     onSetTags: (id: string, note: string | null, tags: string[]) => void;
   };
 
-  let { rows, accounts, statements, choice, nowMs, onChange, onSetTags }: Props = $props();
+  let { rows, accounts, statements, choice, nowMs, onChange, onSetTags, periodOverride }: Props = $props();
 
   const eff = $derived(effectiveSpendChoice(choice, accounts, statements));
   const active = $derived(eff.choice);
-  const resolved = $derived(resolveSpendChoice(active, nowMs, eff.statementDay));
+  const resolved = $derived(resolveSpendChoice(active, nowMs, eff.statementDay, periodOverride));
   const label = $derived(periodLabel(resolved.period, nowMs, scopeLabel(active.scope, eff.account?.displayName ?? null)));
   const startMs = $derived(isoStart(resolved.period.startDate));
   const endMs = $derived(isoStart(resolved.period.endDateExclusive));
@@ -96,7 +98,7 @@
   }
 </script>
 
-<section class="panel card" aria-label="How your spend adds up">
+<section class="card" aria-label="How your spend adds up">
   <h2 class="headline">How your spend adds up</h2>
   <p class="sub">
     {label}. Net spend is {formatInrMajor(bridge.netMinor)}. Everyday spend, without one-offs, is
@@ -159,19 +161,19 @@
 </section>
 
 <style>
-  .card { margin-bottom: calc(var(--space) * 3); }
-  .headline { margin: 0; font-size: 1.25rem; font-weight: 600; }
-  .sub, .honest { margin: calc(var(--space) * 0.5) 0 0; color: var(--c-text-secondary); font-size: 0.9rem; }
-  .bridge { width: 100%; border-collapse: collapse; margin-top: var(--space); }
+  .card { display: grid; gap: var(--space-12); padding: var(--space-24); border-radius: var(--radius-lg); background: var(--v3-surface-1); }
+  .headline { margin: 0; font: var(--v3-type-title-m); }
+  .sub, .honest { margin: 0; color: var(--v3-text-2); font: var(--v3-type-body-s); }
+  .bridge { width: 100%; border-collapse: collapse; }
   .bridge th { text-align: left; font-weight: 400; }
   .bridge td { text-align: right; }
-  .bridge tr { border-bottom: 1px solid var(--c-border-subtle); }
+  .bridge tr { border-top: 1px solid var(--v3-line-soft); }
   .strong th, .strong td { font-weight: 600; }
-  .line { background: none; border: 0; padding: calc(var(--space) * 0.75) 0; font: inherit; color: inherit; text-align: left; cursor: pointer; min-height: 44px; }
-  .rows { list-style: none; margin: var(--space) 0 0; padding: 0; }
-  .rows li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space); padding: calc(var(--space) * 0.5) 0; }
-  .kinds { flex-basis: 100%; border: 0; padding: 0; margin: 0; display: grid; gap: calc(var(--space) * 0.5); }
-  .hide { display: flex; gap: var(--space); align-items: center; margin-top: calc(var(--space) * 1.5); min-height: 44px; }
-  .link { background: none; border: 0; color: var(--c-accent-default); text-decoration: underline; cursor: pointer; font: inherit; min-height: 44px; }
+  .line { background: none; border: 0; padding: var(--space-12) 0; font: inherit; color: inherit; text-align: left; cursor: pointer; min-height: var(--space-48); }
+  .rows { list-style: none; margin: 0; padding: 0; }
+  .rows li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-8); padding: var(--space-8) 0; }
+  .kinds { flex-basis: 100%; border: 0; padding: 0; margin: 0; display: grid; gap: var(--space-4); }
+  .hide { display: flex; gap: var(--space-8); align-items: center; min-height: var(--space-48); }
+  .link { background: none; border: 0; color: inherit; text-decoration: underline; cursor: pointer; font: inherit; min-height: var(--space-48); }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 </style>

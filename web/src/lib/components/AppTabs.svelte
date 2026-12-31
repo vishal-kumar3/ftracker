@@ -5,10 +5,11 @@
 
   type Props = {
     active: NavSection | null;
+    inboxCount: number;
     onaddspend: () => void;
   };
 
-  let { active, onaddspend }: Props = $props();
+  let { active, inboxCount, onaddspend }: Props = $props();
 
   const tabs: readonly { section: NavSection; label: string; icon: IconName; href: string }[] = [
     { section: "home", label: "Home", icon: "home", href: hrefFor({ name: "overview" }) },
@@ -22,7 +23,7 @@
   {#each tabs as tab (tab.section)}
     <a href={tab.href} class:active={active === tab.section} aria-current={active === tab.section ? "page" : undefined}>
       <Icon name={tab.icon} size="sm" />
-      <span>{tab.label}</span>
+      <span>{tab.label}{#if tab.section === "inbox" && inboxCount > 0} <span class="badge" aria-label="{inboxCount} to check">{inboxCount}</span>{/if}</span>
     </a>
   {/each}
   <button type="button" class="add" aria-label="Add a spend" onclick={onaddspend}>
@@ -57,6 +58,13 @@
     color: inherit;
     font: var(--v3-type-label-s);
     text-decoration: none;
+  }
+
+  .badge {
+    padding: 0 var(--space-6);
+    border-radius: var(--radius-full);
+    background: var(--v3-state-attention-bg);
+    color: var(--v3-state-attention);
   }
 
   a.active {

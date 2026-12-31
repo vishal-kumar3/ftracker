@@ -12,6 +12,7 @@
   import InboxPrompts from "./inbox/InboxPrompts.svelte";
   import UnreadableList from "./inbox/UnreadableList.svelte";
   import PageHeader from "./PageHeader.svelte";
+  import { shortcutBlocked } from "./spends/keyboard";
 
   const counts = $derived(countByFilter(inbox.items, inbox.unreadableCount));
   const filterOptions = $derived<{ value: InboxFilter; label: string; count: number }[]>([
@@ -35,12 +36,19 @@
     void inbox.load();
   });
 
+  function onKey(event: KeyboardEvent): void {
+    if (event.key !== "?" || shortcutBlocked(event)) return;
+    inbox.open({ kind: "keys" });
+  }
+
   function clearFilters(): void {
     inbox.accountId = "";
     inbox.dateWindow = "all";
     inbox.setFilter("all");
   }
 </script>
+
+<svelte:window onkeydown={onKey} />
 
 <section class="inbox">
   <PageHeader title="Inbox" {description}>
@@ -116,6 +124,7 @@
       <li><kbd>M</kbd> More categories</li>
       <li><kbd>J</kbd> <kbd>K</kbd> Next</li>
       <li><kbd>Z</kbd> Undo</li>
+      <li><kbd>?</kbd> Help</li>
     </ul>
   {/if}
 </section>

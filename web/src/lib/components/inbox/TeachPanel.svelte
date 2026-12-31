@@ -24,9 +24,11 @@
   $effect(() => {
     if (seeded) return;
     seeded = true;
-    if (alert.suggestedAmountIndex !== null) {
-      assignments = { AMOUNT: alert.suggestedAmountIndex };
-    }
+    const direction: number | null = alert.suggestedDirectionIndex ?? null;
+    assignments = {
+      ...(alert.suggestedAmountIndex === null ? {} : { AMOUNT: alert.suggestedAmountIndex }),
+      ...(direction === null ? {} : { DIRECTION: direction }),
+    };
   });
 
   function tapToken(index: number): void {
@@ -110,7 +112,7 @@
       Only remember the format
     </Button>
     <Button variant="primary" size="m" disabled={!alert.isTeachable || plan.missing.length > 0} loading={saving} onclick={() => void save(true)}>
-      Save as transaction
+      Approve and remember
     </Button>
   {/snippet}
 </SidePanel>

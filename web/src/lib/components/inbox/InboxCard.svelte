@@ -36,7 +36,6 @@
   const chosenLabel: string | null = $derived(labelFor(chosen));
   const visibleChoices: string[] = $derived(showAll ? choices : choices.slice(0, 3));
   const approveLabel: string = $derived(chosenLabel === null ? "Approve" : `Approve as ${chosenLabel}`);
-  const twin = $derived(item.duplicateOfId === null ? undefined : ledger.rows.get(item.duplicateOfId));
   const upiPayee: string | null = $derived(item.payeeVpa ?? item.payerVpa);
   const history: number = $derived(merchantHistory(ledger.activeRows, item.merchantName, chosen));
   const next: InboxItem[] = $derived(inbox.visible.slice(inbox.index + 1, inbox.index + 4));
@@ -165,8 +164,14 @@
 
       {#if item.isPossibleDuplicate}
         <p class="why text-body-m">
-          This may be a spend you already have{twin ? `: ${twin.merchantName ?? "payee"}, ${formatInrWhole(twin.amountMinor)}` : ""}. Is it the same spend or a second one?
+          This may be a spend you already have. Is it the same spend or a second one?
         </p>
+        <div class="twin">
+          <p class="text-label-m">{item.isDuplicateOfReviewed ? "Already in your spends" : "Also waiting in your Inbox"}</p>
+          <p class="text-body-m">
+            {item.duplicateOfMerchant ?? "Payee not read"} · {item.duplicateOfAmountMinor === null ? "amount not read" : formatInrWhole(item.duplicateOfAmountMinor)}{item.duplicateOfOccurredAtEpochMs === null ? "" : ` · ${formatOccurredAt(item.duplicateOfOccurredAtEpochMs)}`}
+          </p>
+        </div>
       {:else}
         <p class="why text-body-m">
           {isReady(item)
@@ -335,6 +340,16 @@
 
   .why {
     color: var(--v3-on-card-ink-2);
+  }
+
+  .twin {
+    padding: var(--space-12);
+    border: 1px solid var(--v3-line-control);
+    border-radius: var(--radius-md);
+  }
+
+  .twin p {
+    margin: 0;
   }
 
   .chips {

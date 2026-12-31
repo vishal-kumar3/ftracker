@@ -18,6 +18,7 @@
   import UndoBar from "./lib/components/ds/UndoBar.svelte";
   import Icon from "./lib/components/ds/Icon.svelte";
   import { formatClockTime } from "./lib/format/money";
+  import { inbox } from "./lib/inbox/inbox.svelte";
   import { canonicalizeLocation, hrefFor, sectionFor, type Route } from "./lib/router";
   import { ledger } from "./lib/store/ledger.svelte";
   import { shellUi } from "./lib/store/shellUi.svelte";
@@ -111,6 +112,7 @@
   <div class="shell" class:is-loading={ledger.isLoading}>
     <AppRail
       active={section}
+      inboxCount={inbox.count}
       uncategorisedCount={ledger.pendingReview.length}
       lastSyncedAtEpochMs={ledger.lastSyncedAtEpochMs}
       unreachable={ledger.error !== null}
@@ -152,7 +154,7 @@
     </div>
   </div>
 
-  <AppTabs active={section} onaddspend={() => shellUi.openAddSpend()} />
+  <AppTabs active={section} inboxCount={inbox.count} onaddspend={() => shellUi.openAddSpend()} />
   <AddSpendPanel open={shellUi.addSpendOpen} onclose={() => shellUi.closeAddSpend()} />
 {/if}
 

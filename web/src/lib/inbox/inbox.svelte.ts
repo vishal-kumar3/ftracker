@@ -1,3 +1,4 @@
+import { untrack } from "svelte";
 import type { Session } from "../api/syncClient";
 import type { Mutation } from "../api/parity/common";
 import {
@@ -49,6 +50,7 @@ export type InboxPrompt =
   | { kind: "teach"; alert: UnreadableAlert }
   | { kind: "similar"; payeeId: string; name: string; count: number }
   | { kind: "discard"; items: InboxItem[] }
+  | { kind: "keys" }
   | { kind: "options" }
   | { kind: "filters" }
   | { kind: "clear" };
@@ -99,6 +101,16 @@ class InboxStore {
 
   get selectedItems(): InboxItem[] {
     return this.items.filter((item) => this.selected.has(item.transactionId));
+  }
+
+  reset(): void {
+    this.items = [];
+    this.alerts = [];
+    this.loaded = false;
+    this.error = null;
+    this.prompt = null;
+    this.selected = new Set();
+    this.index = 0;
   }
 
   async load(): Promise<void> {
@@ -622,3 +634,15 @@ class InboxStore {
 }
 
 export const inbox: InboxStore = new InboxStore();
+
+// App-level: the rail badge and the screen follow every connect and refresh; disconnect drops the alerts.
+$effect.root(() => {
+  $effect(() => {
+    const session: Session | null = ledger.session;
+    void ledger.lastSyncedAtEpochMs;
+    untrack(() => {
+      if (session === null) inbox.reset();
+      else void inbox.load();
+    });
+  });
+});

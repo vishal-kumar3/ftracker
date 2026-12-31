@@ -7,6 +7,7 @@
 
   type Props = {
     active: NavSection | null;
+    inboxCount: number;
     uncategorisedCount: number;
     lastSyncedAtEpochMs: number | null;
     unreachable: boolean;
@@ -18,6 +19,7 @@
 
   let {
     active,
+    inboxCount,
     uncategorisedCount,
     lastSyncedAtEpochMs,
     unreachable,
@@ -27,12 +29,12 @@
     onaddspend,
   }: Props = $props();
 
-  type Item = { section: NavSection; label: string; icon: IconName; badge: number };
+  type Item = { section: NavSection; label: string; icon: IconName; badge: number; badgeText?: string };
 
   const items: readonly Item[] = $derived([
     { section: "home", label: "Home", icon: "home", badge: 0 },
-    { section: "inbox", label: "Inbox", icon: "inbox", badge: 0 },
-    { section: "spends", label: "Spends", icon: "receipt", badge: uncategorisedCount },
+    { section: "inbox", label: "Inbox", icon: "inbox", badge: inboxCount, badgeText: "to check" },
+    { section: "spends", label: "Spends", icon: "receipt", badge: uncategorisedCount, badgeText: "to categorise" },
     { section: "accounts", label: "Accounts", icon: "credit-card", badge: 0 },
     { section: "organise", label: "Organise", icon: "sliders-horizontal", badge: 0 },
     { section: "settings", label: "Settings", icon: "settings-2", badge: 0 },
@@ -55,7 +57,7 @@
       <a href={hrefs[item.section]} class="item" class:active={active === item.section} aria-current={active === item.section ? "page" : undefined}>
         <Icon name={item.icon} size="sm" />
         <span class="label">{item.label}</span>
-        {#if item.badge > 0}<span class="badge" aria-label="{item.badge} to categorise">{item.badge}</span>{/if}
+        {#if item.badge > 0}<span class="badge" aria-label="{item.badge} {item.badgeText}">{item.badge}</span>{/if}
       </a>
     {/each}
   </nav>

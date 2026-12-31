@@ -1,27 +1,36 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import {
-    categoryBurns,
-    daysInMonth,
-    monthlyBurn,
-    sumSpendByCategory,
-  } from "../analytics/aggregates";
-  import {
-    addsUp,
-    categoryChanges,
-    comparisonWindows,
-    cumulativeByDay,
-    firstOverBudgetDay,
-    type CompareWith,
-  } from "../analytics/monthReport";
+  import { categoryBurns, daysInMonth, debitBucket, monthBounds, sumSpendByCategory } from "../analytics/aggregates";
+  import { cardCycleRows, cardsWithoutStatementDay } from "../analytics/cardCycles";
   import { DEFAULT_DASHBOARD_FILTERS } from "../analytics/dashboardFilters";
-  import { loadBudgets, totalBudgetMinor } from "../budgets/categoryBudgets";
+  import { causeRows, cumulativeByDay, firstOverBudgetDay, type CauseRow } from "../analytics/monthReport";
+  import {
+    comparisonLabel,
+    effectiveSpendChoice,
+    periodLabel,
+    resolveSpendChoice,
+    scopeIds,
+    scopeLabel,
+    scopeRows,
+    type SpendChoice,
+  } from "../analytics/spendChoice";
+  import {
+    addDays,
+    calendarMonth,
+    compareSpend,
+    comparisonHeadlineLabel,
+    daysBetween,
+    merchantKey,
+    type SpendPeriod,
+  } from "../analytics/spendComparison";
+  import { totalBudgetMinor } from "../budgets/categoryBudgets";
   import { labelCategory } from "../categories";
-  import { formatInrWhole } from "../format/money";
-  import { navigate, readRoute } from "../router";
-  import { DAY_MS, MONTH_NAMES, istDateKey, istDayOfMonth, istMonthKey, monthTitle, shiftMonthKey } from "../spends/istTime";
+  import { formatDateOnly, formatInrWhole } from "../format/money";
+  import { hrefFor, navigate, readRoute } from "../router";
+  import { istDayOfMonth, istEpochMs, istMonthKey, shiftMonthKey } from "../spends/istTime";
   import { dashboardFilters } from "../store/dashboardFilters.svelte";
   import { ledger } from "../store/ledger.svelte";
+  import { organise } from "../store/organise.svelte";
   import { spendChoice } from "../store/spendChoice.svelte";
   import BudgetBar from "./ds/BudgetBar.svelte";
   import Button from "./ds/Button.svelte";
@@ -31,27 +40,26 @@
   import Segmented from "./ds/Segmented.svelte";
   import Skeleton from "./ds/Skeleton.svelte";
   import { categoryVisual } from "./ds/logic";
+  import BridgeCard from "./month/BridgeCard.svelte";
   import ComparePanel from "./month/ComparePanel.svelte";
+  import InsightStrip from "./month/InsightStrip.svelte";
 
   type Tab = "changed" | "budgets" | "adds";
 
-  function monthFromRoute(): string {
+  function monthFromRoute(): string | null {
     const route = readRoute();
-    return route.name === "month" && route.month !== null ? route.month : istMonthKey(Date.now());
+    return route.name === "month" ? route.month : null;
   }
 
-  let monthKey: string = $state(monthFromRoute());
+  /** Set when a month was opened by route; otherwise the saved period applies. */
+  let routeMonth: string | null = $state(monthFromRoute());
   let tab: Tab = $state("changed");
-  let compareWith: CompareWith = $state("month_before");
-  let sameDays: boolean = $state(true);
-  let accountId: string = $state("");
   let compareOpen: boolean = $state(false);
   let now: number = $state(Date.now());
 
   onMount(() => {
     const onRoute = (): void => {
-      const route = readRoute();
-      if (route.name === "month") monthKey = monthFromRoute();
+      if (readRoute().name === "month") routeMonth = monthFromRoute();
     };
     window.addEventListener("hashchange", onRoute);
     const clock: ReturnType<typeof setInterval> = setInterval(() => (now = Date.now()), 60_000);
@@ -61,89 +69,89 @@
     };
   });
 
-  const currentKey: string = $derived(istMonthKey(now));
-  const isCurrent: boolean = $derived(monthKey === currentKey);
-  const year: number = $derived(Number(monthKey.slice(0, 4)));
-  const monthIndex: number = $derived(Number(monthKey.slice(5, 7)) - 1);
-  const compareKey: string = $derived(
-    compareWith === "month_before" ? shiftMonthKey(monthKey, -1) : `${year - 1}-${monthKey.slice(5, 7)}`,
+  const eff = $derived(effectiveSpendChoice(spendChoice.choice, ledger.activeAccounts, ledger.activeStatements));
+  const active: SpendChoice = $derived(eff.choice);
+  const override: SpendPeriod | undefined = $derived(
+    routeMonth === null ? undefined : calendarMonth(Number(routeMonth.slice(0, 4)), Number(routeMonth.slice(5, 7))),
   );
-  const windows = $derived(comparisonWindows(monthKey, compareWith, sameDays, now, currentKey));
-  const elapsedDays: number = $derived(Math.round((windows.current.endMs - windows.current.startMs) / DAY_MS));
-  const totalDays: number = $derived(daysInMonth(year, monthIndex));
-  const hideInvestments: boolean = $derived(spendChoice.choice.hideInvestments);
-  const scopedRows = $derived(accountId === "" ? ledger.activeRows : ledger.activeRows.filter((row) => row.accountId === accountId));
+  const resolved = $derived(resolveSpendChoice(active, now, eff.statementDay, override));
+  const period: SpendPeriod = $derived(resolved.period);
+  const startMs: number = $derived(istEpochMs(period.startDate, "00:00"));
+  const scopeName: string | null = $derived(scopeLabel(active.scope, eff.account?.displayName ?? null));
+  const scoped = $derived(scopeRows(ledger.activeRows, active.scope));
+  const result = $derived(
+    compareSpend(scoped, period, resolved.basis, now, active.sameDayToDate, active.hideInvestments),
+  );
+  const net: number = $derived(result.current.netMinor);
+  const label: string = $derived(periodLabel(period, now, scopeName));
+  const against: string = $derived(
+    comparisonHeadlineLabel(resolved.basis, result.comparisonDays, comparisonLabel(resolved.basis, now)),
+  );
+  const endInclusive: string = $derived(addDays(period.endDateExclusive, -1));
+  const elapsedEnd: string = $derived(addDays(period.startDate, Math.max(result.currentDays - 1, 0)));
 
-  const net: number = $derived(monthlyBurn(scopedRows, windows.current.startMs, windows.current.endMs, hideInvestments));
-  const previousNet: number = $derived(monthlyBurn(scopedRows, windows.previous.startMs, windows.previous.endMs, hideInvestments));
-  const delta: number = $derived(net - previousNet);
-  const compareName: string = $derived(monthTitle(compareKey).replace(/ \d{4}$/, ""));
-  const budgets = $derived(loadBudgets());
+  const currentMonthKey: string = $derived(istMonthKey(now));
+  const isMonth: boolean = $derived(period.kind === "month");
+  // Budgets are monthly caps over every account, like the phone.
+  const budgetMonth: string = $derived(isMonth ? period.startDate.slice(0, 7) : currentMonthKey);
+  const budgetYear: number = $derived(Number(budgetMonth.slice(0, 4)));
+  const budgetMonthIndex: number = $derived(Number(budgetMonth.slice(5, 7)) - 1);
+  const budgets = $derived(organise.budgets);
   const budgetTotal: number = $derived(totalBudgetMinor(budgets));
-  const hasBudget: boolean = $derived(budgetTotal > 0);
-  const remaining: number = $derived(budgetTotal - net);
-
-  const spends = $derived(sumSpendByCategory(scopedRows, windows.current.startMs, windows.current.endMs, hideInvestments));
-  const previousSpends = $derived(sumSpendByCategory(scopedRows, windows.previous.startMs, windows.previous.endMs, hideInvestments));
-  const changes = $derived(categoryChanges(spends, previousSpends));
-  const topRise = $derived(changes.find((row) => row.changeMinor > 0));
-  const topFall = $derived([...changes].reverse().find((row) => row.changeMinor < 0));
-  const report = $derived(addsUp(scopedRows, windows.current.startMs, windows.current.endMs, hideInvestments));
-
-  const cumulative: number[] = $derived(cumulativeByDay(scopedRows, windows.current.startMs, elapsedDays));
-  const overDay: number | null = $derived(firstOverBudgetDay(cumulative, hasBudget ? budgetTotal : null));
-  const chartMax: number = $derived(Math.max(1, budgetTotal, cumulative[cumulative.length - 1] ?? 0));
-
-  const burns = $derived(categoryBurns(spends, budgets, new Date(now), year, monthIndex));
+  const hasBudget: boolean = $derived(budgetTotal > 0 && isMonth && active.scope.kind === "combined");
+  const monthSpends = $derived.by(() => {
+    const bounds = monthBounds(budgetYear, budgetMonthIndex);
+    return sumSpendByCategory(ledger.activeRows, bounds.startMs, bounds.endMs, active.hideInvestments);
+  });
+  const burns = $derived(categoryBurns(monthSpends, budgets, new Date(now), budgetYear, budgetMonthIndex));
   const budgeted = $derived(burns.filter((row) => row.budgetMinor !== null));
   const unbudgeted = $derived(burns.filter((row) => row.budgetMinor === null));
-  const pacePercent: number | null = $derived(isCurrent ? Math.round((istDayOfMonth(now) / totalDays) * 100) : null);
+  const pacePercent: number | null = $derived(
+    budgetMonth === currentMonthKey
+      ? Math.round((istDayOfMonth(now) / daysInMonth(budgetYear, budgetMonthIndex)) * 100)
+      : null,
+  );
 
-  const accountLabel: string = $derived(
-    accountId === "" ? "all accounts" : ledger.accountName(accountId) ?? "one account",
+  const categoryChanges: CauseRow<string | null>[] = $derived(
+    causeRows(result.current.byCategory, result.comparison.byCategory),
   );
-  const subLine: string = $derived(
-    `1 to ${elapsedDays} ${MONTH_NAMES[monthIndex]}, ${accountLabel}.${isCurrent ? ` Day ${elapsedDays} of ${totalDays}.` : ""}`,
+  const merchantChanges = $derived(causeRows(result.current.byMerchant, result.comparison.byMerchant).slice(0, 10));
+  const cumulative: number[] = $derived(
+    cumulativeByDay(
+      active.hideInvestments ? scoped.filter((row) => debitBucket(row) !== "investment") : scoped,
+      startMs,
+      result.currentDays,
+    ),
   );
+  const overDay: number | null = $derived(firstOverBudgetDay(cumulative, hasBudget ? budgetTotal : null));
+  const chartMax: number = $derived(Math.max(1, hasBudget ? budgetTotal : 0, ...cumulative));
+
+  const cycles = $derived(
+    active.scope.kind === "combined"
+      ? cardCycleRows(ledger.activeAccounts, ledger.activeStatements, ledger.activeRows, now)
+      : [],
+  );
+  const cycleless = $derived(
+    active.scope.kind === "combined" ? cardsWithoutStatementDay(ledger.activeAccounts, ledger.activeStatements) : [],
+  );
+
   const budgetLine: string | null = $derived.by(() => {
     if (!hasBudget) return null;
-    return remaining >= 0
-      ? `${formatInrWhole(remaining)} left of your ${formatInrWhole(budgetTotal)} budget`
-      : `${formatInrWhole(-remaining)} over your ${formatInrWhole(budgetTotal)} budget`;
+    const left: number = budgetTotal - net;
+    return left >= 0
+      ? `${formatInrWhole(left)} left of your ${formatInrWhole(budgetTotal)} budget`
+      : `${formatInrWhole(-left)} over your ${formatInrWhole(budgetTotal)} budget`;
   });
   const compareLine: string = $derived(
-    delta === 0
-      ? `The same as ${sameDays ? `the same ${elapsedDays} days of ` : ""}${compareName}`
-      : `${formatInrWhole(delta)} ${delta > 0 ? "more" : "less"} than ${sameDays ? `the same ${elapsedDays} days of ` : ""}${compareName}`,
+    result.deltaMinor === 0
+      ? `The same as ${against}`
+      : `${formatInrWhole(Math.abs(result.deltaMinor))} ${result.deltaMinor > 0 ? "more" : "less"} than ${against}`,
   );
-  const changeTakeaway: string = $derived.by(() => {
-    if (topRise !== undefined && (topFall === undefined || topRise.changeMinor >= -topFall.changeMinor)) {
-      return `${labelCategory(topRise.categoryId, ledger.categories)} rose the most, by ${formatInrWhole(topRise.changeMinor)}.`;
-    }
-    if (topFall !== undefined) {
-      return `${labelCategory(topFall.categoryId, ledger.categories)} fell the most, by ${formatInrWhole(-topFall.changeMinor)}.`;
-    }
-    return "Nothing moved against the comparison.";
-  });
   const chartTakeaway: string = $derived.by(() => {
-    if (!hasBudget) return "No budget set for this month. Set one under Organise to see the pace.";
-    if (overDay === null) return `Under your budget so far. ${formatInrWhole(remaining)} left.`;
-    return `Went past your budget on ${overDay + 1} ${MONTH_NAMES[monthIndex]}.`;
+    if (!hasBudget) return `${formatInrWhole(net)} net spend, day by day.`;
+    if (overDay === null) return `Under your budget so far. ${formatInrWhole(budgetTotal - net)} left.`;
+    return `Went past your budget on ${dayName(overDay)}.`;
   });
-
-  const addsRows: { label: string; amount: number; sign: string; note?: string }[] = $derived([
-    { label: "Money out of your accounts", amount: report.moneyOutMinor, sign: "" },
-    { label: "Moved to your own savings", amount: report.ownSavingsMinor, sign: "−" },
-    { label: "Card bills paid, spends already counted", amount: report.cardBillsMinor, sign: "−" },
-    { label: "Investments", amount: report.investmentsMinor, sign: "", note: hideInvestments ? "Left out of spend" : "Counted in spend" },
-  ]);
-  const addsTotals: { label: string; amount: number; sign?: string; strong?: boolean }[] = $derived([
-    { label: "Spent", amount: report.spentMinor, strong: true },
-    { label: "Refunds and cashback", amount: report.refundsMinor, sign: "−" },
-    { label: "Net spend", amount: report.netSpendMinor, strong: true },
-    { label: "One-off spends", amount: report.oneOffMinor, sign: "−" },
-    { label: "Everyday spend", amount: report.everydayMinor, strong: true },
-  ]);
 
   const tabOptions: { value: Tab; label: string }[] = [
     { value: "changed", label: "What changed" },
@@ -151,33 +159,51 @@
     { value: "adds", label: "Adds up" },
   ];
 
-  function signedChange(minor: number): string {
-    if (minor === 0) return "Same";
-    return `${minor > 0 ? "+" : "−"}${formatInrWhole(minor)}`;
+  function dayName(index: number): string {
+    return formatDateOnly(istEpochMs(addDays(period.startDate, index), "12:00"));
   }
 
-  function openCategory(categoryId: string | null): void {
+  function signed(minor: number): string {
+    if (minor === 0) return "Same";
+    return `${minor > 0 ? "+" : "−"}${formatInrWhole(Math.abs(minor))}`;
+  }
+
+  function merchantLabel(key: string): string {
+    return key === merchantKey(null)
+      ? "Unknown merchant"
+      : key.split(" ").map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(" ");
+  }
+
+  function openSpends(categoryId: string | null | undefined, search: string = ""): void {
     dashboardFilters.setFilters({
       ...DEFAULT_DASHBOARD_FILTERS,
-      dateFrom: istDateKey(windows.current.startMs),
-      dateTo: istDateKey(windows.current.endMs - 1),
-      accountIds: accountId === "" ? [] : [accountId],
+      dateFrom: period.startDate,
+      dateTo: result.currentDays > 0 ? elapsedEnd : endInclusive,
+      accountIds: [...scopeIds(active.scope)],
+      searchQuery: search,
       uncategorizedOnly: categoryId === null,
       categoryFilter: categoryId ?? "all",
     });
     navigate({ name: "ledger" });
   }
 
-  function goToMonth(key: string): void {
-    navigate({ name: "month", month: key });
+  function step(months: number): void {
+    navigate({ name: "month", month: shiftMonthKey(period.startDate.slice(0, 7), months) });
+  }
+
+  function changeChoice(next: SpendChoice, periodPicked: boolean): void {
+    spendChoice.set(next);
+    if (periodPicked && routeMonth !== null) navigate({ name: "month", month: null });
   }
 </script>
 
 <section class="page">
-  <PageHeader title={monthTitle(monthKey).replace(/ \d{4}$/, "")} sub={subLine}>
+  <PageHeader title={label} sub={`${formatDateOnly(istEpochMs(period.startDate, "12:00"))} to ${formatDateOnly(istEpochMs(endInclusive, "12:00"))}. Day ${result.currentDays} of ${daysBetween(period.startDate, period.endDateExclusive)}.`}>
     {#snippet actions()}
-      <Button variant="ghost" size="m" onclick={() => goToMonth(shiftMonthKey(monthKey, -1))}>Previous month</Button>
-      <Button variant="ghost" size="m" disabled={monthKey >= currentKey} onclick={() => goToMonth(shiftMonthKey(monthKey, 1))}>Next month</Button>
+      {#if isMonth}
+        <Button variant="ghost" size="m" onclick={() => step(-1)}>Previous month</Button>
+        <Button variant="ghost" size="m" disabled={period.startDate.slice(0, 7) >= currentMonthKey} onclick={() => step(1)}>Next month</Button>
+      {/if}
     {/snippet}
   </PageHeader>
 
@@ -187,7 +213,7 @@
       <Skeleton height="var(--space-40)" />
     </div>
   {:else if ledger.activeRows.length === 0}
-    <EmptyState title="No spends for this month yet" body="Approved spends from your phone show here. Refresh after approving on the phone.">
+    <EmptyState title="No spends for this month yet" body="Approved spends show here. Approve what is waiting in Inbox, or refresh.">
       {#snippet actions()}
         <Button variant="secondary" size="m" onclick={() => void ledger.refresh()}>Refresh</Button>
       {/snippet}
@@ -198,6 +224,12 @@
         <p class="amount tabular">{formatInrWhole(net)}</p>
         {#if budgetLine}<p class="line">{budgetLine}</p>{/if}
         <p class="line muted">{compareLine}</p>
+        {#if result.showPerDay}
+          <p class="muted small">
+            {formatInrWhole(result.currentPerDayMinor)} a day over {result.currentDays} days, against
+            {formatInrWhole(result.comparisonPerDayMinor)} a day over {result.comparisonDays}.
+          </p>
+        {/if}
       </div>
       <Button variant="secondary" size="m" icon="sliders-horizontal" onclick={() => (compareOpen = true)}>Compare</Button>
     </div>
@@ -209,41 +241,80 @@
     <div class="grid">
       <div class="main">
         {#if tab === "changed"}
-          <p class="takeaway">{changeTakeaway}</p>
-          <p class="muted small">By category against {sameDays ? `the same ${elapsedDays} days of ` : ""}{compareName}. Open a row to see its spends.</p>
-          {#if changes.length === 0}
-            <p class="muted">No spends in this month or the comparison month.</p>
+          <p class="muted small">By category, before refunds and cashback, against {against}. Open a row to see its spends.</p>
+          {#if categoryChanges.length === 0}
+            <p class="muted">No spends in this period or the comparison.</p>
           {:else}
             <table class="changes">
               <thead>
                 <tr>
                   <th scope="col">Category</th>
-                  <th scope="col" class="num">{compareName}</th>
-                  <th scope="col" class="num">{MONTH_NAMES[monthIndex]}</th>
+                  <th scope="col" class="num">Before</th>
+                  <th scope="col" class="num">Now</th>
                   <th scope="col" class="num">Change</th>
-                  <th scope="col"><span class="visually-hidden">Open</span></th>
                 </tr>
               </thead>
               <tbody>
-                {#each changes as row (row.categoryId ?? "none")}
-                  {@const visual = categoryVisual(row.categoryId)}
+                {#each categoryChanges as row (row.key ?? "none")}
+                  {@const visual = categoryVisual(row.key)}
                   <tr>
                     <th scope="row">
-                      <button type="button" class="cat" onclick={() => openCategory(row.categoryId)}>
+                      <button type="button" class="cat" onclick={() => openSpends(row.key)}>
                         <span class="glyph" style:color={visual.fg} aria-hidden="true"><Icon name={visual.icon} size="sm" /></span>
-                        {labelCategory(row.categoryId, ledger.categories)}
+                        {labelCategory(row.key, ledger.categories)}
                       </button>
                     </th>
                     <td class="num">{formatInrWhole(row.previousMinor)}</td>
                     <td class="num">{formatInrWhole(row.currentMinor)}</td>
-                    <td class="num change">{signedChange(row.changeMinor)}</td>
-                    <td class="chev"><Icon name="chevron-right" size="sm" /></td>
+                    <td class="num change">{signed(row.changeMinor)}</td>
                   </tr>
                 {/each}
               </tbody>
             </table>
           {/if}
+
+          {#if merchantChanges.length > 0}
+            <h3 class="sub-head">By merchant, after refunds and cashback</h3>
+            <table class="changes">
+              <thead>
+                <tr>
+                  <th scope="col">Merchant</th>
+                  <th scope="col" class="num">Now</th>
+                  <th scope="col" class="num">Change</th>
+                </tr>
+              </thead>
+              <tbody>
+                {#each merchantChanges as row (row.key)}
+                  <tr>
+                    <th scope="row">
+                      <button type="button" class="cat" onclick={() => openSpends(undefined, row.key === merchantKey(null) ? "" : row.key)}>
+                        {merchantLabel(row.key)}
+                      </button>
+                    </th>
+                    <td class="num">{formatInrWhole(row.currentMinor)}</td>
+                    <td class="num change">{signed(row.changeMinor)}</td>
+                  </tr>
+                {/each}
+              </tbody>
+            </table>
+          {/if}
+
+          <InsightStrip
+            rows={ledger.activeRows}
+            accounts={ledger.activeAccounts}
+            statements={ledger.activeStatements}
+            {budgets}
+            catalog={ledger.categories}
+            choice={spendChoice.choice}
+            periodOverride={override}
+            nowMs={now}
+            onSetTags={(id, note, tags) => void ledger.setAnnotations(id, note, tags)}
+            onSetCategory={(id, categoryId) => void ledger.setCategory(id, categoryId)}
+          />
         {:else if tab === "budgets"}
+          {#if !isMonth || active.scope.kind !== "combined"}
+            <p class="muted small">Budgets are monthly and count every account.</p>
+          {/if}
           {#if budgeted.length === 0 && unbudgeted.length === 0}
             <EmptyState title="No budgets yet" body="Set a monthly cap for a category and it shows here with how much is left.">
               {#snippet actions()}
@@ -258,7 +329,7 @@
                   label={labelCategory(row.categoryId, ledger.categories)}
                   spentMinor={row.spentMinor}
                   capMinor={row.budgetMinor ?? 0}
-                  pacePercent={pacePercent}
+                  {pacePercent}
                   caption={row.remainingMinor !== null && row.remainingMinor < 0 ? `${formatInrWhole(-row.remainingMinor)} over` : undefined}
                 />
               {/each}
@@ -274,23 +345,16 @@
             <p class="muted small"><button type="button" class="link" onclick={() => navigate({ name: "organise", tab: "budgets" })}>Edit budgets</button></p>
           {/if}
         {:else}
-          <div class="adds">
-            <h3>How {MONTH_NAMES[monthIndex]} adds up</h3>
-            <dl class="adds-list">
-              {#each addsRows as row (row.label)}
-                <div class="line-item">
-                  <dt>{row.label}{row.note ? ` · ${row.note}` : ""}</dt>
-                  <dd class="tabular">{row.sign}{formatInrWhole(row.amount)}</dd>
-                </div>
-              {/each}
-              {#each addsTotals as row (row.label)}
-                <div class="line-item" class:strong={row.strong}>
-                  <dt>{row.label}</dt>
-                  <dd class="tabular">{row.sign ?? ""}{formatInrWhole(row.amount)}</dd>
-                </div>
-              {/each}
-            </dl>
-          </div>
+          <BridgeCard
+            rows={ledger.activeRows}
+            accounts={ledger.activeAccounts}
+            statements={ledger.activeStatements}
+            choice={spendChoice.choice}
+            periodOverride={override}
+            nowMs={now}
+            onChange={(next) => changeChoice(next, false)}
+            onSetTags={(id, note, tags) => void ledger.setAnnotations(id, note, tags)}
+          />
         {/if}
       </div>
 
@@ -312,25 +376,45 @@
                 <span class="budget-line" style:bottom={`${(budgetTotal / chartMax) * 100}%`}></span>
               {/if}
             </div>
-            <div class="axis muted small"><span>1 {MONTH_NAMES[monthIndex].slice(0, 3)}</span><span>{elapsedDays} {MONTH_NAMES[monthIndex].slice(0, 3)}</span></div>
             <details>
               <summary>See it day by day</summary>
               <table class="days">
                 <thead><tr><th scope="col">Day</th><th scope="col" class="num">Running total</th></tr></thead>
                 <tbody>
                   {#each cumulative as value, i (i)}
-                    <tr><td>{i + 1} {MONTH_NAMES[monthIndex].slice(0, 3)}</td><td class="num tabular">{formatInrWhole(value)}</td></tr>
+                    <tr><td>{dayName(i)}</td><td class="num tabular">{formatInrWhole(value)}</td></tr>
                   {/each}
                 </tbody>
               </table>
             </details>
           </section>
+
+          {#if cycles.length > 0 || cycleless.length > 0}
+            <section class="card" aria-labelledby="cycles-title">
+              <h3 id="cycles-title">Card cycles</h3>
+              <ul class="plain">
+                {#each cycles as row (row.account.id)}
+                  <li class="stack">
+                    <a href={hrefFor({ name: "card", accountId: row.account.id })}>{periodLabel(row.cycle, now, row.account.displayName)}</a>
+                    <span class="muted small tabular">
+                      {formatInrWhole(row.spendMinor)} so far, {row.daysLeft} {row.daysLeft === 1 ? "day" : "days"} left{row.lastStatement
+                        ? `. Last bill ${formatInrWhole(row.lastStatement.totalDueMinor)}, due ${formatDateOnly(row.lastStatement.dueDateEpochMs)}, ${row.lastStatement.status.toLowerCase()}`
+                        : ""}
+                    </span>
+                  </li>
+                {/each}
+                {#each cycleless as account (account.id)}
+                  <li class="stack">
+                    <a href={hrefFor({ name: "card", accountId: account.id })}>{account.displayName}</a>
+                    <span class="muted small">Set a statement day to see this card's cycle.</span>
+                  </li>
+                {/each}
+              </ul>
+            </section>
+          {/if}
         {:else}
           <section class="card note">
             <p>Only approved spends count. Card bills are left out so nothing counts twice.</p>
-          </section>
-          <section class="card note">
-            <p>Everyday spend leaves out one-offs. Mark a spend as one-off, or undo it, from its row in Spends.</p>
           </section>
         {/if}
       </aside>
@@ -340,15 +424,11 @@
 
 {#if compareOpen}
   <ComparePanel
-    {compareWith}
-    {sameDays}
-    {accountId}
-    accounts={ledger.approvedAccounts}
-    onchange={(next) => {
-      compareWith = next.compareWith;
-      sameDays = next.sameDays;
-      accountId = next.accountId;
-    }}
+    choice={spendChoice.choice}
+    accounts={ledger.activeAccounts}
+    statements={ledger.activeStatements}
+    nowMs={now}
+    onchange={changeChoice}
     onclose={() => (compareOpen = false)}
   />
 {/if}
@@ -415,11 +495,6 @@
     min-width: 0;
   }
 
-  .takeaway {
-    margin: 0;
-    font: var(--v3-type-title-m);
-  }
-
   .changes {
     width: 100%;
     border-collapse: collapse;
@@ -450,11 +525,6 @@
 
   .change {
     font-weight: 600;
-  }
-
-  .chev {
-    width: var(--space-24);
-    color: var(--v3-text-2);
   }
 
   .cat {
@@ -489,8 +559,7 @@
     gap: var(--space-16);
   }
 
-  .sub-head,
-  .adds h3 {
+  .sub-head {
     margin: var(--space-8) 0 0;
     font: var(--v3-type-title-m);
   }
@@ -509,34 +578,13 @@
     border-top: 1px solid var(--v3-line-soft);
   }
 
-  .adds {
+  .plain li.stack {
     display: grid;
-    gap: var(--space-12);
-    padding: var(--space-24);
-    border-radius: var(--radius-lg);
-    background: var(--v3-surface-1);
+    gap: var(--space-4);
   }
 
-  .adds-list {
-    display: grid;
-    margin: 0;
-  }
-
-  .line-item {
-    display: flex;
-    justify-content: space-between;
-    gap: var(--space-16);
-    padding: var(--space-12) 0;
-    border-top: 1px solid var(--v3-line-soft);
-  }
-
-  .line-item.strong {
-    font-weight: 600;
-  }
-
-  .line-item dt,
-  .line-item dd {
-    margin: 0;
+  .plain a {
+    color: inherit;
   }
 
   .card {
@@ -593,11 +641,6 @@
     border-top: 1px dashed var(--v3-text-2);
   }
 
-  .axis {
-    display: flex;
-    justify-content: space-between;
-  }
-
   details summary {
     cursor: pointer;
     font: var(--v3-type-label-m);
@@ -624,14 +667,6 @@
     font: inherit;
     text-decoration: underline;
     cursor: pointer;
-  }
-
-  .visually-hidden {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
   }
 
   @media (max-width: 899px) {

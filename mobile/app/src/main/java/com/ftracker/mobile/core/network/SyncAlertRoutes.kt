@@ -41,7 +41,9 @@ data class SyncUnreadableAlertResponse(
     val teachText: String?,
     val tokens: List<SyncTeachTokenResponse>,
     val suggestedAmountIndex: Int?,
-    val suggestedDirection: String?
+    val suggestedDirection: String?,
+    /** The word in [tokens] that says which way the money went, for a one-tap approve. */
+    val suggestedDirectionIndex: Int? = null
 )
 
 @Serializable
@@ -168,7 +170,9 @@ private suspend fun SyncContext.unreadableResponse(item: TransactionInboxItem): 
         teachText = teachText,
         tokens = tokens.map { token -> SyncTeachTokenResponse(token.start, token.end, token.text) },
         suggestedAmountIndex = InboxAlertWords.guessAmountIndex(tokens),
-        suggestedDirection = InboxAlertWords.guessDirection(tokens)?.name
+        suggestedDirection = InboxAlertWords.guessDirection(tokens)?.name,
+        suggestedDirectionIndex = InboxAlertWords.guessDirection(tokens)
+            ?.let { direction -> InboxAlertWords.directionIndex(tokens, direction) }
     )
 }
 

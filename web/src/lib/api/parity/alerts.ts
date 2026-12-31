@@ -19,6 +19,8 @@ export type UnreadableAlert = {
   tokens: { start: number; end: number; text: string }[];
   suggestedAmountIndex: number | null;
   suggestedDirection: "DEBIT" | "CREDIT" | null;
+  /** Token that states the direction; absent on older APKs. */
+  suggestedDirectionIndex?: number | null;
 };
 
 export type TeachResult = {
