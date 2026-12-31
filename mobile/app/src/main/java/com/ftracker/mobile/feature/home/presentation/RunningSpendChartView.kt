@@ -34,6 +34,14 @@ class RunningSpendChartView @JvmOverloads constructor(
         typeface = ResourcesCompat.getFont(context, R.font.geist_regular)
     }
 
+    var inkColor: Int = ContextCompat.getColor(context, R.color.card_on_ink)
+        set(value: Int) {
+            field = value
+            linePaint.color = value
+            textPaint.color = value
+            invalidate()
+        }
+
     fun submit(runningTotals: List<Long>, periodDays: Int, capMinor: Long?, capLabel: String): Unit {
         totals = runningTotals
         days = periodDays
@@ -57,14 +65,11 @@ class RunningSpendChartView @JvmOverloads constructor(
         barPaint.strokeWidth = barWidth
         for (index: Int in 0 until days) {
             val total: Long? = totals.getOrNull(index)
-            barPaint.color = ContextCompat.getColor(
-                context,
-                when {
-                    total == null -> R.color.home_paper_future
-                    cap != null && total > cap -> R.color.home_paper_over
-                    else -> R.color.card_on_ink
-                }
-            )
+            barPaint.color = when {
+                total == null -> ContextCompat.getColor(context, R.color.home_paper_future)
+                cap != null && total > cap -> ContextCompat.getColor(context, R.color.home_paper_over)
+                else -> inkColor
+            }
             val x: Float = slot * index + slot / 2f
             val barHeight: Float = if (total == null) barWidth else maxOf(span * total / peak, 1f)
             canvas.drawLine(x, bottom, x, bottom - barHeight, barPaint)

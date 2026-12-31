@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="home_paper_highlight">@color/c_surface_hero</color>
+    <color name="home_paper_base">@color/c_surface_raised</color>
+    <color name="home_paper_ink">@color/c_text_primary</color>
+    <color name="home_paper_over">@color/c_hero_over</color>
+    <color name="home_paper_future">#4DF8F1E7</color>
+</resources>

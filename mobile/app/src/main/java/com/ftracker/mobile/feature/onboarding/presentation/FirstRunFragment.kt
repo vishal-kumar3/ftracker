@@ -19,6 +19,7 @@ import com.ftracker.mobile.FtrackerApplication
 import com.ftracker.mobile.R
 import com.ftracker.mobile.core.notifications.CaptureHeartbeat
 import com.ftracker.mobile.core.ui.HapticFeedbacks
+import com.ftracker.mobile.core.ui.applySystemBarInsets
 import com.ftracker.mobile.core.ui.components.TornPaperDrawable
 import com.ftracker.mobile.core.ui.showAnchoredSnackbar
 import com.ftracker.mobile.databinding.FragmentFirstRunBinding
@@ -66,6 +67,8 @@ class FirstRunFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?): Unit {
         super.onViewCreated(view, savedInstanceState)
+        // The dock is hidden here, so this screen clears the gesture bar itself.
+        view.applySystemBarInsets(applyTop = false)
         val viewBinding: FragmentFirstRunBinding = binding!!
         if (savedInstanceState != null) {
             didRequestAccess = savedInstanceState.getBoolean(KEY_DID_REQUEST_ACCESS)

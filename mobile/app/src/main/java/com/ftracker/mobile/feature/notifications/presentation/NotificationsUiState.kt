@@ -45,7 +45,7 @@ data class NotificationsUiState(
     val cardsAfterCurrentCount: Int
         get() = (reviewQueue.size - 1).coerceAtLeast(0)
     val unmatchedCount: Int
-        get() = items.count { item -> !item.hasParsedTransaction }
+        get() = InboxReviewCounts.from(items).needsTeaching
 
     fun categoryIdFor(item: TransactionInboxItem): String? {
         val transactionId: String = item.transactionId ?: return null

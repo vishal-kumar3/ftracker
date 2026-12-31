@@ -777,7 +777,7 @@
     <string name="inbox_open_counterparty">Open payee</string>
     <string name="inbox_teach">Teach</string>
     <string name="teach_title">Teach the parser</string>
-    <string name="teach_unread">Unread alert we could not parse</string>
+    <string name="teach_unread">Alert we could not read</string>
     <string name="teach_tap_parts">Tap the parts</string>
     <string name="teach_tap_hint">Choose Amount, Direction, Account, Payee, or Reference. Then tap the first and last word of that part.</string>
     <string name="teach_tap_start">Tap the first word for %1$s.</string>

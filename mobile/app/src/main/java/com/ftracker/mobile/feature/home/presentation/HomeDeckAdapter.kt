@@ -67,6 +67,7 @@ class HomeDeckAdapter(
         val budgetMinor: Long? = summary?.comparisonMinor?.takeIf { summary.comparison == PeriodSpendComparison.BUDGET }
         binding.monthName.text = title
         binding.monthDayCount.text = context.getString(R.string.home_deck_day_count, totals.size, days)
+        binding.monthChart.inkColor = context.getColor(R.color.home_paper_ink)
         binding.monthChart.submit(
             runningTotals = totals,
             periodDays = days,

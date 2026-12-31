@@ -59,6 +59,11 @@ object SenderRegistry {
         return header.replace(dltOperatorPrefix, "").replace(dltMessageSuffix, "")
     }
 
+    fun isPromotionalHeader(title: String): Boolean {
+        val header: String = title.trim().uppercase(Locale.US)
+        return senderHeader.matches(header) && header.endsWith("-P")
+    }
+
     fun resolve(title: String, sourcePackage: String): SenderMatch? {
         val normalizedHeader: String? = normalizeHeader(title)
         val channelKind: SenderChannelKind = channelKindOf(title, sourcePackage)

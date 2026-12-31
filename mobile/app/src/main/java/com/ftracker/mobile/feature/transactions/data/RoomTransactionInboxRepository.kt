@@ -9,6 +9,7 @@ import com.ftracker.mobile.feature.budgets.domain.BudgetableCategories
 import com.ftracker.mobile.core.transactions.MoneyInSignals
 import com.ftracker.mobile.core.transactions.PaymentInstrumentType
 import com.ftracker.mobile.core.transactions.RegexTransactionParser
+import com.ftracker.mobile.core.transactions.SenderRegistry
 import com.ftracker.mobile.core.transactions.TeachSpan
 import com.ftracker.mobile.core.transactions.TransactionAlertInput
 import com.ftracker.mobile.core.transactions.UserAlertTemplate
@@ -1786,7 +1787,8 @@ class RoomTransactionInboxRepository(
             text = row.alert.text,
             postedAtEpochMs = row.alert.postedAtEpochMs,
             occurredAtEpochMs = transaction?.occurredAtEpochMs ?: row.alert.postedAtEpochMs,
-            sourceBankCode = transaction?.sourceBankCode,
+            sourceBankCode = transaction?.sourceBankCode
+                ?: SenderRegistry.resolve(row.alert.title, row.alert.sourcePackage)?.bankCode,
             type = transaction?.type?.let { value ->
                 runCatching { TransactionType.valueOf(value) }.getOrNull()
             },

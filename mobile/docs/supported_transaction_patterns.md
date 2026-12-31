@@ -30,9 +30,9 @@ adb shell "cmd notification post -t \"Amazon Wow\" sale \"Get Rs.500 off on shoe
 
 Before any bank regex runs, the NFKC-normalized `title + body` must:
 
-1. Contain an INR amount (`₹` / `Rs.` / `Rs` / `INR` + number) that is not zero (`₹0` / `Rs 0` / `INR 0.0`).
-2. Contain a strong verb: `debited`, `credited`, `deducted`, `spent`, `paid`, `withdrawn`, `transferred`, `received`, `deposited`, `has been used`, `refunded`, `reversed`, `refund`, `reversal`, `repayment`, `bill payment`, `payment of`, `payment received`, `credited by`, `credited with`. Verbs are letter-bounded, so `Prepaid` / `unpaid` do not count as `paid` (order mails with "Mode of Payment Prepaid … Total Amount ₹N" are not candidates); a digit may touch a verb (`Rs.500debited`).
-3. Not contain a hard promo signal: `cashback offer`, `apply now`, `pre-approved`, `pre approved`, `voucher`, `payment reminder`, `bill payment is due`, `points worth`. `payment reminder` and `points worth` drop even when the title is a trusted bank sender (for example SBI Rewardz). An EMI-conversion promo (`eligible for conversion to EMI`, including “Ignore if paid”) is noise before the gate. Order confirmation (`order #`, `order is confirmed`, `order confirmation`) is noise when there is no account mask and the sender is not a trusted bank. Soft promo words (`offer`, `sale`, `discount`) drop the alert only when there is no completed-payment verb (`debited`, `paid`, `spent`, …).
+1. Usually contain a nonzero INR amount (`₹` / `Rs.` / `Rs` / `INR` + number) and a strong verb: `debited`, `credited`, `deducted`, `spent`, `paid`, `withdrawn`, `transferred`, `received`, `deposited`, `has been used`, `refunded`, `reversed`, `refund`, `reversal`, `repayment`, `bill payment`, `payment of`, `payment received`, `credited by`, `credited with`. Verbs are letter-bounded, so `Prepaid` / `unpaid` do not count as `paid`; a digit may touch a verb (`Rs.500debited`).
+2. Narrow exception: a trusted bank sender plus an INR or common foreign-currency amount and a money word may remain a financial candidate even when the normal English gate does not recognize it. This keeps Hindi payment alerts and unsupported currencies visible as unparsed Inbox candidates; foreign amounts are not converted to paise or parsed as INR. OTPs and non-bank/chat alerts do not use this exception.
+3. Promotional DLT `-P` headers are always noise. For other trusted bank senders, hard promo signals (`cashback offer`, `apply now`, `pre-approved`, `pre approved`, `voucher`, `payment reminder`, `bill payment is due`, `points worth`) veto only when there is no account mask and no completed-payment verb; a real spend can carry a cashback-offer footer. An EMI-conversion promo (`eligible for conversion to EMI`, including “Ignore if paid”) is noise before the gate. Order confirmation (`order #`, `order is confirmed`, `order confirmation`) is noise when there is no account mask and the sender is not a trusted bank. Soft promo words (`offer`, `sale`, `discount`) drop the alert only when there is no completed-payment verb (`debited`, `paid`, `spent`, …).
 4. Not contain failed-payment wording: `has failed`.
 
 Bare “statement” (Gmail brokerage, “statement is ready”, marketing “statement-making”) is not a finance signal. Credit-card bill SMS with total due + pay-by date still match via `parseStatement` before this gate.
@@ -59,6 +59,8 @@ First match wins. Bank-specific rules sit above generics:
 
 1. `hdfc-upi-debit`
 2. `hdfc-credit-card-debit`
+2a. `icici-neft-credit-info`
+2b. `axis-upi-p2m-debit`
 3. `sbi-credit-card-spent`
 4. `slice-credit-card-spent`
 4a. `slice-paid-to`
@@ -107,7 +109,7 @@ First match wins. Bank-specific rules sit above generics:
 30. `sbi-neft-credit`
 31. `generic-money-in`
 
-`sbi-credit-card-spent`, `slice-credit-card-spent`, and `axis-credit-card-spent` must stay above `axis-upi-debit`. After NFKC, `spent … at MERCHANT` matches the Axis UPI rule and would mis-label those credit-card alerts.
+`sbi-credit-card-spent`, `slice-credit-card-spent`, and `axis-credit-card-spent` must stay above `axis-upi-debit`. They default to `CARD` and use `UPI` only when the text says UPI; after NFKC, `spent … at MERCHANT` otherwise matches the Axis UPI rule and would mis-label those credit-card alerts. The ICICI NEFT-info credit and Axis UPI/P2M debit patterns also precede generic fallbacks so their payee, balance, and reference fields are retained.
 
 `generic-refund` / `generic-refund-of` / `generic-cashback` / `generic-cashback-of` must stay above `generic-credit` / `generic-money-in` so those CREDITS are not treated as ordinary money-in. `slice-savings-transfer` is a `TRANSFER` (out of spend).
 
@@ -180,7 +182,7 @@ adb shell "cmd notification post -t \"HDFCBK\" hdfc_rupay \"Rs.20.00 has been de
 
 ## 3. `sbi-credit-card-spent`
 
-**Bank:** `SBI` · **Type:** `DEBIT` · **Channel:** `UPI` · **Instrument:** `CREDIT_CARD`
+**Bank:** `SBI` · **Type:** `DEBIT` · **Channel:** `CARD` (unless the text explicitly says UPI) · **Instrument:** `CREDIT_CARD`
 
 **Matches:** amount + `spent on your (Add-on) SBI Credit Card ending [with] / XX` last digits + merchant after `at` + optional date + optional `Ref No.` reference. Lives above `axis-upi-debit` so `spent … at MERCHANT` is not mis-labeled as Axis.
 
@@ -192,7 +194,7 @@ Captures: `amount`, `instrument` (e.g. `6402`), `merchant`, optional `reference`
 adb shell "cmd notification post -t \"SBICARD\" sbi_cc \"Rs.70.00 spent on your SBI Credit Card ending with 6402 at SAMPLEMERCHANTSONAME on 12-07-26 via UPI (Ref No. 600000000103).\""
 ```
 
-**Expected parse:** `DEBIT ₹70.00 • UPI • SAMPLEMERCHANTSONAME • **6402 • Ref 600000000103`
+**Expected parse:** `DEBIT ₹70.00 • UPI • SAMPLEMERCHANTSONAME • **6402 • Ref 600000000103` (this fixture explicitly says UPI; otherwise channel is `CARD`)
 
 Short real variant (no `with`, no Ref — TechnoFino):
 
@@ -213,7 +215,7 @@ adb shell 'BODY=$(cat /data/local/tmp/sbi_cc_body.txt); cmd notification post -t
 
 ## 4. `slice-credit-card-spent`
 
-**Bank:** `SLICE` · **Type:** `DEBIT` · **Channel:** `UPI` · **Instrument:** `CREDIT_CARD`
+**Bank:** `SLICE` · **Type:** `DEBIT` · **Channel:** `CARD` (unless the text explicitly says UPI) · **Instrument:** `CREDIT_CARD`
 
 **Matches:** amount + `spent on your credit card` + last digits (`xx1357` / `ending with`) + merchant after `at` + optional `UPI Ref`. Lives above `axis-upi-debit` so Slice CC is not mis-labeled as Axis.
 
@@ -223,7 +225,7 @@ adb shell 'BODY=$(cat /data/local/tmp/sbi_cc_body.txt); cmd notification post -t
 adb shell "cmd notification post -t \"SLICE\" slice_cc \"Rs. 124 spent on your credit card xx1357 at TESTMERCHANT on 16-Jul-26 (UPI Ref: 616982957103). Not you? Call 080-4832-9999 - slice\""
 ```
 
-**Expected parse:** `DEBIT ₹124.00 • UPI • TESTMERCHANT • **1357 • Ref 616982957103`
+**Expected parse:** `DEBIT ₹124.00 • UPI • TESTMERCHANT • **1357 • Ref 616982957103` (the fixture says `UPI Ref`; otherwise channel is `CARD`)
 
 ---
 
@@ -313,7 +315,7 @@ adb shell "cmd notification post -t \"Amazon Pay\" amazon_pay_paid \"Rs.350.00 w
 
 ## 5. `axis-credit-card-spent`
 
-**Bank:** `AXIS` · **Type:** `DEBIT` · **Channel:** `UPI` · **Instrument:** credit card
+**Bank:** `AXIS` · **Type:** `DEBIT` · **Channel:** `CARD` (unless the text explicitly says UPI) · **Instrument:** credit card
 
 **Matches:** amount + `spent on your Axis Bank Credit Card` + mask + `at` merchant + optional UPI ref.
 
@@ -987,7 +989,7 @@ Parser quirks the corpus works around (not fixed in P-R1):
 
 - `generic-debit-no-balance` can match a `… A/c XX… Avl Bal: Rs.N.` text, because the `.` after `Rs` passes its lookahead, so the balance is dropped. The `generic-debit` line uses a card with no digits.
 - `axis-upi-debit` does not capture its `RRN`, so that line omits `refKind`.
-- Pattern default channels (for example `sbi-credit-card-spent` is tagged `UPI`) make `refKind` unreliable, so it is not pinned there.
+- The corpus schema does not pin channel; credit-card `spent … at` patterns default to `CARD`, with explicit UPI wording selecting `UPI`.
 
 Run: `cd mobile && ./gradlew :app:testDebugUnitTest --tests '*ParserCorpusTest*'`.
 

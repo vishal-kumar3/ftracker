@@ -188,6 +188,8 @@
         android:layout_marginTop="@dimen/space_8"
         android:clipToPadding="false"
         android:fillViewport="false"
+        android:fadingEdgeLength="@dimen/space_24"
+        android:requiresFadingEdge="horizontal"
         android:scrollbars="none">
 
         <com.google.android.material.chip.ChipGroup

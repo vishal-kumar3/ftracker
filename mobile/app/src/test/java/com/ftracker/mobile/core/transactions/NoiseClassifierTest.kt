@@ -55,6 +55,72 @@ class NoiseClassifierTest {
     }
 
     @Test
+    fun dltPromotionalHeaderAlwaysVetoesAndOtherTrustedPromosRespectPaymentEvidence(): Unit {
+        val promoText: String = "Pre-approved Personal Loan up to Rs.5,00,000! Get Rs.2,000 cashback offer. Apply now!"
+        val dltPromo: TransactionParseResult = parser.parseResult(
+            createInput(
+                title = "VK-HDFCBK-P",
+                text = promoText
+            )
+        )
+        assertEquals(NoiseReason.PROMO, dltPromo.noiseReason)
+        assertFalse(dltPromo.isFinancialCandidate)
+        val dltPromoWithMask: TransactionParseResult = parser.parseResult(
+            createInput(
+                title = "VK-HDFCBK-P",
+                text = "Rs.450.00 debited from A/c XX1234. $promoText"
+            )
+        )
+        assertEquals(NoiseReason.PROMO, dltPromoWithMask.noiseReason)
+        val regularPromo: TransactionParseResult = parser.parseResult(
+            createInput(
+                title = "VK-HDFCBK-S",
+                text = "Pre-approved loan offer. Apply now for Rs.5,00,000."
+            )
+        )
+        assertEquals(NoiseReason.PROMO, regularPromo.noiseReason)
+        val realDebitWithPromoFooter: TransactionParseResult = parser.parseResult(
+            createInput(
+                title = "VK-HDFCBK-S",
+                text = "Rs.450.00 debited from A/c XX1234 on 15-APR for UPI/412839-BIGBASKET. Get Rs.2,000 cashback offer. Apply now!"
+            )
+        )
+        assertNotNull(realDebitWithPromoFooter.transaction)
+        assertNull(realDebitWithPromoFooter.noiseReason)
+        assertEquals("HDFCBK", SenderRegistry.normalizeHeader("VK-HDFCBK-S"))
+        assertEquals("HDFCBK", SenderRegistry.normalizeHeader("VK-HDFCBK-T"))
+        assertEquals("HDFCBK", SenderRegistry.normalizeHeader("VK-HDFCBK-P"))
+    }
+
+    @Test
+    fun unsupportedMoneySignalsStayNarrowForOtpPromosAndChatApps(): Unit {
+        val otp: TransactionParseResult = parser.parseResult(
+            createInput(
+                title = "AD-HDFCBK-S",
+                text = "Your OTP for payment USD 14.99 is 482913."
+            )
+        )
+        assertEquals(NoiseReason.OTP, otp.noiseReason)
+        assertFalse(otp.isFinancialCandidate)
+        val promo: TransactionParseResult = parser.parseResult(
+            createInput(
+                title = "AD-HDFCBK-S",
+                text = "Special cashback offer for your USD 14.99 payment. Apply now!"
+            )
+        )
+        assertEquals(NoiseReason.PROMO, promo.noiseReason)
+        assertFalse(promo.isFinancialCandidate)
+        val chat: TransactionParseResult = parser.parseResult(
+            createInput(
+                sourcePackage = "com.whatsapp",
+                title = "Riya",
+                text = "Payment USD 14.99 for dinner tonight?"
+            )
+        )
+        assertFalse(chat.isFinancialCandidate)
+    }
+
+    @Test
     fun otpIsLabeledOnlyWhenNoTransactionSignalIsPresent(): Unit {
         val otpResult: TransactionParseResult = parser.parseResult(
             createInput(

@@ -80,6 +80,36 @@ object IndianBankTransactionPatterns {
             instrumentGroup = "instrument",
             confidenceBonus = 0.2
         ),
+        BankTransactionPattern(
+            id = "icici-neft-credit-info",
+            bankCode = "ICICI",
+            bodyPattern = Regex(
+                """(?:a/c|acct|account)\s*$instrument\s+is\s+credited\s+with\s+$inr\s*$amount.*?\binfo\s*:\s*neft[-/](?<merchant>[a-zA-Z0-9 ._&/@*\-]+?)(?=\.?\s+(?:avl|available|bal)\b).*?\b(?:avl|available|bal)(?:\s+bal(?:ance)?)?(?:\s+is)?\s*:?\s*$inr\s*$balance""",
+                options
+            ),
+            type = TransactionType.CREDIT,
+            channel = TransactionChannel.NEFT,
+            instrumentType = PaymentInstrumentType.ACCOUNT,
+            merchantGroup = "merchant",
+            instrumentGroup = "instrument",
+            balanceGroup = "balance",
+            confidenceBonus = 0.16
+        ),
+        BankTransactionPattern(
+            id = "axis-upi-p2m-debit",
+            bankCode = "AXIS",
+            bodyPattern = Regex(
+                """$inr\s*$amount\s+debited\s+from\s+(?:a/c|acct|account)(?:\s*no\.?)?\s*$instrument.*?\binfo\s*:\s*upi/p2m/$reference/$merchant(?:\.|,|;|$)""",
+                options
+            ),
+            type = TransactionType.DEBIT,
+            channel = TransactionChannel.UPI,
+            instrumentType = PaymentInstrumentType.ACCOUNT,
+            merchantGroup = "merchant",
+            instrumentGroup = "instrument",
+            referenceGroup = "reference",
+            confidenceBonus = 0.18
+        ),
         // Trailing alternation: with "... on DATE ... Ref No N" capture the reference; otherwise the lookahead
         // just ends the merchant at "on" / punctuation / end so merchant-only alerts still match with a null reference.
         BankTransactionPattern(
@@ -90,7 +120,7 @@ object IndianBankTransactionPatterns {
                 options
             ),
             type = TransactionType.DEBIT,
-            channel = TransactionChannel.UPI,
+            channel = TransactionChannel.CARD,
             instrumentType = PaymentInstrumentType.CREDIT_CARD,
             merchantGroup = "merchant",
             instrumentGroup = "instrument",
@@ -106,7 +136,7 @@ object IndianBankTransactionPatterns {
                 options
             ),
             type = TransactionType.DEBIT,
-            channel = TransactionChannel.UPI,
+            channel = TransactionChannel.CARD,
             instrumentType = PaymentInstrumentType.CREDIT_CARD,
             merchantGroup = "merchant",
             instrumentGroup = "instrument",
@@ -196,7 +226,7 @@ object IndianBankTransactionPatterns {
                 options
             ),
             type = TransactionType.DEBIT,
-            channel = TransactionChannel.UPI,
+            channel = TransactionChannel.CARD,
             instrumentType = PaymentInstrumentType.CREDIT_CARD,
             merchantGroup = "merchant",
             instrumentGroup = "instrument",
