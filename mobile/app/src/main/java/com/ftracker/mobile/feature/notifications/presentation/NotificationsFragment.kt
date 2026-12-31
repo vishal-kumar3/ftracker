@@ -71,11 +71,10 @@ import java.time.ZoneId
 import java.util.Date
 import java.util.concurrent.TimeUnit
 import com.ftracker.mobile.FtrackerApplication
-import com.ftracker.mobile.feature.accounts.domain.AccountCreateRequest
+import com.ftracker.mobile.feature.accounts.domain.createAccountFromAlert
 import com.ftracker.mobile.feature.accounts.domain.CardMergeResult
 import com.ftracker.mobile.feature.pickers.presentation.OptionPickerDialog
 import com.ftracker.mobile.feature.pickers.domain.PickerOption
-import com.ftracker.mobile.feature.transactions.domain.SyncMutationResult
 import com.ftracker.mobile.feature.settings.AutoFilePreferences
 import android.widget.LinearLayout
 import com.ftracker.mobile.feature.home.domain.HomeDigest
@@ -1753,20 +1752,9 @@ class NotificationsFragment : Fragment() {
                     viewLifecycleOwner.lifecycleScope.launch {
                         val app: FtrackerApplication =
                             requireActivity().application as FtrackerApplication
-                        val accountId: String = java.util.UUID.randomUUID().toString()
-                        val displayName: String =
-                            "$bankCode ••$lastDigits"
-                        val result: SyncMutationResult = app.accountRepository.createAccount(
-                            AccountCreateRequest(
-                                id = accountId,
-                                displayName = displayName,
-                                kind = kind,
-                                bankCode = bankCode,
-                                lastDigits = lastDigits,
-                                isApproved = false
-                            )
-                        )
-                        if (result is SyncMutationResult.Applied) {
+                        val accountId: String? =
+                            app.accountRepository.createAccountFromAlert(kind, bankCode, lastDigits)
+                        if (accountId != null) {
                             viewModel.onEvent(
                                 NotificationsEvent.AssignAccount(transactionId, accountId, true)
                             )

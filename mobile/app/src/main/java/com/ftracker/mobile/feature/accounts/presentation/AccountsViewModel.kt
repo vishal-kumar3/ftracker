@@ -11,6 +11,7 @@ import com.ftracker.mobile.feature.accounts.domain.AccountListItem
 import com.ftracker.mobile.feature.accounts.domain.AccountMetrics
 import com.ftracker.mobile.feature.accounts.domain.CardMergeResult
 import com.ftracker.mobile.feature.accounts.domain.AccountRepository
+import com.ftracker.mobile.feature.accounts.domain.saveAccount
 import com.ftracker.mobile.feature.accounts.domain.CombinedRewards
 import com.ftracker.mobile.feature.accounts.domain.DueTimeline
 import com.ftracker.mobile.feature.accounts.domain.RewardsSummary
@@ -94,7 +95,7 @@ class AccountsViewModel(
                 })
             }
             is AccountsEvent.SaveAccount -> viewModelScope.launch {
-                val applied: Boolean = accountRepository.updateAccount(
+                val applied: Boolean = accountRepository.saveAccount(
                     accountId = event.accountId,
                     displayName = event.displayName,
                     kind = event.kind,
@@ -105,11 +106,9 @@ class AccountsViewModel(
                     isArchived = event.isArchived,
                     isApproved = event.isApproved,
                     statementDay = event.statementDay,
-                    colorHex = event.colorHex
+                    colorHex = event.colorHex,
+                    utilizationTargetPercent = event.utilizationTargetPercent
                 )
-                if (applied && event.utilizationTargetPercent != null && event.kind == "CREDIT_CARD") {
-                    accountRepository.setUtilizationTarget(event.accountId, event.utilizationTargetPercent)
-                }
                 if (!applied) {
                     mutableEffects.emit(
                         AccountsEffect.ShowMessage(R.string.edit_account_identity_conflict)

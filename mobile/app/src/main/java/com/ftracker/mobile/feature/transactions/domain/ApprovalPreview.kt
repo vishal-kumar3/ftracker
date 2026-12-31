@@ -16,6 +16,24 @@ data class ApprovalPreview(
     val budgetMinor: Long?
 ) {
     companion object {
+        /** How much approving [candidate] adds to (or, for a refund, takes from) that month's spend. */
+        fun monthSpendDeltaMinor(
+            transactions: List<TransactionEntity>,
+            candidate: TransactionEntity,
+            preview: ApprovalPreview,
+            nowEpochMs: Long
+        ): Long {
+            // A deleted candidate contributes nothing, which gives the month total without it.
+            val before: ApprovalPreview = calculate(
+                transactions = transactions,
+                candidate = candidate.copy(deletedAtEpochMs = 1L),
+                categoryId = null,
+                categoryBudgets = emptyList(),
+                nowEpochMs = nowEpochMs
+            )
+            return preview.monthSpendAfterMinor - before.monthSpendAfterMinor
+        }
+
         fun calculate(
             transactions: List<TransactionEntity>,
             candidate: TransactionEntity,
