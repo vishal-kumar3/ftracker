@@ -28,7 +28,8 @@ data class ManualTransactionCreate(
     val categoryId: String?,
     val note: String?,
     val tags: List<String> = emptyList(),
-    val occurredAtEpochMs: Long? = null
+    val occurredAtEpochMs: Long? = null,
+    val transferCounterpartyAccountId: String? = null
 )
 
 /** The stored alert behind a ledger row. Shown to the user only; never log it. */

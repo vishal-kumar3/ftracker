@@ -32,6 +32,8 @@ interface TransactionInboxRepository {
     suspend fun linkVpa(counterpartyId: String, vpa: String): Int = 0
     suspend fun linkVpa(counterpartyId: String, vpa: String, applyToPast: Boolean): Int =
         linkVpa(counterpartyId, vpa)
+    /** "This is me": [vpa] is the user's own, landing in [accountId]. Returns the past rows marked. */
+    suspend fun linkOwnVpa(accountId: String, vpa: String, applyToPast: Boolean): Int = 0
     suspend fun restoreCounterpartyIdentifier(identifierId: String): Boolean = false
     suspend fun splitCounterparty(
         counterpartyId: String,

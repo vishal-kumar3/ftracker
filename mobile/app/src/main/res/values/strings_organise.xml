@@ -69,6 +69,12 @@
     <string name="organise_link_new_empty_hint">Type it in search above</string>
     <string name="organise_link_to">Link to %1$s</string>
     <string name="organise_link_past_spends">Name past spends too</string>
+    <string name="organise_link_me">This is me: %1$s</string>
+    <string name="organise_link_me_hint">My own account. Money sent here is not spend.</string>
+    <plurals name="organise_link_past_moves">
+        <item quantity="one">Mark %1$d past payment as moved to my account</item>
+        <item quantity="other">Mark %1$d past payments as moved to my account</item>
+    </plurals>
     <plurals name="organise_link_seen">
         <item quantity="one">Seen in %1$d alert as “%2$s”.</item>
         <item quantity="other">Seen in %1$d alerts as “%2$s”.</item>

@@ -178,6 +178,34 @@ class CounterpartyLearner(
         }
         return if (database != null) database.withTransaction { run() } else run()
     }
+    /** Points a payee identifier at the user's own account, so matching alerts are proposed as transfers. */
+    suspend fun rememberOwnPayee(account: AccountEntity, key: IdentifierKey, now: Long): String {
+        val counterpartyId: String = ensureOwnAccount(account, now)
+        val existing: CounterpartyIdentifierEntity? = dao.findIdentifierAnyState(key.idType, key.value)
+        if (existing != null) {
+            dao.restoreAndRepointIdentifier(existing.id, counterpartyId, "USER", now)
+        } else {
+            dao.insertIdentifier(
+                CounterpartyIdentifierEntity(
+                    id = UUID.randomUUID().toString(),
+                    counterpartyId = counterpartyId,
+                    idType = key.idType,
+                    normalizedValue = key.value,
+                    source = "USER",
+                    confidence = 1.0,
+                    lastSeenAtEpochMs = now,
+                    createdAtEpochMs = now,
+                    updatedAtEpochMs = now,
+                    deletedAtEpochMs = null
+                )
+            )
+        }
+        return counterpartyId
+    }
+    suspend fun forgetOwnPayee(key: IdentifierKey, now: Long): Unit {
+        if (dao.findByIdentifier(key.idType, key.value)?.kind != "OWN_ACCOUNT") return
+        dao.findIdentifierAnyState(key.idType, key.value)?.let { dao.forgetIdentifier(it.id, now) }
+    }
     suspend fun forget(identifierId: String, now: Long): Int =
         dao.forgetIdentifier(identifierId, now)
     suspend fun restoreIdentifier(identifierId: String, now: Long): Boolean {
@@ -326,7 +354,8 @@ class CounterpartyLearner(
     suspend fun learn(transactionId: String, merchantName: String, userCategoryId: String?, keys: List<IdentifierKey>, nowEpochMs: Long): String {
         val restoredCounterparty: CounterpartyEntity? = keys.firstNotNullOfOrNull { key ->
             dao.findIdentifierAnyState(key.idType, key.value)?.let { identifier ->
-                dao.findCounterparty(identifier.counterpartyId)
+                // A forgotten "my own account" link must not pull a normal payee back to that account.
+                dao.findCounterparty(identifier.counterpartyId)?.takeIf { it.kind != "OWN_ACCOUNT" }
             }
         }
         val counterparty: CounterpartyEntity = resolve(keys) ?: restoredCounterparty ?: CounterpartyEntity(

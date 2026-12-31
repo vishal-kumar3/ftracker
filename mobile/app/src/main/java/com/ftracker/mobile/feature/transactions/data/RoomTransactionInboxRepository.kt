@@ -4,7 +4,10 @@ import androidx.room.withTransaction
 import com.ftracker.mobile.core.database.FtrackerDatabase
 import com.ftracker.mobile.core.transactions.CaptureKind
 import com.ftracker.mobile.core.transactions.CounterpartyIdentifiers
+import com.ftracker.mobile.core.transactions.IdentifierKey
 import com.ftracker.mobile.core.transactions.OwnTransferProposal
+import com.ftracker.mobile.core.transactions.TransferLeg
+import com.ftracker.mobile.feature.insights.domain.MoneyKindTags
 import com.ftracker.mobile.feature.budgets.domain.BudgetableCategories
 import com.ftracker.mobile.core.transactions.MoneyInSignals
 import com.ftracker.mobile.core.transactions.PaymentInstrumentType
@@ -731,11 +734,16 @@ class RoomTransactionInboxRepository(
         )
         val identifierKeys: List<com.ftracker.mobile.core.transactions.IdentifierKey> =
             CounterpartyIdentifiers.fromText(parsedTransaction.rawText, parsedTransaction.merchantName)
-        val counterparty: CounterpartyEntity? = counterpartyLearner.resolve(identifierKeys)
         val fact: TransactionFactEntity = buildTransactionFact(alert, parsedTransaction)
-        val transferTargetId: String? = if (
-            kind == CaptureKind.OTHER && parsedTransaction.type == TransactionType.DEBIT
-        ) {
+        val isPlainDebit: Boolean = kind == CaptureKind.OTHER && parsedTransaction.type == TransactionType.DEBIT
+        // A remembered own-account payee wins over a merchant learned earlier under the same name.
+        val ownPayee: CounterpartyEntity? = if (isPlainDebit) {
+            OwnTransferProposal.payeeKey(fact, account?.id)
+                ?.let { key -> counterpartyLearner.resolve(listOf(key)) }
+                ?.takeIf { it.kind == "OWN_ACCOUNT" }
+        } else null
+        val counterparty: CounterpartyEntity? = ownPayee ?: counterpartyLearner.resolve(identifierKeys)
+        val proposedTargetId: String? = if (isPlainDebit) {
             OwnTransferProposal.propose(
                 account = account,
                 facts = fact,
@@ -744,6 +752,15 @@ class RoomTransactionInboxRepository(
             )
         } else null
         val transactionId: String = UUID.randomUUID().toString()
+        val peer: TransferLeg? = if (
+            kind == CaptureKind.OTHER && proposedTargetId == null && duplicateId == null && account != null &&
+            // A debit naming a destination account is already decided by that number.
+            (parsedTransaction.type == TransactionType.CREDIT || fact.payeeAccountMask == null)
+        ) {
+            findTransferPeer(account, parsedTransaction, transactionId, occurredAtEpochMs)
+        } else null
+        val transferTargetId: String? = proposedTargetId
+            ?: peer?.accountId?.takeIf { parsedTransaction.type == TransactionType.DEBIT }
         val merchantName: String? = filledMerchantName(
             parsedTransaction.merchantName,
             identifierKeys,
@@ -779,6 +796,12 @@ class RoomTransactionInboxRepository(
             )
         )
         factDao.insert(fact)
+        if (peer != null && account != null && parsedTransaction.type == TransactionType.CREDIT) {
+            // The debit came first: propose on it. It stays unreviewed until the user approves.
+            dao.findTransactionById(peer.transactionId)?.let { debit ->
+                dao.setOwnTransfer(debit.id, debit.type, account.id, debit.tagsJson, debit.counterpartyId, nowEpochMs)
+            }
+        }
         if (transferTargetId == null &&
             MoneyInSignals.shouldAutoApprove(
                 kind,
@@ -876,6 +899,119 @@ class RoomTransactionInboxRepository(
         }
     }
 
+    private fun isOwnBankAccount(account: AccountEntity): Boolean =
+        account.isOwnAccount && account.isApproved && !account.isArchived && account.deletedAtEpochMs == null &&
+            account.kind in setOf("BANK", "DEBIT_CARD")
+
+    private suspend fun findTransferPeer(
+        account: AccountEntity,
+        leg: ParsedTransaction,
+        transactionId: String,
+        occurredAtEpochMs: Long
+    ): TransferLeg? {
+        val nonTransferChannels: Set<String> = setOf("CARD", "POS", "ATM")
+        if (!isOwnBankAccount(account) || leg.channel.name in nonTransferChannels || leg.type == TransactionType.TRANSFER) {
+            return null
+        }
+        val isDebit: Boolean = leg.type == TransactionType.DEBIT
+        val day: Pair<Long, Long> = StatementLineMatcher.istDayBounds(occurredAtEpochMs)
+        val ownIds: Set<String> = accountDao.listActiveAccounts().filter(::isOwnBankAccount).map { it.id }.toSet()
+        val others: List<TransferLeg> = dao.listPossibleDuplicateCandidates(
+            amountMinor = leg.amountMinor,
+            type = if (isDebit) TransactionType.CREDIT.name else TransactionType.DEBIT.name,
+            fromEpochMs = day.first,
+            toEpochMs = day.second,
+            excludeId = transactionId
+        ).mapNotNull { row ->
+            val accountId: String = row.accountId?.takeIf { it in ownIds } ?: return@mapNotNull null
+            if (row.currencyCode != leg.currencyCode || row.channel in nonTransferChannels ||
+                row.transferCounterpartyAccountId != null || row.possibleDuplicateOfId != null ||
+                TransactionTags.decode(row.tagsJson).isNotEmpty() || (!isDebit && row.isReviewed)
+            ) return@mapNotNull null
+            val facts: TransactionFactEntity? = factDao.findByAlertId(row.sourceAlertId)
+            if (!isDebit && facts?.payeeAccountMask != null) return@mapNotNull null
+            TransferLeg(row.id, accountId, facts?.merchantRaw ?: row.merchantName, row.occurredAtEpochMs, row.isTimeUnknown)
+        }
+        return OwnTransferProposal.findPeer(
+            TransferLeg(transactionId, account.id, leg.merchantName, occurredAtEpochMs, leg.isTimeUnknown),
+            others
+        )
+    }
+
+    /**
+     * Remembers the payee when the user files a debit as an own-account move, and forgets it when they
+     * change the kind back. [before] is the row as it was before the user's action.
+     */
+    private suspend fun syncOwnTransferLearning(before: TransactionEntity) {
+        val after: TransactionEntity = dao.findTransactionById(before.id) ?: return
+        val wasTransfer: Boolean = before.type == TransactionType.TRANSFER.name ||
+            MoneyKindTags.OWN_TRANSFER in TransactionTags.decode(before.tagsJson) ||
+            (!before.isReviewed && before.transferCounterpartyAccountId != null)
+        val isTransfer: Boolean = after.type == TransactionType.TRANSFER.name ||
+            MoneyKindTags.OWN_TRANSFER in TransactionTags.decode(after.tagsJson)
+        if (!wasTransfer && !isTransfer) return
+        val key: IdentifierKey = OwnTransferProposal.payeeKey(
+            factDao.findByAlertId(before.sourceAlertId),
+            before.accountId
+        ) ?: return
+        val now: Long = clock.millis()
+        if (!isTransfer) {
+            counterpartyLearner.forgetOwnPayee(key, now)
+            return
+        }
+        // Only a debit alert names a payee; a TRANSFER row may only move an existing link.
+        if (before.type != TransactionType.DEBIT.name &&
+            counterpartyDao.findByIdentifier(key.idType, key.value)?.kind != "OWN_ACCOUNT"
+        ) return
+        val sourceId: String = after.accountId ?: return
+        val accounts: List<AccountEntity> = accountDao.listActiveAccounts()
+        val targetId: String? = after.transferCounterpartyAccountId
+            ?: before.transferCounterpartyAccountId
+            ?: accounts.filter { isOwnBankAccount(it) && it.id != sourceId }.singleOrNull()?.id
+        val target: AccountEntity = accounts.firstOrNull { it.id == targetId } ?: return
+        if (target.id == sourceId || !isOwnBankAccount(target)) return
+        counterpartyLearner.rememberOwnPayee(target, key, now)
+    }
+
+    override suspend fun linkOwnVpa(accountId: String, vpa: String, applyToPast: Boolean): Int {
+        val normalized: String = CounterpartyIdentifiers.canonicalVpa(vpa)
+        if (!normalized.contains("@")) return 0
+        return database.withTransaction {
+            val accounts: Map<String, AccountEntity> = accountDao.listActiveAccounts().associateBy { it.id }
+            val target: AccountEntity = accounts[accountId]?.takeIf(::isOwnBankAccount) ?: return@withTransaction 0
+            val now: Long = clock.millis()
+            val counterpartyId: String = counterpartyLearner.rememberOwnPayee(
+                target,
+                IdentifierKey(CounterpartyIdentifiers.VPA, normalized),
+                now
+            )
+            if (!applyToPast) return@withTransaction 0
+            val otherKinds: Set<String> = setOf(
+                MoneyInSignals.TAG_REFUND,
+                MoneyInSignals.TAG_CASHBACK,
+                MoneyInSignals.TAG_REPAYMENT,
+                MoneyInSignals.TAG_BILL_PAYMENT,
+                MoneyKindTags.INVESTMENT,
+                MoneyKindTags.SPLIT_PAYBACK
+            )
+            var linked: Int = 0
+            for (row: TransactionEntity in dao.listByVpa(normalized)) {
+                val tags: List<String> = TransactionTags.decode(row.tagsJson)
+                val source: AccountEntity? = row.accountId?.let { accounts[it] }
+                if (row.type != TransactionType.DEBIT.name || row.accountId == target.id ||
+                    source?.kind == "CREDIT_CARD" || tags.any { it in otherKinds }
+                ) continue
+                val targetId: String? = target.id.takeIf { source != null }
+                // Reviewed rows become transfers now; Inbox rows only carry the proposal.
+                val type: String = if (row.isReviewed && targetId != null) TransactionType.TRANSFER.name else row.type
+                val newTags: List<String> = if (row.isReviewed) tags + MoneyKindTags.OWN_TRANSFER else tags
+                dao.setOwnTransfer(row.id, type, targetId, TransactionTags.encode(newTags), counterpartyId, now)
+                linked += 1
+            }
+            linked
+        }
+    }
+
     private fun likeNeedle(raw: String): String {
         return raw.lowercase()
             .replace("\\", "\\\\")
@@ -884,7 +1020,9 @@ class RoomTransactionInboxRepository(
     }
 
     override suspend fun approve(transactionId: String, categoryId: String?): Boolean {
+        val before: TransactionEntity? = dao.findTransactionById(transactionId)
         val approved: Boolean = approveRow(transactionId, categoryId)
+        if (approved && before != null) syncOwnTransferLearning(before)
         if (approved) onUserApproved(transactionId)
         if (approved && categoryId != null) learnCounterparty(transactionId, categoryId)
         return approved
@@ -912,7 +1050,7 @@ class RoomTransactionInboxRepository(
         val row: TransactionEntity = dao.findTransactionById(transactionId) ?: return
         if (row.type == TransactionType.TRANSFER.name) return
         val tags: List<String> = TransactionTags.decode(row.tagsJson)
-        if (tags.any { it in setOf("refund", "cashback", "repayment", "bill_payment") }) return
+        if (tags.any { it in setOf("refund", "cashback", "repayment", "bill_payment", MoneyKindTags.OWN_TRANSFER) }) return
         val merchant: String = row.merchantName?.trim()?.ifBlank { null } ?: return
         val alertText: String? = dao.findAlertById(row.sourceAlertId)?.normalizedText
         val learnedCategoryId: String? = userCategoryId?.takeIf { BudgetableCategories.isBudgetable(it) }
@@ -986,6 +1124,7 @@ class RoomTransactionInboxRepository(
                 ?: dao.findTransactionById(update.transactionId)?.accountId
             approveAccountIfAllowed(accountId)
             relinkCardPayments(existing, dao.findTransactionById(update.transactionId))
+            if (existing != null) syncOwnTransferLearning(existing)
             learnCounterparty(update.transactionId, update.categoryId)
             if (existing?.isReviewed == false) onUserApproved(update.transactionId)
         }
@@ -999,6 +1138,11 @@ class RoomTransactionInboxRepository(
         val account: AccountEntity? = create.accountId?.let { accountId ->
             accountDao.findAccountById(accountId)?.takeIf { row -> row.deletedAtEpochMs == null }
                 ?: throw IllegalArgumentException("accountId not found")
+        }
+        val transferTargetId: String? = create.transferCounterpartyAccountId?.also { targetId ->
+            require(targetId != account?.id) { "transfer accounts must differ" }
+            val target: AccountEntity? = accountDao.findAccountById(targetId)
+            require(target != null && target.deletedAtEpochMs == null) { "transferCounterpartyAccountId not found" }
         }
         val alertId: String = UUID.randomUUID().toString()
         val transactionId: String = UUID.randomUUID().toString()
@@ -1046,7 +1190,7 @@ class RoomTransactionInboxRepository(
                     possibleDuplicateOfId = null,
                     categoryId = create.categoryId,
                     accountId = account?.id,
-                    transferCounterpartyAccountId = null,
+                    transferCounterpartyAccountId = transferTargetId,
                     note = create.note?.trim()?.ifBlank { null },
                     tagsJson = TransactionTags.encode(create.tags)
                 )
@@ -1253,6 +1397,7 @@ class RoomTransactionInboxRepository(
     }
 
     override suspend fun updateAnnotationsIfNewer(update: AnnotationsSyncUpdate): SyncMutationResult {
+        val before: TransactionEntity? = dao.findTransactionById(update.transactionId)
         val affectedRows: Int = dao.updateAnnotationsIfNewer(
             id = update.transactionId,
             note = update.note,
@@ -1261,6 +1406,7 @@ class RoomTransactionInboxRepository(
         )
         if (affectedRows > 0) {
             relinkCardPayments(dao.findTransactionById(update.transactionId))
+            if (before != null) syncOwnTransferLearning(before)
             return SyncMutationResult.Applied(updatedAtEpochMs = update.updatedAtEpochMs)
         }
         return classifyFailedMutation(transactionId = update.transactionId, requireActiveReviewed = true)
