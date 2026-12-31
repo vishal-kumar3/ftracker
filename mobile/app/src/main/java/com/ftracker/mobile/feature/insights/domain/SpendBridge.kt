@@ -81,6 +81,9 @@ data class SpendBridge(
                 ) {
                     continue
                 }
+                if (row.type == "TRANSFER") {
+                    by.getValue(BridgeLine.TRANSFER).add(row)
+                }
                 if (row.type == "DEBIT") {
                     by.getValue(BridgeLine.MONEY_OUT).add(row)
                     when (SpendFilter.debitBucket(TransactionTags.decode(row.tagsJson))) {
@@ -120,6 +123,7 @@ data class SpendBridge(
                 netMinor = net,
                 oneOffMinor = oneOff,
                 everydayMinor = (net - oneOff).coerceAtLeast(0L),
+                transferMinor = sum(BridgeLine.TRANSFER),
                 rows = by
             )
         }

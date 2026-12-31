@@ -148,13 +148,17 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/rawToggle"
-            style="@style/Widget.Material3.Button.TextButton"
+            style="@style/Widget.Ftracker.Button.Ghost.M"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:minHeight="@dimen/min_touch_target"
             android:paddingStart="0dp"
             android:paddingEnd="@dimen/space_8"
             android:text="@string/inbox_s8_bank_message"
+            android:textColor="@color/c_accent_default"
+            app:icon="@drawable/ic_chevron_right_24"
+            app:iconGravity="textEnd"
+            app:iconTint="@color/c_accent_default"
             app:layout_constraintStart_toStartOf="@id/merchantText"
             app:layout_constraintTop_toBottomOf="@id/statusChip" />
 
