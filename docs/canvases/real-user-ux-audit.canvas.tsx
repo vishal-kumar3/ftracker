@@ -109,6 +109,14 @@ export default function RealUserUxAudit() {
         has not been validated on a device.
       </Callout>
 
+      <H2>31 Dec walkthrough follow-up</H2>
+      <Text>
+        A second pass on 31 Dec found navigation, self-transfer and account-total problems
+        (docs/reviews/phone-ux-review-2026-12-31.md). Fixed and re-checked on the device: Home tab, full-width card
+        swipe, own-transfer detection, learning and one-tap action, hidden Undo toast, Money in / card bills
+        totals, light-theme month total, Move money From/To. The issue table below is from the 14 Aug session.
+      </Text>
+
       <H2>Session facts</H2>
       <Table
         headers={["Fact", "Value"]}

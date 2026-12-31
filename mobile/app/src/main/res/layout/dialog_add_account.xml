@@ -119,7 +119,8 @@
                 android:layout_height="wrap_content"
                 android:completionThreshold="1"
                 android:inputType="textCapCharacters"
-                android:minHeight="@dimen/min_touch_target" />
+                android:minHeight="@dimen/min_touch_target"
+                android:padding="@dimen/space_16" />
         </com.google.android.material.textfield.TextInputLayout>
 
         <com.google.android.material.textfield.TextInputLayout

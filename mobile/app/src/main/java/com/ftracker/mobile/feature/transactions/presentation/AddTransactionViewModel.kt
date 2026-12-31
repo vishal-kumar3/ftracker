@@ -44,18 +44,24 @@ data class AddTransactionUiState(
     val budgets: List<CategoryBudgetRow> = emptyList(),
     val isSaving: Boolean = false
 ) {
+    /** A move is between the user's own money; paying a card is a bill payment, so cards are left out. */
+    val moveAccounts: List<AccountEntity>
+        get() = accounts.filter { account -> account.kind != "CREDIT_CARD" }
+
     /** Null means Cash. Until the user picks, money received goes to the first bank account and a move starts from one. */
     val selectedAccountId: String?
         get() = when {
+            segment == AddTransactionSegment.MOVED ->
+                pickedAccountId?.takeIf { id -> isAccountPicked && moveAccounts.any { account -> account.id == id } }
+                    ?: firstBankId ?: moveAccounts.firstOrNull()?.id
             isAccountPicked -> pickedAccountId
             segment == AddTransactionSegment.RECEIVED -> firstBankId
-            segment == AddTransactionSegment.MOVED -> firstBankId ?: accounts.firstOrNull()?.id
             else -> null
         }
 
     /** Where a move goes. Until the user picks, the first account other than the source. */
     val selectedTransferToAccountId: String?
-        get() = pickedTransferToAccountId ?: accounts.firstOrNull { account -> account.id != selectedAccountId }?.id
+        get() = pickedTransferToAccountId ?: moveAccounts.firstOrNull { account -> account.id != selectedAccountId }?.id
 
     private val firstBankId: String?
         get() = accounts.firstOrNull { account -> account.kind == "BANK" }?.id

@@ -185,7 +185,7 @@
                 android:layout_marginTop="@dimen/space_8"
                 android:text="@string/addedit_transfer_from"
                 android:textAppearance="@style/TextAppearance.Ftracker.Label.M"
-                android:textColor="@color/card_on_ink_muted"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:visibility="gone" />
 
             <com.google.android.material.chip.ChipGroup
@@ -203,7 +203,7 @@
                 android:layout_marginTop="@dimen/space_8"
                 android:text="@string/addedit_transfer_to"
                 android:textAppearance="@style/TextAppearance.Ftracker.Label.M"
-                android:textColor="@color/card_on_ink_muted"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:visibility="gone" />
 
             <com.google.android.material.chip.ChipGroup

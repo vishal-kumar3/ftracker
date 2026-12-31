@@ -29,8 +29,8 @@ object CardDetailBankSummaryCalculator {
                     TransactionTags.decode(row.tagsJson).contains(MoneyInSignals.TAG_BILL_PAYMENT))
         }.sumOf { row -> row.amountMinor }
         val movedOutMinor: Long = countableRows.filter { row ->
-            val targetKind: String? = accountIdsByKind[row.transferCounterpartyAccountId]
-            row.type == "TRANSFER" && targetKind != null && targetKind != "CREDIT_CARD"
+            // A transfer marked without a destination still left this account.
+            row.type == "TRANSFER" && accountIdsByKind[row.transferCounterpartyAccountId] != "CREDIT_CARD"
         }.sumOf { row -> row.amountMinor }
         return CardDetailBankSummary(
             moneyInMinor = moneyInMinor,

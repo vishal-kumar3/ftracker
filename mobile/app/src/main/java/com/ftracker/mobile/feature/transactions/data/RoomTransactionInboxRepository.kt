@@ -172,6 +172,9 @@ class RoomTransactionInboxRepository(
         StatementPaymentLinker(database = database, accountDao = accountDao, transactionDao = dao, clock = clock)
     }
     private val counterpartyLearner: CounterpartyLearner by lazy { CounterpartyLearner(counterpartyDao, dao, database) }
+    // ponytail: in memory, so Undo only restores within this process, which outlives the toast.
+    private val debitsFiledAsTransfer: MutableMap<String, TransactionEntity> = java.util.concurrent.ConcurrentHashMap()
+    private val creditsAbsorbed: MutableMap<String, String> = java.util.concurrent.ConcurrentHashMap()
     override suspend fun countSimilarToCounterparty(counterpartyId: String): Int = counterpartyLearner.similar(counterpartyId).size
     override suspend fun applyCounterpartyToSimilar(counterpartyId: String): Int =
         counterpartyLearner.applyToSimilar(counterpartyId, clock.millis())
@@ -939,6 +942,34 @@ class RoomTransactionInboxRepository(
     }
 
     /**
+     * The user confirmed [debit] as a move to [targetId], so the receiving bank's alert still waiting in
+     * Inbox is the same money. Without this, approving it would add "money in" on top of the transfer.
+     */
+    private suspend fun absorbCreditLeg(debit: TransactionEntity, targetId: String) {
+        val sourceId: String = debit.accountId ?: return
+        val day: Pair<Long, Long> = StatementLineMatcher.istDayBounds(debit.occurredAtEpochMs)
+        val credits: List<TransferLeg> = dao.listPossibleDuplicateCandidates(
+            amountMinor = debit.amountMinor,
+            type = TransactionType.CREDIT.name,
+            fromEpochMs = day.first,
+            toEpochMs = day.second,
+            excludeId = debit.id
+        ).filter { row ->
+            row.accountId == targetId && !row.isReviewed && row.currencyCode == debit.currencyCode &&
+                row.possibleDuplicateOfId == null && TransactionTags.decode(row.tagsJson).isEmpty()
+        }.map { row ->
+            val payee: String? = factDao.findByAlertId(row.sourceAlertId)?.merchantRaw ?: row.merchantName
+            TransferLeg(row.id, targetId, payee, row.occurredAtEpochMs, row.isTimeUnknown)
+        }
+        val payee: String? = factDao.findByAlertId(debit.sourceAlertId)?.merchantRaw ?: debit.merchantName
+        val credit: TransferLeg = OwnTransferProposal.findPeer(
+            TransferLeg(debit.id, sourceId, payee, debit.occurredAtEpochMs, debit.isTimeUnknown),
+            credits
+        ) ?: return
+        if (reject(credit.transactionId)) creditsAbsorbed[debit.id] = credit.transactionId
+    }
+
+    /**
      * Remembers the payee when the user files a debit as an own-account move, and forgets it when they
      * change the kind back. [before] is the row as it was before the user's action.
      */
@@ -1125,6 +1156,12 @@ class RoomTransactionInboxRepository(
             approveAccountIfAllowed(accountId)
             relinkCardPayments(existing, dao.findTransactionById(update.transactionId))
             if (existing != null) syncOwnTransferLearning(existing)
+            if (existing?.isReviewed == false && existing.type == TransactionType.DEBIT.name &&
+                update.type == TransactionType.TRANSFER
+            ) {
+                debitsFiledAsTransfer[update.transactionId] = existing
+                update.transferCounterpartyAccountId?.let { targetId -> absorbCreditLeg(existing, targetId) }
+            }
             learnCounterparty(update.transactionId, update.categoryId)
             if (existing?.isReviewed == false) onUserApproved(update.transactionId)
         }
@@ -1266,6 +1303,19 @@ class RoomTransactionInboxRepository(
                 )
             }
             relinkCardPayments(row)
+            // Undo of "my own transfer": the Inbox row goes back to the debit it was.
+            debitsFiledAsTransfer.remove(transactionId)?.let { before ->
+                dao.setOwnTransfer(
+                    before.id,
+                    before.type,
+                    before.transferCounterpartyAccountId,
+                    before.tagsJson,
+                    before.counterpartyId,
+                    clock.millis()
+                )
+                syncOwnTransferLearning(row)
+            }
+            creditsAbsorbed.remove(transactionId)?.let { creditId -> unreject(creditId) }
         }
         return wasUnapproved
     }

@@ -29,6 +29,17 @@ class CardDetailBillCyclesTest {
     }
 
     @Test
+    fun transferWithNoDestinationStillCountsAsMovedOut(): Unit {
+        val outgoing: TransactionEntity = bankRow(id = "move-out", type = "TRANSFER", amountMinor = 1_500_000L)
+        val actual: CardDetailBankSummary = CardDetailBankSummaryCalculator.calculate(
+            monthRows = listOf(outgoing),
+            incomingTransfers = emptyList(),
+            accountIdsByKind = emptyMap()
+        )
+        assertEquals(1_500_000L, actual.movedOutMinor)
+    }
+
+    @Test
     fun billPaymentDebitAndCardTransferCountOnceAfterDuplicateFiltering(): Unit {
         val billDebit: TransactionEntity = bankRow(
             id = "bill-debit",

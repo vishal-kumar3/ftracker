@@ -313,7 +313,7 @@ class AddTransactionFragment : Fragment() {
         onPick: (String) -> Unit
     ): Unit {
         group.removeAllViews()
-        state.accounts.forEach { account ->
+        state.moveAccounts.forEach { account ->
             group.addPillChip(
                 account.displayName,
                 accountIconRes(account),

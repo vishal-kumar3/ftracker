@@ -106,6 +106,13 @@
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@id/dueTimelineContainer" />
 
+            <androidx.constraintlayout.widget.Barrier
+                android:id="@+id/cardsHeaderBarrier"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                app:barrierDirection="bottom"
+                app:constraint_referenced_ids="cardsSectionTitle,addAccountHeaderButton" />
+
             <TextView
                 android:id="@+id/combinedRewardsText"
                 android:layout_width="0dp"
@@ -116,7 +123,7 @@
                 android:visibility="gone"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@id/cardsSectionTitle" />
+                app:layout_constraintTop_toBottomOf="@id/cardsHeaderBarrier" />
 
             <include
                 android:id="@+id/emptyState"

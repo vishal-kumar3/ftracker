@@ -489,7 +489,7 @@ class HomeFragment : Fragment(), HomeNavigation {
             object : GestureDetector.SimpleOnGestureListener() {
                 override fun onFling(
                     downEvent: MotionEvent?,
-                    upEvent: MotionEvent?,
+                    upEvent: MotionEvent,
                     velocityX: Float,
                     velocityY: Float
                 ): Boolean {
