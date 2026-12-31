@@ -40,7 +40,7 @@ ConnectView ──connect──► App shell (rail / top bar + tabs)
                            ├─ ledger store (ledger.svelte.ts) — rows, accounts, statements, categories
                            └─ views (one per route)
                                 Home (HomeView)     → next bill, needs you, what changed, month bars, recent
-                                Inbox (InboxView)   → review of uncategorised spends (until Inbox lands)
+                                Inbox (InboxView)   → phone Inbox: card review, list, approve/discard/undo, duplicates, unreadable alerts (components/inbox/, lib/inbox/)
                                 Spends (LedgerView) → search/filter + categorize/delete
                                 Month (MonthView)   → Overview report for a month (until Month lands)
                                 Accounts (CardsView) → stack tiles + due timeline
