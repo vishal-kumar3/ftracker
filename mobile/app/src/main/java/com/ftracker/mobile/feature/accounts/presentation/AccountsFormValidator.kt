@@ -1,5 +1,6 @@
 package com.ftracker.mobile.feature.accounts.presentation
 
+import com.ftracker.mobile.feature.accounts.domain.CardLook
 import java.math.BigDecimal
 import java.math.RoundingMode
 
@@ -48,6 +49,11 @@ object AccountsFormValidator {
             return null
         }
         return trimmed.toIntOrNull()?.takeIf { day -> day in 1..31 }
+    }
+
+    /** The look used least by existing cards; the first in enum order wins ties, so a fresh card gets an unused look. */
+    fun preferredCardLook(usedLooks: List<CardLook>): CardLook {
+        return CardLook.entries.minBy { look -> usedLooks.count { used -> used == look } }
     }
 
     fun parseUsageMark(value: String, blankMeansOff: Boolean): Int? {

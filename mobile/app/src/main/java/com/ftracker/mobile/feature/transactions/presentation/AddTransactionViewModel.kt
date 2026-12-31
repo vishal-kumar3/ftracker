@@ -32,6 +32,7 @@ data class AddTransactionUiState(
     val merchantName: String = "",
     val pickedAccountId: String? = null,
     val isAccountPicked: Boolean = false,
+    val pickedTransferToAccountId: String? = null,
     val selectedCategoryId: String? = null,
     val occurredAtEpochMs: Long = System.currentTimeMillis(),
     val channel: TransactionChannel = TransactionChannel.UNKNOWN,
@@ -43,13 +44,21 @@ data class AddTransactionUiState(
     val budgets: List<CategoryBudgetRow> = emptyList(),
     val isSaving: Boolean = false
 ) {
-    /** Null means Cash. Until the user picks, money received goes to the first bank account. */
+    /** Null means Cash. Until the user picks, money received goes to the first bank account and a move starts from one. */
     val selectedAccountId: String?
         get() = when {
             isAccountPicked -> pickedAccountId
-            segment == AddTransactionSegment.RECEIVED -> accounts.firstOrNull { account -> account.kind == "BANK" }?.id
+            segment == AddTransactionSegment.RECEIVED -> firstBankId
+            segment == AddTransactionSegment.MOVED -> firstBankId ?: accounts.firstOrNull()?.id
             else -> null
         }
+
+    /** Where a move goes. Until the user picks, the first account other than the source. */
+    val selectedTransferToAccountId: String?
+        get() = pickedTransferToAccountId ?: accounts.firstOrNull { account -> account.id != selectedAccountId }?.id
+
+    private val firstBankId: String?
+        get() = accounts.firstOrNull { account -> account.kind == "BANK" }?.id
 }
 
 sealed interface AddTransactionEvent {
@@ -58,6 +67,7 @@ sealed interface AddTransactionEvent {
     data class SetAmount(val amountMinor: Long) : AddTransactionEvent
     data class SetMerchant(val merchantName: String) : AddTransactionEvent
     data class SetAccount(val accountId: String?) : AddTransactionEvent
+    data class SetTransferToAccount(val accountId: String) : AddTransactionEvent
     data class SetCategory(val categoryId: String?) : AddTransactionEvent
     data class SetDate(val occurredAtEpochMs: Long) : AddTransactionEvent
     data class SetChannel(val channel: TransactionChannel) : AddTransactionEvent
@@ -124,6 +134,9 @@ class AddTransactionViewModel(application: Application) : AndroidViewModel(appli
             is AddTransactionEvent.SetAccount -> mutableUiState.update { state ->
                 state.copy(pickedAccountId = event.accountId, isAccountPicked = true)
             }
+            is AddTransactionEvent.SetTransferToAccount -> mutableUiState.update { state ->
+                state.copy(pickedTransferToAccountId = event.accountId)
+            }
             is AddTransactionEvent.SetCategory -> mutableUiState.update { state ->
                 state.copy(selectedCategoryId = event.categoryId)
             }
@@ -175,7 +188,11 @@ class AddTransactionViewModel(application: Application) : AndroidViewModel(appli
             possibleDuplicateOfId = null,
             categoryId = categoryId,
             accountId = account?.id,
-            transferCounterpartyAccountId = null,
+            transferCounterpartyAccountId = if (state.segment == AddTransactionSegment.MOVED) {
+                state.selectedTransferToAccountId
+            } else {
+                null
+            },
             note = state.note.trim().ifBlank { null },
             tagsJson = TransactionTags.encode(kind.tags)
         )
@@ -197,6 +214,12 @@ class AddTransactionViewModel(application: Application) : AndroidViewModel(appli
             viewModelScope.launch { mutableEffects.emit(AddTransactionEffect.ValidationError(R.string.addedit_amount_required)) }
             return
         }
+        if (state.segment == AddTransactionSegment.MOVED &&
+            !AddEditFormats.isValidTransferPair(state.selectedAccountId, state.selectedTransferToAccountId)
+        ) {
+            viewModelScope.launch { mutableEffects.emit(AddTransactionEffect.ValidationError(R.string.addedit_transfer_pick_accounts)) }
+            return
+        }
         if (state.note.length > TransactionTags.MAX_NOTE_LENGTH) {
             viewModelScope.launch { mutableEffects.emit(AddTransactionEffect.ValidationError(R.string.addedit_note_too_long)) }
             return
@@ -213,14 +236,16 @@ class AddTransactionViewModel(application: Application) : AndroidViewModel(appli
             return
         }
         val account: AccountEntity? = state.accounts.firstOrNull { row -> row.id == state.selectedAccountId }
+        val isMove: Boolean = state.segment == AddTransactionSegment.MOVED
         val tags: List<String> = TransactionTags.normalize(kind.tags + rawTags)
         val create: ManualTransactionCreate = ManualTransactionCreate(
             amountMinor = state.amountMinor,
-            merchantName = state.merchantName.trim().ifBlank { null },
+            merchantName = if (isMove) null else state.merchantName.trim().ifBlank { null },
             type = kind.type,
             channel = state.channel,
             instrumentLastDigits = account?.lastDigits,
             accountId = account?.id,
+            transferCounterpartyAccountId = if (isMove) state.selectedTransferToAccountId else null,
             categoryId = categoryIdFor(state, kind),
             note = state.note.trim().ifBlank { null },
             tags = tags,

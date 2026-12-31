@@ -55,6 +55,11 @@ internal object AddEditFormats {
         return first.dropLast(1) + selectedId
     }
 
+    /** A move needs two accounts and they must differ; a null side is not picked yet. */
+    fun isValidTransferPair(fromAccountId: String?, toAccountId: String?): Boolean {
+        return fromAccountId != null && toAccountId != null && fromAccountId != toAccountId
+    }
+
     fun monthEffect(kind: EditTransactionKind): MonthEffect {
         return when (kind) {
             EditTransactionKind.EVERYDAY,

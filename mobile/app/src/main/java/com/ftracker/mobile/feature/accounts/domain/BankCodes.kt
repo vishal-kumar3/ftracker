@@ -1,7 +1,7 @@
 package com.ftracker.mobile.feature.accounts.domain
 
 object BankCodes {
-    private val codes: Set<String> = setOf(
+    val codes: Set<String> = setOf(
         "HDFC", "ICICI", "AXIS", "SBI", "SBIN", "KOTAK", "IDFC",
         "YES", "BOB", "PNB", "CANARA", "UNION", "INDUS", "AU", "SLICE"
     )
