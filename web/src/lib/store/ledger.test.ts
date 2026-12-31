@@ -1,6 +1,17 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { SyncApiError } from "../api/syncClient";
 import type { SyncTransaction } from "../api/types";
-import { ledger } from "./ledger.svelte";
+import { classifyFailure, ledger } from "./ledger.svelte";
+
+describe("classifyFailure", () => {
+  it("tells a wrong PIN, a lock, an unreachable phone and an ended session apart", () => {
+    expect(classifyFailure(new SyncApiError("PIN rejected", 401), false)).toBe("wrong-pin");
+    expect(classifyFailure(new SyncApiError("PIN rejected", 401), true)).toBe("session-ended");
+    expect(classifyFailure(new SyncApiError("locked", 429), false)).toBe("locked");
+    expect(classifyFailure(new TypeError("Failed to fetch"), false)).toBe("unreachable");
+    expect(classifyFailure(new SyncApiError("server", 500), true)).toBe("other");
+  });
+});
 
 describe("stale web save", () => {
   afterEach(() => vi.unstubAllGlobals());

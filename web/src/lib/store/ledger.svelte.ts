@@ -1,4 +1,5 @@
 import {
+  createTransaction,
   deleteAccount,
   deleteRewardEntry,
   fetchRewardEntries,
@@ -21,6 +22,7 @@ import {
   type Session,
 } from "../api/syncClient";
 import type {
+  CreateTransactionRequest,
   RewardKind,
   SyncAccount,
   SyncConflict,
@@ -37,12 +39,17 @@ import { navigate } from "../router";
 import { normalizeTags } from "../transactions/tags";
 
 const DELETE_DELAY_MS = 5000;
+/** The phone locks PIN attempts for 30 seconds after five wrong tries. */
+const PIN_LOCK_MS = 30_000;
 
 export type ToastState = {
   message: string;
   actionLabel?: string;
   onAction?: () => void;
 } | null;
+
+/** Why the web session is not connected. `null` means connected or never tried. */
+export type ConnectFailure = "wrong-pin" | "locked" | "unreachable" | "session-ended" | "other";
 
 class LedgerStore {
   session = $state<Session | null>(null);
@@ -58,6 +65,8 @@ class LedgerStore {
   isLoading = $state(false);
   lastSyncedAtEpochMs = $state<number | null>(null);
   error = $state<string | null>(null);
+  failure = $state<ConnectFailure | null>(null);
+  lockedUntilEpochMs = $state<number | null>(null);
   toast = $state<ToastState>(null);
   pendingDeletes = $state<Map<string, ReturnType<typeof setTimeout>>>(new Map());
 
@@ -138,6 +147,7 @@ class LedgerStore {
   async connect(baseUrl: string, pin: string): Promise<void> {
     this.isLoading = true;
     this.error = null;
+    this.failure = null;
     try {
       await getHealth(baseUrl);
       const session: Session = { baseUrl, pin };
@@ -148,6 +158,7 @@ class LedgerStore {
     } catch (err) {
       this.clearSession();
       this.error = describeError(err);
+      this.noteFailure(err, false);
       throw err;
     } finally {
       this.isLoading = false;
@@ -170,6 +181,12 @@ class LedgerStore {
     } finally {
       this.isLoading = false;
     }
+  }
+
+  /** Sets failure + lock time. A 401/429 during a live session means the phone ended it. */
+  private noteFailure(err: unknown, duringSession: boolean): void {
+    this.failure = classifyFailure(err, duringSession);
+    this.lockedUntilEpochMs = this.failure === "locked" ? Date.now() + PIN_LOCK_MS : null;
   }
 
   private async loadAll(session: Session): Promise<void> {
@@ -550,6 +567,21 @@ class LedgerStore {
     }
   }
 
+  /** Inserts a reviewed row on the phone (same as Home "Add a spend"). Throws on failure; nothing is kept locally. */
+  async addSpend(input: CreateTransactionRequest): Promise<void> {
+    const session = this.session;
+    if (session === null) {
+      throw new Error("Not connected to the phone.");
+    }
+    try {
+      await createTransaction(session, input);
+      await this.loadAll(session);
+    } catch (err) {
+      this.handleAuthError(err);
+      throw err;
+    }
+  }
+
   scheduleDelete(id: string): void {
     const session = this.session;
     const current = this.rows.get(id);
@@ -714,9 +746,25 @@ class LedgerStore {
 
   private handleAuthError(err: unknown): void {
     if (err instanceof SyncApiError && (err.status === 401 || err.status === 429)) {
+      const duringSession: boolean = this.session !== null;
       this.clearSession();
+      this.noteFailure(err, duringSession);
     }
   }
+}
+
+/** Pure: how a failed connect or live request should be shown. Network errors are plain TypeErrors. */
+export function classifyFailure(err: unknown, duringSession: boolean): ConnectFailure {
+  if (err instanceof SyncApiError) {
+    if (err.status === 429) {
+      return "locked";
+    }
+    if (err.status === 401) {
+      return duringSession ? "session-ended" : "wrong-pin";
+    }
+    return "other";
+  }
+  return err instanceof TypeError ? "unreachable" : "other";
 }
 
 /** Never retried on 409: a newer phone edit must win unless the user chooses otherwise. */
@@ -727,7 +775,7 @@ function mutateNewer(
   return mutate(Math.max(Date.now(), current.updatedAtEpochMs + 1));
 }
 
-function describeError(err: unknown): string {
+export function describeError(err: unknown): string {
   if (err instanceof SyncApiError) {
     if (err.status === 401) {
       return "PIN rejected. Copy the current PIN from Sync Mode on the phone.";

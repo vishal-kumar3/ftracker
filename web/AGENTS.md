@@ -8,19 +8,21 @@ Human docs: `README.md` (implementation). Design: `../docs/design-tokens.md`, `.
 
 ```text
 src/
-  App.svelte                 # shell, hash nav, connect
-  app.css                    # design tokens + shared primitives
+  App.svelte                 # shell (rail, top bar, bottom tabs), hash nav, connect gate
+  app.css                    # --p-/--c- (parity with mobile) + --v3- (web shell) tokens, Geist @font-face
   lib/
-    router.ts                # hash routes only
+    router.ts                # hash routes only; legacy hashes map to today's screens
     api/                     # syncClient.ts + types.ts (mirror phone JSON)
-    store/ledger.svelte.ts   # session, pull/push, toasts, delayed delete
+    store/ledger.svelte.ts   # session, failure kind, pull/push, toasts, delayed delete, addSpend
+    store/shellUi.svelte.ts  # app-wide UI state (Add a spend panel open)
     store/dashboardFilters.svelte.ts
     store/spendChoice.svelte.ts   # Overview comparison choice (localStorage, never synced)
-    analytics/               # pure spend / card / filter / search helpers
+    analytics/               # pure spend / card / filter / search / Home helpers (homeSummary.ts)
     statements/              # in-browser PDF/text parsers (no bytes to phone)
-    components/ds/           # 2026 redesign components; tokens and --comp-* only
-    components/*View.svelte  # one screen each
-    format/money.ts
+    components/ds/           # v3 design system: PageHeader, SpendRow, SidePanel, Dialog, UndoBar, Chip, Segmented, Select, EmptyState, ProgressBar, Skeleton, focusTrap; plus Button, Field, Switch, BudgetBar, Icon
+    components/AppRail.svelte, AppTabs.svelte, AddSpendPanel.svelte, ConnectView.svelte
+    components/*View.svelte  # one per route (see Routes); HomeView is the Home screen
+    format/money.ts, format/parseAmount.ts
     categories.ts            # built-in ids; catalogOptions() prefers phone GET /categories
     budgets/  rules/         # localStorage cache; persist to phone when connected
   gallery/                   # dev-only gallery; web/gallery.html, not in vite build
@@ -30,9 +32,11 @@ src/
 
 Hash-only so the SPA works from the phone’s Ktor static server (no History API):
 
-`overview` · `review` · `ledger` · `import` · `cards` · `cards/:accountId` · `budgets` · `rules` · `counterparties`
+`overview` (Home) · `inbox` (`review` redirects) · `ledger` · `ledger/month/:yyyy-mm` · `import` · `cards` · `cards/:accountId` · `organise` (`budgets` · `rules` · `categories` · `merchants` · `merchants/:id`) · `settings`
 
-Nav groups in `App.svelte`: **Work** (overview, review, ledger, import) and **Manage** (cards, budgets, rules, counterparties).
+Legacy hashes still work and are rewritten in place (no history entry): `review` → `inbox`, `budgets` / `rules` → `organise/…`, `counterparties[/:id]` → `organise/merchants[/:id]`. `canonicalizeLocation()` does the rewrite.
+
+Shell: at 900px and wider a left **rail** (Home, Inbox, Spends, Accounts, Organise, Settings, Add a spend, phone status with Refresh and Disconnect). Narrower, a sticky top bar (sync time, Organise, Settings) and bottom tabs (Home, Inbox, Spends, Accounts, round add button). `sectionFor(route)` picks the highlighted item. Each route renders one view file, so a screen owner edits only that file: `HomeView` (overview), `InboxView` (currently wraps `ReviewView`), `LedgerView` (ledger), `MonthView` (wraps `OverviewView`), `ImportView`, `CardsView`, `CardDetailView`, `OrganiseView` (tabs over `BudgetsView`, `RulesView`, `CategoriesView`, `CounterpartiesView`), `MerchantView`, `SettingsView`.
 
 ## Svelte / TS conventions
 
@@ -43,7 +47,7 @@ Nav groups in `App.svelte`: **Work** (overview, review, ledger, import) and **Ma
 - Reuse `app.css` classes (`.page`, `.panel`, `.btn-*`, `.chip`, `.data-table`, `.control`) and the `--p-` / `--c-` tokens. Do not add a CSS framework.
 - Page titles go through `PageHeader.svelte`.
 - Long lists: `lib/ui/paginate.ts` + `PaginationBar` (ledger 25, review 15/group, dues 10/group, rules 20).
-- Money: `formatInrMajor` / `formatInrFromMinor`. Tabular numerals via `.tabular` (IBM Plex Sans, `tabular-nums`).
+- Money: `formatInrMajor` / `formatInrFromMinor`; Home and the v3 shell show whole rupees with `formatInrWhole`. Tabular numerals via `.tabular` (Geist, `tabular-nums`).
 - New UI uses `components/ds/`. Style with tokens and `--comp-*` only. The gallery is dev-only at `/gallery.html` and is not part of `npm run build`. `ds/ds.test.ts` smoke-renders Amount and Switch with `svelte/server`. The BudgetBar over-state test compiles that component (`svelte/compiler`, `css: "external"`) and rejects a background rule on a bare `.over` selector; the rendered fill span must use `fill-over`.
 
 Overview comparison: `analytics/spendComparison.ts` mirrors the phone engine (`SpendComparison.compare`) and `analytics/spendChoice.ts` holds the persisted choice (Combined, one account, or a selected set of two or more approved accounts; `localStorage`, never synced from the phone); both are checked against `analytics/spendComparison.fixture.json`, which the Kotlin `SpendComparisonParityTest` also reads. Combined includes cash and unapproved-account rows; Selected keeps only those accounts. Selected defaults to the calendar month. Cause rows are gross by category and net by merchant, unlike `sumSpendByCategory`. `analytics/insightStrip.ts` (`pickInsights`) feeds `InsightStrip.svelte` (change, one-off, budget pace in Combined scope, card due, new habit, upcoming recurring; at most 5; budgets, statements, accounts, and the scope come in through `InsightContext`) and is checked against the fixture's `insights` section (a merchant with a `not_recurring` row is never recurring; `notRecurringTarget` picks the row to tag); change it with the phone's `InsightStrip` together. Change rules on both platforms together and run `npm test` under `TZ=UTC` and `TZ=America/Los_Angeles`.
@@ -52,7 +56,8 @@ Canonical store: `src/lib/store/ledger.svelte.ts`. Canonical API types: `src/lib
 
 ## Connect and session
 
-- `ConnectForm` stores last Sync URL in `localStorage` key `ftracker.sync.baseUrl`. **Never persist the PIN.**
+- `ConnectView` stores last Sync URL in `localStorage` key `ftracker.sync.baseUrl`. **Never persist the PIN.** The 4 PIN boxes live only in component state.
+- `ledger.failure` classifies why the session is not connected: `wrong-pin`, `locked` (+ `lockedUntilEpochMs`, 30 s), `unreachable` (network `TypeError`), `session-ended` (401/429 during a live session), `other`. Connect shows a notice per kind.
 - Same-origin (APK): default base URL is `window.location.origin` when the port is not `5173`.
 - Vite dev: user pastes `http://PHONE_IP:8080` + PIN. CORS on the phone allows `:5173`. Optional proxy: `VITE_SYNC_ORIGIN`.
 

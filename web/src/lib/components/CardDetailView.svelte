@@ -193,7 +193,7 @@
       <p class="section-hint">This card’s spend against your global category budgets.</p>
       {#if budgets.length === 0}
         <p class="section-hint">
-          <a href={hrefFor({ name: "budgets" })}>Set category budgets</a> to track burn on this card.
+          <a href={hrefFor({ name: "organise", tab: "budgets" })}>Set category budgets</a> to track burn on this card.
         </p>
       {:else}
         <BurnTable {burns} />

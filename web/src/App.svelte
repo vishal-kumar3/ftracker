@@ -1,287 +1,205 @@
 <script lang="ts">
-  import BudgetsView from "./lib/components/BudgetsView.svelte";
+  import { onMount } from "svelte";
+  import AddSpendPanel from "./lib/components/AddSpendPanel.svelte";
+  import AppRail from "./lib/components/AppRail.svelte";
+  import AppTabs from "./lib/components/AppTabs.svelte";
   import CardDetailView from "./lib/components/CardDetailView.svelte";
   import CardsView from "./lib/components/CardsView.svelte";
-  import ConnectForm from "./lib/components/ConnectForm.svelte";
+  import ConnectView from "./lib/components/ConnectView.svelte";
+  import HomeView from "./lib/components/HomeView.svelte";
   import ImportView from "./lib/components/ImportView.svelte";
+  import InboxView from "./lib/components/InboxView.svelte";
   import LedgerView from "./lib/components/LedgerView.svelte";
-  import OverviewView from "./lib/components/OverviewView.svelte";
-  import ReviewView from "./lib/components/ReviewView.svelte";
-  import RulesView from "./lib/components/RulesView.svelte";
-  import CounterpartiesView from "./lib/components/CounterpartiesView.svelte";
-  import Toast from "./lib/components/Toast.svelte";
-  import { hrefFor, readRoute, type Route } from "./lib/router";
+  import MerchantView from "./lib/components/MerchantView.svelte";
+  import MonthView from "./lib/components/MonthView.svelte";
+  import OrganiseView from "./lib/components/OrganiseView.svelte";
+  import SettingsView from "./lib/components/SettingsView.svelte";
+  import Button from "./lib/components/ds/Button.svelte";
+  import UndoBar from "./lib/components/ds/UndoBar.svelte";
+  import Icon from "./lib/components/ds/Icon.svelte";
+  import { formatClockTime } from "./lib/format/money";
+  import { canonicalizeLocation, hrefFor, sectionFor, type Route } from "./lib/router";
   import { ledger } from "./lib/store/ledger.svelte";
-  import { onMount } from "svelte";
+  import { shellUi } from "./lib/store/shellUi.svelte";
 
-  let baseUrl = $state(
-    typeof window !== "undefined" && window.location.port !== "5173"
-      ? window.location.origin
-      : ""
+  let baseUrl: string = $state(
+    typeof window !== "undefined" && window.location.port !== "5173" ? window.location.origin : "",
   );
-  let pin = $state("");
-  let route = $state<Route>(readRoute());
-  let isNavOpen = $state(false);
-
-  type NavItem = { name: Route["name"]; label: string; href: string };
-  type NavGroup = { id: string; label: string; items: NavItem[] };
-
-  const navGroups: NavGroup[] = [
-    {
-      id: "work",
-      label: "Work",
-      items: [
-        { name: "overview", label: "Overview", href: hrefFor({ name: "overview" }) },
-        { name: "review", label: "Review", href: hrefFor({ name: "review" }) },
-        { name: "ledger", label: "Ledger", href: hrefFor({ name: "ledger" }) },
-        { name: "import", label: "Import", href: hrefFor({ name: "import" }) },
-      ],
-    },
-    {
-      id: "manage",
-      label: "Manage",
-      items: [
-        { name: "cards", label: "Cards", href: hrefFor({ name: "cards" }) },
-        { name: "budgets", label: "Budgets", href: hrefFor({ name: "budgets" }) },
-        { name: "rules", label: "Rules", href: hrefFor({ name: "rules" }) },
-        { name: "counterparties", label: "Counterparties", href: hrefFor({ name: "counterparties" }) },
-      ],
-    },
-  ];
-
-  function isNavActive(name: Route["name"]): boolean {
-    if (name === "cards") {
-      return route.name === "cards" || route.name === "card";
-    }
-    return route.name === name;
-  }
-
-  function setNavOpen(next: boolean): void {
-    isNavOpen = next;
-    document.body.style.overflow = next ? "hidden" : "";
-  }
-
-  function closeNav(): void {
-    setNavOpen(false);
-  }
-
-  $effect(() => {
-    return () => {
-      document.body.style.overflow = "";
-    };
-  });
+  let route: Route = $state(canonicalizeLocation());
+  const section = $derived(sectionFor(route));
 
   function titleForRoute(current: Route): string {
     switch (current.name) {
       case "overview":
-        return "Overview";
-      case "review":
-        return "Review";
+        return "Home";
+      case "inbox":
+        return "Inbox";
       case "ledger":
-        return "Ledger";
+        return "Spends";
+      case "month":
+        return "Month";
       case "import":
         return "Import";
       case "cards":
-        return "Cards";
+        return "Accounts";
       case "card":
         return ledger.accountName(current.accountId) ?? "Card";
-      case "budgets":
-        return "Budgets";
-      case "rules":
-        return "Rules";
-      case "counterparties":
-        return "Counterparties";
+      case "organise":
+        return "Organise";
+      case "merchant":
+        return ledger.counterparties.find((item) => item.id === current.counterpartyId)?.displayName ?? "Merchant";
+      case "settings":
+        return "Settings";
     }
   }
 
   $effect(() => {
-    if (ledger.session === null) {
-      document.title = "Connect · Ftracker";
-      return;
-    }
-    document.title = `${titleForRoute(route)} · Ftracker`;
+    document.title = ledger.session === null ? "Connect · Ftracker" : `${titleForRoute(route)} · Ftracker`;
   });
 
   onMount(() => {
     const onHashChange = (): void => {
-      route = readRoute();
-      closeNav();
+      route = canonicalizeLocation();
       window.scrollTo(0, 0);
     };
-    const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === "Escape") {
-        closeNav();
-      }
-    };
     window.addEventListener("hashchange", onHashChange);
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      window.removeEventListener("hashchange", onHashChange);
-      window.removeEventListener("keydown", onKeyDown);
-    };
+    return () => window.removeEventListener("hashchange", onHashChange);
   });
+
+  function runToastAction(): void {
+    const action: (() => void) | undefined = ledger.toast?.onAction;
+    ledger.dismissToast();
+    action?.();
+  }
 </script>
 
+{#snippet screen()}
+  {#if route.name === "overview"}
+    <HomeView />
+  {:else if route.name === "inbox"}
+    <InboxView />
+  {:else if route.name === "ledger"}
+    <LedgerView />
+  {:else if route.name === "month"}
+    <MonthView />
+  {:else if route.name === "import"}
+    <ImportView />
+  {:else if route.name === "cards"}
+    <CardsView />
+  {:else if route.name === "card"}
+    <CardDetailView accountId={route.accountId} />
+  {:else if route.name === "organise"}
+    <OrganiseView tab={route.tab} />
+  {:else if route.name === "merchant"}
+    <MerchantView counterpartyId={route.counterpartyId} />
+  {:else}
+    <SettingsView />
+  {/if}
+{/snippet}
+
 {#if ledger.session === null}
-  <ConnectForm
+  <ConnectView
     bind:baseUrl
-    bind:pin
     isLoading={ledger.isLoading}
+    failure={ledger.failure}
     error={ledger.error}
-    onSubmit={async (nextUrl, nextPin) => {
-      await ledger.connect(nextUrl, nextPin);
-    }}
+    lockedUntilEpochMs={ledger.lockedUntilEpochMs}
+    onSubmit={(nextUrl: string, nextPin: string) => ledger.connect(nextUrl, nextPin)}
   />
 {:else}
   <a class="skip-link" href="#main-content">Skip to content</a>
-  <div class="shell" class:nav-open={isNavOpen} class:is-loading={ledger.isLoading}>
-    <div class="progress" aria-hidden={!ledger.isLoading}></div>
-    <header class="topbar">
-      <button
-        type="button"
-        class="menu btn btn-ghost"
-        aria-expanded={isNavOpen}
-        aria-controls="primary-nav"
-        onclick={() => setNavOpen(!isNavOpen)}
-      >
-        {isNavOpen ? "Close" : "Menu"}
-      </button>
-      <p class="brand">Ftracker</p>
-      <div class="top-actions">
-        <button
-          type="button"
-          class="btn btn-ghost"
-          onclick={() => void ledger.refresh()}
-          disabled={ledger.isLoading}
-        >
-          {ledger.isLoading ? "Refreshing…" : "Refresh"}
-        </button>
-      </div>
-    </header>
+  <div class="shell" class:is-loading={ledger.isLoading}>
+    <AppRail
+      active={section}
+      uncategorisedCount={ledger.pendingReview.length}
+      lastSyncedAtEpochMs={ledger.lastSyncedAtEpochMs}
+      unreachable={ledger.error !== null}
+      refreshing={ledger.isLoading}
+      onrefresh={() => void ledger.refresh()}
+      ondisconnect={() => ledger.clearSession()}
+      onaddspend={() => shellUi.openAddSpend()}
+    />
 
-    {#if isNavOpen}
-      <button type="button" class="scrim" aria-label="Close menu" onclick={closeNav}></button>
-    {/if}
+    <div class="column">
+      <header class="topbar">
+        <p class="brand">Ftracker</p>
+        <p class="sync">
+          <Icon name="monitor-smartphone" size="xs" />
+          {#if ledger.lastSyncedAtEpochMs !== null}Synced {formatClockTime(ledger.lastSyncedAtEpochMs)}{:else}Connected{/if}
+        </p>
+        <div class="top-links">
+          <a href={hrefFor({ name: "organise", tab: "budgets" })} aria-label="Organise">
+            <Icon name="sliders-horizontal" size="sm" />
+          </a>
+          <a href={hrefFor({ name: "settings" })} aria-label="Settings">
+            <Icon name="settings-2" size="sm" />
+          </a>
+        </div>
+      </header>
 
-    <aside id="primary-nav" aria-label="App navigation">
-      <p class="brand desktop-brand">Ftracker</p>
-      <nav aria-label="Primary">
-        {#each navGroups as group}
-          <div class="nav-group">
-            <p class="nav-label">{group.label}</p>
-            {#each group.items as item}
-              <a
-                href={item.href}
-                class:active={isNavActive(item.name)}
-                aria-current={isNavActive(item.name) ? "page" : undefined}
-                onclick={closeNav}
-              >
-                <span>{item.label}</span>
-                {#if item.name === "review" && ledger.pendingReview.length > 0}
-                  <span class="count">{ledger.pendingReview.length}</span>
-                {/if}
-                {#if item.name === "cards" && ledger.needsApprovalAccounts.length > 0}
-                  <span class="count">{ledger.needsApprovalAccounts.length}</span>
-                {/if}
-              </a>
-            {/each}
-          </div>
-        {/each}
-      </nav>
-      <div class="session">
-        {#if ledger.lastSyncedAtEpochMs !== null}
-          <p class="synced">
-            Synced {new Date(ledger.lastSyncedAtEpochMs).toLocaleTimeString("en-IN", {
-              hour: "2-digit",
-              minute: "2-digit",
-            })}
-          </p>
-        {/if}
-        <button
-          type="button"
-          class="btn btn-ghost session-btn"
-          onclick={() => void ledger.refresh()}
-          disabled={ledger.isLoading}
-        >
-          {ledger.isLoading ? "Refreshing…" : "Refresh"}
-        </button>
-        <button type="button" class="btn btn-ghost session-btn" onclick={() => ledger.clearSession()}>
-          Disconnect
-        </button>
-      </div>
-    </aside>
-
-    <main id="main-content" tabindex="-1">
-      <div class="page">
+      <main id="main-content" tabindex="-1">
         {#if ledger.error}
-          <p class="banner" role="alert">{ledger.error}</p>
+          <div class="banner" role="alert">
+            <div class="banner-text">
+              <p class="banner-title">Couldn't refresh from your phone</p>
+              <p class="banner-body">{ledger.error}. Nothing is lost.</p>
+            </div>
+            <Button variant="secondary" size="m" onclick={() => void ledger.refresh()}>Try again</Button>
+          </div>
         {/if}
-        {#if route.name === "overview"}
-          <OverviewView />
-        {:else if route.name === "review"}
-          <ReviewView />
-        {:else if route.name === "ledger"}
-          <LedgerView />
-        {:else if route.name === "import"}
-          <ImportView />
-        {:else if route.name === "cards"}
-          <CardsView />
-        {:else if route.name === "card"}
-          <CardDetailView accountId={route.accountId} />
-        {:else if route.name === "budgets"}
-          <BudgetsView />
-        {:else if route.name === "rules"}
-          <RulesView />
-        {:else}
-          <CounterpartiesView />
-        {/if}
-      </div>
-    </main>
+        {@render screen()}
+      </main>
+    </div>
   </div>
+
+  <AppTabs active={section} onaddspend={() => shellUi.openAddSpend()} />
+  <AddSpendPanel open={shellUi.addSpendOpen} onclose={() => shellUi.closeAddSpend()} />
 {/if}
 
-<Toast toast={ledger.toast} onDismiss={() => ledger.dismissToast()} />
+{#if ledger.toast}
+  {#key ledger.toast}
+    <UndoBar
+      message={ledger.toast.message}
+      actionLabel={ledger.toast.actionLabel}
+      onAction={ledger.toast.onAction ? runToastAction : undefined}
+      onDismiss={() => ledger.dismissToast()}
+    />
+  {/key}
+{/if}
 
 <style>
   .shell {
     position: relative;
     display: grid;
-    grid-template-columns: var(--nav-width) 1fr;
+    grid-template-columns: 232px minmax(0, 1fr);
     min-height: 100vh;
+    background: var(--v3-bg-base);
+    color: var(--v3-text-1);
   }
 
-  .progress {
+  .column {
+    min-width: 0;
+  }
+
+  .shell::before {
     position: fixed;
     top: 0;
     left: 0;
-    z-index: 80;
+    z-index: 90;
     width: 100%;
     height: 2px;
     background: transparent;
+    content: "";
     pointer-events: none;
-    opacity: 0;
-    transition: opacity var(--ease);
   }
 
-  .shell.is-loading .progress {
-    opacity: 1;
-    background: linear-gradient(
-      90deg,
-      transparent 0%,
-      var(--c-accent-default) 40%,
-      var(--c-accent-default) 60%,
-      transparent 100%
-    );
-    background-size: 40% 100%;
-    animation: progress-slide 1.1s linear infinite;
+  .shell.is-loading::before {
+    background: var(--v3-text-2);
   }
 
-  @keyframes progress-slide {
-    from {
-      background-position: -40% 0;
-    }
-    to {
-      background-position: 140% 0;
+  @media (prefers-reduced-motion: reduce) {
+    .shell.is-loading::before {
+      opacity: 0.6;
     }
   }
 
@@ -289,143 +207,47 @@
     display: none;
   }
 
-  .scrim {
-    display: none;
-  }
-
-  aside {
-    position: sticky;
-    top: 0;
-    display: flex;
-    flex-direction: column;
-    gap: calc(var(--space) * 2);
-    height: 100vh;
-    padding: calc(var(--space) * 3) calc(var(--space) * 2);
-    border-right: 1px solid var(--c-border-subtle);
-    background: var(--c-surface-raised);
-  }
-
-  .brand {
-    margin: 0;
-    color: var(--c-accent-default);
-    font-size: 1.25rem;
-    font-weight: 600;
-    letter-spacing: -0.02em;
-  }
-
-  .desktop-brand {
-    padding: 0 calc(var(--space) * 1.25);
-    margin-bottom: calc(var(--space) * 0.5);
-  }
-
-  nav {
-    display: grid;
-    gap: calc(var(--space) * 2);
-  }
-
-  .nav-group {
-    display: grid;
-    gap: calc(var(--space) * 0.35);
-  }
-
-  .nav-label {
-    margin: 0;
-    padding: 0 calc(var(--space) * 1.25);
-    color: var(--c-text-secondary);
-    font-size: 0.7rem;
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-  }
-
-  nav a {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    width: 100%;
-    min-height: 40px;
-    padding: calc(var(--space) * 1) calc(var(--space) * 1.25);
-    border-left: 2px solid transparent;
-    border-radius: var(--radius-xs);
-    color: inherit;
-    text-decoration: none;
-    transition: background-color var(--ease), color var(--ease), border-color var(--ease);
-  }
-
-  nav a:hover {
-    background: color-mix(in srgb, var(--c-accent-default) 8%, transparent);
-  }
-
-  nav a.active {
-    border-left-color: var(--c-accent-default);
-    background: color-mix(in srgb, var(--c-accent-default) 14%, transparent);
-    color: var(--c-accent-default);
-    font-weight: 500;
-  }
-
-  .count {
-    min-width: 1.4rem;
-    padding: 0.1rem 0.4rem;
-    border-radius: 999px;
-    background: var(--c-surface-sunken);
-    color: var(--c-text-primary);
-    font-size: 0.75rem;
-    font-weight: 500;
-    text-align: center;
-  }
-
-  nav a.active .count {
-    background: color-mix(in srgb, var(--c-accent-default) 22%, transparent);
-    color: var(--c-accent-default);
-  }
-
-  .session {
-    margin-top: auto;
-    display: grid;
-    gap: calc(var(--space) * 0.25);
-    padding-top: calc(var(--space) * 2);
-    border-top: 1px solid var(--c-border-subtle);
-  }
-
-  .synced {
-    margin: 0 0 calc(var(--space) * 0.5);
-    padding: 0 calc(var(--space) * 0.75);
-    color: var(--c-text-secondary);
-    font-size: 0.75rem;
-  }
-
-  .session-btn {
-    justify-content: flex-start;
-    width: 100%;
-  }
-
   main {
     min-width: 0;
-    padding: var(--page-pad-y) var(--page-pad-x);
-    padding-bottom: max(var(--page-pad-y), env(safe-area-inset-bottom, 0px));
+    padding: var(--space-32);
+    padding-bottom: var(--space-32);
   }
 
   .banner {
-    margin: 0 0 calc(var(--space) * 2);
-    padding: calc(var(--space) * 1.5);
-    border: 1px solid color-mix(in srgb, var(--c-status-overdue) 35%, transparent);
-    border-radius: var(--radius-xs);
-    background: color-mix(in srgb, var(--c-status-overdue) 8%, var(--c-surface-raised));
-    color: var(--c-status-overdue);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-16);
+    margin-bottom: var(--space-24);
+    padding: var(--space-16) var(--space-20);
+    border-radius: var(--radius-lg);
+    background: var(--v3-state-attention-bg);
+    color: var(--v3-state-attention);
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .shell.is-loading .progress {
-      animation: none;
-      background: var(--c-accent-default);
-      background-size: 100% 100%;
-    }
+  .banner-text {
+    display: grid;
+    gap: var(--space-4);
+    min-width: 0;
   }
 
-  @media (max-width: 900px) {
+  .banner-title,
+  .banner-body {
+    margin: 0;
+  }
+
+  .banner-title {
+    font: var(--v3-type-label-l);
+  }
+
+  .banner-body {
+    color: var(--v3-text-1);
+    font: var(--v3-type-body-s);
+  }
+
+  @media (max-width: 899px) {
     .shell {
-      grid-template-columns: 1fr;
-      grid-template-rows: auto 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
 
     .topbar {
@@ -433,66 +255,49 @@
       top: 0;
       z-index: 30;
       display: grid;
-      grid-template-columns: auto 1fr auto;
-      gap: var(--space);
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      gap: var(--space-12);
       align-items: center;
-      padding: calc(var(--space) * 1.25) var(--page-pad-x);
-      border-bottom: 1px solid var(--c-border-subtle);
-      background: color-mix(in srgb, var(--c-surface-raised) 92%, transparent);
-      backdrop-filter: blur(8px);
+      min-height: calc(var(--space-48) + var(--space-8));
+      padding: var(--space-8) var(--space-16);
+      border-bottom: 1px solid var(--v3-line-soft);
+      background: var(--v3-surface-1);
     }
 
-    .topbar .brand {
-      font-size: 1.1rem;
-      text-align: center;
+    .brand {
+      margin: 0;
+      font: var(--v3-type-title-m);
+      letter-spacing: var(--v3-track-title-m);
     }
 
-    .menu {
-      justify-self: start;
+    .sync {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-4);
+      margin: 0;
+      color: var(--v3-text-2);
+      font: var(--v3-type-body-s);
+      white-space: nowrap;
     }
 
-    .top-actions {
-      justify-self: end;
+    .top-links {
+      display: flex;
+      gap: var(--space-4);
     }
 
-    .desktop-brand,
-    aside .session .session-btn:first-of-type {
-      display: none;
-    }
-
-    .scrim {
-      display: block;
-      position: fixed;
-      inset: 0;
-      z-index: 40;
-      border: none;
-      background: color-mix(in srgb, var(--c-text-primary) 35%, transparent);
-      min-height: unset;
-    }
-
-    aside {
-      position: fixed;
-      top: 0;
-      left: 0;
-      z-index: 50;
-      width: min(18rem, 86vw);
-      height: 100vh;
-      transform: translateX(-105%);
-      transition: transform var(--ease);
-      box-shadow: none;
-    }
-
-    .shell.nav-open aside {
-      transform: translateX(0);
-      box-shadow: 8px 0 24px color-mix(in srgb, var(--c-text-primary) 18%, transparent);
-    }
-
-    aside .session {
+    .top-links a {
       display: grid;
+      place-items: center;
+      width: var(--space-48);
+      height: var(--space-48);
+      border-radius: var(--radius-full);
+      color: var(--v3-text-1);
     }
 
     main {
-      padding-top: calc(var(--space) * 2.5);
+      padding: var(--space-16);
+      padding-bottom: calc(var(--space-64) + var(--space-32) + env(safe-area-inset-bottom, 0px));
     }
   }
 </style>

@@ -25,7 +25,9 @@ Semantic colours alias primitives, exactly like Figma. Android swaps them with `
 | Text styles | 20 | `TextAppearance.Ftracker.*` in `values/styles.xml` | `.text-*` in `app.css` |
 | Elevation | 3 (web) | none (see Unmapped) | `--elevation-1..3` |
 
-Fonts are bundled for offline use. Android uses Geist (400, 500, 600) in `res/font/geist_*.ttf` (`geist.xml`), under SIL OFL in `assets/licenses/OFL-Geist.txt`. Geist has no italic, so `Display.Italic` is Medium upright. Web still bundles IBM Plex Sans and Instrument Serif in `web/public/fonts/*.woff2` with their licenses.
+Fonts are bundled for offline use. Android and web both use Geist (400, 500, 600) under SIL OFL (`assets/licenses/OFL-Geist.txt`, `web/public/fonts/OFL-Geist.txt`). Geist has no italic, so `Display.Italic` is Medium upright. The web bundles Geist as two subsets (Latin and Latin Extended, which holds ₹) and keeps Instrument Serif for display headings; IBM Plex is gone.
+
+The web v3 shell (`--v3-*` in `app.css`: Figma "v3 Color" plus the Geist text styles) is web-only for now. The parity test covers only `--p-`/`--c-` against `colors.xml`, so `--v3-*` names are outside it. `web/src/v3Tokens.test.ts` checks that every v3 colour resolves in both modes and that text pairs keep AA contrast.
 
 ## Type
 

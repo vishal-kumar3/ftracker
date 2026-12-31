@@ -225,7 +225,7 @@
       <p class="compare">{momCopy()}</p>
       {#if bounds.usingFallback}
         <p class="cta">
-          <a class="link" href={hrefFor({ name: "budgets" })}>Set category budgets to track burn.</a>
+          <a class="link" href={hrefFor({ name: "organise", tab: "budgets" })}>Set category budgets to track burn.</a>
         </p>
       {/if}
     {/if}
