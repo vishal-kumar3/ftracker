@@ -73,7 +73,16 @@ class CardDetailFragment : Fragment() {
         val state: CardDetailUiState = viewModel.uiState.value
         val otherId: String? =
             if (row.accountId == state.account?.id) row.transferCounterpartyAccountId else row.accountId
-        state.accounts.firstOrNull { account -> account.id == otherId }?.displayName
+        val otherName: String? = state.accounts.firstOrNull { account -> account.id == otherId }?.displayName
+        val isIncoming: Boolean = row.accountId != state.account?.id
+        when {
+            otherName != null && isIncoming ->
+                getString(R.string.card_detail_transfer_in_from, otherName)
+            otherName != null ->
+                getString(R.string.card_detail_transfer_out_to, otherName)
+            isIncoming -> getString(R.string.card_detail_transfer_in)
+            else -> getString(R.string.card_detail_transfer_out)
+        }
     }
     private val activityAdapter: CardDetailActivityAdapter = CardDetailActivityAdapter(
         onClick = ::showActivityEditDialog,
@@ -321,6 +330,12 @@ class CardDetailFragment : Fragment() {
                 R.drawable.ic_arrow_down_left,
                 MoneyFormats.formatAbsolute(state.bankMoneyInMinor, account.currencyCode)
             )
+            viewBinding.bankMovedInRow.bindValue(
+                R.string.card_detail_bank_moved_in_row,
+                R.string.card_detail_bank_transfers_hint,
+                R.drawable.ic_arrow_down_left,
+                MoneyFormats.formatAbsolute(state.bankMovedInMinor, account.currencyCode)
+            )
             viewBinding.bankSpentRow.bindValue(
                 R.string.card_detail_bank_spent_row,
                 null,
@@ -516,7 +531,6 @@ class CardDetailFragment : Fragment() {
     ): Unit {
         val selected: CardDetailBillSelection? = state.selectedBill
         val statement: CardStatementEntity? = selected?.option?.statement
-        viewBinding.paymentProgressCard.isVisible = statement != null
         if (statement != null) {
             val paid: String = MoneyFormats.formatAbsolute(statement.paidMinor, account.currencyCode)
             val total: String = MoneyFormats.formatAbsolute(statement.totalDueMinor, account.currencyCode)
@@ -540,8 +554,14 @@ class CardDetailFragment : Fragment() {
         viewBinding.paymentHistoryTitle.isVisible = paymentHistory.isNotEmpty()
         val isNothingPaid: Boolean = paymentHistory.isEmpty() && (statement == null || statement.paidMinor <= 0L)
         viewBinding.paymentEmptyCard.isVisible = isNothingPaid
+        viewBinding.paymentProgressCard.isVisible = statement != null && !isNothingPaid
         if (isNothingPaid) {
-            viewBinding.paymentProgressCard.isVisible = false
+            viewBinding.paymentEmptyTitle.setText(
+                if (statement == null) R.string.card_detail_no_bill_to_pay_yet else R.string.card_detail_no_payment_yet
+            )
+            viewBinding.paymentHint.setText(
+                if (statement == null) R.string.card_detail_payment_hint_no_bill else R.string.card_detail_payment_hint
+            )
         }
         viewBinding.statementsEmptyText.isVisible = state.statements.isEmpty()
         viewBinding.statementsList.isVisible = state.statements.isNotEmpty()
