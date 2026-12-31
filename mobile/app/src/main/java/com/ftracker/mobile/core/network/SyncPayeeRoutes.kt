@@ -177,7 +177,7 @@ internal fun Route.syncPayeeRoutes(context: SyncContext): Unit {
             val body: SyncMergeUndo = call.receive()
             (listOf(body.fromId, body.intoId) + body.identifierIds + body.transactionIds)
                 .forEach { requireValidUuid(it) }
-            if (payees.find(body.fromId)?.deletedAtEpochMs == null) {
+            if (payees.findAnyState(body.fromId)?.deletedAtEpochMs == null) {
                 return@post call.respondRejected("not_merged")
             }
             payees.undoMerge(

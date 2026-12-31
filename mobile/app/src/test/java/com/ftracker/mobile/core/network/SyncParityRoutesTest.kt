@@ -151,6 +151,7 @@ class SyncParityRoutesTest {
         serve(
             repository = stub(
                 "findTransaction" to { _ -> row() },
+                "observeInbox" to { _ -> flowOf(listOf(inboxItem())) },
                 "creditCardNeedingLimit" to { _ -> otherId },
                 "setCreditLimit" to { args -> calls.add("limit ${args[1]}"); true },
                 "approve" to { _ -> calls.add("approve"); true }
@@ -168,6 +169,101 @@ class SyncParityRoutesTest {
             )
             assertEquals(listOf("limit 900000", "approve"), calls)
         }
+    }
+
+    private fun inboxItem(
+        counterpartyAccountId: String? = null,
+        categoryId: String? = null
+    ): TransactionInboxItem = TransactionInboxItem(
+        alertId = otherId, transactionId = id, sourcePackage = "bank.app", title = "AXISBK",
+        text = "Rs 50 debited", postedAtEpochMs = 1L, sourceBankCode = "AXIS", type = TransactionType.DEBIT,
+        amountMinor = 5_000L, currencyCode = "INR", channel = null, instrumentLastDigits = "1234",
+        merchantName = "Kirana", reference = null, confidence = 0.9, isReviewed = false,
+        isPossibleDuplicate = false, hasParsedTransaction = true, categoryId = categoryId,
+        accountId = otherId, transferCounterpartyAccountId = counterpartyAccountId
+    )
+
+    @Test
+    fun approvingAProposedTransferSavesItAsOneLikeThePhone(): Unit {
+        var limitNeeded: Boolean = false
+        val saved: MutableList<TransactionCandidateUpdate> = mutableListOf()
+        serve(
+            repository = stub(
+                "findTransaction" to { _ -> row() },
+                "observeInbox" to { _ -> flowOf(listOf(inboxItem(counterpartyAccountId = id))) },
+                "creditCardNeedingLimit" to { _ -> otherId.takeIf { limitNeeded } },
+                "setCreditLimit" to { _ -> true },
+                "editAndApprove" to { args -> saved.add(args[0] as TransactionCandidateUpdate) }
+            )
+        ) {
+            val path: String = "/api/v1/inbox/$id/approve"
+            assertEquals(HttpStatusCode.OK, send(path, """{"updatedAtEpochMs":101}""").status)
+            limitNeeded = true
+            assertEquals(
+                HttpStatusCode.OK,
+                send(path, """{"updatedAtEpochMs":101,"creditLimitMinor":900000}""").status
+            )
+            assertEquals(
+                List(2) { TransactionType.TRANSFER to listOf("own_transfer") },
+                saved.map { it.type to it.tags }
+            )
+            assertEquals(id, saved.first().transferCounterpartyAccountId)
+        }
+    }
+
+    @Test
+    fun approveFilesUnderTheSuggestedCategoryWhenNoneIsSent(): Unit {
+        var filedAs: Any? = null
+        serve(
+            repository = stub(
+                "findTransaction" to { _ -> row() },
+                "observeInbox" to { _ -> flowOf(listOf(inboxItem(categoryId = "groceries"))) },
+                "creditCardNeedingLimit" to { _ -> null },
+                "approve" to { args -> filedAs = args[1]; true }
+            )
+        ) {
+            send("/api/v1/inbox/$id/approve", """{"updatedAtEpochMs":101}""")
+            assertEquals("groceries", filedAs)
+        }
+    }
+
+    @Test
+    fun mergeUndoFindsTheDeletedPayee(): Unit {
+        var deletedAt: Long? = 100L
+        var undone: Boolean = false
+        val payees: CounterpartyRepository = stub(
+            // As in Room: find() hides deleted rows.
+            "find" to { _ -> null },
+            "findAnyState" to { _ ->
+                CounterpartyEntity(
+                    id = id, kind = "MERCHANT", displayName = "Kirana", defaultCategoryId = null,
+                    ownAccountId = null, createdAtEpochMs = 1L, updatedAtEpochMs = 100L, deletedAtEpochMs = deletedAt
+                )
+            },
+            "undoMerge" to { _ -> undone = true; true }
+        )
+        serve(parity = SyncParityDependencies(counterparties = payees)) {
+            val body: String = """{"fromId":"$id","intoId":"$otherId","identifierIds":[],""" +
+                """"transactionIds":[],"didOptOutTarget":false}"""
+            assertEquals(HttpStatusCode.NoContent, send("/api/v1/payees/merge/undo", body).status)
+            assertEquals(true, undone)
+            deletedAt = null
+            assertContains(send("/api/v1/payees/merge/undo", body).bodyAsText(), "not_merged")
+        }
+    }
+
+    @Test
+    fun legacyAccountPutCannotApproveACardWithoutALimit(): Unit = serve(
+        accounts = stub("listActiveAccounts" to { _ -> listOf(account().copy(isApproved = false)) })
+    ) {
+        val response: HttpResponse = client.put("/api/v1/accounts/$otherId") {
+            authorized(
+                """{"displayName":"Card","creditLimitMinor":null,"rewardBaseBps":null,""" +
+                    """"rewardCategoryJson":null,"colorHex":null,"isArchived":false,"isApproved":true,""" +
+                    """"updatedAtEpochMs":101}"""
+            )
+        }
+        assertEquals(HttpStatusCode.BadRequest, response.status)
     }
 
     @Test

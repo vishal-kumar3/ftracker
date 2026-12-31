@@ -37,6 +37,8 @@ export type InboxItem = {
   transferCounterpartyAccountId: string | null;
   /** Approving as-is files it as a transfer to `transferCounterpartyAccountId`. */
   isProposedTransfer: boolean;
+  /** An own-account move: approving files it as a transfer. */
+  isTransfer: boolean;
   isTimeUnknown: boolean;
   tags: string[];
   note: string | null;
@@ -81,7 +83,9 @@ export function fetchApprovalPreview(session: Session, id: string, categoryId: s
 
 /**
  * Also the way to "keep" a possible duplicate. Rejects with `credit_limit_required` (+ `accountId`); retry
- * with `creditLimitMinor`. To edit and approve, use `editTransaction` from `./spends`.
+ * with `creditLimitMinor`. A null `categoryId` uses the suggestion; transfers are filed as transfers. For bulk
+ * approve, call this per row and skip `isTransfer` and `isPossibleDuplicate` rows, as the phone does.
+ * To edit and approve, use `editTransaction` from `./spends`.
  */
 export function approveInboxItem(
   session: Session,

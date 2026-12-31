@@ -9,6 +9,8 @@ import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
 interface CounterpartyRepository {
     suspend fun listLive(): List<CounterpartyEntity>
     suspend fun find(id: String): CounterpartyEntity?
+    /** Like [find], but also returns a soft-deleted (merged away) row. */
+    suspend fun findAnyState(id: String): CounterpartyEntity?
     suspend fun listIdentifiers(counterpartyId: String): List<CounterpartyIdentifierEntity>
     suspend fun listTransactions(counterpartyId: String): List<TransactionEntity>
     suspend fun merge(fromId: String, intoId: String): MergeUndo?

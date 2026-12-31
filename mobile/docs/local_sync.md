@@ -296,7 +296,7 @@ Rules shared by the routes:
 | --- | --- |
 | `GET /api/v1/inbox` | Unreviewed parsed candidates with bank message, confidence, parse reasons, duplicate twin, suggested category, `creditLimitAccountId`, `needsAccountChoice`; plus `rankedCategoryIds` |
 | `GET /api/v1/inbox/{id}/preview?categoryId=` | Month spend and budget after approving, category streak |
-| `POST /api/v1/inbox/{id}/approve` | `{ categoryId?, creditLimitMinor?, updatedAtEpochMs }`. `credit_limit_required` until a limit is sent |
+| `POST /api/v1/inbox/{id}/approve` | `{ categoryId?, creditLimitMinor?, updatedAtEpochMs }`. `credit_limit_required` until a limit is sent. No `categoryId` files under the suggestion; own transfers (`isTransfer`) file as transfers. The phone's bulk approve skips transfers and possible duplicates |
 | `POST /api/v1/inbox/{id}/discard`, `/restore` | Discard (also "Same spend") and its undo |
 | `POST /api/v1/inbox/{id}/unapprove` | Reviewed row back to Inbox |
 | `POST /api/v1/inbox/{id}/not-duplicate`, `/duplicate-restore` | Clear the flag; undo with `duplicateOfId` |

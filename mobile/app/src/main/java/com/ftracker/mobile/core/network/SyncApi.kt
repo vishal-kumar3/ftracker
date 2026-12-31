@@ -38,6 +38,7 @@ import com.ftracker.mobile.feature.transactions.domain.CounterpartySyncPage
 import com.ftracker.mobile.feature.transactions.domain.TransactionTags
 import com.ftracker.mobile.feature.home.domain.PeriodSpend
 import com.ftracker.mobile.feature.accounts.domain.HandPayment
+import com.ftracker.mobile.feature.accounts.domain.AccountApproval
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
@@ -401,6 +402,14 @@ fun Application.configureSyncApi(
                     require(request.displayName.isNotBlank()) { "displayName must not be blank" }
                     val statementDay: Int? = statementDayEdit(body)
                     validateIncomingTimestamp(request.updatedAtEpochMs, clock)
+                    // The phone never approves a credit card without its limit.
+                    if (request.isApproved) {
+                        val current = accountRepository.listActiveAccounts().firstOrNull { it.id == accountId }
+                        require(
+                            current == null || current.isApproved ||
+                                AccountApproval.canApprove(current.kind, request.creditLimitMinor)
+                        ) { "a credit card needs a credit limit above 0" }
+                    }
                     call.respondMutation(
                         transactionId = accountId,
                         result = accountRepository.updateAccountIfNewer(

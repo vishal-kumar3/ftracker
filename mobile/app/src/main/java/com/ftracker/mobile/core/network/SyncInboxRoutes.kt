@@ -11,6 +11,7 @@ import com.ftracker.mobile.feature.transactions.domain.ApprovalPreview
 import com.ftracker.mobile.feature.transactions.domain.CategoryUsage
 import com.ftracker.mobile.feature.transactions.domain.CategoryUsageRanking
 import com.ftracker.mobile.feature.transactions.domain.LimitApproval
+import com.ftracker.mobile.feature.transactions.domain.TransactionCandidateUpdate
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
 import com.ftracker.mobile.feature.transactions.domain.categoryStreak
 import com.ftracker.mobile.feature.transactions.domain.saveLimitAndFile
@@ -62,6 +63,8 @@ data class SyncInboxItemResponse(
     val accountDisplayName: String?,
     val transferCounterpartyAccountId: String?,
     val isProposedTransfer: Boolean,
+    /** An own-account move: approving files it as a transfer, and bulk approve skips it. */
+    val isTransfer: Boolean,
     val isTimeUnknown: Boolean,
     val tags: List<String>,
     val note: String?,
@@ -163,7 +166,19 @@ internal fun Route.syncInboxRoutes(context: SyncContext): Unit {
             val categoryId: String? = validCategoryId(body.categoryId)
             val row: TransactionEntity = call.writableRow(context, id, body.updatedAtEpochMs, RowState.PENDING)
                 ?: return@post
-            if (!call.fileWithLimit(context, row, body.creditLimitMinor, categoryId)) {
+            val item: TransactionInboxItem = context.repository.observeInbox().first()
+                .firstOrNull { candidate -> candidate.transactionId == id }
+                ?: return@post call.respondRejected("not_in_inbox")
+            // The phone files under the suggestion when nothing else is picked, and learns the payee from it.
+            val filedAs: String? = categoryId ?: suggestedCategoryId(item, context.rules.listRules())
+            // As on the phone, a transfer (proposed ones too) files through the edit path, never as spend.
+            val edit: TransactionCandidateUpdate? = if (OwnTransfers.isTransfer(item)) {
+                OwnTransfers.transferUpdate(item, filedAs)
+                    ?: return@post call.respondRejected("approve_failed")
+            } else {
+                null
+            }
+            if (!call.fileWithLimit(context, row, body.creditLimitMinor, filedAs, edit)) {
                 return@post
             }
             call.respondRowVersion(context, id)
@@ -253,8 +268,7 @@ private suspend fun SyncContext.inboxResponse(): SyncInboxResponse {
         item.toResponse(
             updatedAtEpochMs = row?.updatedAtEpochMs ?: 0L,
             duplicateOfId = row?.possibleDuplicateOfId.takeIf { item.isPossibleDuplicate },
-            suggestedCategoryId = item.categoryId
-                ?: MerchantRuleMatcher.matchCategory(item.merchantName, merchantRules),
+            suggestedCategoryId = suggestedCategoryId(item, merchantRules),
             creditLimitAccountId = repository.creditCardNeedingLimit(id)
         )
     }
@@ -266,6 +280,9 @@ private suspend fun SyncContext.inboxResponse(): SyncInboxResponse {
         rankedCategoryIds = CategoryUsageRanking.rank(categories.listCategories(), usage).map { it.id }
     )
 }
+
+private fun suggestedCategoryId(item: TransactionInboxItem, rules: List<MerchantRuleRow>): String? =
+    item.categoryId ?: MerchantRuleMatcher.matchCategory(item.merchantName, rules)
 
 private fun TransactionInboxItem.toResponse(
     updatedAtEpochMs: Long,
@@ -306,6 +323,7 @@ private fun TransactionInboxItem.toResponse(
     accountDisplayName = accountDisplayName,
     transferCounterpartyAccountId = transferCounterpartyAccountId,
     isProposedTransfer = OwnTransfers.isProposal(this),
+    isTransfer = OwnTransfers.isTransfer(this),
     isTimeUnknown = isTimeUnknown,
     tags = tags,
     note = note,
@@ -351,11 +369,17 @@ private suspend fun ApplicationCall.fileWithLimit(
     context: SyncContext,
     row: TransactionEntity,
     creditLimitMinor: Long?,
-    categoryId: String?
+    categoryId: String?,
+    edit: TransactionCandidateUpdate?
 ): Boolean {
     val accountId: String? = context.repository.creditCardNeedingLimit(row.id)
     if (accountId == null) {
-        if (context.repository.approve(row.id, categoryId)) {
+        val filed: Boolean = if (edit != null) {
+            context.repository.editAndApprove(edit)
+        } else {
+            context.repository.approve(row.id, categoryId)
+        }
+        if (filed) {
             return true
         }
         respondRejected("approve_failed")
@@ -370,7 +394,7 @@ private suspend fun ApplicationCall.fileWithLimit(
         transactionId = row.id,
         limitMinor = creditLimitMinor,
         categoryId = categoryId,
-        edit = null,
+        edit = edit,
         isPossibleDuplicate = row.possibleDuplicateOfId != null
     )
     return respondLimitFailure(result, accountId)
