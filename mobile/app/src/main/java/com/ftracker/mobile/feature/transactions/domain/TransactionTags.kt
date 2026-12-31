@@ -4,6 +4,7 @@ import com.ftracker.mobile.core.transactions.MoneyInSignals
 import com.ftracker.mobile.feature.insights.domain.MoneyKindTags
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import java.util.concurrent.ConcurrentHashMap
 
 object TransactionTags {
     private val json: Json = Json { ignoreUnknownKeys = true }
@@ -35,9 +36,18 @@ object TransactionTags {
         if (tagsJson.isNullOrBlank()) {
             return emptyList()
         }
-        return runCatching { normalize(json.decodeFromString<List<String>>(tagsJson)) }
+        // Ledger scans decode every row several times; only a few distinct strings exist.
+        decoded[tagsJson]?.let { cached -> return cached }
+        val tags: List<String> = runCatching { normalize(json.decodeFromString<List<String>>(tagsJson)) }
             .getOrDefault(emptyList())
+        if (decoded.size < MAX_CACHED) {
+            decoded[tagsJson] = tags
+        }
+        return tags
     }
+
+    private val decoded: ConcurrentHashMap<String, List<String>> = ConcurrentHashMap()
+    private const val MAX_CACHED: Int = 512
 
     /** Tags the app sets itself. Screens never show or let the user type over them, but must save them back. */
     fun isInternal(tag: String): Boolean = tag in INTERNAL_TAGS

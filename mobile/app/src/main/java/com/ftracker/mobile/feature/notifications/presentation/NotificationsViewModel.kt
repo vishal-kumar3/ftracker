@@ -114,7 +114,7 @@ class NotificationsViewModel internal constructor(
     init {
         refreshListenerStatus()
         viewModelScope.launch {
-            repository.observeInbox().collect { items ->
+            repository.observePendingInbox().collect { items ->
                 val rules = merchantRuleStore.listRules()
                 mutableUiState.update { currentState ->
                     refreshDerived(

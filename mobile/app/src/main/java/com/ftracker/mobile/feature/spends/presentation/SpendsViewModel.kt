@@ -14,6 +14,9 @@ import com.ftracker.mobile.feature.transactions.domain.SyncMutationResult
 import com.ftracker.mobile.feature.transactions.domain.TransactionCandidateUpdate
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxRepository
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -21,6 +24,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.YearMonth
@@ -61,30 +66,39 @@ class SpendsViewModel(application: Application) : AndroidViewModel(application) 
     private val mutableEffects: MutableSharedFlow<SpendsEffect> = MutableSharedFlow()
     val effects: SharedFlow<SpendsEffect> = mutableEffects.asSharedFlow()
 
+    private val queryInput: MutableStateFlow<String> = MutableStateFlow("")
+    private val filtersInput: MutableStateFlow<SpendsFilters> = MutableStateFlow(mutableUiState.value.filters)
+
     init {
-        viewModelScope.launch {
+        val source: Flow<SpendsSource> = combine(
             combine(
-                combine(
-                    app.accountRepository.observeActiveTransactions(),
-                    app.accountRepository.observeAccounts(),
-                    app.categoryStore.observeCategories()
-                ) { transactions, accounts, categories ->
-                    SpendsSource(transactions, accounts, categories)
-                },
-                repository.observeInbox()
-            ) { source, inboxItems ->
-                source.copy(inboxItems = inboxItems)
-            }.collect { source ->
+                app.accountRepository.observeActiveTransactions(),
+                app.accountRepository.observeAccounts(),
+                app.categoryStore.observeCategories()
+            ) { transactions, accounts, categories ->
+                SpendsSource(transactions, accounts, categories)
+            },
+            repository.observePendingInbox()
+        ) { loaded, inboxItems ->
+            loaded.copy(inboxItems = inboxItems)
+        }
+        // The list is rebuilt off Main, and only once typing pauses.
+        @OptIn(FlowPreview::class)
+        val typedQuery: Flow<String> = queryInput.debounce { query -> if (query.isBlank()) 0L else SEARCH_DEBOUNCE_MS }
+        viewModelScope.launch {
+            combine(source, typedQuery, filtersInput) { loaded, query, filters ->
+                build(loaded, query, filters, System.currentTimeMillis())
+            }.flowOn(Dispatchers.Default).collect { built ->
                 mutableUiState.update { state ->
-                    updateResult(
-                        state.copy(
-                            transactions = source.transactions,
-                            accounts = source.accounts,
-                            categories = source.categories,
-                            inboxItems = source.inboxItems,
-                            nowEpochMs = System.currentTimeMillis(),
-                            isLoaded = true
-                        )
+                    state.copy(
+                        transactions = built.source.transactions,
+                        accounts = built.source.accounts,
+                        categories = built.source.categories,
+                        inboxItems = built.source.inboxItems,
+                        result = built.result,
+                        pendingInboxMatches = built.pendingInboxMatches,
+                        nowEpochMs = built.nowEpochMs,
+                        isLoaded = true
                     )
                 }
             }
@@ -93,11 +107,13 @@ class SpendsViewModel(application: Application) : AndroidViewModel(application) 
 
     fun onEvent(event: SpendsEvent): Unit {
         when (event) {
-            is SpendsEvent.QueryChanged -> mutableUiState.update { state ->
-                updateResult(state.copy(query = event.query))
+            is SpendsEvent.QueryChanged -> {
+                mutableUiState.update { state -> state.copy(query = event.query) }
+                queryInput.value = event.query
             }
-            is SpendsEvent.FiltersChanged -> mutableUiState.update { state ->
-                updateResult(state.copy(filters = event.filters))
+            is SpendsEvent.FiltersChanged -> {
+                mutableUiState.update { state -> state.copy(filters = event.filters) }
+                filtersInput.value = event.filters
             }
             is SpendsEvent.DeleteTransaction -> viewModelScope.launch {
                 val result: SyncMutationResult = repository.softDeleteIfNewer(
@@ -125,16 +141,23 @@ class SpendsViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    private fun updateResult(state: SpendsUiState): SpendsUiState = state.copy(
+    private fun build(
+        source: SpendsSource,
+        query: String,
+        filters: SpendsFilters,
+        nowEpochMs: Long
+    ): SpendsBuilt = SpendsBuilt(
+        source = source,
         result = SpendsListBuilder.build(
-            transactions = state.transactions,
-            accounts = state.accounts,
-            categories = state.categories,
-            query = state.query,
-            filters = state.filters,
-            nowEpochMs = state.nowEpochMs
+            transactions = source.transactions,
+            accounts = source.accounts,
+            categories = source.categories,
+            query = query,
+            filters = filters,
+            nowEpochMs = nowEpochMs
         ),
-        pendingInboxMatches = matchingInboxItems(state.inboxItems, state.query, state.categories)
+        pendingInboxMatches = matchingInboxItems(source.inboxItems, query, source.categories),
+        nowEpochMs = nowEpochMs
     )
 
     private fun matchingInboxItems(
@@ -174,4 +197,15 @@ class SpendsViewModel(application: Application) : AndroidViewModel(application) 
         val categories: List<LedgerCategory>,
         val inboxItems: List<TransactionInboxItem> = emptyList()
     )
+
+    private data class SpendsBuilt(
+        val source: SpendsSource,
+        val result: SpendsListResult,
+        val pendingInboxMatches: List<TransactionInboxItem>,
+        val nowEpochMs: Long
+    )
+
+    private companion object {
+        const val SEARCH_DEBOUNCE_MS: Long = 150L
+    }
 }
