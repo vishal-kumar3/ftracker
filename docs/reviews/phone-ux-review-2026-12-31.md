@@ -136,13 +136,24 @@ Fixed on `fix/ux-review-integration` and re-checked on the same phone with fake 
 - The month total is readable in light theme; "No data in November yet" replaces the false comparison; all merchants are listed.
 - Move money asks From and To (cards excluded). Last 4 digits opens a number pad. Accounts separates cards from bank accounts.
 
+All items listed as open after the first round are now fixed and checked on the phone: the bank message link, own transfers in "Adds up", the month header, distinct card covers (12 styles), **This is me**, the jump to a newly added card, and saving from Move money.
+
+## Second pass: large data set
+
+6,298 fake rows over two years (8 accounts, about 400 merchants) imported through Settings in about 16 s. Cold start is about 1 s; no crashes or ANRs.
+
+Found and fixed:
+
+- On the first day of a month, Spends showed the first-time-user message although years of spends existed.
+- Month filters listed "January", "December" twice with no year.
+- The month screen lost its title, total and scope picker while the month was still ₹0.
+
 Still open:
 
-- "See the bank's message" still looks like a heading.
-- "Adds up" does not list own transfers as an excluded line.
-- The cream header block on month insights is unchanged.
-- Home's own "Add account" paths do not rotate the card colour, and existing accounts keep their colour.
-- Not re-checked on the device: **This is me** on a UPI ID, adding a new account through to the deck jump, saving from Move money.
+- Fast scrolling in Spends drops frames on the debug build (about half the frames over budget). Not measured on a release build.
+- Imported merchants are not listed under Merchants until you approve something (CSV import does not restore them).
+- An account that only ever receives transfers is not recreated by CSV import.
+- Four instrumented UI tests already fail on `develop` (two look for views that moved, two inflate off the main thread).
 
 ## Suggested order of work
 

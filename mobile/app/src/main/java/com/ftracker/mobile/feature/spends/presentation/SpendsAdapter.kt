@@ -127,7 +127,7 @@ class SpendsAdapter(
                 date.format(DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.getDefault()))
             }
         } ?: header.month?.let { month: YearMonth ->
-            month.format(DateTimeFormatter.ofPattern("LLLL", Locale.getDefault()))
+            month.format(DateTimeFormatter.ofPattern(if (month.year == today.year) "LLLL" else "LLLL yyyy", Locale.getDefault()))
         }.orEmpty()
         binding.spendsSectionTotal.text = MoneyFormats.formatAbsolute(header.spendMinor, "INR")
     }

@@ -1,5 +1,6 @@
 package com.ftracker.mobile.feature.accounts.presentation
 
+import android.graphics.Rect
 import android.view.View
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
@@ -643,6 +644,12 @@ object AccountSheets {
             container.addView(option.root, params)
         }
         renderCardLookSelection(fragment, container, selected)
+        // With a dozen covers the chosen one can start off screen.
+        container.post {
+            container.findViewWithTag<View>(selected)?.let { card ->
+                card.requestRectangleOnScreen(Rect(0, 0, card.width, card.height), true)
+            }
+        }
     }
 
     /** Selection shows as a focus-ring stroke, a check mark and the accessible name; colour is never the only signal. */

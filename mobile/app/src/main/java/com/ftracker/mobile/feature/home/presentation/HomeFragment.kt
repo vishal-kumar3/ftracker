@@ -34,6 +34,7 @@ import com.ftracker.mobile.core.ui.components.ToastType
 import com.ftracker.mobile.core.ui.toastTypeFor
 import com.ftracker.mobile.databinding.FragmentHomeBinding
 import com.ftracker.mobile.feature.accounts.domain.DueTimelineItem
+import com.ftracker.mobile.feature.accounts.domain.CardLook
 import com.ftracker.mobile.feature.accounts.presentation.AccountSheets
 import com.ftracker.mobile.feature.accounts.presentation.AccountsEvent
 import com.ftracker.mobile.feature.accounts.presentation.AccountsViewModel
@@ -527,7 +528,10 @@ class HomeFragment : Fragment(), HomeNavigation {
     }
 
     override fun addAccount(): Unit {
-        AccountSheets.showAddDialog(this) { event: AccountsEvent -> accountsViewModel.onEvent(event) }
+        AccountSheets.showAddDialog(
+            fragment = this,
+            existingLooks = viewModel.uiState.value.accounts.map { account -> CardLook.of(account.colorHex, account.id) }
+        ) { event: AccountsEvent -> accountsViewModel.onEvent(event) }
     }
 
     override fun recordPayment(statementId: String): Unit {

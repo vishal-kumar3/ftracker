@@ -12,7 +12,9 @@ import com.ftracker.mobile.core.network.SyncPin
 import com.ftracker.mobile.core.network.SyncSessionStore
 import com.ftracker.mobile.core.network.WifiAddressResolver
 import com.ftracker.mobile.feature.accounts.data.RoomAccountRepository
+import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 import com.ftracker.mobile.feature.accounts.domain.AccountRepository
+import com.ftracker.mobile.feature.accounts.domain.CardLook
 import com.ftracker.mobile.feature.accounts.reminders.StatementDueScheduler
 import com.ftracker.mobile.feature.budgets.data.RoomCategoryBudgetStore
 import com.ftracker.mobile.feature.budgets.domain.CategoryBudgetStore
@@ -124,6 +126,7 @@ class FtrackerApplication : Application() {
                     learner.ensureOwnAccount(account, now)
                 }
             }
+            fillMissingCardLooks()
             accountRepository.refreshOverdueStatuses()
             transactionInboxRepository.reparseUnmatchedAlerts()
             transactionInboxRepository.backfillCaptureMetadata()
@@ -131,6 +134,19 @@ class FtrackerApplication : Application() {
                 context = this@FtrackerApplication,
                 statements = accountRepository.listOpenStatements()
             )
+        }
+    }
+
+    /** Accounts from before covers were saved get a distinct one once, instead of hashing into duplicates. */
+    private suspend fun fillMissingCardLooks(): Unit {
+        val accounts: List<AccountEntity> = database.accountDao().listActiveAccounts().sortedBy { it.createdAtEpochMs }
+        val used: MutableList<CardLook> = accounts.mapNotNull { account ->
+            account.colorHex?.let { hex -> CardLook.of(hex, account.id) }
+        }.toMutableList()
+        for (account in accounts.filter { it.colorHex == null }) {
+            val look: CardLook = CardLook.leastUsed(used)
+            database.accountDao().fillMissingLook(account.id, look.hex)
+            used.add(look)
         }
     }
 

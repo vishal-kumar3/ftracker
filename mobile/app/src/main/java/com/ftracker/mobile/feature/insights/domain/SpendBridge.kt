@@ -5,7 +5,8 @@ import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
 import com.ftracker.mobile.feature.transactions.domain.TransactionTags
 
 enum class BridgeLine {
-    MONEY_OUT, OWN_TRANSFER, BILL_PAYMENT, INVESTMENT, GROSS, REFUND, CASHBACK, SPLIT_PAYBACK, NET, ONE_OFF, EVERYDAY
+    MONEY_OUT, OWN_TRANSFER, BILL_PAYMENT, INVESTMENT, GROSS, REFUND, CASHBACK, SPLIT_PAYBACK, NET, ONE_OFF, EVERYDAY,
+    TRANSFER
 }
 
 /**
@@ -26,6 +27,8 @@ data class SpendBridge(
     val netMinor: Long,
     val oneOffMinor: Long,
     val everydayMinor: Long,
+    /** Money moved between own accounts as TRANSFER rows. Informational only; in no total above. */
+    val transferMinor: Long,
     val rows: Map<BridgeLine, List<TransactionEntity>>
 ) {
     companion object {

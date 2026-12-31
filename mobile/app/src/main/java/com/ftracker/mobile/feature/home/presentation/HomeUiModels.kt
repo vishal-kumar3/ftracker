@@ -152,9 +152,6 @@ object HomeUiModels {
         if (summary == null) {
             return null
         }
-        if (summary.spendMinor <= 0L && summary.comparison == PeriodSpendComparison.NONE) {
-            return null
-        }
         val budgetMinor: Long? = summary.comparisonMinor
             ?.takeIf { summary.comparison == PeriodSpendComparison.BUDGET }
         return HomeHeroModel(
