@@ -23,7 +23,18 @@
             android:id="@+id/accountCardLookPreview"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:background="@drawable/art_card_ink" />
+            android:background="@drawable/art_card_ink">
+
+            <ImageView
+                android:id="@+id/accountCardLookCheck"
+                android:layout_width="@dimen/space_20"
+                android:layout_height="@dimen/space_20"
+                android:layout_gravity="top|end"
+                android:layout_margin="@dimen/space_4"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_check"
+                android:visibility="gone" />
+        </FrameLayout>
     </com.google.android.material.card.MaterialCardView>
 
     <TextView

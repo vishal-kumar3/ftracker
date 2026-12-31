@@ -270,12 +270,7 @@ class CardDetailFragment : Fragment() {
         val isCard: Boolean = account.kind == "CREDIT_CARD"
         val locale: Locale = resources.configuration.locales[0]
         val nowEpochMs: Long = System.currentTimeMillis()
-        val art: Int = when (CardLook.of(account.colorHex, account.id)) {
-            CardLook.INK -> R.drawable.art_card_ink
-            CardLook.PLUM -> R.drawable.art_card_plum
-            CardLook.EMBER -> R.drawable.art_card_ember
-            CardLook.TEAL -> R.drawable.art_card_teal
-        }
+        val art: Int = CardLook.of(account.colorHex, account.id).artRes()
         viewBinding.accountArt.setBackgroundResource(art)
         viewBinding.cardNameText.text = account.displayName
         ViewCompat.setAccessibilityHeading(viewBinding.cardNameText, true)

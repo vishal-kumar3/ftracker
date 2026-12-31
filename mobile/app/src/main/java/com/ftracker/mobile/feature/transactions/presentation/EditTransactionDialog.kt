@@ -41,6 +41,7 @@ import com.ftracker.mobile.core.ui.components.ListRowTrailing
 import com.ftracker.mobile.databinding.DialogEditTransactionBinding
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 import com.ftracker.mobile.feature.accounts.domain.CardLook
+import com.ftracker.mobile.feature.accounts.presentation.artRes
 import com.ftracker.mobile.feature.budgets.domain.BudgetableCategories
 import com.ftracker.mobile.feature.budgets.domain.CategoryBudgetRow
 import com.ftracker.mobile.feature.insights.domain.MoneyKindTags
@@ -285,7 +286,8 @@ object EditTransactionDialog {
         }
         lateinit var openAccountPicker: () -> Unit
         val addAccount: () -> Unit = {
-            addAccountFromSheet(fragment) { account ->
+            val existingLooks: List<CardLook> = accounts.map { account -> CardLook.of(account.colorHex, account.id) }
+            addAccountFromSheet(fragment, existingLooks) { account ->
                 activeAccounts.add(account)
                 accountAdapter.add(account.displayName)
                 dialogBinding.accountSpinner.setSelection(activeAccounts.size)
@@ -722,12 +724,7 @@ object EditTransactionDialog {
     }
 
     private fun cardArtRes(account: AccountEntity): Int {
-        return when (CardLook.of(account.colorHex, account.id)) {
-            CardLook.INK -> R.drawable.art_card_ink
-            CardLook.PLUM -> R.drawable.art_card_plum
-            CardLook.EMBER -> R.drawable.art_card_ember
-            CardLook.TEAL -> R.drawable.art_card_teal
-        }
+        return CardLook.of(account.colorHex, account.id).artRes()
     }
 
     private fun fallbackCategory(id: String): LedgerCategory = LedgerCategory(
