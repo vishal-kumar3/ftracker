@@ -74,13 +74,14 @@ export async function extractPdfTextWithPasswordFallback(
   data: ArrayBuffer,
   password: string | undefined
 ): Promise<string> {
+  // pdf.js detaches the buffer it reads, so each attempt gets its own copy.
   try {
-    return await extractPdfText(data, undefined);
+    return await extractPdfText(data.slice(0), undefined);
   } catch (firstError: unknown) {
     if (password === undefined || password.length === 0) {
       throw firstError;
     }
-    return extractPdfText(data, password);
+    return extractPdfText(data.slice(0), password);
   }
 }
 

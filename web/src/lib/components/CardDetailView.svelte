@@ -1,26 +1,23 @@
 <script lang="ts">
-  import {
-    categoryBurns,
-    currentMonthBounds,
-    istYearMonth,
-    sumSpendByCategory,
-  } from "../analytics/aggregates";
-  import { buildCardStack, type CardStackRow } from "../analytics/cardMetrics";
   import { accountNeedsApproval } from "../accounts/accountSetup";
-  import { loadBudgets } from "../budgets/categoryBudgets";
-  import { formatInrMajor } from "../format/money";
-  import { hrefFor, navigate } from "../router";
+  import { buildCardStack, type CardStackRow } from "../analytics/cardMetrics";
+  import { outstandingMinor } from "../analytics/paymentMath";
+  import { cardLookOf } from "../accounts/cardLook";
+  import { formatDateOnly, formatInrMajor, formatInrWhole } from "../format/money";
+  import { navigate } from "../router";
   import { ledger } from "../store/ledger.svelte";
-  import { paginate } from "../ui/paginate";
-  import AccountEditForm from "./AccountEditForm.svelte";
-  import BurnTable from "./BurnTable.svelte";
-  import CardStackTile from "./CardStackTile.svelte";
-  import DueTimeline from "./DueTimeline.svelte";
-  import EmptyState from "./EmptyState.svelte";
-  import PageHeader from "./PageHeader.svelte";
-  import PaginationBar from "./PaginationBar.svelte";
-  import RewardsBlock from "./RewardsBlock.svelte";
-  import TransactionRow from "./TransactionRow.svelte";
+  import type { SyncAccount, SyncStatement } from "../api/types";
+  import AccountActivity from "./accounts/AccountActivity.svelte";
+  import AccountFormPanel from "./accounts/AccountFormPanel.svelte";
+  import AccountSettings from "./accounts/AccountSettings.svelte";
+  import CardArt from "./accounts/CardArt.svelte";
+  import CardPaymentsTab from "./accounts/CardPaymentsTab.svelte";
+  import RecordPaymentPanel from "./accounts/RecordPaymentPanel.svelte";
+  import Button from "./ds/Button.svelte";
+  import Dialog from "./ds/Dialog.svelte";
+  import EmptyState from "./ds/EmptyState.svelte";
+  import PageHeader from "./ds/PageHeader.svelte";
+  import Segmented from "./ds/Segmented.svelte";
 
   type Props = {
     accountId: string;
@@ -28,267 +25,298 @@
 
   let { accountId }: Props = $props();
 
-  const PAGE_SIZE = 25;
-  const now = new Date();
-  const istNow = istYearMonth(now);
-  const current = currentMonthBounds(now);
+  type Tab = "spends" | "payments" | "card" | "in-out" | "account";
 
-  let page = $state(1);
-  const account = $derived(ledger.accounts.get(accountId) ?? null);
-  const scoped = $derived(ledger.rowsForAccount(accountId));
-  const paged = $derived(paginate(scoped, page, PAGE_SIZE));
-  const budgets = $derived(loadBudgets());
-  const spends = $derived(sumSpendByCategory(scoped, current.startMs, current.endMs));
-  const burns = $derived(
-    categoryBurns(spends, budgets, now, istNow.year, istNow.monthIndex)
+  const account: SyncAccount | null = $derived(ledger.accounts.get(accountId) ?? null);
+  const isCard: boolean = $derived(account?.kind === "CREDIT_CARD");
+  const needsApproval: boolean = $derived(account !== null && accountNeedsApproval(account));
+  const isArchived: boolean = $derived(account?.isArchived === true);
+
+  const tabOptions: readonly { value: Tab; label: string }[] = $derived(
+    isCard
+      ? [
+          { value: "spends", label: "Spends" },
+          { value: "payments", label: "Payments" },
+          { value: "card", label: "Card" },
+        ]
+      : [
+          { value: "spends", label: "Spends" },
+          { value: "in-out", label: "In and out" },
+          { value: "account", label: "Account" },
+        ],
   );
-  const stackRow: CardStackRow | null = $derived.by(() => {
-    if (account === null || account.deletedAtEpochMs !== null) {
-      return null;
-    }
-    return (
-      buildCardStack([account], ledger.activeStatements, ledger.activeRows, now)[0] ?? null
-    );
-  });
-  const needsApproval = $derived(account !== null && accountNeedsApproval(account));
-  const description: string = $derived.by(() => {
-    if (account === null) {
-      return "";
-    }
-    const parts: string[] = [account.kind.replaceAll("_", " ").toLowerCase()];
-    if (account.lastDigits) {
-      parts.push(`••••${account.lastDigits}`);
-    }
-    if (account.bankCode) {
-      parts.push(account.bankCode);
-    }
-    return parts.join(" · ");
-  });
-  let isApproving = $state(false);
-  let approveName = $state("");
-  let approveLimit = $state("");
-  let syncedApproveId = $state<string | null>(null);
 
-  $effect(() => {
-    if (account === null || syncedApproveId === account.id) {
-      return;
-    }
-    approveName = account.displayName;
-    approveLimit =
-      account.creditLimitMinor !== null ? String(account.creditLimitMinor / 100) : "";
-    syncedApproveId = account.id;
-  });
-
+  let tab = $state<Tab>("spends");
   $effect(() => {
     accountId;
-    page = 1;
+    tab = "spends";
   });
 
-  async function onApprove(event: Event): Promise<void> {
-    event.preventDefault();
-    if (account === null || isApproving) {
-      return;
-    }
-    const name: string = approveName.trim();
-    if (name.length === 0) {
-      return;
-    }
-    let creditLimitMinor: number | null = null;
-    const limitText: string = String(approveLimit ?? "").trim();
-    if (limitText !== "") {
-      const major: number = Number(limitText);
-      if (!Number.isFinite(major) || major < 0) {
-        return;
-      }
-      creditLimitMinor = Math.round(major * 100);
-    }
-    isApproving = true;
+  const stackRow: CardStackRow | null = $derived.by(() => {
+    if (account === null || account.deletedAtEpochMs !== null) return null;
+    return buildCardStack([account], ledger.activeStatements, ledger.activeRows)[0] ?? null;
+  });
+
+  const nextBill: SyncStatement | null = $derived.by(() => {
+    if (account === null) return null;
+    const open: SyncStatement[] = ledger.activeStatements
+      .filter((statement) => statement.accountId === account.id && outstandingMinor(statement) > 0)
+      .sort((a, b) => a.dueDateEpochMs - b.dueDateEpochMs);
+    return open[0] ?? null;
+  });
+
+  const monthName: string = new Date().toLocaleString("en-IN", { month: "long", timeZone: "Asia/Kolkata" });
+
+  const subtitle: string = $derived.by(() => {
+    if (account === null) return "";
+    const parts: string[] = [];
+    parts.push(account.kind === "CREDIT_CARD" ? "Credit card" : account.kind === "DEBIT_CARD" ? "Debit card" : "Bank account");
+    if (account.bankCode) parts.push(account.bankCode);
+    if (account.lastDigits) parts.push(`••••${account.lastDigits}`);
+    return parts.join(" · ");
+  });
+
+  let paying = $state<SyncStatement | null>(null);
+  let approving = $state(false);
+  let editing = $state(false);
+  let confirmReject = $state(false);
+  let isRejecting = $state(false);
+
+  async function rejectCard(): Promise<void> {
+    if (account === null || isRejecting) return;
+    isRejecting = true;
     try {
-      await ledger.approveAccount(account.id, {
-        displayName: name,
-        creditLimitMinor,
-        rewardBaseBps: account.rewardBaseBps,
-      });
+      await ledger.rejectAccount(account.id);
+      confirmReject = false;
+      navigate({ name: "cards" });
     } finally {
-      isApproving = false;
+      isRejecting = false;
     }
   }
 </script>
 
 {#if account === null || account.deletedAtEpochMs !== null}
-  <EmptyState
-    title="Card not found"
-    body="This account is missing or was removed. Refresh after syncing from the phone."
-    actionLabel="Back to cards"
-    onAction={() => navigate({ name: "cards" })}
-  />
+  <EmptyState title="Card not found" body="This account is missing or was removed. Refresh after syncing from the phone.">
+    {#snippet actions()}
+      <Button variant="secondary" size="m" onclick={() => navigate({ name: "cards" })}>Back to accounts</Button>
+    {/snippet}
+  </EmptyState>
 {:else}
-  <section>
-    <p class="back">
-      <a class="btn btn-ghost" href={hrefFor({ name: "cards" })}>← Cards</a>
-    </p>
-
-    <PageHeader title={account.displayName} {description} />
+  <div class="page">
+    <a class="back" href="#/cards">← Accounts</a>
+    <PageHeader title={account.displayName} sub={subtitle} />
 
     {#if needsApproval}
-      <div class="banner panel" role="status">
-        <p>
-          Approve this card before its transactions appear in Review.
-          {#if account.bankCode}
-            Company: {account.bankCode}.
-          {/if}
-          {#if account.lastDigits}
-            Number: ••••{account.lastDigits}.
-          {/if}
-        </p>
-        <form class="approve-form" onsubmit={(event) => void onApprove(event)}>
-          <label class="field">
-            <span>Display name</span>
-            <input type="text" bind:value={approveName} required maxlength="80" />
-          </label>
-          <label class="field">
-            <span>Credit limit (₹, optional)</span>
-            <input type="number" min="0" step="1" bind:value={approveLimit} />
-          </label>
-          <div class="approve-actions">
-            <button
-              type="submit"
-              class="btn btn-primary"
-              disabled={isApproving || approveName.trim().length === 0}
-            >
-              {isApproving ? "Approving…" : "Approve card"}
-            </button>
-            <button
-              type="button"
-              class="btn btn-ghost"
-              disabled={isApproving}
-              onclick={() => void ledger.rejectAccount(account.id)}
-            >
-              Reject
-            </button>
-          </div>
-        </form>
+      <div class="banner" role="status">
+        <p class="banner-copy">New from a bank alert. Approve it before its spends count here.</p>
+        <div class="banner-actions">
+          <Button size="m" onclick={() => (approving = true)}>Approve</Button>
+          <Button variant="ghost" size="m" onclick={() => (confirmReject = true)}>Not mine</Button>
+        </div>
+      </div>
+    {:else if isArchived}
+      <div class="banner" role="status">
+        <p class="banner-copy">This account is archived. Its spends still count.</p>
+        <div class="banner-actions">
+          <Button variant="secondary" size="m" onclick={() => (editing = true)}>Restore</Button>
+        </div>
       </div>
     {/if}
 
-    {#if stackRow !== null}
-      <div class="section-block">
-        <h2 class="section-title">Summary</h2>
-        <CardStackTile row={stackRow} asLink={false} />
-        <p class="aside">
-          {scoped.length} transaction{scoped.length === 1 ? "" : "s"}
-          {#if stackRow.estimatedRewardsMtdMinor > 0}
-            · Est. rewards MTD {formatInrMajor(stackRow.estimatedRewardsMtdMinor)}
-          {/if}
-        </p>
-      </div>
-    {/if}
-
-    {#if account.kind === "CREDIT_CARD" && !needsApproval}
-      <RewardsBlock {account} />
-    {/if}
-
-    <section class="section-block">
-      <h2 class="section-title">Budgets this month</h2>
-      <p class="section-hint">This card’s spend against your global category budgets.</p>
-      {#if budgets.length === 0}
-        <p class="section-hint">
-          <a href={hrefFor({ name: "organise", tab: "budgets" })}>Set category budgets</a> to track burn on this card.
-        </p>
-      {:else}
-        <BurnTable {burns} />
-      {/if}
-    </section>
-
-    <section class="section-block">
-      <h2 class="section-title">Activity</h2>
-      {#if scoped.length === 0}
-        <EmptyState
-          title="No transactions on this card"
-          body="Approve alerts linked to this card on the phone, then refresh."
-          actionLabel="Refresh"
-          onAction={() => void ledger.refresh()}
-        />
-      {:else}
-        <div class="list-stack panel list">
-          {#each paged.items as row (row.id)}
-            <TransactionRow
-              {row}
-              showCategoryPicker
-              linkAccount={false}
-              onCategoryChange={(categoryId) => void ledger.setCategory(row.id, categoryId)}
-              onDelete={() => ledger.scheduleDelete(row.id)}
-            />
-          {/each}
-          <PaginationBar
-            page={paged.page}
-            pageCount={paged.pageCount}
-            from={paged.from}
-            to={paged.to}
-            total={paged.total}
-            label="Card activity pagination"
-            onPageChange={(next) => {
-              page = next;
-            }}
+    <div class="layout">
+      <section class="hero" aria-labelledby="hero-title">
+        <h2 id="hero-title" class="sr-only">Summary</h2>
+        <div class="art">
+          <CardArt
+            look={cardLookOf(account.colorHex, account.id)}
+            name={account.displayName}
+            digits={account.lastDigits}
+            bankCode={account.bankCode}
+            isCard={isCard}
           />
         </div>
-      {/if}
-    </section>
 
-    <section class="section-block">
-      <h2 class="section-title">Statements</h2>
-      <p class="section-hint">
-        Mark paid when you clear a bill outside the app. Ftracker does not process payments.
-      </p>
-      <DueTimeline accountId={account.id} />
-    </section>
+        <div class="amount-block">
+          {#if isCard}
+            {#if nextBill !== null}
+              <p class="amount tabular">{formatInrWhole(outstandingMinor(nextBill))}</p>
+              <p class="line">Due {formatDateOnly(nextBill.dueDateEpochMs)}</p>
+              {#if nextBill.minimumDueMinor !== null}
+                <p class="line tabular">Minimum {formatInrMajor(nextBill.minimumDueMinor)}</p>
+              {/if}
+            {:else}
+              <p class="amount">No bill due</p>
+              <p class="line">Every bill you have is paid or not yet due.</p>
+            {/if}
+            {#if stackRow !== null && stackRow.availableMinor !== null && account.creditLimitMinor !== null}
+              <p class="line tabular">{formatInrWhole(stackRow.availableMinor)} free of {formatInrWhole(account.creditLimitMinor)}</p>
+            {/if}
+          {:else}
+            <p class="amount tabular">{formatInrWhole(stackRow?.spendMtdMinor ?? 0)}</p>
+            <p class="line">Spent in {monthName}</p>
+          {/if}
+        </div>
 
-    <section class="section-block">
-      <h2 class="section-title">Settings</h2>
-      {#if !needsApproval}
-        <AccountEditForm {account} />
-      {:else}
-        <p class="section-hint">Approve this card first to edit rewards and archive settings.</p>
-      {/if}
-    </section>
-  </section>
+        <div class="hero-actions">
+          {#if isCard && nextBill !== null}
+            <Button size="l" onclick={() => (paying = nextBill)}>Record payment</Button>
+          {/if}
+          <Button variant={isCard && nextBill !== null ? "secondary" : "primary"} size="l" onclick={() => (editing = true)}>
+            {isCard ? "Edit card" : "Edit account"}
+          </Button>
+          <Button variant="ghost" size="m" onclick={() => navigate({ name: "import" })}>Import statement</Button>
+          <p class="fine">Recording a payment here does not pay the bank.</p>
+        </div>
+      </section>
+
+      <section class="main" aria-label="Account details">
+        <Segmented label="Account section" options={tabOptions} value={tab} onchange={(next: Tab) => (tab = next)} />
+        {#key account.id}
+          <div class="tab-body">
+            {#if tab === "spends"}
+              <AccountActivity {account} view="spends" />
+            {:else if tab === "payments" && isCard}
+              <CardPaymentsTab {account} />
+            {:else if tab === "in-out" && !isCard}
+              <AccountActivity {account} view="in-out" />
+            {:else}
+              <AccountSettings {account} />
+            {/if}
+          </div>
+        {/key}
+      </section>
+    </div>
+  </div>
+
+  {#if paying !== null}
+    <RecordPaymentPanel statement={paying} cardName={account.displayName} onclose={() => (paying = null)} />
+  {/if}
+  {#if approving || editing}
+    <AccountFormPanel
+      mode={approving ? "approve" : "edit"}
+      {account}
+      onclose={() => {
+        approving = false;
+        editing = false;
+      }}
+      onreject={() => {
+        approving = false;
+        confirmReject = true;
+      }}
+    />
+  {/if}
+  <Dialog open={confirmReject} title="Not your card?" onclose={() => (confirmReject = false)}>
+    <p>{account.displayName} will be removed from this list. Its alerts will not count as spends. You can add it back later from a bank alert.</p>
+    {#snippet actions()}
+      <Button variant="secondary" size="m" onclick={() => (confirmReject = false)}>Keep it</Button>
+      <Button variant="danger" size="m" loading={isRejecting} onclick={() => void rejectCard()}>Remove</Button>
+    {/snippet}
+  </Dialog>
 {/if}
 
 <style>
+  .page {
+    display: grid;
+    gap: var(--space-16);
+  }
+
   .back {
-    margin: 0 0 calc(var(--space) * 1.5);
+    color: var(--v3-text-2);
+    font: var(--v3-type-label-m);
+    text-decoration: none;
+    justify-self: start;
   }
 
   .banner {
-    margin: 0 0 calc(var(--space) * 3);
-    border-color: color-mix(in srgb, var(--c-status-warning) 40%, transparent);
-    background: color-mix(in srgb, var(--c-status-warning) 8%, var(--c-surface-raised));
-  }
-
-  .banner p {
-    margin: 0 0 calc(var(--space) * 1.5);
-  }
-
-  .approve-form {
-    display: grid;
-    gap: calc(var(--space) * 1.5);
-    max-width: 28rem;
-  }
-
-  .approve-actions {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space);
     align-items: center;
+    justify-content: space-between;
+    gap: var(--space-12);
+    padding: var(--space-16) var(--space-20);
+    border: 1px solid var(--v3-line-soft);
+    border-radius: var(--radius-lg);
+    background: var(--v3-surface-2);
   }
 
-  .aside {
-    margin: calc(var(--space) * 1.25) 0 0;
-    color: var(--c-text-secondary);
-    font-size: 0.9rem;
+  .banner-copy {
+    margin: 0;
+    font: var(--v3-type-body-m);
   }
 
-  .list {
-    padding: calc(var(--space) * 0.5) calc(var(--space) * 2);
+  .banner-actions {
+    display: flex;
+    gap: var(--space-8);
+  }
+
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(240px, 300px) minmax(0, 1fr);
+    gap: var(--space-24);
+    align-items: start;
+  }
+
+  .hero {
+    display: grid;
+    gap: var(--space-16);
+    padding: var(--space-20);
+    border: 1px solid var(--v3-line-soft);
+    border-radius: var(--radius-xl);
+    background: var(--v3-surface-1);
+  }
+
+  .art {
+    width: min(212px, 100%);
+    aspect-ratio: 220 / 350;
+  }
+
+  .amount-block {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  .amount,
+  .line,
+  .fine {
+    margin: 0;
+  }
+
+  .amount {
+    font: var(--v3-type-amount-l);
+  }
+
+  .line {
+    font: var(--v3-type-body-m);
+    color: var(--v3-text-2);
+  }
+
+  .fine {
+    color: var(--v3-text-3);
+    font: var(--v3-type-body-s);
+  }
+
+  .hero-actions {
+    display: grid;
+    gap: var(--space-8);
+  }
+
+  .main {
+    display: grid;
+    gap: var(--space-16);
+    min-width: 0;
+  }
+
+  @media (max-width: 760px) {
+    .layout {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
   }
 </style>
