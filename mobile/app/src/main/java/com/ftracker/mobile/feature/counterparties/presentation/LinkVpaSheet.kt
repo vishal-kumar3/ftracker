@@ -103,6 +103,7 @@ object LinkVpaSheet {
             selectedId = row.id
             isNewSelected = row.id == null
         }
+        val ownLabelPrefix: String = fragment.getString(R.string.organise_link_me, "")
         fun render(): Unit {
             val query: String = binding.linkVpaSearch.text?.toString().orEmpty().trim()
             newName = query.ifEmpty { seenAs }
@@ -119,7 +120,7 @@ object LinkVpaSheet {
             val target: String? = if (isNewSelected) {
                 newName
             } else {
-                ownRow?.label ?: shown.firstOrNull { it.id == selectedId }?.label
+                ownRow?.label?.substringAfter(ownLabelPrefix) ?: shown.firstOrNull { it.id == selectedId }?.label
             }
             binding.linkVpaApplyPast.text = fragment.resources.getQuantityString(
                 if (ownRow == null) R.plurals.organise_link_past_count else R.plurals.organise_link_past_moves,

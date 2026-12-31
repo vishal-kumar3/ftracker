@@ -1,9 +1,9 @@
 package com.ftracker.mobile.feature.accounts.domain
 
 import kotlin.math.pow
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
 
 class CardLookTest {
     @Test

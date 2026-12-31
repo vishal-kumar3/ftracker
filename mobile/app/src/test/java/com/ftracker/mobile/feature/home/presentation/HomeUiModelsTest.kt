@@ -124,9 +124,9 @@ class HomeUiModelsTest {
     }
 
     @Test
-    fun hero_hiddenWhenNoSpendAndNoComparison(): Unit {
+    fun hero_showsZeroInAnEmptyMonthAndHidesOnlyWithoutData(): Unit {
         val summary: PeriodSpendSummary = summary(spendMinor = 0L, comparison = PeriodSpendComparison.NONE, comparisonMinor = null)
-        assertNull(HomeUiModels.hero(summary, LocalDate.of(2026, 10, 9)))
+        assertEquals(0L, HomeUiModels.hero(summary, LocalDate.of(2026, 10, 9))!!.amount.amountMinor)
         assertNull(HomeUiModels.hero(null, LocalDate.of(2026, 10, 9)))
     }
 
