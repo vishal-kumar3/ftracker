@@ -9,3 +9,8 @@ export function keyboardTarget(event: KeyboardEvent): boolean {
   }
   return target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName);
 }
+
+/** Page shortcuts also stay quiet behind any modal panel or dialog, so they cannot act on a hidden row. */
+export function shortcutBlocked(event: KeyboardEvent): boolean {
+  return keyboardTarget(event) || document.querySelector('[aria-modal="true"]') !== null;
+}

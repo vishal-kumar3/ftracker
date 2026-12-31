@@ -2,9 +2,6 @@ import { request, type Session } from "../syncClient";
 import type { SyncAccount } from "../types";
 import { send, type Mutation } from "./common";
 
-/** Accounts from the existing GET also carry this; absent on older APKs. */
-export type ParityAccount = SyncAccount & { isOwnAccount?: boolean };
-
 /** The full edit form, including approving a detected account and restoring an archived one. */
 export type AccountDetails = {
   displayName: string;

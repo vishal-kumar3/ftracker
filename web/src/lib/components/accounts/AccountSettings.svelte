@@ -1,6 +1,6 @@
 <script lang="ts">
   import { addExtraIdentifier, loadExtraIdentifiers, removeExtraIdentifier, setOwnAccountFlag } from "../../accounts/accountActions";
-  import type { AccountIdentifier, ParityAccount } from "../../api/parity/accounts";
+  import type { AccountIdentifier } from "../../api/parity/accounts";
   import { DEFAULT_UTILIZATION_TARGET_PERCENT } from "../../analytics/cardMetrics";
   import { formatInrWhole } from "../../format/money";
   import type { SyncAccount } from "../../api/types";
@@ -19,7 +19,7 @@
   let { account }: Props = $props();
 
   const isCard: boolean = $derived(account.kind === "CREDIT_CARD");
-  const isOwn: boolean = $derived((account as ParityAccount).isOwnAccount ?? true);
+  const isOwn: boolean = $derived(account.isOwnAccount ?? true);
   const usageText: string = $derived(
     account.utilizationTargetPercent === undefined
       ? `Default (${DEFAULT_UTILIZATION_TARGET_PERCENT}%)`

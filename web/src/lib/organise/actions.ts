@@ -1,4 +1,3 @@
-import { newerThan } from "../api/parity/common";
 import * as payees from "../api/parity/payees";
 import { putCategories, SyncApiError, type Session } from "../api/syncClient";
 import type { SyncCounterparty, SyncLedgerCategory } from "../api/types";
@@ -52,11 +51,11 @@ export function renamePayee(payee: SyncCounterparty, name: string): Promise<Undo
       session,
       payee.id,
       name.trim(),
-      newerThan(payee.updatedAtEpochMs),
+      payee.updatedAtEpochMs,
     );
     return async (): Promise<void> => {
       await write(async (retry: Session): Promise<void> => {
-        await payees.undoRenamePayee(retry, payee.id, result.previousName, newerThan(result.updatedAtEpochMs));
+        await payees.undoRenamePayee(retry, payee.id, result.previousName, result.updatedAtEpochMs);
       });
     };
   });
@@ -64,7 +63,7 @@ export function renamePayee(payee: SyncCounterparty, name: string): Promise<Undo
 
 export function joinPayee(from: SyncCounterparty, intoId: string): Promise<UndoAction> {
   return write(async (session: Session): Promise<UndoAction> => {
-    const undo: payees.MergeUndo = await payees.mergePayee(session, from.id, intoId, newerThan(from.updatedAtEpochMs));
+    const undo: payees.MergeUndo = await payees.mergePayee(session, from.id, intoId, from.updatedAtEpochMs);
     return async (): Promise<void> => {
       await write(async (retry: Session): Promise<void> => {
         await payees.undoMergePayee(retry, undo);
@@ -84,7 +83,7 @@ export function splitPayee(
       payee.id,
       identifierIds,
       newName.trim(),
-      newerThan(payee.updatedAtEpochMs),
+      payee.updatedAtEpochMs,
     );
     return async (): Promise<void> => {
       await write(async (retry: Session): Promise<void> => {
@@ -105,7 +104,7 @@ export function linkUpi(
       payee.id,
       vpa.trim(),
       applyToPast,
-      newerThan(payee.updatedAtEpochMs),
+      payee.updatedAtEpochMs,
     );
     return result.linked;
   });
@@ -121,7 +120,7 @@ export function forgetIdentifiers(
       session,
       payee.id,
       identifierIds,
-      newerThan(payee.updatedAtEpochMs),
+      payee.updatedAtEpochMs,
     );
     return async (): Promise<void> => {
       await write(async (retry: Session): Promise<void> => {
@@ -137,7 +136,7 @@ export function setPayeeDefaultCategory(payee: SyncCounterparty, categoryId: str
       session,
       payee.id,
       categoryId,
-      newerThan(payee.updatedAtEpochMs),
+      payee.updatedAtEpochMs,
     );
     return result.categoryId;
   });
@@ -145,7 +144,7 @@ export function setPayeeDefaultCategory(payee: SyncCounterparty, categoryId: str
 
 export function setPayeeAutoFile(payee: SyncCounterparty, isAllowed: boolean): Promise<void> {
   return write(async (session: Session): Promise<void> => {
-    await payees.setPayeeAutoFile(session, payee.id, isAllowed, newerThan(payee.updatedAtEpochMs));
+    await payees.setPayeeAutoFile(session, payee.id, isAllowed, payee.updatedAtEpochMs);
   });
 }
 

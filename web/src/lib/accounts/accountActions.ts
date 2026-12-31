@@ -23,7 +23,6 @@ import {
 import { deleteRewardEntry, SyncApiError, type Session } from "../api/syncClient";
 import type { SyncAccount, SyncRewardEntry, SyncStatement } from "../api/types";
 import { ledger } from "../store/ledger.svelte";
-import { newerThan } from "../api/parity/common";
 
 const ERROR_TEXT: Readonly<Record<string, string>> = {
   identity_conflict: "Another card already uses this bank and these digits.",
@@ -87,7 +86,7 @@ export async function saveAccount(
   const saved: boolean | null = await runAccountWrite(async (session) => {
     await saveAccountDetails(session, account.id, {
       ...details,
-      updatedAtEpochMs: newerThan(account.updatedAtEpochMs),
+      updatedAtEpochMs: account.updatedAtEpochMs,
     });
     ledger.showToast({ message, actionLabel: undo?.label, onAction: undo?.run });
     return true;
@@ -97,7 +96,7 @@ export async function saveAccount(
 
 export async function mergeAccountInto(source: SyncAccount, targetId: string): Promise<boolean> {
   const merged: boolean | null = await runAccountWrite(async (session) => {
-    await mergeCard(session, source.id, targetId, newerThan(source.updatedAtEpochMs));
+    await mergeCard(session, source.id, targetId, source.updatedAtEpochMs);
     ledger.showToast({ message: "Cards merged" });
     return true;
   });
@@ -107,7 +106,7 @@ export async function mergeAccountInto(source: SyncAccount, targetId: string): P
 export async function setOwnAccountFlag(account: SyncAccount, isOwn: boolean): Promise<boolean> {
   return (
     (await runAccountWrite(async (session) => {
-      await setOwnAccount(session, account.id, isOwn, newerThan(account.updatedAtEpochMs));
+      await setOwnAccount(session, account.id, isOwn, account.updatedAtEpochMs);
       return true;
     })) === true
   );
@@ -116,7 +115,7 @@ export async function setOwnAccountFlag(account: SyncAccount, isOwn: boolean): P
 export async function setUsageTargetPercent(account: SyncAccount, percent: number): Promise<boolean> {
   return (
     (await runAccountWrite(async (session) => {
-      await setUtilizationTarget(session, account.id, percent, newerThan(account.updatedAtEpochMs));
+      await setUtilizationTarget(session, account.id, percent, account.updatedAtEpochMs);
       return true;
     })) === true
   );
@@ -130,7 +129,7 @@ export function addExtraIdentifier(account: SyncAccount, bankCode: string, digit
 export async function removeExtraIdentifier(account: SyncAccount, identifier: AccountIdentifier): Promise<boolean> {
   return (
     (await runAccountWrite(async (session) => {
-      await removeAccountIdentifier(session, account.id, identifier.id, newerThan(identifier.updatedAtEpochMs));
+      await removeAccountIdentifier(session, account.id, identifier.id, identifier.updatedAtEpochMs);
       ledger.showToast({
         message: `Removed ${identifier.bankCode} ••${identifier.digits}`,
         actionLabel: "Undo",
@@ -159,7 +158,7 @@ export async function loadExtraIdentifiers(accountId: string): Promise<AccountId
 export async function recordPartPayment(statement: SyncStatement, amountMinor: number): Promise<boolean> {
   return (
     (await runAccountWrite(async (session) => {
-      const result = await recordPayment(session, statement.id, amountMinor, newerThan(statement.updatedAtEpochMs));
+      const result = await recordPayment(session, statement.id, amountMinor, statement.updatedAtEpochMs);
       ledger.showToast({
         message: "Payment recorded. This only notes it here; it does not pay the bank.",
         actionLabel: "Undo",
@@ -173,7 +172,7 @@ export async function recordPartPayment(statement: SyncStatement, amountMinor: n
 export async function markBillPaid(statement: SyncStatement): Promise<boolean> {
   return (
     (await runAccountWrite(async (session) => {
-      const result = await markStatementPaid(session, statement.id, newerThan(statement.updatedAtEpochMs));
+      const result = await markStatementPaid(session, statement.id, statement.updatedAtEpochMs);
       ledger.showToast({
         message: "Marked as paid here. This does not pay the bank.",
         actionLabel: "Undo",
@@ -188,7 +187,7 @@ export async function markBillPaid(statement: SyncStatement): Promise<boolean> {
 async function undoPayment(statementId: string, previous: PreviousPayment): Promise<void> {
   await runAccountWrite(async (session) => {
     const current: SyncStatement | undefined = ledger.statements.get(statementId);
-    await restorePayment(session, statementId, previous, newerThan(current?.updatedAtEpochMs ?? 0));
+    await restorePayment(session, statementId, previous, current?.updatedAtEpochMs ?? 0);
   });
 }
 
@@ -200,7 +199,7 @@ export async function reopenBill(statement: ParityStatement): Promise<boolean> {
   const replay: HandPayment[] = statement.handPayments ?? [];
   return (
     (await runAccountWrite(async (session) => {
-      await reopenStatement(session, statement.id, newerThan(statement.updatedAtEpochMs));
+      await reopenStatement(session, statement.id, statement.updatedAtEpochMs);
       ledger.showToast({
         message: "Bill marked unpaid. Its part payments were removed.",
         actionLabel: replay.length > 0 ? "Undo" : undefined,
@@ -218,9 +217,9 @@ export async function reopenBill(statement: ParityStatement): Promise<boolean> {
 
 async function replayPayments(statementId: string, payments: readonly HandPayment[]): Promise<void> {
   await runAccountWrite(async (session) => {
+    let version: number = ledger.statements.get(statementId)?.updatedAtEpochMs ?? 0;
     for (const payment of payments) {
-      const current: SyncStatement | undefined = ledger.statements.get(statementId);
-      await recordPayment(session, statementId, payment.amountMinor, newerThan(current?.updatedAtEpochMs ?? 0));
+      version = (await recordPayment(session, statementId, payment.amountMinor, version)).updatedAtEpochMs;
     }
     ledger.showToast({ message: "Part payments restored" });
   });

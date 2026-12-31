@@ -1,5 +1,5 @@
 import type { Session } from "../api/syncClient";
-import { newerThan, type Mutation } from "../api/parity/common";
+import type { Mutation } from "../api/parity/common";
 import {
   applyPayeeToSimilar,
   createPayee,
@@ -220,7 +220,7 @@ class InboxStore {
           assignInboxAccount(session, row.transactionId, {
             accountId: choice.accountId,
             rememberAlias: choice.rememberAlias,
-            updatedAtEpochMs: newerThan(row.updatedAtEpochMs),
+            updatedAtEpochMs: row.updatedAtEpochMs,
           }),
         );
         if (!assigned.ok) {
@@ -283,7 +283,7 @@ class InboxStore {
       let failure: string | null = null;
       for (const item of items) {
         const result: Outcome<Mutation> = await attempt(() =>
-          discardInboxItem(session, item.transactionId, newerThan(item.updatedAtEpochMs)),
+          discardInboxItem(session, item.transactionId, item.updatedAtEpochMs),
         );
         if (result.ok) {
           discarded.push({ transactionId: item.transactionId, updatedAtEpochMs: result.value.updatedAtEpochMs });
@@ -314,7 +314,7 @@ class InboxStore {
     if (session === null) return;
     try {
       for (const row of discarded) {
-        await restoreInboxItem(session, row.transactionId, newerThan(row.updatedAtEpochMs));
+        await restoreInboxItem(session, row.transactionId, row.updatedAtEpochMs);
       }
       await this.load();
       await ledger.refresh();
@@ -329,7 +329,7 @@ class InboxStore {
     if (session === null) return;
     try {
       for (const row of filed) {
-        await unapproveTransaction(session, row.transactionId, newerThan(row.updatedAtEpochMs));
+        await unapproveTransaction(session, row.transactionId, row.updatedAtEpochMs);
       }
       await this.load();
       await ledger.refresh();
@@ -349,7 +349,7 @@ class InboxStore {
         editTransaction(session, item.transactionId, {
           ...edit,
           creditLimitMinor,
-          updatedAtEpochMs: newerThan(item.updatedAtEpochMs),
+          updatedAtEpochMs: item.updatedAtEpochMs,
         });
       let result: Outcome<TransactionEditResult> = await attempt(() => send());
       if (!result.ok && result.reason === "limit") {
@@ -405,7 +405,7 @@ class InboxStore {
       const payeeId: string =
         target.kind === "existing" ? target.payeeId : (await createPayee(session, target.name, target.payeeKind)).id;
       const payee = await fetchPayee(session, payeeId);
-      const linked = await linkPayeeVpa(session, payeeId, vpa, applyToPast, newerThan(payee.updatedAtEpochMs));
+      const linked = await linkPayeeVpa(session, payeeId, vpa, applyToPast, payee.updatedAtEpochMs);
       this.prompt = null;
       await ledger.refresh();
       await this.load();
@@ -553,7 +553,7 @@ class InboxStore {
         approveInboxItem(session, item.transactionId, {
           categoryId,
           creditLimitMinor,
-          updatedAtEpochMs: newerThan(item.updatedAtEpochMs),
+          updatedAtEpochMs: item.updatedAtEpochMs,
         });
       let outcome: Outcome<Mutation> = await attempt(() => send());
       if (!outcome.ok && outcome.reason === "limit") {

@@ -10,6 +10,7 @@
   import Chip from "../ds/Chip.svelte";
   import ProgressBar, { type ProgressTone } from "../ds/ProgressBar.svelte";
   import { budgetProgress, type BudgetState } from "../ds/logic";
+  import { shortcutBlocked } from "../spends/keyboard";
 
   type Props = { item: InboxItem };
 
@@ -83,12 +84,8 @@
     void inbox.approve(item, chosen, chosenLabel ?? "no category");
   }
 
-  function isTyping(target: EventTarget | null): boolean {
-    return target instanceof HTMLElement && target.matches("input, textarea, select, [contenteditable='true']");
-  }
-
   function onKey(event: KeyboardEvent): void {
-    if (inbox.prompt !== null || event.metaKey || event.ctrlKey || event.altKey || isTyping(event.target)) return;
+    if (inbox.prompt !== null || shortcutBlocked(event)) return;
     const key: string = event.key.toLowerCase();
     const digit: number = Number(key);
     if (Number.isInteger(digit) && digit >= 1 && digit <= 3) {

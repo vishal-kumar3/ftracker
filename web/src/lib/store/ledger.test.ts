@@ -45,5 +45,13 @@ describe("stale web save", () => {
     ledger.toast?.onAction?.();
     await vi.waitFor(() => expect(ledger.rows.get("t1")?.categoryId).toBe("travel"));
     expect(writes).toHaveLength(2);
+    // The stale save names the version it read; Save mine names the refreshed one; Undo names our own write.
+    expect(writes[0]).toContain("expectedUpdatedAtEpochMs=1");
+    expect(writes[1]).toContain("expectedUpdatedAtEpochMs=500");
+    await vi.waitFor(() => expect(ledger.toast?.actionLabel).toBe("Undo"));
+    const saved: number = ledger.rows.get("t1")?.updatedAtEpochMs ?? 0;
+    ledger.toast?.onAction?.();
+    await vi.waitFor(() => expect(writes).toHaveLength(3));
+    expect(writes[2]).toContain(`expectedUpdatedAtEpochMs=${saved}`);
   });
 });

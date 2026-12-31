@@ -1,8 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { SyncTransaction } from "../api/types";
+import { shortcutBlocked } from "../components/spends/keyboard";
 import { groupByDay } from "./spendGroups";
 import { istDateKey, istDayLabel, istEpochMs, istTimeKey, shiftMonthKey } from "./istTime";
-import { kindOf, kindOptionsFor, withKind } from "./kindOfMoney";
+import { kindOf, kindOptionsFor, kindPlan, withKind } from "./kindOfMoney";
 
 function tx(partial: Partial<SyncTransaction> & Pick<SyncTransaction, "id">): SyncTransaction {
   return {
@@ -82,5 +83,28 @@ describe("money kind tags", () => {
     expect(kindOptionsFor("DEBIT").map((o) => o.value)).toContain("bill_payment");
     expect(kindOptionsFor("CREDIT").map((o) => o.value)).toContain("split_payback");
     expect(kindOptionsFor("CREDIT").map((o) => o.value)).not.toContain("one_off");
+  });
+
+  it("a bulk debit kind leaves refunds in a mixed selection alone", () => {
+    const rows: SyncTransaction[] = [
+      tx({ id: "debit" }),
+      tx({ id: "refund", type: "CREDIT", tags: ["refund"] }),
+    ];
+    expect(kindPlan(rows, "everyday")).toEqual([{ id: "debit", tags: [] }]);
+    expect(kindPlan(rows, "cashback")).toEqual([{ id: "refund", tags: ["cashback"] }]);
+  });
+});
+
+describe("page shortcuts", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("are ignored while a modal panel or dialog is open", () => {
+    let modal: object | null = null;
+    vi.stubGlobal("HTMLElement", class {});
+    vi.stubGlobal("document", { querySelector: () => modal });
+    const event = { key: "Backspace", target: null } as unknown as KeyboardEvent;
+    expect(shortcutBlocked(event)).toBe(false);
+    modal = {};
+    expect(shortcutBlocked(event)).toBe(true);
   });
 });

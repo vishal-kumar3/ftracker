@@ -15,11 +15,13 @@ import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
 import com.ftracker.mobile.feature.transactions.domain.CsvExportOptions
 import com.ftracker.mobile.feature.transactions.domain.CsvImportResult
 import com.ftracker.mobile.feature.transactions.domain.ExportPrivacy
+import com.ftracker.mobile.feature.transactions.domain.SyncMutationResult
 import com.ftracker.mobile.feature.transactions.domain.TransactionCandidateUpdate
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxRepository
 import com.ftracker.mobile.feature.transactions.domain.UnmatchedTeachAlert
 import io.ktor.client.request.HttpRequestBuilder
+import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.post
@@ -142,6 +144,46 @@ class SyncParityRoutesTest {
             assertContains(body, "\"creditLimitAccountId\":\"$otherId\"")
             assertContains(body, "\"needsAccountChoice\":true")
             assertContains(body, "\"updatedAtEpochMs\":100")
+        }
+    }
+
+    @Test
+    fun aWriteBuiltFromAnOlderVersionIsRejectedEvenWithANewerStamp(): Unit {
+        val calls: MutableList<String> = mutableListOf()
+        serve(
+            repository = stub(
+                "findTransaction" to { _ -> row(updatedAt = 200L) },
+                "updateCategoryIfNewer" to { _ -> calls.add("category"); SyncMutationResult.Applied(now) },
+                "softDeleteIfNewer" to { _ -> calls.add("delete"); SyncMutationResult.Applied(now) }
+            ),
+            accounts = stub("listActiveAccounts" to { _ -> listOf(account(updatedAt = 200L)) })
+        ) {
+            val stale: String = "?expectedUpdatedAtEpochMs=100"
+            val body: String = """{"categoryId":"groceries","updatedAtEpochMs":$now}"""
+            val category: HttpResponse = client.put("/api/v1/transactions/$id/category$stale") { authorized(body) }
+            assertEquals(HttpStatusCode.Conflict, category.status)
+            assertContains(category.bodyAsText(), "\"currentUpdatedAtEpochMs\":200")
+            val delete: HttpResponse = client.delete("/api/v1/transactions/$id$stale") {
+                authorized("""{"updatedAtEpochMs":$now}""")
+            }
+            assertEquals(HttpStatusCode.Conflict, delete.status)
+            // Routes gated by isNewerWrite share the check.
+            assertEquals(
+                HttpStatusCode.Conflict,
+                send("/api/v1/inbox/$id/discard$stale", """{"updatedAtEpochMs":$now}""").status
+            )
+            assertEquals(
+                HttpStatusCode.Conflict,
+                client.put("/api/v1/accounts/$otherId/own-account$stale") {
+                    authorized("""{"isOwn":false,"updatedAtEpochMs":$now}""")
+                }.status
+            )
+            assertEquals(emptyList<String>(), calls)
+            val current: String = "/api/v1/transactions/$id/category?expectedUpdatedAtEpochMs=200"
+            assertEquals(HttpStatusCode.OK, client.put(current) { authorized(body) }.status)
+            // Old clients send no expected version and keep working.
+            assertEquals(HttpStatusCode.OK, client.put("/api/v1/transactions/$id/category") { authorized(body) }.status)
+            assertEquals(listOf("category", "category"), calls)
         }
     }
 

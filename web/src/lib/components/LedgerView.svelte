@@ -24,7 +24,7 @@
   import FiltersDialog from "./spends/FiltersDialog.svelte";
   import SpendEditPanel from "./spends/SpendEditPanel.svelte";
   import SpendListRow from "./spends/SpendListRow.svelte";
-  import { keyboardTarget } from "./spends/keyboard";
+  import { shortcutBlocked } from "./spends/keyboard";
 
   const PAGE_SIZE: number = 50;
 
@@ -219,7 +219,7 @@
 
   function onKey(event: KeyboardEvent): void {
     if (queueIds !== null || filtersOpen || keysOpen) return;
-    if (keyboardTarget(event)) return;
+    if (shortcutBlocked(event)) return;
     const key: string = event.key.toLowerCase();
     const onControl: boolean = event.target instanceof HTMLElement && ["BUTTON", "A"].includes(event.target.tagName);
     switch (key) {

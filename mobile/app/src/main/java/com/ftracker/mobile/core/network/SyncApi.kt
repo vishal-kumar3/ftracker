@@ -45,6 +45,10 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.Application
 import io.ktor.server.application.ApplicationCall
+import io.ktor.server.application.ApplicationCallPipeline
+import io.ktor.server.application.call
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import io.ktor.server.application.createRouteScopedPlugin
 import io.ktor.server.application.install
 import io.ktor.server.http.content.singlePageApplication
@@ -85,6 +89,16 @@ fun Application.configureSyncApi(
     )
     install(ContentNegotiation) {
         json(syncJson)
+    }
+    // ponytail: serialises versioned web writes so two tabs cannot both pass the check. A phone edit landing
+    // between check and write is still possible; move the check into a Room transaction if that ever bites.
+    val versionedWrites = Mutex()
+    intercept(ApplicationCallPipeline.Plugins) {
+        if (call.request.queryParameters[EXPECTED_VERSION_PARAM] == null) {
+            proceed()
+        } else {
+            versionedWrites.withLock { proceed() }
+        }
     }
     install(CORS) {
         allowMethod(HttpMethod.Options)
@@ -203,6 +217,7 @@ fun Application.configureSyncApi(
                         "categoryId must be at most $MAX_CATEGORY_LENGTH characters"
                     }
                     validateIncomingTimestamp(request.updatedAtEpochMs, clock)
+                    if (!call.isExpectedTransaction(repository, transactionId)) return@put
                     call.respondMutation(
                         transactionId = transactionId,
                         result = repository.updateCategoryIfNewer(
@@ -232,6 +247,7 @@ fun Application.configureSyncApi(
                         }
                     }
                     validateIncomingTimestamp(request.updatedAtEpochMs, clock)
+                    if (!call.isExpectedTransaction(repository, transactionId)) return@put
                     call.respondMutation(
                         transactionId = transactionId,
                         result = repository.updateAnnotationsIfNewer(
@@ -250,6 +266,7 @@ fun Application.configureSyncApi(
                     requireValidUuid(transactionId)
                     val request: DeleteTransactionRequest = call.receive()
                     validateIncomingTimestamp(request.updatedAtEpochMs, clock)
+                    if (!call.isExpectedTransaction(repository, transactionId)) return@delete
                     call.respondMutation(
                         transactionId = transactionId,
                         result = repository.softDeleteIfNewer(
@@ -410,6 +427,7 @@ fun Application.configureSyncApi(
                                 AccountApproval.canApprove(current.kind, request.creditLimitMinor)
                         ) { "a credit card needs a credit limit above 0" }
                     }
+                    if (!call.isExpectedAccount(accountRepository, accountId)) return@put
                     call.respondMutation(
                         transactionId = accountId,
                         result = accountRepository.updateAccountIfNewer(
@@ -434,6 +452,7 @@ fun Application.configureSyncApi(
                     requireValidUuid(accountId)
                     val request: DeleteAccountRequest = call.receive()
                     validateIncomingTimestamp(request.updatedAtEpochMs, clock)
+                    if (!call.isExpectedAccount(accountRepository, accountId)) return@delete
                     call.respondMutation(
                         transactionId = accountId,
                         result = accountRepository.rejectAccountIfNewer(
@@ -851,6 +870,11 @@ fun Application.configureSyncApi(
                         "status must be OPEN, PARTIAL, OVERDUE, or PAID"
                     }
                     validateIncomingTimestamp(request.updatedAtEpochMs, clock)
+                    if (call.request.queryParameters[EXPECTED_VERSION_PARAM] != null) {
+                        val current: Long? = accountRepository.observeStatements().first()
+                            .firstOrNull { it.id == statementId }?.updatedAtEpochMs
+                        if (!call.isExpectedVersion(statementId, current)) return@put
+                    }
                     call.respondMutation(
                         transactionId = statementId,
                         result = accountRepository.updateStatementPaymentIfNewer(
@@ -925,6 +949,19 @@ internal fun createSyncPinPlugin(syncPin: SyncPin) = createRouteScopedPlugin(nam
             }
         }
     }
+}
+
+private suspend fun ApplicationCall.isExpectedTransaction(
+    repository: TransactionInboxRepository,
+    id: String
+): Boolean {
+    if (request.queryParameters[EXPECTED_VERSION_PARAM] == null) return true
+    return isExpectedVersion(id, repository.findTransaction(id)?.updatedAtEpochMs)
+}
+
+private suspend fun ApplicationCall.isExpectedAccount(accounts: AccountRepository, id: String): Boolean {
+    if (request.queryParameters[EXPECTED_VERSION_PARAM] == null) return true
+    return isExpectedVersion(id, accounts.listActiveAccounts().firstOrNull { it.id == id }?.updatedAtEpochMs)
 }
 
 private suspend fun ApplicationCall.respondMutation(

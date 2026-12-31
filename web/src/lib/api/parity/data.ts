@@ -47,7 +47,11 @@ export function exportCardStatementsCsv(session: Session, privacy: ExportPrivacy
 
 /** Takes a Ftracker ledger export. Rows already on the phone are skipped. */
 export function importLedgerCsv(session: Session, csv: string | Blob): Promise<CsvImportResult> {
-  return request(session, "/api/v1/imports/ledger", { method: "POST", body: csv });
+  return request(session, "/api/v1/imports/ledger", {
+    method: "POST",
+    headers: { "Content-Type": "text/csv" },
+    body: csv,
+  });
 }
 
 export function fetchPhoneSettings(session: Session): Promise<PhoneSettings> {

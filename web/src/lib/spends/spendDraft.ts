@@ -1,6 +1,5 @@
 import type { SyncTransaction } from "../api/types";
 import { parseRupeesToMinor } from "../format/parseAmount";
-import { newerThan } from "../api/parity/common";
 import type { TransactionEdit } from "../api/parity/spends";
 import { MAX_TAGS, normalizeTags } from "../transactions/tags";
 import { istDateKey, istEpochMs, istTimeKey } from "./istTime";
@@ -89,6 +88,23 @@ export function checkDraft(draft: SpendDraft, nowMs: number): CheckedDraft {
   return { errors, amountMinor, occurredAtEpochMs };
 }
 
+export type OpenDraft = {
+  /** The row the form was filled from: a save is based on this version, never on a later one. */
+  base: SyncTransaction;
+  draft: SpendDraft;
+  tagsText: string;
+};
+
+export function openDraft(row: SyncTransaction): OpenDraft {
+  return { base: row, draft: draftFromRow(row), tagsText: normalizeTags(row.tags ?? []).join(", ") };
+}
+
+/** Null while the form still matches the row; otherwise the form refilled from the changed row. */
+export function refreshedDraft(open: OpenDraft, row: SyncTransaction): OpenDraft | null {
+  const same: boolean = open.base.id === row.id && open.base.updatedAtEpochMs === row.updatedAtEpochMs;
+  return same ? null : openDraft(row);
+}
+
 export function hasDraftErrors(errors: DraftErrors): boolean {
   return Object.keys(errors).length > 0;
 }
@@ -111,6 +127,7 @@ export function editFromDraft(row: SyncTransaction, draft: SpendDraft, checked: 
     tags: normalizeTags(draft.tags),
     categoryId: draft.categoryId === "" ? null : draft.categoryId,
     occurredAtEpochMs: checked.occurredAtEpochMs,
-    updatedAtEpochMs: newerThan(row.updatedAtEpochMs),
+    /** The version this form was filled from; the client turns it into the write stamp. */
+    updatedAtEpochMs: row.updatedAtEpochMs,
   };
 }

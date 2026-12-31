@@ -25,7 +25,6 @@ import type {
   CreateTransactionRequest,
   RewardKind,
   SyncAccount,
-  SyncConflict,
   SyncLedgerCategory,
   SyncRewardEntry,
   SyncStatementSummary,
@@ -222,9 +221,7 @@ class LedgerStore {
     const previousCategory: string | null = current.categoryId;
     this.patchRow(id, { categoryId });
     try {
-      const result = await mutateNewer(current, async (updatedAtEpochMs) =>
-        putCategory(session, id, categoryId, updatedAtEpochMs)
-      );
+      const result = await putCategory(session, id, categoryId, current.updatedAtEpochMs);
       this.patchRow(id, {
         categoryId,
         updatedAtEpochMs: result.updatedAtEpochMs,
@@ -258,9 +255,7 @@ class LedgerStore {
     const previousTags: string[] = current.tags ?? [];
     this.patchRow(id, { note: cleanedNote, tags: cleanedTags });
     try {
-      const result = await mutateNewer(current, async (updatedAtEpochMs) =>
-        putAnnotations(session, id, cleanedNote, cleanedTags, updatedAtEpochMs)
-      );
+      const result = await putAnnotations(session, id, cleanedNote, cleanedTags, current.updatedAtEpochMs);
       this.patchRow(id, {
         note: cleanedNote,
         tags: cleanedTags,
@@ -299,27 +294,12 @@ class LedgerStore {
     const snapshot: SyncAccount = { ...current };
     this.patchAccount(id, { ...patch });
     try {
-      let updatedAtEpochMs: number = Math.max(Date.now(), current.updatedAtEpochMs + 1);
-      try {
-        const result = await putAccount(session, id, { ...patch, updatedAtEpochMs });
-        this.patchAccount(id, { ...patch, updatedAtEpochMs: result.updatedAtEpochMs });
-      } catch (err) {
-        if (!(err instanceof SyncApiError) || err.status !== 409) {
-          throw err;
-        }
-        const conflict = err.body as SyncConflict | undefined;
-        updatedAtEpochMs = Math.max(
-          Date.now(),
-          (conflict?.currentUpdatedAtEpochMs ?? current.updatedAtEpochMs) + 1
-        );
-        const result = await putAccount(session, id, { ...patch, updatedAtEpochMs });
-        this.patchAccount(id, { ...patch, updatedAtEpochMs: result.updatedAtEpochMs });
-      }
+      const result = await putAccount(session, id, { ...patch, updatedAtEpochMs: current.updatedAtEpochMs });
+      this.patchAccount(id, { ...patch, updatedAtEpochMs: result.updatedAtEpochMs });
       this.showToast({ message: "Card updated" });
     } catch (err) {
       this.accounts = new Map(this.accounts).set(id, snapshot);
-      this.handleAuthError(err);
-      this.error = describeError(err);
+      await this.handleSaveError(err, () => this.updateAccount(id, patch));
     }
   }
 
@@ -417,33 +397,15 @@ class LedgerStore {
     const snapshot: SyncAccount = { ...current };
     this.patchAccount(id, { deletedAtEpochMs: Date.now() });
     try {
-      let updatedAtEpochMs: number = Math.max(Date.now(), current.updatedAtEpochMs + 1);
-      try {
-        const result = await deleteAccount(session, id, updatedAtEpochMs);
-        this.patchAccount(id, {
-          deletedAtEpochMs: result.updatedAtEpochMs,
-          updatedAtEpochMs: result.updatedAtEpochMs,
-        });
-      } catch (err) {
-        if (!(err instanceof SyncApiError) || err.status !== 409) {
-          throw err;
-        }
-        const conflict = err.body as SyncConflict | undefined;
-        updatedAtEpochMs = Math.max(
-          Date.now(),
-          (conflict?.currentUpdatedAtEpochMs ?? current.updatedAtEpochMs) + 1
-        );
-        const result = await deleteAccount(session, id, updatedAtEpochMs);
-        this.patchAccount(id, {
-          deletedAtEpochMs: result.updatedAtEpochMs,
-          updatedAtEpochMs: result.updatedAtEpochMs,
-        });
-      }
+      const result = await deleteAccount(session, id, current.updatedAtEpochMs);
+      this.patchAccount(id, {
+        deletedAtEpochMs: result.updatedAtEpochMs,
+        updatedAtEpochMs: result.updatedAtEpochMs,
+      });
       this.showToast({ message: "Card rejected" });
     } catch (err) {
       this.accounts = new Map(this.accounts).set(id, snapshot);
-      this.handleAuthError(err);
-      this.error = describeError(err);
+      await this.handleSaveError(err, () => this.rejectAccount(id));
     }
   }
 
@@ -482,22 +444,8 @@ class LedgerStore {
     const snapshot: SyncStatement = { ...current };
     this.patchStatement(id, patch);
     try {
-      let updatedAtEpochMs: number = Math.max(Date.now(), current.updatedAtEpochMs + 1);
-      try {
-        const result = await putStatementPayment(session, id, { ...patch, updatedAtEpochMs });
-        this.patchStatement(id, { ...patch, updatedAtEpochMs: result.updatedAtEpochMs });
-      } catch (err) {
-        if (!(err instanceof SyncApiError) || err.status !== 409) {
-          throw err;
-        }
-        const conflict = err.body as SyncConflict | undefined;
-        updatedAtEpochMs = Math.max(
-          Date.now(),
-          (conflict?.currentUpdatedAtEpochMs ?? current.updatedAtEpochMs) + 1
-        );
-        const result = await putStatementPayment(session, id, { ...patch, updatedAtEpochMs });
-        this.patchStatement(id, { ...patch, updatedAtEpochMs: result.updatedAtEpochMs });
-      }
+      const result = await putStatementPayment(session, id, { ...patch, updatedAtEpochMs: current.updatedAtEpochMs });
+      this.patchStatement(id, { ...patch, updatedAtEpochMs: result.updatedAtEpochMs });
       this.showToast({
         message: patch.status === "PAID" ? "Marked as paid" : "Payment cleared",
         actionLabel: patch.status === "PAID" ? "Undo" : undefined,
@@ -510,8 +458,7 @@ class LedgerStore {
       });
     } catch (err) {
       this.statements = new Map(this.statements).set(id, snapshot);
-      this.handleAuthError(err);
-      this.error = describeError(err);
+      await this.handleSaveError(err, () => this.updateStatementPayment(id, patch));
     }
   }
 
@@ -628,9 +575,7 @@ class LedgerStore {
       return;
     }
     try {
-      const result = await mutateNewer(snapshot, async (updatedAtEpochMs) =>
-        deleteTransaction(session, id, updatedAtEpochMs)
-      );
+      const result = await deleteTransaction(session, id, snapshot.updatedAtEpochMs);
       this.patchRow(id, {
         deletedAtEpochMs: result.updatedAtEpochMs,
         updatedAtEpochMs: result.updatedAtEpochMs,
@@ -683,9 +628,7 @@ class LedgerStore {
       return;
     }
     try {
-      const result = await mutateNewer(current, async (updatedAtEpochMs) =>
-        putCategory(session, id, categoryId, updatedAtEpochMs)
-      );
+      const result = await putCategory(session, id, categoryId, current.updatedAtEpochMs);
       this.patchRow(id, {
         categoryId,
         updatedAtEpochMs: result.updatedAtEpochMs,
@@ -765,14 +708,6 @@ export function classifyFailure(err: unknown, duringSession: boolean): ConnectFa
     return "other";
   }
   return err instanceof TypeError ? "unreachable" : "other";
-}
-
-/** Never retried on 409: a newer phone edit must win unless the user chooses otherwise. */
-function mutateNewer(
-  current: SyncTransaction,
-  mutate: (updatedAtEpochMs: number) => Promise<{ id: string; updatedAtEpochMs: number }>
-): Promise<{ id: string; updatedAtEpochMs: number }> {
-  return mutate(Math.max(Date.now(), current.updatedAtEpochMs + 1));
 }
 
 export function describeError(err: unknown): string {

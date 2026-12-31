@@ -1,5 +1,4 @@
 import type { SyncTransaction } from "../api/types";
-import { newerThan } from "../api/parity/common";
 import { editTransaction, restoreTransaction, type TransactionEdit } from "../api/parity/spends";
 import { deleteTransaction, putAnnotations, putCategory, SyncApiError, type Session } from "../api/syncClient";
 import { describeError, ledger } from "../store/ledger.svelte";
@@ -84,7 +83,7 @@ export function applyCategories(plan: readonly CategoryPlan[]): Promise<BulkResu
   const session: Session = requireSession();
   const byId: Map<string, string | null> = new Map(plan.map((item) => [item.id, item.categoryId]));
   return eachRow([...byId.keys()], (row) =>
-    putCategory(session, row.id, byId.get(row.id) ?? null, newerThan(row.updatedAtEpochMs)),
+    putCategory(session, row.id, byId.get(row.id) ?? null, row.updatedAtEpochMs),
   );
 }
 
@@ -92,7 +91,7 @@ export function applyTags(plan: readonly TagPlan[]): Promise<BulkResult> {
   const session: Session = requireSession();
   const byId: Map<string, string[]> = new Map(plan.map((item) => [item.id, normalizeTags(item.tags)]));
   return eachRow([...byId.keys()], (row) =>
-    putAnnotations(session, row.id, row.note ?? null, byId.get(row.id) ?? [], newerThan(row.updatedAtEpochMs)),
+    putAnnotations(session, row.id, row.note ?? null, byId.get(row.id) ?? [], row.updatedAtEpochMs),
   );
 }
 
@@ -102,7 +101,7 @@ export async function deleteSpends(ids: readonly string[]): Promise<{ deleted: D
   const deleted: DeletedSpend[] = [];
   const result: BulkResult = await eachRow(
     ids,
-    (row) => deleteTransaction(session, row.id, newerThan(row.updatedAtEpochMs)),
+    (row) => deleteTransaction(session, row.id, row.updatedAtEpochMs),
     { onDone: (id, mutation) => deleted.push({ id, deletedAtEpochMs: mutation.updatedAtEpochMs }) },
   );
   return { deleted, result };
@@ -113,7 +112,7 @@ export function restoreSpends(items: readonly DeletedSpend[]): Promise<BulkResul
   const byId: Map<string, number> = new Map(items.map((item) => [item.id, item.deletedAtEpochMs]));
   return eachRow(
     [...byId.keys()],
-    (row) => restoreTransaction(session, row.id, newerThan(byId.get(row.id) ?? row.updatedAtEpochMs)),
+    (row) => restoreTransaction(session, row.id, byId.get(row.id) ?? row.updatedAtEpochMs),
     { includeDeleted: true },
   );
 }

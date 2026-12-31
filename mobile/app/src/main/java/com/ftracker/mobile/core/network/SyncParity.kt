@@ -62,9 +62,26 @@ internal suspend fun ApplicationCall.respondNotFound(): Unit {
     respond(HttpStatusCode.NotFound, SyncErrorResponse(error = "Not found"))
 }
 
+/** Query parameter carrying the `updatedAtEpochMs` the client read before changing a row. */
+internal const val EXPECTED_VERSION_PARAM: String = "expectedUpdatedAtEpochMs"
+
 /**
- * Last-write-wins gate for actions on an existing row: answers 404 (no row) or 409 (not strictly newer than
- * [current]) and returns false.
+ * False after answering 409 because the row is no longer the version the client read. A newer write stamp alone
+ * cannot detect that. Clients that send no expected version, and missing rows, pass.
+ */
+internal suspend fun ApplicationCall.isExpectedVersion(id: String, current: Long?): Boolean {
+    val raw: String = request.queryParameters[EXPECTED_VERSION_PARAM] ?: return true
+    val expected: Long = requireNotNull(raw.toLongOrNull()) { "$EXPECTED_VERSION_PARAM must be a number" }
+    if (current == null || current == expected) {
+        return true
+    }
+    respond(HttpStatusCode.Conflict, SyncConflictResponse(id = id, currentUpdatedAtEpochMs = current))
+    return false
+}
+
+/**
+ * Last-write-wins gate for actions on an existing row: answers 404 (no row) or 409 (not the version the client
+ * read, or not strictly newer than [current]) and returns false.
  */
 internal suspend fun ApplicationCall.isNewerWrite(
     id: String,
@@ -75,6 +92,9 @@ internal suspend fun ApplicationCall.isNewerWrite(
     validateIncomingTimestamp(incoming, clock)
     if (current == null) {
         respondNotFound()
+        return false
+    }
+    if (!isExpectedVersion(id, current)) {
         return false
     }
     if (incoming <= current) {

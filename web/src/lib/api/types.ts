@@ -62,6 +62,8 @@ export type SyncAccount = {
   pointValueMilliRupees?: number | null;
   /** Utilization target percent (0 = off, 1..100). Older phones omit it; treat absent as 30. Read-only here. */
   utilizationTargetPercent?: number;
+  /** Off stops own-transfer proposals to it. Older phones omit it; treat absent as true. */
+  isOwnAccount?: boolean;
 };
 
 export type RewardKind = "EARNED" | "REDEEMED" | "EXPIRED" | "BALANCE";

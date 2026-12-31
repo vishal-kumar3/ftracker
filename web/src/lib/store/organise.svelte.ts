@@ -58,6 +58,21 @@ class OrganiseStore {
     }
   }
 
+  /** "Remember this merchant": saved on the phone, replacing any rule for the same text. */
+  async remember(session: Session, merchantContains: string, categoryId: string): Promise<void> {
+    const needle: string = merchantContains.trim();
+    if (needle === "") return;
+    const rule: MerchantRule = {
+      id: `rule-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      merchantContains: needle,
+      categoryId,
+    };
+    const others: MerchantRule[] = this.rules.filter(
+      (row) => row.merchantContains.toLowerCase() !== needle.toLowerCase(),
+    );
+    await this.setRules(session, [...others, rule]);
+  }
+
   /** Optimistic: the cache and screens update at once; a failed save puts the previous list back and throws. */
   async setBudgets(session: Session, next: CategoryBudget[]): Promise<void> {
     const previous: CategoryBudget[] = this.budgets;

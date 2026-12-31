@@ -275,9 +275,19 @@ Response:
 | 400 | Invalid / timestamp / limit validation failure |
 | 401 | Missing or wrong PIN |
 | 404 | Unknown transaction id |
-| 409 | Stale or equal LWW timestamp; body includes current revision |
+| 409 | Row changed since the client read it (`expectedUpdatedAtEpochMs`), or stale/equal LWW timestamp; body includes current revision |
 | 422 | Category write against pending or deleted row |
 | 429 | PIN locked after repeated failures |
+
+### Expected version
+
+A newer `updatedAtEpochMs` alone cannot tell that a phone edit happened after the client read the row. Every change to an existing row (transaction category, annotations, edit, delete, restore; Inbox actions; accounts and identifiers; statements and payments; payees) therefore accepts an optional query parameter:
+
+`?expectedUpdatedAtEpochMs=<the row's updatedAtEpochMs the client read>`
+
+When the stored revision differs, the phone changes nothing and answers `409` with `currentUpdatedAtEpochMs`. Old clients that omit it keep plain last-write-wins. The check is shared (`isExpectedVersion` in `SyncParity.kt`, also run by `isNewerWrite`). Versioned requests are serialised, but a phone edit landing between the check and the write is not locked out.
+
+The web client (`send` in `syncClient.ts`) treats a body's `updatedAtEpochMs` as the version read: it sends it as `expectedUpdatedAtEpochMs` and stamps the body with a newer write time. A response's `updatedAtEpochMs` is the version to use for the next change or Undo. On `409` the web reloads and offers **Save mine** where it can; it never retries by itself.
 
 ## Phone actions over Sync
 

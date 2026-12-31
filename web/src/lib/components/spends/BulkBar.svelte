@@ -1,6 +1,6 @@
 <script lang="ts">
   import { catalogOptions } from "../../categories";
-  import { kindOptionsFor, withKind, type MoneyKind } from "../../spends/kindOfMoney";
+  import { kindOptionsFor, kindPlan, type MoneyKind } from "../../spends/kindOfMoney";
   import type { SyncTransaction } from "../../api/types";
   import { ledger } from "../../store/ledger.svelte";
   import { applyCategories, applyTags, bulkMessage, type BulkResult } from "../../spends/spendActions";
@@ -41,18 +41,19 @@
   async function setKind(value: string): Promise<void> {
     pickNonce += 1;
     if (value === "") return;
-    const before = rows.map((row) => ({ id: row.id, tags: [...(row.tags ?? [])] }));
-    const kind = value as MoneyKind;
-    const result: BulkResult = await applyTags(
-      rows.map((row) => ({ id: row.id, tags: withKind(row.tags ?? [], kind) })),
-    );
-    announce(result, "Kind of money set", () => applyTags(before));
+    const plan = kindPlan(rows, value as MoneyKind);
+    const planned = new Set(plan.map((item) => item.id));
+    const before = rows.filter((row) => planned.has(row.id)).map((row) => ({ id: row.id, tags: [...(row.tags ?? [])] }));
+    const skipped: number = rows.length - plan.length;
+    const result: BulkResult = await applyTags(plan);
+    const note: string = skipped > 0 ? ` (${skipped} of another type left as is)` : "";
+    announce(result, "Kind of money set", () => applyTags(before), note);
   }
 
-  function announce(result: BulkResult, verb: string, undo: () => Promise<BulkResult>): void {
+  function announce(result: BulkResult, verb: string, undo: () => Promise<BulkResult>, note: string = ""): void {
     const canUndo: boolean = result.done > 0 && result.conflicts === 0;
     ledger.showToast({
-      message: bulkMessage(verb, result) ?? `${verb}.`,
+      message: `${bulkMessage(verb, result) ?? `${verb}.`}${note}`,
       actionLabel: canUndo ? "Undo" : undefined,
       onAction: canUndo
         ? async () => {

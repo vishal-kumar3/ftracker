@@ -4,8 +4,8 @@
   import { formatInrWhole, formatClockTime } from "../../format/money";
   import { istDayLabel } from "../../spends/istTime";
   import { applyCategories, bulkMessage } from "../../spends/spendActions";
-  import { loadRules, saveRules, type MerchantRule } from "../../rules/merchantRules";
   import { ledger } from "../../store/ledger.svelte";
+  import { organise } from "../../store/organise.svelte";
   import Button from "../ds/Button.svelte";
   import Dialog from "../ds/Dialog.svelte";
   import Switch from "../ds/Switch.svelte";
@@ -37,12 +37,13 @@
     message = null;
   }
 
-  function addRule(row: SyncTransaction, categoryId: string): void {
-    const name: string = row.merchantName?.trim() ?? "";
-    if (name === "") return;
-    const rules: MerchantRule[] = loadRules();
-    rules.push({ id: `rule-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, merchantContains: name, categoryId });
-    saveRules(rules);
+  async function addRule(row: SyncTransaction, categoryId: string): Promise<void> {
+    if (ledger.session === null) return;
+    try {
+      await organise.remember(ledger.session, row.merchantName ?? "", categoryId);
+    } catch {
+      ledger.showToast({ message: "Categorised, but the phone did not save the rule. Add it in Organise." });
+    }
   }
 
   async function save(): Promise<void> {
@@ -53,7 +54,7 @@
     saving = false;
     const copy: string | null = bulkMessage("Categorised", result);
     if (result.done === 1) {
-      if (remember) addRule(row, picked);
+      if (remember) void addRule(row, picked);
       next();
       if (ids.length === index) {
         ledger.showToast({ message: "No spends need a category now." });

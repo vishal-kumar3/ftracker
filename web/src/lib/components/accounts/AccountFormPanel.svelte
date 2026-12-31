@@ -60,6 +60,9 @@
   };
 
   let form = $state(initial());
+  // The version the form was filled from: saving over a newer phone edit must conflict.
+  // svelte-ignore state_referenced_locally
+  const opened: SyncAccount | null = account;
   let errors = $state<Partial<Record<AccountFormField, string>>>({});
   let isSaving = $state(false);
 
@@ -86,8 +89,8 @@
     try {
       if (mode === "add") {
         await addAccount(result.details);
-      } else if (account !== null) {
-        await updateAccount(account, result.details);
+      } else if (opened !== null) {
+        await updateAccount(opened, result.details);
       }
     } finally {
       isSaving = false;

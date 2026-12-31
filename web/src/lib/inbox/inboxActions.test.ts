@@ -41,8 +41,12 @@ describe("inbox action outcomes", () => {
   it("sends the category and limit only when given", async () => {
     const fetchMock = stubPhone(200, { id: "t1", updatedAtEpochMs: 9 });
     await attempt(() => approveInboxItem(session, "t1", { categoryId: "dining", updatedAtEpochMs: 5 }));
-    const init = fetchMock.mock.calls[0]?.[1] as RequestInit;
-    expect(JSON.parse(String(init.body))).toEqual({ categoryId: "dining", updatedAtEpochMs: 5 });
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    const body = JSON.parse(String(init.body)) as { categoryId: string; updatedAtEpochMs: number };
+    // The version read goes in the query; the body gets a newer write stamp.
+    expect(url).toBe("http://phone.test:8080/api/v1/inbox/t1/approve?expectedUpdatedAtEpochMs=5");
+    expect(Object.keys(body)).toEqual(["categoryId", "updatedAtEpochMs"]);
+    expect(body.updatedAtEpochMs).toBeGreaterThan(5);
   });
 
   it("maps unknown rejections to plain words", () => {

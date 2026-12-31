@@ -5,11 +5,10 @@
   import { formatClockTime, formatInrWhole } from "../../format/money";
   import { navigate } from "../../router";
   import { ledger } from "../../store/ledger.svelte";
-  import { CHANNELS, checkDraft, draftFromRow, editFromDraft, hasDraftErrors, type DraftErrors, type SpendDraft } from "../../spends/spendDraft";
+  import { CHANNELS, checkDraft, editFromDraft, hasDraftErrors, openDraft, refreshedDraft, type DraftErrors, type OpenDraft, type SpendDraft } from "../../spends/spendDraft";
   import { kindOf, kindOptionsFor, withKind, type MoneyKind } from "../../spends/kindOfMoney";
   import { saveSpendEdit } from "../../spends/spendActions";
   import { istDateKey } from "../../spends/istTime";
-  import { normalizeTags } from "../../transactions/tags";
   import Button from "../ds/Button.svelte";
   import Field from "../ds/Field.svelte";
   import Segmented from "../ds/Segmented.svelte";
@@ -24,24 +23,33 @@
 
   let { row, onclose, ondelete }: Props = $props();
 
-  let draft: SpendDraft = $state(untrack(() => draftFromRow(row)));
-  let tagsText: string = $state("");
+  const first: OpenDraft = untrack(() => openDraft(row));
+  let opened: OpenDraft = first;
+  let draft: SpendDraft = $state(first.draft);
+  let tagsText: string = $state(first.tagsText);
   let errors: DraftErrors = $state({});
   let formError: string | null = $state(null);
+  let notice: string | null = $state(null);
   let saving: boolean = $state(false);
 
   function splitTags(text: string): string[] {
     return text.split(",").map((tag: string): string => tag.trim()).filter((tag: string): boolean => tag !== "");
   }
 
-  function load(next: SyncTransaction): void {
-    draft = draftFromRow(next);
-    tagsText = normalizeTags(next.tags ?? []).join(", ");
-    errors = {};
-    formError = null;
-  }
-
-  untrack(() => load(row));
+  // The bulk bar, the queue, Undo or a refresh can change this row while the form is open.
+  $effect(() => {
+    const next: SyncTransaction = row;
+    untrack(() => {
+      const fresh: OpenDraft | null = refreshedDraft(opened, next);
+      if (fresh === null) return;
+      opened = fresh;
+      draft = fresh.draft;
+      tagsText = fresh.tagsText;
+      errors = {};
+      formError = null;
+      notice = saving ? null : "This spend changed. The form now shows the latest; make your edit again.";
+    });
+  });
 
   const kind: MoneyKind = $derived(kindOf({ type: draft.type, tags: splitTags(tagsText) }));
   const kindOptions = $derived(kindOptionsFor(draft.type).map((o) => ({ value: o.value, label: o.label })));
@@ -90,13 +98,12 @@
     if (hasDraftErrors(checked.errors)) return;
     saving = true;
     formError = null;
-    const outcome = await saveSpendEdit(current, editFromDraft(current, payload, checked));
+    notice = null;
+    const outcome = await saveSpendEdit(opened.base, editFromDraft(opened.base, payload, checked));
     saving = false;
     if (outcome.kind === "saved") {
       ledger.showToast({ message: "Spend saved." });
     } else if (outcome.kind === "conflict") {
-      const fresh: SyncTransaction | undefined = ledger.rows.get(row.id);
-      if (fresh !== undefined) load(fresh);
       ledger.showToast({ message: "Changed on your phone. Showing the phone's version." });
     } else {
       formError = outcome.message;
@@ -166,6 +173,7 @@
         </button>
       {/if}
 
+      {#if notice}<p class="hint" role="status">{notice}</p>{/if}
       {#if formError}<p class="err" role="alert">{formError}</p>{/if}
     </form>
   </div>

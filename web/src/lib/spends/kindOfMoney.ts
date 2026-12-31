@@ -73,6 +73,13 @@ export function kindOf(row: Pick<SyncTransaction, "type" | "tags">): MoneyKind {
   return "everyday";
 }
 
+/** Bulk change: only rows whose type offers `kind`, so a debit kind never strips a credit's refund tag. */
+export function kindPlan(rows: readonly SyncTransaction[], kind: MoneyKind): { id: string; tags: string[] }[] {
+  return rows
+    .filter((row) => kindOptionsFor(row.type).some((option) => option.value === kind))
+    .map((row) => ({ id: row.id, tags: withKind(row.tags ?? [], kind) }));
+}
+
 /** Tags after choosing `kind`: other kind tags are removed, non-kind tags (statement_only, auto_filed, ...) stay. */
 export function withKind(tags: readonly string[], kind: MoneyKind): string[] {
   const kept: string[] = tags.filter((tag: string): boolean => !KIND_TAGS.includes(tag));
