@@ -34,6 +34,7 @@
     <string name="card_detail_bill_day_row_value">%1$d of each month</string>
     <string name="card_detail_bill_day_row_unknown">Not set</string>
     <string name="card_detail_bank_money_in_row">Money in</string>
+    <string name="card_detail_bank_moved_in_row">Moved in</string>
     <string name="card_detail_bank_spent_row">Spent</string>
     <string name="card_detail_bank_card_bills_row">Card bills paid</string>
     <string name="card_detail_bank_card_bills_hint">Already counted on the cards</string>

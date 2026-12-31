@@ -32,7 +32,9 @@ data class SpendComparisonResult(
     /** True when a clamp applied or the two day counts differ: UI must show days and per-day. */
     val showPerDay: Boolean,
     val topCategoryCauses: List<CauseDelta<String?>>,
-    val topMerchantCauses: List<CauseDelta<String>>
+    val topMerchantCauses: List<CauseDelta<String>>,
+    val allMerchantCauses: List<CauseDelta<String>>,
+    val comparisonHasData: Boolean
 )
 
 object SpendComparison {
@@ -69,6 +71,7 @@ object SpendComparison {
         var clamped: Boolean = false
         var totalDays: Int = 0
         var anyLengthDiffers: Boolean = false
+        var comparisonHasData: Boolean = false
         val parts: MutableList<SpendBreakdown> = mutableListOf()
         for (p: SpendPeriod in periods) {
             val days: Int = if (isOpen && sameDayToDate) {
@@ -79,6 +82,12 @@ object SpendComparison {
             }
             val endMs: Long = p.startDate.plusDays(days.toLong())
                 .atStartOfDay(SpendPeriod.IST).toInstant().toEpochMilli()
+            if (!comparisonHasData) {
+                comparisonHasData = rows.any { row ->
+                    SpendFilter.isCountable(row) && scope.includes(row, accounts) &&
+                        row.occurredAtEpochMs >= p.startEpochMs && row.occurredAtEpochMs < endMs
+                }
+            }
             parts.add(SpendBreakdown.compute(rows, accounts, scope, p.startEpochMs, endMs, hideInvestments))
             totalDays += days
             if (days != elapsedDays) anyLengthDiffers = true
@@ -99,7 +108,9 @@ object SpendComparison {
             isClamped = clamped,
             showPerDay = clamped || anyLengthDiffers,
             topCategoryCauses = topDeltas(cur.byCategory, cmp.byCategory),
-            topMerchantCauses = topDeltas(cur.byMerchant, cmp.byMerchant)
+            topMerchantCauses = topDeltas(cur.byMerchant, cmp.byMerchant),
+            allMerchantCauses = allDeltas(cur.byMerchant, cmp.byMerchant),
+            comparisonHasData = comparisonHasData
         )
     }
 
@@ -126,6 +137,10 @@ object SpendComparison {
     }
 
     private fun <K> topDeltas(cur: Map<K, Long>, cmp: Map<K, Long>): List<CauseDelta<K>> {
+        return allDeltas(cur, cmp).take(TOP)
+    }
+
+    private fun <K> allDeltas(cur: Map<K, Long>, cmp: Map<K, Long>): List<CauseDelta<K>> {
         val keys: Set<K> = cur.keys + cmp.keys
         return keys
             .map { k: K ->
@@ -138,6 +153,5 @@ object SpendComparison {
                 compareByDescending<CauseDelta<K>> { abs(it.deltaMinor) }
                     .thenBy { it.key?.toString() ?: "" }
             )
-            .take(TOP)
     }
 }

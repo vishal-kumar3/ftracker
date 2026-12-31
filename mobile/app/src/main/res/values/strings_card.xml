@@ -37,6 +37,8 @@
     <string name="card_detail_paid_summary">%1$s of %2$s paid</string>
     <string name="card_detail_no_payment_yet">No payment on this bill yet</string>
     <string name="card_detail_payment_hint">If an alert arrives, Ftracker matches it to this bill. If not, tap I’ve paid.</string>
+    <string name="card_detail_payment_hint_no_bill">A payment cannot be recorded until a bill is available.</string>
+    <string name="card_detail_no_bill_to_pay_yet">No bill is available to pay yet.</string>
     <string name="card_detail_payment_history">On this bill</string>
     <string name="card_detail_earlier_bills">Earlier bills</string>
     <string name="card_detail_statements_empty_card">No bills captured for this card yet.</string>
@@ -82,6 +84,10 @@
     <string name="card_detail_point_value_save">Save value</string>
     <string name="card_detail_statement_bill_month">%1$s bill</string>
     <string name="card_detail_bank_activity_empty">No activity this month.</string>
+    <string name="card_detail_transfer_in_from">Moved in from %1$s</string>
+    <string name="card_detail_transfer_out_to">Moved to %1$s</string>
+    <string name="card_detail_transfer_in">Moved in</string>
+    <string name="card_detail_transfer_out">Moved out</string>
     <string name="card_detail_spend_empty">No reviewed spends in this period.</string>
     <string name="card_detail_bill_selected">%1$s, %2$s</string>
     <plurals name="card_detail_days_left">

@@ -49,6 +49,7 @@
     <string name="home_header_clear">Nothing needs you today</string>
     <string name="home_show_bills">Show all bills</string>
     <string name="home_chart_caption">Running total by day</string>
+    <string name="home_chart_no_data">No spend data to chart yet</string>
     <string name="home_chart_summary">%1$s. Running total by day: %2$s by day %3$d of %4$d.</string>
     <string name="home_chart_over_budget">%1$s over the %2$s budget.</string>
     <string name="home_chart_under_budget">%1$s under the %2$s budget.</string>

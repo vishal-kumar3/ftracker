@@ -223,6 +223,27 @@ class SpendComparisonTest {
     }
 
     @Test
+    fun emptyComparisonIsExplicitAndAllCurrentMerchantCausesRemainAvailable(): Unit {
+        val rows: List<TransactionEntity> = listOf(
+            txn("amazon", 180_000L, ms(2026, 12, 10), merchant = "Amazon"),
+            txn("unknown", 70_000L, ms(2026, 12, 11), merchant = null),
+            txn("bigbasket", 60_000L, ms(2026, 12, 12), merchant = "BigBasket"),
+            txn("swiggy", 45_000L, ms(2026, 12, 13), merchant = "Swiggy")
+        )
+        val actual: SpendComparisonResult = SpendComparison.compare(
+            rows = rows,
+            accounts = accounts,
+            scope = SpendScope.Combined,
+            current = SpendPeriod.CalendarMonth(2026, 12),
+            comparison = ComparisonBasis.Single(SpendPeriod.CalendarMonth(2026, 11)),
+            nowEpochMs = ms(2027, 1, 1)
+        )
+        assertFalse(actual.comparisonHasData)
+        assertEquals(listOf("amazon", "unknown", "bigbasket"), actual.topMerchantCauses.map { cause -> cause.key })
+        assertEquals(listOf("amazon", "unknown", "bigbasket", "swiggy"), actual.allMerchantCauses.map { cause -> cause.key })
+    }
+
+    @Test
     fun combinedMatchesHomePeriodSpend(): Unit {
         val pending: AccountEntity = account("pending", "CREDIT_CARD", isApproved = false)
         val archived: AccountEntity = account("old", "BANK_ACCOUNT", isArchived = true)
