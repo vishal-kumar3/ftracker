@@ -455,6 +455,11 @@
     <string name="sync_error_start_failed">Could not start the local sync server. Your Room data is unchanged.</string>
     <string name="inbox_compact_view">Compact view</string>
     <string name="inbox_card_view">Card view</string>
+    <string name="transfer_route">%1$s → %2$s</string>
+    <string name="transfer_own_title">My own transfer</string>
+    <string name="transfer_kind_label">Transfer</string>
+    <string name="transfer_not_a_transfer">Not a transfer</string>
+    <string name="transfer_not_counted">Transfer · not counted as spend</string>
     <string name="inbox_filters">Filters</string>
     <string name="inbox_filter_all">All</string>
     <string name="inbox_filter_supported">Supported</string>

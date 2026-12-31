@@ -3,7 +3,6 @@ package com.ftracker.mobile.feature.notifications.presentation
 import com.ftracker.mobile.feature.transactions.domain.CsvExportOptions
 import com.ftracker.mobile.feature.transactions.domain.ExportPrivacy
 import android.content.res.ColorStateList
-import android.graphics.Rect
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -54,6 +53,9 @@ import com.ftracker.mobile.feature.notifications.domain.InboxParseStatus
 import com.ftracker.mobile.feature.transactions.domain.StatementLineMatcher
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
 import com.ftracker.mobile.feature.transactions.presentation.EditTransactionDialog
+import com.ftracker.mobile.feature.transactions.presentation.EditTransactionKind
+import com.ftracker.mobile.feature.transactions.presentation.OwnTransfers
+import androidx.constraintlayout.widget.ConstraintLayout
 import com.ftracker.mobile.feature.pickers.presentation.CategorySheets
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.chip.Chip
@@ -148,7 +150,7 @@ class NotificationsFragment : Fragment() {
     }
     private val adapter: NotificationsAdapter = NotificationsAdapter(
         onApprove = { transactionId ->
-            viewModel.onEvent(NotificationsEvent.Approve(transactionId))
+            itemFor(transactionId)?.let(::approveItem)
         },
         onEdit = { item -> showEditDialog(item) },
         onReject = { transactionId ->
@@ -159,6 +161,8 @@ class NotificationsFragment : Fragment() {
         },
         onTeach = { alertId -> openTeach(alertId) },
         onShowMessage = { item -> showBankMessage(item) },
+        onOwnTransfer = { item -> markOwnTransfer(item) },
+        onNotTransfer = { item -> showEditDialog(item, EditTransactionKind.EVERYDAY) },
         onToggleSelection = { alertId ->
             viewModel.onEvent(NotificationsEvent.ToggleSelection(alertId))
         },
@@ -197,10 +201,7 @@ class NotificationsFragment : Fragment() {
                 },
                 itemAt = { position -> adapter.currentList.getOrNull(position) },
                 onApprove = { item ->
-                    val transactionId: String = item.transactionId ?: return@InboxItemTouchCallback
-                    viewModel.onEvent(
-                        NotificationsEvent.Approve(transactionId, viewModel.uiState.value.categoryIdFor(item))
-                    )
+                    approveItem(item)
                 },
                 onReject = { transactionId ->
                     viewModel.onEvent(NotificationsEvent.Reject(transactionId))
@@ -223,10 +224,11 @@ class NotificationsFragment : Fragment() {
             onCommit = { commit, target ->
                 if (commit == com.ftracker.mobile.feature.notifications.domain.InboxSwipeCommit.APPROVE) {
                     // A possible duplicate swiped right is still approved as a new spend.
-                    if (needsCategory() && viewModel.uiState.value.currentReviewItem?.isPossibleDuplicate != true) {
+                    val item: TransactionInboxItem? = itemFor(target.transactionId)
+                    if (item != null && needsCategory() && !item.isPossibleDuplicate) {
                         reviewGestures?.snapBack { pickCategory() }
-                    } else {
-                        viewModel.onEvent(NotificationsEvent.Approve(target.transactionId, target.categoryId))
+                    } else if (item != null) {
+                        approveItem(item)
                     }
                 } else {
                     viewModel.onEvent(NotificationsEvent.Reject(target.transactionId))
@@ -275,6 +277,15 @@ class NotificationsFragment : Fragment() {
                 approveCurrent()
             }
         }
+        cardBinding.ownTransferButton.setOnClickListener { button: View ->
+            HapticFeedbacks.performConfirm(button)
+            if (reviewGestures?.isLocked() == true) {
+                return@setOnClickListener
+            }
+            viewModel.uiState.value.currentReviewItem?.let { item ->
+                if (OwnTransfers.isProposal(item)) showEditDialog(item, EditTransactionKind.EVERYDAY) else markOwnTransfer(item)
+            }
+        }
         cardBinding.discardButton.setOnClickListener { button: View ->
             HapticFeedbacks.performConfirm(button)
             if (viewModel.uiState.value.currentReviewItem?.isPossibleDuplicate == true) {
@@ -308,8 +319,9 @@ class NotificationsFragment : Fragment() {
         viewBinding.approveSelectedButton.setOnClickListener { button ->
             HapticFeedbacks.performConfirm(button)
             val state = viewModel.uiState.value
+            // Transfers are filed one at a time from their own card or row, so bulk approve skips them.
             val ids: List<String> = state.visibleItems.mapNotNull { item ->
-                if (item.alertId in state.selectedAlertIds) item.transactionId else null
+                if (item.alertId in state.selectedAlertIds && !OwnTransfers.isTransfer(item)) item.transactionId else null
             }
             viewModel.onEvent(NotificationsEvent.ApproveMany(ids))
         }
@@ -318,18 +330,16 @@ class NotificationsFragment : Fragment() {
             showDiscardSelectedConfirmation()
         }
         viewBinding.inboxToolbar.setNavigationOnClickListener {
-            viewModel.onEvent(
-                if (viewModel.uiState.value.isSelecting) {
-                    NotificationsEvent.ClearSelection
-                } else {
-                    NotificationsEvent.ToggleCompactView
-                }
-            )
+            if (viewModel.uiState.value.isSelecting) {
+                viewModel.onEvent(NotificationsEvent.ClearSelection)
+            } else {
+                showInboxOptions()
+            }
         }
         viewBinding.inboxToolbar.setOnMenuItemClickListener { menuItem ->
             when (menuItem.itemId) {
-                R.id.action_options -> {
-                    showInboxOptions()
+                R.id.action_toggle_view -> {
+                    viewModel.onEvent(NotificationsEvent.ToggleCompactView)
                     true
                 }
                 R.id.action_toggle_filters -> {
@@ -433,8 +443,6 @@ class NotificationsFragment : Fragment() {
             boundReviewTransactionId = null
             boundTriageModel = null
         }
-        viewBinding.inboxToolbar.menu.findItem(R.id.action_options)?.isEnabled =
-            !state.isExporting && !state.isImporting
         adapter.setSelectionState(state.isSelecting, state.selectedAlertIds)
         adapter.setAccounts(state.accounts.associateBy { account -> account.id })
         if (state.isCompactView) {
@@ -455,21 +463,15 @@ class NotificationsFragment : Fragment() {
         val toolbar = viewBinding.inboxToolbar
         val menu = toolbar.menu
         menu.findItem(R.id.action_select_all)?.isVisible = state.isSelecting
-        menu.findItem(R.id.action_options)?.isVisible = !state.isSelecting
+        menu.findItem(R.id.action_toggle_view)?.let { item ->
+            item.isVisible = !state.isSelecting
+            item.setIcon(if (state.isCompactView) R.drawable.ic_inbox_cards else R.drawable.ic_inbox_list)
+            item.setTitle(if (state.isCompactView) R.string.inbox_card_view else R.string.inbox_compact_view)
+        }
         menu.findItem(R.id.action_toggle_filters)?.isVisible = state.isCompactView && !state.isSelecting
-        toolbar.setNavigationIcon(
-            when {
-                state.isSelecting -> R.drawable.ic_v3_close
-                state.isCompactView -> R.drawable.ic_inbox_cards
-                else -> R.drawable.ic_inbox_compact
-            }
-        )
+        toolbar.setNavigationIcon(if (state.isSelecting) R.drawable.ic_v3_close else R.drawable.ic_settings)
         toolbar.setNavigationContentDescription(
-            when {
-                state.isSelecting -> R.string.inbox_s8_close_selection
-                state.isCompactView -> R.string.inbox_card_view
-                else -> R.string.inbox_compact_view
-            }
+            if (state.isSelecting) R.string.inbox_s8_close_selection else R.string.inbox_s8_options
         )
         if (state.isSelecting) {
             val selected: List<TransactionInboxItem> =
@@ -610,7 +612,31 @@ class NotificationsFragment : Fragment() {
     private fun needsCategory(): Boolean {
         val state: NotificationsUiState = viewModel.uiState.value
         val item: TransactionInboxItem = state.currentReviewItem ?: return false
-        return item.type == TransactionType.DEBIT && state.categoryIdFor(item) == null
+        return item.type == TransactionType.DEBIT && !OwnTransfers.isTransfer(item) && state.categoryIdFor(item) == null
+    }
+
+    private fun itemFor(transactionId: String): TransactionInboxItem? =
+        viewModel.uiState.value.items.firstOrNull { item -> item.transactionId == transactionId }
+
+    /** Transfers (including proposed ones) file as TRANSFER through the edit path, so they never count as spend. */
+    private fun approveItem(item: TransactionInboxItem): Unit {
+        val transactionId: String = item.transactionId ?: return
+        val categoryId: String? = viewModel.uiState.value.categoryIdFor(item)
+        if (OwnTransfers.isTransfer(item)) {
+            OwnTransfers.transferUpdate(item, categoryId)?.let { update ->
+                viewModel.onEvent(NotificationsEvent.EditAndApprove(update))
+            }
+        } else {
+            viewModel.onEvent(NotificationsEvent.Approve(transactionId, categoryId))
+        }
+    }
+
+    private fun markOwnTransfer(item: TransactionInboxItem): Unit {
+        if (reviewGestures?.isLocked() == true) {
+            return
+        }
+        val update = OwnTransfers.transferUpdate(item, viewModel.uiState.value.categoryIdFor(item)) ?: return
+        viewModel.onEvent(NotificationsEvent.EditAndApprove(update))
     }
 
     private fun pickCategory(): Unit {
@@ -621,12 +647,12 @@ class NotificationsFragment : Fragment() {
         if (reviewGestures?.isLocked() == true) {
             return
         }
-        if (needsCategory() && viewModel.uiState.value.currentReviewItem?.isPossibleDuplicate != true) {
+        val item: TransactionInboxItem = viewModel.uiState.value.currentReviewItem ?: return
+        if (needsCategory() && !item.isPossibleDuplicate) {
             pickCategory()
             return
         }
-        val target: InboxSwipeTarget = currentSwipeTarget() ?: return
-        viewModel.onEvent(NotificationsEvent.Approve(target.transactionId, target.categoryId))
+        approveItem(item)
     }
 
     private fun resolveDuplicate(event: (String) -> NotificationsEvent): Unit {
@@ -646,7 +672,17 @@ class NotificationsFragment : Fragment() {
 
     private fun bindReviewContent(item: TransactionInboxItem, state: NotificationsUiState): Unit {
         val card = binding?.reviewCard ?: return
-        val model: TriageCardModel = InboxUiModels.triage(item, formatTime(item), inboxText)
+        val isTransfer: Boolean = OwnTransfers.isTransfer(item)
+        val transferTitle: String? = if (isTransfer) {
+            OwnTransfers.title(
+                requireContext(),
+                item.accountDisplayName,
+                state.accounts.firstOrNull { account -> account.id == item.transferCounterpartyAccountId }?.displayName
+            )
+        } else {
+            null
+        }
+        val model: TriageCardModel = InboxUiModels.triage(item, formatTime(item), inboxText, transferTitle)
         val triage: TriageCardView = card.reviewTriageCard
         triage.setAccountPromptVisible(
             item.accountId == null &&
@@ -693,24 +729,28 @@ class NotificationsFragment : Fragment() {
         } else {
             InboxUiModels.approveButtonText(
                 categoryLabel = categoryLabel,
-                needsCategory = item.type == TransactionType.DEBIT && categoryLabel == null,
+                needsCategory = needsCategory() && categoryLabel == null,
                 text = inboxText
             )
         }
-        card.categoryChipScroll.isVisible = !isDuplicate
-        card.categoryChips.isVisible = !isDuplicate
-        if (!isDuplicate) {
+        val isProposal: Boolean = OwnTransfers.isProposal(item)
+        card.categoryChipScroll.isVisible = !isDuplicate && !isTransfer
+        card.categoryChips.isVisible = !isDuplicate && !isTransfer
+        if (!isDuplicate && !isTransfer) {
             bindCategoryChips(item, state)
         }
+        card.ownTransferButton.isVisible = !isDuplicate && item.hasParsedTransaction &&
+            (isProposal || (item.type == TransactionType.DEBIT && !isTransfer))
+        card.ownTransferButton.setText(if (isProposal) R.string.transfer_not_a_transfer else R.string.transfer_own_title)
         bindDuplicate(item, state)
         val isCompactReview: Boolean = resources.getBoolean(R.bool.inbox_review_compact)
         card.reviewSwipeHint.isVisible = !isCompactReview
-        card.trayTitle.isVisible = !isDuplicate && !isCompactReview
+        card.trayTitle.isVisible = !isDuplicate && !isCompactReview && !isTransfer
         card.reviewTriageCard.isCompact = isCompactReview || model.confidenceChip != null
         card.reviewTriageCard.setRevealCategory(categoryLabel)
         val streak = InboxUiModels.categoryStreak(item, categoryId, state)
         card.reviewCategoryStreak.isVisible =
-            !isCompactReview && !item.isPossibleDuplicate && streak > 1 && categoryLabel != null
+            !isCompactReview && !item.isPossibleDuplicate && !isTransfer && streak > 1 && categoryLabel != null
         if (card.reviewCategoryStreak.isVisible) {
             card.reviewCategoryStreak.text = resources.getQuantityString(
                 R.plurals.inbox_s8_category_streak,
@@ -737,7 +777,7 @@ class NotificationsFragment : Fragment() {
             card.reviewNameConfirmButton.isVisible = false
         }
         val nowEpochMs: Long = System.currentTimeMillis()
-        val preview = if (item.isPossibleDuplicate) null else InboxUiModels.approvalPreview(
+        val preview = if (item.isPossibleDuplicate || isTransfer) null else InboxUiModels.approvalPreview(
             item = item,
             categoryId = categoryId,
             state = state,
@@ -755,6 +795,11 @@ class NotificationsFragment : Fragment() {
             card.approvalMonthAmount.text = after
             val delta: Long? = InboxUiModels.monthSpendDeltaMinor(item, preview, state, nowEpochMs)
             card.approvalMonthDelta.isVisible = delta != null
+            val refundsMinor: Long = InboxUiModels.refundsInMonthMinor(preview.month, state)
+            card.approvalRefundNote.isVisible = refundsMinor > 0L
+            if (refundsMinor > 0L) {
+                card.approvalRefundNote.text = getString(R.string.inbox_s8_month_refunds_note, HomeMoney.format(refundsMinor))
+            }
             if (delta != null) {
                 card.approvalMonthDelta.text = when {
                     delta > 0L -> getString(
@@ -1569,16 +1614,19 @@ class NotificationsFragment : Fragment() {
     private fun showInboxToast(model: ToastModel, onAction: (() -> Unit)?): Unit {
         val viewBinding: FragmentNotificationsBinding = binding ?: return
         (activity as? MainActivity)?.dismissFeedbackToast()
-        val params: ViewGroup.MarginLayoutParams = viewBinding.inboxToast.layoutParams as ViewGroup.MarginLayoutParams
+        val params: ConstraintLayout.LayoutParams = viewBinding.inboxToast.layoutParams as ConstraintLayout.LayoutParams
         val gap: Int = resources.getDimensionPixelSize(R.dimen.space_8)
         val fallback: Int = resources.getDimensionPixelSize(R.dimen.space_16)
         if (viewBinding.reviewContainer.isVisible) {
-            val actionRow: View = viewBinding.reviewCard.actionRow
-            val rect: Rect = Rect()
-            actionRow.getDrawingRect(rect)
-            viewBinding.root.offsetDescendantRectToMyCoords(actionRow, rect)
-            params.bottomMargin = viewBinding.root.height - rect.top + gap
+            // The card's preview and action row sit at the bottom; the toast takes the header instead.
+            params.bottomToBottom = ConstraintLayout.LayoutParams.UNSET
+            params.bottomMargin = 0
+            params.topToBottom = R.id.inboxToolbar
+            params.topMargin = gap
         } else {
+            params.topToBottom = ConstraintLayout.LayoutParams.UNSET
+            params.topMargin = 0
+            params.bottomToBottom = ConstraintLayout.LayoutParams.PARENT_ID
             params.bottomMargin = fallback
         }
         viewBinding.inboxToast.layoutParams = params
@@ -1733,7 +1781,7 @@ class NotificationsFragment : Fragment() {
         viewModel.uiState.value.items.firstOrNull { it.transactionId == transactionId }
             ?.sourceBankCode.orEmpty()
 
-    private fun showEditDialog(item: TransactionInboxItem): Unit {
+    private fun showEditDialog(item: TransactionInboxItem, startKind: EditTransactionKind? = null): Unit {
         EditTransactionDialog.show(
             fragment = this,
             item = item.copy(
@@ -1742,6 +1790,7 @@ class NotificationsFragment : Fragment() {
             ),
             accounts = viewModel.uiState.value.accounts,
             categories = viewModel.uiState.value.categories,
+            startKind = startKind,
             onSave = { update ->
                 viewModel.onEvent(NotificationsEvent.EditAndApprove(update))
             }

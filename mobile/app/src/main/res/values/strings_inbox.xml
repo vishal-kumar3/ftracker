@@ -49,6 +49,7 @@
     <string name="inbox_s8_category_likely">%1$s, likely</string>
     <string name="inbox_s8_month_will_be">%1$s becomes</string>
     <string name="inbox_s8_month_more">%1$s more</string>
+    <string name="inbox_s8_month_refunds_note">Net of %1$s refunds and cashback this month.</string>
     <string name="inbox_s8_month_less">%1$s less</string>
     <string name="inbox_s8_month_same">No change</string>
     <string name="inbox_s8_month_compact">%1$s becomes %2$s</string>
