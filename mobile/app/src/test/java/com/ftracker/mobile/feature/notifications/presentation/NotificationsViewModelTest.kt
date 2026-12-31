@@ -44,7 +44,7 @@ class NotificationsViewModelTest {
         arrayOf(TransactionInboxRepository::class.java)
     ) { _, method, args ->
         when (method.name) {
-            "observeInbox" -> flowOf(emptyList<Any>())
+            "observeInbox", "observePendingInbox" -> flowOf(emptyList<Any>())
             "creditCardNeedingLimit" -> if (args[0] in needingLimit) "acct" else null
             "setCreditLimit" -> when {
                 holdSetCreditLimit -> {

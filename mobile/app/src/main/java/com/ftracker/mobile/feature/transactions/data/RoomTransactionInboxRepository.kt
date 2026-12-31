@@ -85,8 +85,10 @@ import com.ftracker.mobile.feature.transactions.data.local.CounterpartyEntity
 import com.ftracker.mobile.feature.transactions.domain.CounterpartyIdentifierSyncItem
 import com.ftracker.mobile.feature.transactions.domain.CounterpartySyncItem
 import com.ftracker.mobile.feature.transactions.domain.CounterpartySyncPage
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import java.io.Reader
 import java.io.Writer
@@ -201,9 +203,13 @@ class RoomTransactionInboxRepository(
         clock.millis()
     )
 
-    override fun observeInbox(): Flow<List<TransactionInboxItem>> {
+    override fun observeInbox(): Flow<List<TransactionInboxItem>> = inboxItems(dao.observeInbox())
+
+    override fun observePendingInbox(): Flow<List<TransactionInboxItem>> = inboxItems(dao.observePendingInbox())
+
+    private fun inboxItems(source: Flow<List<CapturedAlertWithTransaction>>): Flow<List<TransactionInboxItem>> {
         return combine(
-            dao.observeInbox(),
+            source,
             accountDao.observeAccounts(),
             dao.observeInboxTwinStates()
         ) { rows, accounts, twinStates ->
@@ -221,7 +227,7 @@ class RoomTransactionInboxRepository(
                     duplicateOfOccurredAtEpochMs = twin.twinOccurredAtEpochMs
                 )
             }
-        }
+        }.flowOn(Dispatchers.Default)
     }
 
     override suspend fun exportCardStatementsCsv(writer: Writer, privacy: com.ftracker.mobile.feature.transactions.domain.ExportPrivacy): Int {
@@ -258,27 +264,27 @@ class RoomTransactionInboxRepository(
         return database.withTransaction {
             val accountIds: MutableMap<String, String> = mutableMapOf()
             file.transactions.forEach { row ->
-                row.accountId?.let { csvId ->
+                row.accountId?.takeIf { csvId -> csvId !in accountIds }?.let { csvId ->
                     resolveImportedAccount(csvId, row)?.let { resolved -> accountIds[csvId] = resolved }
                 }
             }
-            file.transactions.forEach { row ->
-                val counterpartyId: String = row.transferCounterpartyAccountId ?: return@forEach
-                if (counterpartyId !in accountIds) {
-                    val identity: CsvTransactionRow? = file.transactions.firstOrNull { candidate ->
-                        candidate.accountId == counterpartyId
-                    }
-                    if (identity != null) {
-                        resolveImportedAccount(counterpartyId, identity)?.let { resolved ->
-                            accountIds[counterpartyId] = resolved
-                        }
-                    } else {
-                        accountDao.findAccountById(counterpartyId)?.let { existing ->
-                            accountIds[counterpartyId] = existing.id
+            val rowByAccountId: Map<String?, CsvTransactionRow> = file.transactions.asReversed()
+                .associateBy { row -> row.accountId }
+            file.transactions.asSequence().mapNotNull { row -> row.transferCounterpartyAccountId }.distinct()
+                .toList().forEach { counterpartyId ->
+                    if (counterpartyId !in accountIds) {
+                        val identity: CsvTransactionRow? = rowByAccountId[counterpartyId]
+                        if (identity != null) {
+                            resolveImportedAccount(counterpartyId, identity)?.let { resolved ->
+                                accountIds[counterpartyId] = resolved
+                            }
+                        } else {
+                            accountDao.findAccountById(counterpartyId)?.let { existing ->
+                                accountIds[counterpartyId] = existing.id
+                            }
                         }
                     }
                 }
-            }
             var insertedUnmatched: Int = 0
             var skippedUnmatched: Int = 0
             file.unmatchedAlerts.forEach { row ->

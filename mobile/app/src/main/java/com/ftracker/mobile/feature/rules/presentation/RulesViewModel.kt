@@ -55,7 +55,7 @@ class RulesViewModel(
             combine(
                 categoryStore.observeCategories(),
                 ruleStore.observeRules(),
-                inboxRepository.observeInbox(),
+                inboxRepository.observePendingInbox(),
                 accountRepository.observeActiveTransactions()
             ) { categories, rules, inboxItems, transactions ->
                 RulesSource(categories, rules, inboxItems, transactions)
@@ -206,20 +206,25 @@ class RulesViewModel(
     private fun ruleLines(): List<RuleLine> {
         val merchantRules: List<MerchantRuleRow> = storedRules.filter { row -> row.counterpartyId == null }
         val labels: Map<String, String> = categories.associate { row -> row.id to row.displayLabel }
-        return merchantRules.map { rule ->
-            val spendCount: Int = transactions.count { row ->
-                row.isReviewed && row.deletedAtEpochMs == null && row.possibleDuplicateOfId == null &&
-                    row.occurredAtEpochMs >= monthPeriod.startEpochMs &&
-                    row.occurredAtEpochMs < monthPeriod.endEpochMs &&
-                    SpendFilter.kindOf(row) == SpendFilter.Kind.GROSS &&
-                    MerchantRuleMatcher.matchRule(row.merchantName, storedRules, row.counterpartyId)?.id == rule.id
+        // One match per month row, not one ledger pass per rule.
+        val startMs: Long = monthPeriod.startEpochMs
+        val endMs: Long = monthPeriod.endEpochMs
+        val spendCounts: Map<String?, Int> = transactions.asSequence()
+            .filter { row ->
+                row.occurredAtEpochMs >= startMs && row.occurredAtEpochMs < endMs &&
+                    SpendFilter.kindOf(row) == SpendFilter.Kind.GROSS
             }
+            .groupingBy { row ->
+                MerchantRuleMatcher.matchRule(row.merchantName, storedRules, row.counterpartyId)?.id
+            }
+            .eachCount()
+        return merchantRules.map { rule ->
             RuleLine(
                 id = rule.id,
                 merchantContains = rule.merchantContains,
                 categoryId = rule.categoryId,
                 categoryLabel = labels[rule.categoryId] ?: rule.categoryId,
-                monthSpendCount = spendCount
+                monthSpendCount = spendCounts[rule.id] ?: 0
             )
         }
     }
