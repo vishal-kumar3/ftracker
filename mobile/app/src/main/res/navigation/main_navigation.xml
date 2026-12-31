@@ -6,11 +6,17 @@
 
     <action
         android:id="@+id/action_global_home"
-        app:destination="@id/homeFragment" />
+        app:destination="@id/homeFragment"
+        app:launchSingleTop="true"
+        app:popUpTo="@id/homeFragment"
+        app:popUpToInclusive="false" />
 
     <action
         android:id="@+id/action_global_notifications"
-        app:destination="@id/notificationsFragment" />
+        app:destination="@id/notificationsFragment"
+        app:launchSingleTop="true"
+        app:popUpTo="@id/homeFragment"
+        app:popUpToInclusive="false" />
 
     <action
         android:id="@+id/action_global_accounts"
@@ -46,7 +52,10 @@
 
     <action
         android:id="@+id/action_global_spends"
-        app:destination="@id/spendsFragment" />
+        app:destination="@id/spendsFragment"
+        app:launchSingleTop="true"
+        app:popUpTo="@id/homeFragment"
+        app:popUpToInclusive="false" />
 
     <action
         android:id="@+id/action_global_add"
