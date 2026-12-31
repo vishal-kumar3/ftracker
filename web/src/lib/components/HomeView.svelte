@@ -2,6 +2,8 @@
   import { onMount } from "svelte";
   import { loadBudgets, totalBudgetMinor } from "../budgets/categoryBudgets";
   import { categoryVisual } from "./ds/logic";
+  import { cardLookOf } from "../accounts/cardLook";
+  import CardArt from "./accounts/CardArt.svelte";
   import EmptyState from "./ds/EmptyState.svelte";
   import Icon from "./ds/Icon.svelte";
   import type { IconName } from "./ds/icons";
@@ -30,7 +32,6 @@
   import type { DueTimelineItem } from "../analytics/dueTimeline";
   import type { SyncAccount, SyncTransaction } from "../api/types";
 
-  const CARD_TONES: readonly string[] = ["ink", "plum", "ember", "teal", "paper"];
 
   let nowMs: number = $state(Date.now());
   let budgets = $state(loadBudgets());
@@ -80,10 +81,6 @@
 
   function accountLabel(account: SyncAccount | null): string {
     return account?.displayName ?? "Card";
-  }
-
-  function cardTone(index: number): string {
-    return CARD_TONES[index % CARD_TONES.length];
   }
 
   async function markPaid(statementId: string, label: string): Promise<void> {
@@ -283,9 +280,15 @@
         {#if cardTiles.length > 0}
           <ul class="deck" aria-label="Your cards">
             {#each cardTiles as account, index (account.id)}
-              <li class="tile {cardTone(index)}" class:current={account.id === heroAccount?.id}>
-                <span class="tile-name">{account.displayName}</span>
-                <span class="tile-digits">{account.lastDigits ? `•••• ${account.lastDigits}` : ""}</span>
+              <li class="tile" class:current={account.id === heroAccount?.id}>
+                <CardArt
+                  look={cardLookOf(account.colorHex, account.id)}
+                  name={account.displayName}
+                  digits={account.lastDigits}
+                  bankCode={account.bankCode}
+                  isCard={account.kind === "CREDIT_CARD"}
+                  compact
+                />
               </li>
             {/each}
           </ul>
@@ -471,31 +474,15 @@
   }
 
   .tile {
-    display: grid;
-    align-content: space-between;
     flex: none;
     width: 140px;
     height: 88px;
-    padding: var(--space-12);
     border-radius: var(--radius-md);
-    color: var(--v3-on-card-1);
-    font: var(--v3-type-label-s);
   }
 
   .tile.current {
     outline: 2px solid var(--v3-text-1);
     outline-offset: 2px;
-  }
-
-  .tile.ink { background: var(--v3-card-ink); }
-  .tile.plum { background: var(--v3-card-plum); }
-  .tile.ember { background: var(--v3-card-ember); }
-  .tile.teal { background: var(--v3-card-teal); }
-  .tile.paper { background: var(--v3-card-paper); color: var(--v3-on-card-ink); }
-
-  .tile-digits {
-    opacity: 0.85;
-    font-variant-numeric: tabular-nums;
   }
 
   .hero-body {
