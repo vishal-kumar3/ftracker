@@ -205,7 +205,7 @@ class LedgerStore {
     const previousCategory: string | null = current.categoryId;
     this.patchRow(id, { categoryId });
     try {
-      const result = await mutateWithConflictRetry(session, current, async (updatedAtEpochMs) =>
+      const result = await mutateNewer(current, async (updatedAtEpochMs) =>
         putCategory(session, id, categoryId, updatedAtEpochMs)
       );
       this.patchRow(id, {
@@ -221,8 +221,7 @@ class LedgerStore {
       });
     } catch (err) {
       this.patchRow(id, { categoryId: previousCategory });
-      this.handleAuthError(err);
-      this.error = describeError(err);
+      await this.handleSaveError(err, () => this.setCategory(id, categoryId));
     }
   }
 
@@ -242,7 +241,7 @@ class LedgerStore {
     const previousTags: string[] = current.tags ?? [];
     this.patchRow(id, { note: cleanedNote, tags: cleanedTags });
     try {
-      const result = await mutateWithConflictRetry(session, current, async (updatedAtEpochMs) =>
+      const result = await mutateNewer(current, async (updatedAtEpochMs) =>
         putAnnotations(session, id, cleanedNote, cleanedTags, updatedAtEpochMs)
       );
       this.patchRow(id, {
@@ -259,8 +258,7 @@ class LedgerStore {
       });
     } catch (err) {
       this.patchRow(id, { note: previousNote, tags: previousTags });
-      this.handleAuthError(err);
-      this.error = describeError(err);
+      await this.handleSaveError(err, () => this.setAnnotations(id, cleanedNote, cleanedTags));
     }
   }
 
@@ -598,7 +596,7 @@ class LedgerStore {
       return;
     }
     try {
-      const result = await mutateWithConflictRetry(session, snapshot, async (updatedAtEpochMs) =>
+      const result = await mutateNewer(snapshot, async (updatedAtEpochMs) =>
         deleteTransaction(session, id, updatedAtEpochMs)
       );
       this.patchRow(id, {
@@ -607,8 +605,7 @@ class LedgerStore {
       });
     } catch (err) {
       this.rows = new Map(this.rows).set(id, snapshot);
-      this.handleAuthError(err);
-      this.error = describeError(err);
+      await this.handleSaveError(err, () => this.commitDelete(id, this.rows.get(id) ?? snapshot));
     }
   }
 
@@ -654,7 +651,7 @@ class LedgerStore {
       return;
     }
     try {
-      const result = await mutateWithConflictRetry(session, current, async (updatedAtEpochMs) =>
+      const result = await mutateNewer(current, async (updatedAtEpochMs) =>
         putCategory(session, id, categoryId, updatedAtEpochMs)
       );
       this.patchRow(id, {
@@ -664,6 +661,23 @@ class LedgerStore {
     } catch (err) {
       this.handleAuthError(err);
     }
+  }
+
+  private async handleSaveError(err: unknown, saveMine: () => Promise<void>): Promise<void> {
+    if (err instanceof SyncApiError && err.status === 409) {
+      await this.refresh();
+      this.showToast({
+        message: "Changed on your phone. Showing the phone's version.",
+        actionLabel: "Save mine",
+        onAction: () => {
+          this.dismissToast();
+          void saveMine();
+        },
+      });
+      return;
+    }
+    this.handleAuthError(err);
+    this.error = describeError(err);
   }
 
   private patchRow(id: string, patch: Partial<SyncTransaction>): void {
@@ -705,23 +719,12 @@ class LedgerStore {
   }
 }
 
-async function mutateWithConflictRetry(
-  _session: Session,
+/** Never retried on 409: a newer phone edit must win unless the user chooses otherwise. */
+function mutateNewer(
   current: SyncTransaction,
   mutate: (updatedAtEpochMs: number) => Promise<{ id: string; updatedAtEpochMs: number }>
 ): Promise<{ id: string; updatedAtEpochMs: number }> {
-  let updatedAtEpochMs: number = Math.max(Date.now(), current.updatedAtEpochMs + 1);
-  try {
-    return await mutate(updatedAtEpochMs);
-  } catch (err) {
-    if (!(err instanceof SyncApiError) || err.status !== 409) {
-      throw err;
-    }
-    const conflict = err.body as SyncConflict | undefined;
-    const currentUpdatedAt: number = conflict?.currentUpdatedAtEpochMs ?? current.updatedAtEpochMs;
-    updatedAtEpochMs = Math.max(Date.now(), currentUpdatedAt + 1);
-    return mutate(updatedAtEpochMs);
-  }
+  return mutate(Math.max(Date.now(), current.updatedAtEpochMs + 1));
 }
 
 function describeError(err: unknown): string {

@@ -1,0 +1,38 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { SyncTransaction } from "../api/types";
+import { ledger } from "./ledger.svelte";
+
+describe("stale web save", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("keeps the phone's version and only overwrites when asked", async () => {
+    const writes: string[] = [];
+    const phoneRow = { id: "t1", categoryId: "food", updatedAtEpochMs: 500, deletedAtEpochMs: null };
+    vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => {}, removeItem: () => {} });
+    vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+      if (init?.method === "PUT") {
+        writes.push(url);
+        return writes.length === 1
+          ? Response.json({ id: "t1", currentUpdatedAtEpochMs: 500 }, { status: 409 })
+          : Response.json({ id: "t1", updatedAtEpochMs: Date.now() });
+      }
+      return Response.json({
+        items: url.includes("/transactions") ? [phoneRow] : [],
+        categories: [],
+        nextCursor: null,
+      });
+    });
+    ledger.session = { baseUrl: "http://phone", pin: "0000" };
+    ledger.rows = new Map([["t1", { ...phoneRow, categoryId: null, updatedAtEpochMs: 1 } as SyncTransaction]]);
+
+    await ledger.setCategory("t1", "travel");
+
+    expect(writes).toHaveLength(1);
+    expect(ledger.rows.get("t1")?.categoryId).toBe("food");
+    expect(ledger.toast?.actionLabel).toBe("Save mine");
+
+    ledger.toast?.onAction?.();
+    await vi.waitFor(() => expect(ledger.rows.get("t1")?.categoryId).toBe("travel"));
+    expect(writes).toHaveLength(2);
+  });
+});
