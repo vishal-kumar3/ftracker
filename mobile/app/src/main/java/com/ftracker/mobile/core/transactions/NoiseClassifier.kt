@@ -70,11 +70,20 @@ object NoiseClassifier {
         hasCompletedPayment: Boolean
     ): NoiseReason? {
         val lowerText: String = text.lowercase(Locale.US)
+        if (SenderRegistry.isPromotionalHeader(input.title)) {
+            return NoiseReason.PROMO
+        }
+        val isTrusted: Boolean = isTrustedBankSender(input)
         // Reward-point statements name a bank, so they would otherwise skip the promo veto.
         if (lowerText.contains("points worth") || lowerText.contains("payment reminder")) {
             return NoiseReason.PROMO
         }
-        if (hasAccountMask || isTrustedBankSender(input)) {
+        if (isTrusted && !hasAccountMask && !hasCompletedPayment &&
+            (hasHardPromotionalSignal(lowerText) || orderConfirmSignal.containsMatchIn(text))
+        ) {
+            return NoiseReason.PROMO
+        }
+        if (hasAccountMask || isTrusted) {
             return null
         }
         if (input.sourcePackage in denylistedPackages) {

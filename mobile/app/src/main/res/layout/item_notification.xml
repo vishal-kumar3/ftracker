@@ -34,6 +34,24 @@
             app:layout_constraintStart_toEndOf="@id/selectCheckBox"
             app:layout_constraintTop_toBottomOf="@id/merchantText" />
 
+        <com.ftracker.mobile.core.ui.components.BankMarkView
+            android:id="@+id/bankMark"
+            android:layout_width="@dimen/comp_tile_xs"
+            android:layout_height="@dimen/comp_tile_xs"
+            android:visibility="gone"
+            app:bankMarkSize="small"
+            app:layout_constraintBottom_toBottomOf="@id/merchantText"
+            app:layout_constraintStart_toEndOf="@id/selectCheckBox"
+            app:layout_constraintTop_toBottomOf="@id/merchantText" />
+
+        <androidx.constraintlayout.widget.Barrier
+            android:id="@+id/leadingMarkBarrier"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            app:barrierAllowsGoneWidgets="false"
+            app:barrierDirection="end"
+            app:constraint_referenced_ids="cardArt,bankMark" />
+
         <!-- Bottom gravity keeps the name against the meta line when minHeight makes it a touch target. -->
         <TextView
             android:id="@+id/merchantText"
@@ -46,7 +64,7 @@
             android:textAppearance="?attr/textAppearanceTitleMedium"
             android:textColor="?attr/colorOnSurface"
             app:layout_constraintEnd_toStartOf="@id/amountText"
-            app:layout_constraintStart_toEndOf="@id/cardArt"
+            app:layout_constraintStart_toEndOf="@id/leadingMarkBarrier"
             app:layout_constraintTop_toTopOf="parent" />
 
         <TextView

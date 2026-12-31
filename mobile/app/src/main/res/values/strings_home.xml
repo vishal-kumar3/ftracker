@@ -3,7 +3,7 @@
     <string name="home_greeting_morning">%1$s morning</string>
     <string name="home_greeting_afternoon">%1$s afternoon</string>
     <string name="home_greeting_evening">%1$s evening</string>
-    <string name="home_capture_settings">Capture settings</string>
+    <string name="home_settings">Settings</string>
     <string name="home_capture_status_off">Capture is off. Bank alerts may not be read.</string>
     <string name="home_capture_status_paused">Capture may be paused. Check notification access.</string>
     <string name="home_search_spends">Search spends</string>

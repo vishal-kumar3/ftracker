@@ -48,6 +48,10 @@ object UserTemplateMatcher {
     private val creditWords: Set<String> = setOf(
         "credited", "received", "deposited", "refunded", "credit"
     )
+    private val wordPattern: Regex = Regex("""\S+""")
+    // UPI-style strings (2+ slashes) split on "/"; "-" and ":" only between real words, so A/c, dates and DLT senders stay whole.
+    private val slashSeparator: Regex = Regex("""(?<!\d)/|/(?!\d)""")
+    private val wordSeparator: Regex = Regex("""(?<=[A-Za-z0-9]{4})-(?=[A-Za-z]{4})|(?<=[A-Za-z]{3}):(?=[A-Za-z0-9])""")
     private val currencyPrefix: Regex = Regex("""(?i)^(?:₹|rs\.?|inr)\s*""")
     private val trailingPunctuation: Regex = Regex("""[.,;:]+$""")
 
@@ -57,8 +61,25 @@ object UserTemplateMatcher {
 
     fun tokenize(text: String): List<TeachToken> {
         val tokens: MutableList<TeachToken> = mutableListOf()
-        Regex("""\S+""").findAll(text).forEach { match ->
-            tokens.add(TeachToken(start = match.range.first, end = match.range.last + 1, text = match.value))
+        wordPattern.findAll(text).forEach { word ->
+            val value: String = word.value
+            val slashes: List<IntRange> = if (value.count { char -> char == '/' } >= 2) {
+                slashSeparator.findAll(value).map { match -> match.range }.toList()
+            } else {
+                emptyList()
+            }
+            val cuts: List<Int> = (slashes + wordSeparator.findAll(value).map { match -> match.range })
+                .map { range -> range.first }
+                .sorted()
+            var from: Int = 0
+            (cuts + value.length).forEach { cut ->
+                if (cut > from) {
+                    val start: Int = word.range.first + from
+                    val end: Int = word.range.first + cut
+                    tokens.add(TeachToken(start = start, end = end, text = value.substring(from, cut)))
+                }
+                from = cut + 1
+            }
         }
         return tokens
     }
@@ -174,6 +195,9 @@ object UserTemplateMatcher {
         payeeText: String?,
         referenceText: String?
     ): ParsedTransaction? {
+        if (RegexTransactionParser.hasOnlyForeignAmount(normalizedText)) {
+            return null
+        }
         val amountMinor: Long = parseAmount(amountText) ?: return null
         if (amountMinor <= 0L) {
             return null

@@ -63,12 +63,19 @@ class RegexTransactionParser(
                 noiseReason = noiseReason
             )
         }
-        if (!hasTransactionSignal(
-                text = rawText,
-                allowPromotionalSignals = hasAccountMask || isTrustedBankSender,
-                hasCompletedPayment = hasCompletedPayment
-            )
-        ) {
+        val hasRegularTransactionSignal: Boolean = hasTransactionSignal(
+            text = rawText,
+            allowPromotionalSignals = hasAccountMask || isTrustedBankSender,
+            hasCompletedPayment = hasCompletedPayment
+        )
+        val hasTrustedUnparsedSignal: Boolean = isTrustedBankSender &&
+            NoiseClassifier.labelReason(rawText) != NoiseReason.OTP &&
+            !ignoreSignals.any { signal -> lowerText.contains(signal) } &&
+            !trustedZeroAmountSignal.containsMatchIn(rawText) &&
+            (hindiMoneyWordSignal.containsMatchIn(rawText) && trustedAmountSignal.containsMatchIn(rawText) ||
+                foreignAmountSignal.containsMatchIn(rawText) &&
+                (strongTransactionVerbPattern.containsMatchIn(lowerText) || paymentWordSignal.containsMatchIn(rawText)))
+        if (!hasRegularTransactionSignal && !hasTrustedUnparsedSignal) {
             val noiseReason: NoiseReason? = NoiseClassifier.labelReason(rawText)
                 ?: if (input.isBundleLine) NoiseReason.BUNDLE_LINE else null
             return TransactionParseResult(
@@ -397,6 +404,9 @@ class RegexTransactionParser(
     )
 
     private fun resolveChannel(defaultChannel: TransactionChannel, text: String): TransactionChannel {
+        if (defaultChannel == TransactionChannel.CARD && explicitUpiSignal.containsMatchIn(text)) {
+            return TransactionChannel.UPI
+        }
         if (defaultChannel != TransactionChannel.UNKNOWN) {
             return defaultChannel
         }
@@ -547,10 +557,27 @@ class RegexTransactionParser(
                 ?.setScale(0, RoundingMode.HALF_UP)
                 ?.longValueExact()
         }
+        internal fun hasOnlyForeignAmount(text: String): Boolean {
+            return foreignAmountSignal.containsMatchIn(text) && !amountSignal.containsMatchIn(text)
+        }
         private val amountSignal: Regex = Regex(
             """(?:₹|\b(?:rs\.?|inr))\s*[0-9,]+(?:\.[0-9]{1,2})?""",
             RegexOption.IGNORE_CASE
         )
+        private val trustedAmountSignal: Regex = Regex(
+            """(?:₹|\b(?:rs\.?|inr|usd|eur|gbp|cad|aud|sgd|aed|jpy|chf|nzd))\s*[0-9,]+(?:\.[0-9]{1,2})?|\b[0-9,]+(?:\.[0-9]{1,2})?\s*(?:usd|eur|gbp|cad|aud|sgd|aed|jpy|chf|nzd)\b""",
+            RegexOption.IGNORE_CASE
+        )
+        private val trustedZeroAmountSignal: Regex = Regex(
+            """(?:₹|\b(?:rs\.?|inr|usd|eur|gbp|cad|aud|sgd|aed|jpy|chf|nzd))\s*0+(?:\.0+)?\b|\b0+(?:\.0+)?\s*(?:usd|eur|gbp|cad|aud|sgd|aed|jpy|chf|nzd)\b""",
+            RegexOption.IGNORE_CASE
+        )
+        private val foreignAmountSignal: Regex = Regex(
+            """\b(?:usd|eur|gbp|cad|aud|sgd|aed|jpy|chf|nzd)\s*[0-9]|\b[0-9,]+(?:\.[0-9]{1,2})?\s*(?:usd|eur|gbp|cad|aud|sgd|aed|jpy|chf|nzd)\b""",
+            RegexOption.IGNORE_CASE
+        )
+        private val paymentWordSignal: Regex = Regex("""\bpayment\b""", RegexOption.IGNORE_CASE)
+        private val hindiMoneyWordSignal: Regex = Regex("""भुगतान|डेबिट|क्रेडिट|जमा|निकाल""")
         private val zeroAmountSignal: Regex = Regex(
             """(?:₹|\b(?:rs\.?|inr))\s*0+(?:\.0+)?\b""",
             RegexOption.IGNORE_CASE
@@ -703,6 +730,7 @@ class RegexTransactionParser(
             ChannelRule("wallet", TransactionChannel.WALLET),
             ChannelRule("online", TransactionChannel.ONLINE)
         )
+        private val explicitUpiSignal: Regex = Regex("""\bupi\b""", RegexOption.IGNORE_CASE)
         // HDFC card SMS: "On 2026-12-08:23:12:59" (also "T" or a space before the time).
         private val OCCURRED_ON_ISO: Regex = Regex(
             """\bon\s+(\d{4}-\d{2}-\d{2})[:T\s](\d{2}):(\d{2})(?::(\d{2}))?""",

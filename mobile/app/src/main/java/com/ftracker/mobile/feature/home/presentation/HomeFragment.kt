@@ -230,13 +230,13 @@ class HomeFragment : Fragment(), HomeNavigation {
         val isCaptureIssue: Boolean = !isFirstRun && (!state.isListenerEnabled || !state.isCaptureLikelyAlive)
         viewBinding.captureButton.contentDescription = getString(
             when {
+                !isCaptureIssue -> R.string.home_settings
                 !state.isListenerEnabled -> R.string.home_capture_status_off
-                !state.isCaptureLikelyAlive -> R.string.home_capture_status_paused
-                else -> R.string.home_capture_settings
+                else -> R.string.home_capture_status_paused
             }
         )
         viewBinding.captureButton.setIconResource(
-            if (isCaptureIssue) R.drawable.ic_bell else R.drawable.ic_v3_smartphone
+            if (isCaptureIssue) R.drawable.ic_bell else R.drawable.ic_settings
         )
         viewBinding.homeCaptureOffSlash.isVisible = isCaptureIssue
         viewBinding.captureButton.iconTint = colorList(

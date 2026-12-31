@@ -6,7 +6,7 @@
     android:layout_marginHorizontal="@dimen/space_8"
     android:clickable="true"
     android:focusable="true"
-    app:cardBackgroundColor="@color/card_paper"
+    app:cardBackgroundColor="@color/home_paper_base"
     app:cardCornerRadius="@dimen/comp_radius_card"
     app:cardElevation="0dp"
     app:strokeWidth="0dp">
@@ -26,14 +26,14 @@
             android:ellipsize="end"
             android:maxLines="1"
             android:textAppearance="@style/TextAppearance.Ftracker.Title.M"
-            android:textColor="@color/card_on_ink" />
+            android:textColor="@color/home_paper_ink" />
 
         <TextView
             android:id="@+id/monthDayCount"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:textAppearance="@style/TextAppearance.Ftracker.Body.S"
-            android:textColor="@color/card_on_ink" />
+            android:textColor="@color/home_paper_ink" />
 
         <com.ftracker.mobile.feature.home.presentation.RunningSpendChartView
             android:id="@+id/monthChart"
@@ -49,6 +49,6 @@
             android:layout_height="wrap_content"
             android:text="@string/home_chart_caption"
             android:textAppearance="@style/TextAppearance.Ftracker.Caption"
-            android:textColor="@color/card_on_ink" />
+            android:textColor="@color/home_paper_ink" />
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

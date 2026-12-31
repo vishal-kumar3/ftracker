@@ -9,6 +9,7 @@ import android.view.ViewGroup
 import android.widget.LinearLayout
 import androidx.core.view.isVisible
 import com.ftracker.mobile.R
+import com.ftracker.mobile.core.transactions.RegexTransactionParser
 import com.ftracker.mobile.core.transactions.TeachSpan
 import com.ftracker.mobile.core.transactions.TeachToken
 import com.ftracker.mobile.core.transactions.TransactionType
@@ -80,9 +81,17 @@ class InboxUnreadableCard(
         val context: Context = binding.root.context
         val next: String = alert?.normalizedText ?: listOf(item.title, item.text).joinToString("\n").trim()
         val source: String? = account?.displayName ?: item.sourceBankCode
-        binding.unreadableCardArt.setImageResource(
-            inboxCardArt(account, item.sourceBankCode ?: item.sourcePackage)
-        )
+        val bankCode: String? = item.sourceBankCode?.takeIf { value -> value.isNotBlank() }
+        val showsBankMark: Boolean = account == null && bankCode != null
+        binding.unreadableCardArt.isVisible = !showsBankMark
+        binding.unreadableBankMark.isVisible = showsBankMark
+        if (showsBankMark) {
+            binding.unreadableBankMark.bind(bankCode)
+        } else {
+            binding.unreadableCardArt.setImageResource(
+                inboxCardArt(account, item.sourceBankCode ?: item.sourcePackage)
+            )
+        }
         binding.unreadableSource.text = if (source == null) {
             context.getString(R.string.inbox_s8_unreadable_unknown_source, dateLabel)
         } else {
@@ -95,12 +104,18 @@ class InboxUnreadableCard(
         alertId = item.alertId
         message = next
         tokens = UserTemplateMatcher.tokenize(message)
-        amountIndex = if (alert == null) null else InboxAlertWords.guessAmountIndex(tokens)
+        val isForeign: Boolean = RegexTransactionParser.hasOnlyForeignAmount(message)
+        val isTeachable: Boolean = alert != null && !isForeign
+        amountIndex = if (isTeachable) InboxAlertWords.guessAmountIndex(tokens) else null
         direction = InboxAlertWords.guessDirection(tokens)
         binding.root.scrollTo(0, 0)
-        bindWords(alert != null)
+        bindWords(isTeachable)
         bindDirection()
-        renderChoices(alert != null)
+        renderChoices(isTeachable)
+        if (isForeign) {
+            binding.unreadableNote.isVisible = true
+            binding.unreadableNote.setText(R.string.inbox_s8_teach_foreign)
+        }
     }
 
     private fun bindWords(isTeachable: Boolean): Unit {

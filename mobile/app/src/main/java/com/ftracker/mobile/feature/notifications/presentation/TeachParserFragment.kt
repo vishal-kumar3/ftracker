@@ -19,6 +19,7 @@ import com.ftracker.mobile.core.transactions.TeachToken
 import com.ftracker.mobile.core.transactions.TemplateSlot
 import com.ftracker.mobile.core.transactions.UserTemplateMatcher
 import com.ftracker.mobile.core.ui.HapticFeedbacks
+import com.ftracker.mobile.core.ui.applySystemBarInsets
 import com.ftracker.mobile.core.ui.showAnchoredSnackbar
 import com.ftracker.mobile.databinding.FragmentTeachParserBinding
 import com.ftracker.mobile.databinding.ItemTeachSlotBinding
@@ -40,6 +41,8 @@ class TeachParserFragment : Fragment() {
     }
     override fun onViewCreated(view: View, savedInstanceState: Bundle?): Unit {
         super.onViewCreated(view, savedInstanceState)
+        // The dock is hidden here, so this screen clears the gesture bar itself.
+        view.applySystemBarInsets(applyTop = false)
         val viewBinding: FragmentTeachParserBinding = binding!!
         viewBinding.teachToolbar.setNavigationOnClickListener {
             findNavController().popBackStack()

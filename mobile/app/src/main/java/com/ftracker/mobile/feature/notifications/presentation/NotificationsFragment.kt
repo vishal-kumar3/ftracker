@@ -411,7 +411,7 @@ class NotificationsFragment : Fragment() {
         }
         progressFilter = state.filter
         progress = InboxUiModels.progress(progress, state.remainingCount)
-        val unreadable: TransactionInboxItem? = state.visibleItems
+        val unreadable: TransactionInboxItem? = state.items
             .firstOrNull { item -> !item.hasParsedTransaction }
             .takeIf { !state.isCompactView && state.currentReviewItem == null }
         renderUnreadable(state, unreadable)
@@ -446,9 +446,7 @@ class NotificationsFragment : Fragment() {
             )
         }
         adapter.submitList(state.visibleItems)
-        val pendingCount: Int = state.items.count { item ->
-            item.hasParsedTransaction && !item.isReviewed
-        }
+        val pendingCount: Int = InboxReviewCounts.from(state.items).parsedToCheck
         (activity as? MainActivity)?.updateInboxBadge(pendingCount)
     }
 
@@ -493,17 +491,19 @@ class NotificationsFragment : Fragment() {
             viewBinding.approveSelectedButton.text = getString(R.string.inbox_s8_approve_count, count)
         } else {
             toolbar.setTitle(R.string.notifications_title)
+            val counts: InboxReviewCounts = InboxReviewCounts.from(state.items)
             val uncounted: Long = InboxUiModels.uncountedMinor(state.items)
+            val countLabel: String = listOfNotNull(
+                counts.parsedToCheck.takeIf { count -> count > 0 }
+                    ?.let { count -> getString(R.string.inbox_s8_count_check, count) },
+                counts.needsTeaching.takeIf { count -> count > 0 }
+                    ?.let { count -> getString(R.string.inbox_s8_count_teach, count) }
+            ).joinToString(" · ")
             val subtitle: String = when {
                 state.items.isEmpty() -> getString(R.string.inbox_s8_subtitle_nothing)
-                uncounted > 0L -> getString(
-                    R.string.inbox_s8_subtitle,
-                    state.items.size,
-                    HomeMoney.format(uncounted)
-                )
-                state.unmatchedCount == state.items.size ->
-                    getString(R.string.inbox_s8_subtitle_unknown_amount, state.items.size)
-                else -> getString(R.string.inbox_s8_subtitle_no_amount, state.items.size)
+                uncounted > 0L -> getString(R.string.inbox_s8_subtitle, countLabel, HomeMoney.format(uncounted))
+                counts.parsedToCheck == 0 -> getString(R.string.inbox_s8_subtitle_unknown_amount, countLabel)
+                else -> countLabel
             }
             showSubtitle(subtitle, actionCount = if (state.isCompactView) 2 else 1)
         }
@@ -547,14 +547,14 @@ class NotificationsFragment : Fragment() {
         val date: String = Instant.ofEpochMilli(item.occurredAtEpochMs)
             .atZone(StatementLineMatcher.IST)
             .format(DateTimeFormatter.ofPattern("d MMM", Locale.getDefault()))
-        val count: Int = state.visibleItems.count { row -> !row.hasParsedTransaction }
+        val count: Int = InboxReviewCounts.from(state.items).needsTeaching
         unreadableJob = viewLifecycleOwner.lifecycleScope.launch {
             unreadableCard?.bind(
                 item = item,
                 alert = viewModel.unreadableAlert(item.alertId),
                 account = account,
                 dateLabel = date,
-                positionLabel = getString(R.string.inbox_s8_position, 1, count)
+                positionLabel = getString(R.string.inbox_s8_cards_left, count)
             )
         }
     }
@@ -646,7 +646,6 @@ class NotificationsFragment : Fragment() {
 
     private fun bindReviewContent(item: TransactionInboxItem, state: NotificationsUiState): Unit {
         val card = binding?.reviewCard ?: return
-        val session: InboxProgress = progress ?: InboxProgress(total = state.remainingCount, filed = 0)
         val model: TriageCardModel = InboxUiModels.triage(item, formatTime(item), inboxText)
         val triage: TriageCardView = card.reviewTriageCard
         triage.setAccountPromptVisible(
@@ -680,11 +679,7 @@ class NotificationsFragment : Fragment() {
             model.creditPillText,
             getString(R.string.inbox_swipe_directions)
         ).joinToString(", ")
-        val position: String = getString(
-            R.string.inbox_s8_position,
-            (session.filed + 1).coerceAtMost(session.total),
-            session.total
-        )
+        val position: String = getString(R.string.inbox_s8_cards_left, state.remainingCount)
         triage.setPosition(position)
         triage.contentDescription = "${triage.contentDescription}, $position"
         card.reviewStack1.isVisible = state.remainingCount >= 2
@@ -711,7 +706,7 @@ class NotificationsFragment : Fragment() {
         val isCompactReview: Boolean = resources.getBoolean(R.bool.inbox_review_compact)
         card.reviewSwipeHint.isVisible = !isCompactReview
         card.trayTitle.isVisible = !isDuplicate && !isCompactReview
-        card.reviewTriageCard.isCompact = isCompactReview
+        card.reviewTriageCard.isCompact = isCompactReview || model.confidenceChip != null
         card.reviewTriageCard.setRevealCategory(categoryLabel)
         val streak = InboxUiModels.categoryStreak(item, categoryId, state)
         card.reviewCategoryStreak.isVisible =

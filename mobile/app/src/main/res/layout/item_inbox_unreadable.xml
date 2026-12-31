@@ -31,6 +31,13 @@
                     android:scaleType="fitXY"
                     app:shapeAppearanceOverlay="@style/ShapeAppearance.Material3.Corner.ExtraSmall" />
 
+                <com.ftracker.mobile.core.ui.components.BankMarkView
+                    android:id="@+id/unreadableBankMark"
+                    android:layout_width="@dimen/comp_tile_xs"
+                    android:layout_height="@dimen/comp_tile_xs"
+                    android:visibility="gone"
+                    app:bankMarkSize="small" />
+
                 <TextView
                     android:id="@+id/unreadableSource"
                     android:layout_width="0dp"

@@ -187,6 +187,65 @@ class UserTemplateMatcherTest {
         assertEquals("1357", siblingTaught.instrument.lastDigits)
     }
 
+    @Test
+    fun tokenizeSplitsUpiSeparatorsButKeepsDatesTimesAndAmountsWhole(): Unit {
+        val inputText: String = "UPI/P2M/436598765432/CHAI POINT. 31-12-26 10:15:00 Rs.1,200.00"
+        val actualTokens: List<String> = UserTemplateMatcher.tokenize(inputText).map { token -> token.text }
+        assertEquals(
+            listOf("UPI", "P2M", "436598765432", "CHAI", "POINT.", "31-12-26", "10:15:00", "Rs.1,200.00"),
+            actualTokens
+        )
+    }
+
+    @Test
+    fun tokenizeKeepsSenderHeadersAndAccountLabelWhole(): Unit {
+        val actualTokens: List<String> = UserTemplateMatcher.tokenize("AD-HDFCBK-S A/c Ref:123456 NEFT-ACME")
+            .map { token -> token.text }
+        assertEquals(listOf("AD-HDFCBK-S", "A/c", "Ref", "123456", "NEFT", "ACME"), actualTokens)
+    }
+
+    @Test
+    fun foreignCurrencyAlertsCannotBeTaughtAsRupees(): Unit {
+        val text: String = "Mystery rail: USD 14.99 debited for SAMPLE SHOP"
+        val input: TransactionAlertInput = teachInput(text = text)
+        val normalized: String = parser.parseResult(input).normalizedText
+        val spans: List<TeachSpan> = listOf(
+            spanOf(normalized, "14.99", TemplateSlot.AMOUNT),
+            spanOf(normalized, "debited", TemplateSlot.DIRECTION)
+        )
+        assertNull(UserTemplateMatcher.parseTaught(input, normalized, spans))
+    }
+
+    @Test
+    fun templateTaughtWithSplitUpiTokensMatchesSiblingAlerts(): Unit {
+        val text: String = "Mystery rail: Rs 250.00 debited via UPI/P2M/436598765432/CHAI POINT."
+        val input: TransactionAlertInput = teachInput(text = text)
+        val normalized: String = parser.parseResult(input).normalizedText
+        val spans: List<TeachSpan> = listOf(
+            spanOf(normalized, "250.00", TemplateSlot.AMOUNT),
+            spanOf(normalized, "debited", TemplateSlot.DIRECTION),
+            spanOf(normalized, "436598765432", TemplateSlot.REF),
+            spanOf(normalized, "CHAI POINT.", TemplateSlot.PAYEE)
+        )
+        val template: String = assertNotNull(UserTemplateMatcher.buildTemplate(normalized, spans))
+        assertTrue(template.contains("UPI/P2M/{REF}/{PAYEE}"))
+        val sibling: TransactionAlertInput = teachInput(
+            text = "Mystery rail: Rs 99.50 debited via UPI/P2M/111222333444/BLUE TOKAI.",
+            sourceId = "split-2"
+        )
+        val siblingNormalized: String = parser.parseResult(sibling).normalizedText
+        val siblingTaught: ParsedTransaction = assertNotNull(
+            UserTemplateMatcher.match(
+                sibling,
+                siblingNormalized,
+                listOf(UserAlertTemplate(sender = "Test Bank", template = template))
+            )
+        )
+        assertEquals(9950L, siblingTaught.amountMinor)
+        assertEquals("111222333444", siblingTaught.reference)
+        assertEquals("BLUE TOKAI", siblingTaught.merchantName)
+    }
+
     private fun teachInput(
         title: String = "Test Bank",
         text: String = teachText,

@@ -40,8 +40,8 @@
                         style="@style/Widget.Ftracker.Button.Icon"
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
-                        android:contentDescription="@string/home_capture_settings"
-                        app:icon="@drawable/ic_v3_smartphone" />
+                        android:contentDescription="@string/home_settings"
+                        app:icon="@drawable/ic_settings" />
 
                     <View
                         android:id="@+id/homeCaptureOffSlash"

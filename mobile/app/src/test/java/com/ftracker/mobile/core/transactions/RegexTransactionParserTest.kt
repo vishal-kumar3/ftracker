@@ -107,6 +107,87 @@ class RegexTransactionParserTest {
     }
 
     @Test
+    fun parseSbiCreditCardSpentAsCardUnlessTextSaysUpi(): Unit {
+        val cardInput: TransactionAlertInput = createInput(
+            title = "VM-SBICRD-S",
+            sourcePackage = "com.android.shell",
+            text = "Rs.2,499.00 spent on your SBI Credit Card ending 5678 at AMAZON INDIA on 31/12/26. Ref No 9988776655."
+        )
+        val cardTransaction: ParsedTransaction = assertNotNull(parser.parseResult(cardInput).transaction)
+        assertEquals(TransactionChannel.CARD, cardTransaction.channel)
+        assertEquals(TransactionType.DEBIT, cardTransaction.type)
+        assertEquals(249900L, cardTransaction.amountMinor)
+        assertEquals("5678", cardTransaction.instrument.lastDigits)
+        assertEquals("AMAZON INDIA", cardTransaction.merchantName)
+        assertEquals("9988776655", cardTransaction.reference)
+        val upiInput: TransactionAlertInput = createInput(
+            title = "VM-SBICRD-S",
+            text = "Rs.2,499.00 spent on your SBI Credit Card ending 5678 at AMAZON INDIA on 31/12/26 via UPI Ref No 9988776655."
+        )
+        val upiTransaction: ParsedTransaction = assertNotNull(parser.parseResult(upiInput).transaction)
+        assertEquals(TransactionChannel.UPI, upiTransaction.channel)
+    }
+
+    @Test
+    fun parseIciciNeftCreditWithInfoPayeeAndBalance(): Unit {
+        val input: TransactionAlertInput = createInput(
+            title = "JD-ICICIB-S",
+            sourcePackage = "com.android.shell",
+            text = "Dear Customer, Acct XX9012 is credited with Rs 45,000.00 on 31-Dec-26 info: NEFT-ACME TECH SOLUTIONS. Avl Bal Rs 57,450.00."
+        )
+        val actualTransaction: ParsedTransaction = assertNotNull(parser.parseResult(input).transaction)
+        assertEquals(TransactionType.CREDIT, actualTransaction.type)
+        assertEquals(4_500_000L, actualTransaction.amountMinor)
+        assertEquals("ICICI", actualTransaction.sourceBankCode)
+        assertEquals("9012", actualTransaction.instrument.lastDigits)
+        assertEquals("ACME TECH SOLUTIONS", actualTransaction.merchantName)
+        assertEquals(TransactionChannel.NEFT, actualTransaction.channel)
+        assertEquals(5_745_000L, actualTransaction.availableBalanceMinor)
+    }
+
+    @Test
+    fun parseAxisUpiP2mDebitWithReferenceAndMerchant(): Unit {
+        val input: TransactionAlertInput = createInput(
+            title = "AX-AXISBK-S",
+            sourcePackage = "com.android.shell",
+            text = "INR 120.00 debited from A/c no. XX4321 on 31-12-26 at 10:15:00. Info: UPI/P2M/436598765432/CHAI POINT."
+        )
+        val actualTransaction: ParsedTransaction = assertNotNull(parser.parseResult(input).transaction)
+        assertEquals(TransactionType.DEBIT, actualTransaction.type)
+        assertEquals(12_000L, actualTransaction.amountMinor)
+        assertEquals("AXIS", actualTransaction.sourceBankCode)
+        assertEquals("4321", actualTransaction.instrument.lastDigits)
+        assertEquals(TransactionChannel.UPI, actualTransaction.channel)
+        assertEquals("436598765432", actualTransaction.reference)
+        assertEquals("CHAI POINT", actualTransaction.merchantName)
+    }
+
+    @Test
+    fun retainTrustedUnparsedHindiAndForeignCurrencyAlertsAsCandidates(): Unit {
+        val hindi: TransactionParseResult = parser.parseResult(
+            createInput(
+                title = "AD-HDFCBK-S",
+                sourcePackage = "com.android.shell",
+                text = "आपके खाते **1234 से ₹350.00 का भुगतान ज़ोमैटो को किया गया।"
+            )
+        )
+        assertTrue(hindi.isFinancialCandidate)
+        assertNull(hindi.transaction)
+        assertNull(hindi.noiseReason)
+        val foreign: TransactionParseResult = parser.parseResult(
+            createInput(
+                title = "AD-HDFCBK-S",
+                sourcePackage = "com.android.shell",
+                text = "Alert for A/c **1234: Payment processed successfully for your recurring subscription at SAMPLE SHOP PRIVATE LIMITED with reference number ABC1234567890 amount USD 14.99"
+            )
+        )
+        assertTrue(foreign.isFinancialCandidate)
+        assertNull(foreign.transaction)
+        assertNull(foreign.statement)
+        assertNull(foreign.noiseReason)
+    }
+
+    @Test
     fun parseSliceCreditCardSpent(): Unit {
         val input: TransactionAlertInput = createInput(
             title = "SLICE",
@@ -603,6 +684,13 @@ class RegexTransactionParserTest {
         assertEquals("1234", actualTransaction.instrument.lastDigits)
         assertEquals("AMAZON", actualTransaction.merchantName)
         assertEquals("771122334455", actualTransaction.reference)
+        assertEquals(TransactionChannel.UPI, actualTransaction.channel)
+        val cardInput: TransactionAlertInput = createInput(
+            title = "AXISBK",
+            text = "Rs.999.00 spent on your Axis Bank Credit Card XX1234 at AMAZON."
+        )
+        val cardTransaction: ParsedTransaction = assertNotNull(parser.parseResult(cardInput).transaction)
+        assertEquals(TransactionChannel.CARD, cardTransaction.channel)
     }
 
     @Test

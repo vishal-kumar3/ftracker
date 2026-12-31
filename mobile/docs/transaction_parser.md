@@ -109,9 +109,9 @@ NFKC maps compatibility lookalikes (for example Mathematical Sans-Serif letters 
 
 Before running the bank patterns, the parser requires:
 
-- an INR amount signal like `₹120`, `Rs.450.00`, or `INR 2,000.50` that is not zero (`₹0` / `Rs 0` / `INR 0.0`);
-- a strong transaction verb like `debited`, `credited`, `spent`, `paid`, `withdrawn`, `transferred`, `received`, or `deposited`;
-- no hard promotional signal like `pre-approved`, `apply now`, `payment reminder`, `bill payment is due`, or `points worth`. `payment reminder` and `points worth` drop even for a trusted bank sender. An EMI-conversion promo is classified as noise before this gate. Order confirmation with no account mask is noise unless the sender is a trusted bank. Words like `offer`, `sale`, or `discount` still pass when the body has a completed-payment verb (`debited`, `paid`, `spent`, …);
+- a nonzero INR amount signal like `₹120`, `Rs.450.00`, or `INR 2,000.50` and a strong transaction verb like `debited`, `credited`, `spent`, `paid`, `withdrawn`, `transferred`, `received`, or `deposited`;
+- narrow trusted-bank exception: a trusted bank sender with an INR or common foreign-currency amount and a money word can remain an unmatched finance candidate when the usual English gate does not recognize it. This preserves supported Hindi money words and foreign-currency payment alerts in the Inbox without converting foreign amounts to INR paise or parsing them as transactions. OTPs and non-bank/chat alerts do not qualify;
+- no hard promotional signal like `pre-approved`, `apply now`, `payment reminder`, `bill payment is due`, or `points worth`. A DLT `-P` sender header is always promotional. For other trusted bank senders, hard promo signals veto only when there is no account mask and no completed-payment verb; this allows a real debit with a cashback-offer footer. An EMI-conversion promo is classified as noise before this gate. Order confirmation with no account mask is noise unless the sender is a trusted bank. Words like `offer`, `sale`, or `discount` still pass when the body has a completed-payment verb (`debited`, `paid`, `spent`, …);
 - no failed-payment wording like `has failed`.
 
 Bare “statement” in Gmail/marketing copy is not enough. Credit-card bill SMS still match first via `parseStatement` when they include total due and a pay-by date.
@@ -125,14 +125,18 @@ This prevents common false positives such as credit card offers that mention spe
 `IndianBankTransactionPatterns.all` is ordered from specific to generic. The parser uses the first matching pattern:
 
 1. HDFC UPI debit.
-2. SBI Credit Card spent (`ending with` last digits).
-3. Axis UPI debit.
-4. SBI UPI debit.
-5. ICICI debit (body must mention `icici`).
-6. Kotak UPI debit (no available-balance required).
-7. Generic debit without balance (`a/c|card` mask; skipped when `avl|available|bal` remains).
-8. Generic debit with balance.
-9. Generic credit with balance.
+2. HDFC credit-card debit.
+3. ICICI NEFT credit with Info payee and available balance.
+4. Axis UPI/P2M debit with reference and merchant.
+5. SBI Credit Card spent (`ending with` last digits; defaults to `CARD` unless the text explicitly says UPI).
+6. Slice Credit Card spent (defaults to `CARD` unless the text explicitly says UPI).
+7. Axis Credit Card spent (defaults to `CARD` unless the text explicitly says UPI).
+8. SBI UPI debit.
+9. ICICI debit (body must mention `icici`).
+10. Kotak UPI debit (no available-balance required).
+11. Generic debit without balance (`a/c|card` mask; skipped when `avl|available|bal` remains).
+12. Generic debit with balance.
+13. Generic credit with balance.
 
 Specific bank patterns should stay above generic fallbacks. Generic fallbacks should remain last. SBI Credit Card spent must stay above Axis UPI debit: after NFKC, `spent … at MERCHANT` would otherwise match Axis and mis-label the bank.
 
@@ -253,7 +257,7 @@ Manual validation:
 3. Trigger or receive bank/card notifications (or ADB-post fixtures).
 4. Check the transaction inbox in Ftracker Dev (card queue for parsed items; compact view for unmatched).
 5. Parsed alerts should show type, amount, channel, merchant or account details, and Approve / Discard (or compact row actions).
-6. Unmatched finance-like alerts appear in compact view as **Unsupported** (`Unsupported format — raw alert retained`). **Teach** can save a local sender-scoped template so a later similar alert parses. Built-in patterns still win first. Templates are not uploaded.
+6. Unmatched finance-like alerts appear in compact view as **Unsupported** (`Unsupported format — raw alert retained`). **Teach** can save a local sender-scoped template so a later similar alert parses. Built-in patterns still win first. Templates are not uploaded. Teach splits words on whitespace, and also splits UPI-style strings (two or more `/`), `WORD-WORD` pairs and `Ref:123` labels; `A/c`, dates, times and sender headers stay whole. An alert with only a foreign-currency amount cannot be taught, so it is never recorded as rupees.
 7. Restart the app and confirm rows survive process death.
 
 The listener reads the richest notification body available (`EXTRA_BIG_TEXT` / text lines / MessagingStyle / `EXTRA_TEXT`) so long BHIM-style alerts are not parsed from the collapsed one-liner only.

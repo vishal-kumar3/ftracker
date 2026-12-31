@@ -741,6 +741,27 @@ export default function RealUserUxAudit() {
         </Stack>
       </CollapsibleSection>
 
+      <CollapsibleSection title="31 Dec 2026 review fixes">
+        <Stack gap={8}>
+          <Text tone="secondary">
+            Debug build on moto g96, synthetic alerts only.
+          </Text>
+          <Table
+            headers={["Issue", "Result"]}
+            rows={[
+              ["-P promo counted as money in", "Fixed: not captured"],
+              ["SBI card spend said UPI", "Fixed: Spent by card"],
+              ["ICICI NEFT and Axis UPI unparsed", "Fixed, from synthetic samples; check against real alerts"],
+              ["Hindi and USD alerts dropped", "Now kept under Needs teaching; USD cannot be taught"],
+              ["All caught up hid unparsed alerts; counts disagreed", "Fixed: unparsed card follows; header shows to check and to teach"],
+              ["Bank message link clipped", "Fixed on the medium-confidence card at default font size"],
+              ["Teach Parser button under 3-button nav", "Fixed. First run uses the same inset call, not checked on device"],
+              ["Placeholder icon, blank bank marks, bright dark-mode card, hidden Settings", "Fixed"],
+            ]}
+          />
+        </Stack>
+      </CollapsibleSection>
+
       <Callout tone="info" title="Bug vs taste">
         Mark-paid undo, header Add, card-detail chrome, and credit-card limit
         required shipped 14 Aug. Remaining medium: statement import and

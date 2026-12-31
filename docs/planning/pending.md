@@ -167,6 +167,17 @@ Order note (decision 5): P-X1 is new and appended at 23 so earlier numbers stay 
 - [x] **U6 · Credit utilization target (Opus · plan first)** — PR #49  
   Per [`feature-credit-utilization-awareness.md`](../features/feature-credit-utilization-awareness.md) (shipped): per-card `utilizationTargetPercent` (default 30 when a limit exists), pill on the account tile, row on card detail, Sync + web mirror, migration backfill.
 
+## P1b · Review of 2026-12-31 (next slice)
+
+Source: emulator and code review of `develop` @ `14b6c36`. The five parser findings were reproduced in a JVM test before planning. One branch (`feat/review-dec31-fixes`), one PR into `develop`. Fixtures stay synthetic.
+
+- [ ] **R1 · Parser and noise** — `-P` promo senders are noise; hard promo wording from a trusted bank is noise only with no account mask and no completed payment (B1); SBI card spend uses channel `CARD` (B2); ICICI NEFT credit and Axis UPI/P2M debit parse (B3); trusted-bank Devanagari or foreign-currency alerts stay in Inbox as unparsed instead of being dropped.
+- [ ] **R2 · Inbox review** — card view never says "All caught up" while unparsed alerts wait; counts agree (B4); bank-message link not clipped (B6); "Unread" renamed "Needs teaching"; chip rows show a scroll fade (B8).
+- [ ] **R3 · Insets and teaching** — bottom insets on first run and Teach Parser (B5); Teach Parser splits on `/`, `-`, `:` (B9).
+- [ ] **R4 · Visuals** — adaptive launcher icon and bank monograms (B7); calmer month card in dark mode; Spends filter fade; gear icon for Settings on Home.
+
+Left out on purpose: bulk triage (compact view already has multi-select), recurring/EMI detection, app lock, foreign-currency amounts, Hindi parsing, backup (P2-B1), splits (P2-I2). ICICI and Axis formats come from synthetic review samples; check them against real alerts.
+
 ## P2 · Deferred (pick only when Harsh asks or P0/P1 are done)
 
 P0/P1/P0b are done, so these are in scope. Work the first unchecked slice. Sample-blocked items wait for redacted samples from Harsh.

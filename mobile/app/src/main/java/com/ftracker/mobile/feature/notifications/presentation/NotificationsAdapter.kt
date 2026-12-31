@@ -152,7 +152,15 @@ class NotificationsAdapter(
             categoryLabel: String?,
             account: AccountEntity?
         ): Unit {
-            binding.cardArt.setImageResource(inboxCardArt(account, item.sourceBankCode ?: item.sourcePackage))
+            val bankCode: String? = item.sourceBankCode?.takeIf { value -> value.isNotBlank() }
+            val showsBankMark: Boolean = account == null && bankCode != null
+            binding.cardArt.isVisible = !showsBankMark
+            binding.bankMark.isVisible = showsBankMark
+            if (showsBankMark) {
+                binding.bankMark.bind(bankCode)
+            } else {
+                binding.cardArt.setImageResource(inboxCardArt(account, item.sourceBankCode ?: item.sourcePackage))
+            }
             val merchant: String = item.merchantName?.takeIf { value -> value.isNotBlank() }
                 ?: item.title.ifBlank {
                     binding.root.context.getString(R.string.accounts_digits_unknown)
