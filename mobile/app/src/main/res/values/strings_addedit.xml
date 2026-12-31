@@ -12,6 +12,9 @@
     <string name="addedit_segment_received">Received</string>
     <string name="addedit_segment_moved">Moved</string>
     <string name="addedit_merchant_hint">Who did you pay?</string>
+    <string name="addedit_transfer_from">From</string>
+    <string name="addedit_transfer_to">To</string>
+    <string name="addedit_transfer_pick_accounts">Pick two different accounts to move money between.</string>
     <string name="addedit_received_merchant_hint">Who sent it?</string>
     <string name="addedit_choose_merchant">Choose merchant</string>
     <string name="addedit_cash">Cash</string>

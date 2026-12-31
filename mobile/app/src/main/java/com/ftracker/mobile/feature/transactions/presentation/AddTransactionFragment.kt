@@ -31,12 +31,14 @@ import com.ftracker.mobile.core.ui.components.NumpadView
 import com.ftracker.mobile.core.ui.showAnchoredSnackbar
 import com.ftracker.mobile.feature.transactions.domain.ApprovalPreview
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.chip.ChipGroup
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.drawable.Drawable
 import androidx.core.content.ContextCompat
 import com.ftracker.mobile.databinding.FragmentAddTransactionBinding
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
+import com.ftracker.mobile.feature.accounts.domain.CardLook
 import com.ftracker.mobile.feature.budgets.domain.BudgetableCategories
 import com.ftracker.mobile.feature.pickers.domain.PickerOption
 import com.ftracker.mobile.feature.pickers.presentation.OptionPickerDialog
@@ -144,6 +146,7 @@ class AddTransactionFragment : Fragment() {
                 R.string.addedit_merchant_hint
             }
         )
+        binding.addMerchantRow.isVisible = state.segment != AddTransactionSegment.MOVED
         val amountText: String = if (state.amountMinor == 0L) {
             getString(R.string.addedit_amount_zero)
         } else {
@@ -258,6 +261,21 @@ class AddTransactionFragment : Fragment() {
     }
 
     private fun renderAccounts(binding: FragmentAddTransactionBinding, state: AddTransactionUiState): Unit {
+        val isMove: Boolean = state.segment == AddTransactionSegment.MOVED
+        binding.accountChipGroup.isVisible = !isMove
+        binding.transferFromLabel.isVisible = isMove
+        binding.transferFromChipGroup.isVisible = isMove
+        binding.transferToLabel.isVisible = isMove
+        binding.transferToChipGroup.isVisible = isMove
+        if (isMove) {
+            renderTransferChips(binding.transferFromChipGroup, state, state.selectedAccountId) { accountId ->
+                viewModel.onEvent(AddTransactionEvent.SetAccount(accountId))
+            }
+            renderTransferChips(binding.transferToChipGroup, state, state.selectedTransferToAccountId) { accountId ->
+                viewModel.onEvent(AddTransactionEvent.SetTransferToAccount(accountId))
+            }
+            return
+        }
         binding.accountChipGroup.removeAllViews()
         val banks: List<AccountEntity> = state.accounts.filter { account -> account.kind != CARD_KIND }
         val cards: List<AccountEntity> = state.accounts.filter { account -> account.kind == CARD_KIND }
@@ -268,15 +286,9 @@ class AddTransactionFragment : Fragment() {
             listOf(cash) + banks + cards
         }
         ordered.forEach { account ->
-            val iconRes: Int = when (account?.kind) {
-                null -> R.drawable.ic_addedit_cash
-                CARD_KIND -> R.drawable.ic_addedit_card
-                BANK_KIND -> R.drawable.ic_addedit_bank
-                else -> R.drawable.ic_wallet
-            }
             binding.accountChipGroup.addPillChip(
                 account?.displayName ?: getString(R.string.addedit_cash),
-                iconRes,
+                accountIconRes(account),
                 checked = account?.id == state.selectedAccountId
             ) {
                 viewModel.onEvent(AddTransactionEvent.SetAccount(account?.id))
@@ -288,8 +300,49 @@ class AddTransactionFragment : Fragment() {
             checked = false,
             checkable = false
         ) {
-            addAccountFromSheet(this) { account -> viewModel.onEvent(AddTransactionEvent.SetAccount(account.id)) }
+            addAccountFromSheet(this, existingLooks(state)) { account ->
+                viewModel.onEvent(AddTransactionEvent.SetAccount(account.id))
+            }
         }
+    }
+
+    private fun renderTransferChips(
+        group: ChipGroup,
+        state: AddTransactionUiState,
+        selectedAccountId: String?,
+        onPick: (String) -> Unit
+    ): Unit {
+        group.removeAllViews()
+        state.accounts.forEach { account ->
+            group.addPillChip(
+                account.displayName,
+                accountIconRes(account),
+                checked = account.id == selectedAccountId
+            ) {
+                onPick(account.id)
+            }
+        }
+        group.addPillChip(
+            getString(R.string.addedit_add_account),
+            R.drawable.ic_plus,
+            checked = false,
+            checkable = false
+        ) {
+            addAccountFromSheet(this, existingLooks(state)) { account -> onPick(account.id) }
+        }
+    }
+
+    private fun accountIconRes(account: AccountEntity?): Int {
+        return when (account?.kind) {
+            null -> R.drawable.ic_addedit_cash
+            CARD_KIND -> R.drawable.ic_addedit_card
+            BANK_KIND -> R.drawable.ic_addedit_bank
+            else -> R.drawable.ic_wallet
+        }
+    }
+
+    private fun existingLooks(state: AddTransactionUiState): List<CardLook> {
+        return state.accounts.map { account -> CardLook.of(account.colorHex, account.id) }
     }
 
     private fun renderCategories(binding: FragmentAddTransactionBinding, state: AddTransactionUiState): Unit {
