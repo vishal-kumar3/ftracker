@@ -31,6 +31,10 @@ class RoomCounterpartyRepository(
         dao.listIdentifiers(counterpartyId)
     override suspend fun listTransactions(counterpartyId: String): List<TransactionEntity> =
         transactionDao.listByCounterparty(counterpartyId)
+    override suspend fun listLinkedTransactions(startEpochMs: Long, endEpochMs: Long): List<TransactionEntity> =
+        transactionDao.listLinkedBetween(startEpochMs, endEpochMs)
+    override suspend fun listAllIdentifiers(): List<CounterpartyIdentifierEntity> =
+        dao.listLiveIdentifiers()
     override suspend fun merge(fromId: String, intoId: String): MergeUndo? =
         learner.merge(fromId, intoId, clock.millis())
     override suspend fun undoMerge(undo: MergeUndo): Boolean {

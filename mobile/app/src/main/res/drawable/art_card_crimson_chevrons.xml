@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="220dp"
+    android:height="350dp"
+    android:viewportWidth="220"
+    android:viewportHeight="350">
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M0,30L22,30L44,50L66,30L88,50L110,30L132,50L154,30L176,50L198,30L220,50M0,70L22,70L44,90L66,70L88,90L110,70L132,90L154,70L176,90L198,70L220,90M0,110L22,110L44,130L66,110L88,130L110,110L132,130L154,110L176,130L198,110L220,130M0,150L22,150L44,170L66,150L88,170L110,150L132,170L154,150L176,170L198,150L220,170M0,190L22,190L44,210L66,190L88,210L110,190L132,210L154,190L176,210L198,190L220,210M0,230L22,230L44,250L66,230L88,250L110,230L132,250L154,230L176,250L198,230L220,250M0,270L22,270L44,290L66,270L88,290L110,270L132,290L154,270L176,290L198,270L220,290M0,310L22,310L44,330L66,310L88,330L110,310L132,330L154,310L176,330L198,310L220,330"
+        android:strokeColor="@color/card_on"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1"
+        android:strokeAlpha="0.26" />
+</vector>

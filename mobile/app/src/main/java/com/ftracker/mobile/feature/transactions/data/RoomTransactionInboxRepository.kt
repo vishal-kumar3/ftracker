@@ -27,6 +27,7 @@ import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 import com.ftracker.mobile.feature.accounts.data.local.AccountIdentifierEntity
 import com.ftracker.mobile.feature.accounts.data.local.CardStatementEntity
 import com.ftracker.mobile.feature.accounts.data.local.RewardEntryEntity
+import com.ftracker.mobile.feature.accounts.domain.CardLook
 import com.ftracker.mobile.feature.accounts.domain.StatementRewards
 import com.ftracker.mobile.feature.accounts.domain.StatementSummaries
 import com.ftracker.mobile.feature.accounts.domain.StatementSummaryUpsert
@@ -85,8 +86,10 @@ import com.ftracker.mobile.feature.transactions.data.local.CounterpartyEntity
 import com.ftracker.mobile.feature.transactions.domain.CounterpartyIdentifierSyncItem
 import com.ftracker.mobile.feature.transactions.domain.CounterpartySyncItem
 import com.ftracker.mobile.feature.transactions.domain.CounterpartySyncPage
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import java.io.Reader
 import java.io.Writer
@@ -174,6 +177,7 @@ class RoomTransactionInboxRepository(
     private val counterpartyLearner: CounterpartyLearner by lazy { CounterpartyLearner(counterpartyDao, dao, database) }
     // ponytail: in memory, so Undo only restores within this process, which outlives the toast.
     private val debitsFiledAsTransfer: MutableMap<String, TransactionEntity> = java.util.concurrent.ConcurrentHashMap()
+    private val knownPayeeApprovals: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
     private val creditsAbsorbed: MutableMap<String, String> = java.util.concurrent.ConcurrentHashMap()
     override suspend fun countSimilarToCounterparty(counterpartyId: String): Int = counterpartyLearner.similar(counterpartyId).size
     override suspend fun applyCounterpartyToSimilar(counterpartyId: String): Int =
@@ -200,9 +204,13 @@ class RoomTransactionInboxRepository(
         clock.millis()
     )
 
-    override fun observeInbox(): Flow<List<TransactionInboxItem>> {
+    override fun observeInbox(): Flow<List<TransactionInboxItem>> = inboxItems(dao.observeInbox())
+
+    override fun observePendingInbox(): Flow<List<TransactionInboxItem>> = inboxItems(dao.observePendingInbox())
+
+    private fun inboxItems(source: Flow<List<CapturedAlertWithTransaction>>): Flow<List<TransactionInboxItem>> {
         return combine(
-            dao.observeInbox(),
+            source,
             accountDao.observeAccounts(),
             dao.observeInboxTwinStates()
         ) { rows, accounts, twinStates ->
@@ -220,7 +228,7 @@ class RoomTransactionInboxRepository(
                     duplicateOfOccurredAtEpochMs = twin.twinOccurredAtEpochMs
                 )
             }
-        }
+        }.flowOn(Dispatchers.Default)
     }
 
     override suspend fun exportCardStatementsCsv(writer: Writer, privacy: com.ftracker.mobile.feature.transactions.domain.ExportPrivacy): Int {
@@ -257,27 +265,27 @@ class RoomTransactionInboxRepository(
         return database.withTransaction {
             val accountIds: MutableMap<String, String> = mutableMapOf()
             file.transactions.forEach { row ->
-                row.accountId?.let { csvId ->
+                row.accountId?.takeIf { csvId -> csvId !in accountIds }?.let { csvId ->
                     resolveImportedAccount(csvId, row)?.let { resolved -> accountIds[csvId] = resolved }
                 }
             }
-            file.transactions.forEach { row ->
-                val counterpartyId: String = row.transferCounterpartyAccountId ?: return@forEach
-                if (counterpartyId !in accountIds) {
-                    val identity: CsvTransactionRow? = file.transactions.firstOrNull { candidate ->
-                        candidate.accountId == counterpartyId
-                    }
-                    if (identity != null) {
-                        resolveImportedAccount(counterpartyId, identity)?.let { resolved ->
-                            accountIds[counterpartyId] = resolved
-                        }
-                    } else {
-                        accountDao.findAccountById(counterpartyId)?.let { existing ->
-                            accountIds[counterpartyId] = existing.id
+            val rowByAccountId: Map<String?, CsvTransactionRow> = file.transactions.asReversed()
+                .associateBy { row -> row.accountId }
+            file.transactions.asSequence().mapNotNull { row -> row.transferCounterpartyAccountId }.distinct()
+                .toList().forEach { counterpartyId ->
+                    if (counterpartyId !in accountIds) {
+                        val identity: CsvTransactionRow? = rowByAccountId[counterpartyId]
+                        if (identity != null) {
+                            resolveImportedAccount(counterpartyId, identity)?.let { resolved ->
+                                accountIds[counterpartyId] = resolved
+                            }
+                        } else {
+                            accountDao.findAccountById(counterpartyId)?.let { existing ->
+                                accountIds[counterpartyId] = existing.id
+                            }
                         }
                     }
                 }
-            }
             var insertedUnmatched: Int = 0
             var skippedUnmatched: Int = 0
             file.unmatchedAlerts.forEach { row ->
@@ -1155,11 +1163,16 @@ class RoomTransactionInboxRepository(
                 ?: dao.findTransactionById(update.transactionId)?.accountId
             approveAccountIfAllowed(accountId)
             relinkCardPayments(existing, dao.findTransactionById(update.transactionId))
+            val wasKnownPayee: Boolean = existing != null &&
+                OwnTransferProposal.payeeKey(factDao.findByAlertId(existing.sourceAlertId), existing.accountId)
+                    ?.let { key -> counterpartyDao.findByIdentifier(key.idType, key.value)?.kind == "OWN_ACCOUNT" } == true
             if (existing != null) syncOwnTransferLearning(existing)
             if (existing?.isReviewed == false && existing.type == TransactionType.DEBIT.name &&
                 update.type == TransactionType.TRANSFER
             ) {
                 debitsFiledAsTransfer[update.transactionId] = existing
+                // Undo must not forget a payee the user had already taught us.
+                if (wasKnownPayee) knownPayeeApprovals.add(update.transactionId) else knownPayeeApprovals.remove(update.transactionId)
                 update.transferCounterpartyAccountId?.let { targetId -> absorbCreditLeg(existing, targetId) }
             }
             learnCounterparty(update.transactionId, update.categoryId)
@@ -1313,7 +1326,7 @@ class RoomTransactionInboxRepository(
                     before.counterpartyId,
                     clock.millis()
                 )
-                syncOwnTransferLearning(row)
+                if (!knownPayeeApprovals.remove(transactionId)) syncOwnTransferLearning(row)
             }
             creditsAbsorbed.remove(transactionId)?.let { creditId -> unreject(creditId) }
         }
@@ -1662,7 +1675,9 @@ class RoomTransactionInboxRepository(
                 creditLimitMinor = null,
                 rewardBaseBps = null,
                 rewardCategoryJson = null,
-                colorHex = null,
+                colorHex = CardLook.leastUsed(
+                    accountDao.listCaptureIdentities().map { row -> CardLook.of(row.colorHex, row.id) }
+                ).hex,
                 isArchived = false,
                 isApproved = kind != "CREDIT_CARD",
                 createdAtEpochMs = nowEpochMs,

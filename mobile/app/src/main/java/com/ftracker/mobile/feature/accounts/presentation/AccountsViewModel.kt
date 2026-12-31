@@ -16,6 +16,7 @@ import com.ftracker.mobile.feature.accounts.domain.CombinedRewards
 import com.ftracker.mobile.feature.accounts.domain.DueTimeline
 import com.ftracker.mobile.feature.accounts.domain.RewardsSummary
 import com.ftracker.mobile.feature.insights.domain.SpendPeriod
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -23,6 +24,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 import java.util.UUID
 
@@ -79,7 +81,7 @@ class AccountsViewModel(
                     },
                     linkedRepaymentMinorByStatement = linkedSums
                 )
-            }.collect { state ->
+            }.flowOn(Dispatchers.Default).collect { state ->
                 _uiState.value = state
             }
         }

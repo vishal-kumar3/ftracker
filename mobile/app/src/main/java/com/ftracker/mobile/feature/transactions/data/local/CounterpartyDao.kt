@@ -94,4 +94,7 @@ interface CounterpartyDao {
         ORDER BY lastSeenAtEpochMs DESC
     """)
     suspend fun listIdentifiers(counterpartyId: String): List<CounterpartyIdentifierEntity>
+
+    @Query("SELECT * FROM counterparty_identifiers WHERE deletedAtEpochMs IS NULL ORDER BY lastSeenAtEpochMs DESC")
+    suspend fun listLiveIdentifiers(): List<CounterpartyIdentifierEntity>
 }

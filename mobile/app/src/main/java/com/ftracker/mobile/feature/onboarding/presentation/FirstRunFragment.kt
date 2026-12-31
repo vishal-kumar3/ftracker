@@ -27,6 +27,7 @@ import com.ftracker.mobile.databinding.ItemScreensFirstRunCardBinding
 import com.ftracker.mobile.databinding.SheetPhoneImportFinishedBinding
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 import com.ftracker.mobile.feature.accounts.domain.CardLook
+import com.ftracker.mobile.feature.accounts.presentation.artRes
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.checkbox.MaterialCheckBox
@@ -80,7 +81,11 @@ class FirstRunFragment : Fragment() {
         }
         viewBinding.welcomeGetStartedButton.setOnClickListener {
             HapticFeedbacks.performConfirm(it)
-            showNotificationAccessSheet()
+            if (hasNotificationAccess()) {
+                showCardsAfterAccess()
+            } else {
+                showNotificationAccessSheet()
+            }
         }
         viewBinding.welcomeCsvButton.setOnClickListener {
             HapticFeedbacks.performClick(it)
@@ -143,15 +148,19 @@ class FirstRunFragment : Fragment() {
     override fun onResume(): Unit {
         super.onResume()
         if (didRequestAccess && hasNotificationAccess()) {
-            didRequestAccess = false
-            viewModel.onEvent(FirstRunEvent.RefreshAccounts)
-            viewLifecycleOwner.lifecycleScope.launch {
-                val state = viewModel.uiState.first { current -> !current.isLoadingAccounts }
-                if (state.accounts.isNotEmpty()) {
-                    showCards()
-                } else {
-                    navigateHome()
-                }
+            showCardsAfterAccess()
+        }
+    }
+
+    private fun showCardsAfterAccess(): Unit {
+        didRequestAccess = false
+        viewModel.onEvent(FirstRunEvent.RefreshAccounts)
+        viewLifecycleOwner.lifecycleScope.launch {
+            val state = viewModel.uiState.first { current -> !current.isLoadingAccounts }
+            if (state.accounts.isNotEmpty()) {
+                showCards()
+            } else {
+                navigateHome()
             }
         }
     }
@@ -202,14 +211,7 @@ class FirstRunFragment : Fragment() {
             val card: ItemScreensFirstRunCardBinding = ItemScreensFirstRunCardBinding.inflate(
                 layoutInflater, viewBinding.firstRunAccountList, false
             )
-            card.cardSwatch.setImageResource(
-                when (CardLook.of(account.colorHex, account.id)) {
-                    CardLook.INK -> R.drawable.art_card_ink
-                    CardLook.PLUM -> R.drawable.art_card_plum
-                    CardLook.EMBER -> R.drawable.art_card_ember
-                    CardLook.TEAL -> R.drawable.art_card_teal
-                }
-            )
+            card.cardSwatch.setImageResource(CardLook.of(account.colorHex, account.id).artRes())
             card.cardName.text = account.displayName
             card.cardIdentity.text = getString(
                 R.string.phone_first_run_account_identity,

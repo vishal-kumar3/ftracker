@@ -20,6 +20,14 @@
     <string name="accounts_card_look_plum">Plum</string>
     <string name="accounts_card_look_ember">Ember</string>
     <string name="accounts_card_look_teal">Teal</string>
+    <string name="accounts_card_look_slate">Slate</string>
+    <string name="accounts_card_look_graphite">Graphite</string>
+    <string name="accounts_card_look_olive">Olive</string>
+    <string name="accounts_card_look_royal">Royal</string>
+    <string name="accounts_card_look_crimson">Crimson</string>
+    <string name="accounts_card_look_bronze">Bronze</string>
+    <string name="accounts_card_look_midnight">Midnight</string>
+    <string name="accounts_card_look_steel">Steel</string>
     <string name="accounts_card_look_selected">%1$s, selected</string>
     <string name="accounts_card_look_choice">%1$s card look</string>
     <string name="accounts_optional_title">Bill day, reward rate, usage mark</string>

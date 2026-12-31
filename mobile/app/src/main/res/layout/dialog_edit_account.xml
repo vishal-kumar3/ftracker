@@ -121,6 +121,7 @@
                 android:layout_height="wrap_content"
                 android:completionThreshold="1"
                 android:inputType="textCapCharacters"
+                android:imeOptions="actionNext"
                 android:minHeight="@dimen/min_touch_target"
                 android:padding="@dimen/space_16" />
         </com.google.android.material.textfield.TextInputLayout>
@@ -192,12 +193,20 @@
             android:text="@string/accounts_card_look_title"
             android:textAppearance="@style/TextAppearance.Ftracker.SectionTitle" />
 
-        <LinearLayout
-            android:id="@+id/cardLookOptions"
+        <HorizontalScrollView
+            android:id="@+id/cardLookScroll"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/space_8"
-            android:orientation="horizontal" />
+            android:clipToPadding="false"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:id="@+id/cardLookOptions"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal" />
+        </HorizontalScrollView>
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/optionalFieldsToggle"

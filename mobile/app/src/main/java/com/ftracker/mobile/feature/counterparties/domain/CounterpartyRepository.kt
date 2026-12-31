@@ -13,6 +13,9 @@ interface CounterpartyRepository {
     suspend fun findAnyState(id: String): CounterpartyEntity?
     suspend fun listIdentifiers(counterpartyId: String): List<CounterpartyIdentifierEntity>
     suspend fun listTransactions(counterpartyId: String): List<TransactionEntity>
+    /** Live rows of every counterparty in [startEpochMs, endEpochMs), for the list screen's one-query totals. */
+    suspend fun listLinkedTransactions(startEpochMs: Long, endEpochMs: Long): List<TransactionEntity>
+    suspend fun listAllIdentifiers(): List<CounterpartyIdentifierEntity>
     suspend fun merge(fromId: String, intoId: String): MergeUndo?
     suspend fun undoMerge(undo: MergeUndo): Boolean
     suspend fun forgetIdentifier(identifierId: String): Int

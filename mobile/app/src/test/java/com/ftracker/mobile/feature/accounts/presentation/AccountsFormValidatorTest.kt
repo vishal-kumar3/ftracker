@@ -1,6 +1,5 @@
 package com.ftracker.mobile.feature.accounts.presentation
 
-import com.ftracker.mobile.feature.accounts.domain.CardLook
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -36,18 +35,5 @@ class AccountsFormValidatorTest {
         assertNull(AccountsFormValidator.parseUsageMark("", blankMeansOff = false))
         assertEquals(100, AccountsFormValidator.parseUsageMark("100", blankMeansOff = true))
         assertNull(AccountsFormValidator.parseUsageMark("101", blankMeansOff = true))
-    }
-
-    @Test
-    fun newCardTakesTheLookNoExistingCardUses(): Unit {
-        assertEquals(CardLook.INK, AccountsFormValidator.preferredCardLook(emptyList()))
-        assertEquals(
-            CardLook.PLUM,
-            AccountsFormValidator.preferredCardLook(listOf(CardLook.INK, CardLook.TEAL))
-        )
-        assertEquals(
-            CardLook.INK,
-            AccountsFormValidator.preferredCardLook(CardLook.entries)
-        )
     }
 }

@@ -18,6 +18,15 @@ class TransactionTagsTest {
     }
 
     @Test
+    fun decodingTheSameOrBrokenJsonTwiceGivesTheSameTags(): Unit {
+        val tagsJson: String = """["Auto_Filed"]"""
+        assertEquals(listOf("auto_filed"), TransactionTags.decode(tagsJson))
+        assertEquals(listOf("auto_filed"), TransactionTags.decode(tagsJson))
+        assertEquals(emptyList(), TransactionTags.decode("not json"))
+        assertEquals(emptyList(), TransactionTags.decode("not json"))
+    }
+
+    @Test
     fun encodeDecodeRoundTrip(): Unit {
         val encoded: String? = TransactionTags.encode(listOf("Work", "client"))
         assertEquals("""["work","client"]""", encoded)

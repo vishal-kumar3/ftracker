@@ -15,6 +15,7 @@ import com.ftracker.mobile.feature.accounts.domain.RewardsSummary
 import com.ftracker.mobile.feature.accounts.domain.AccountCreateRequest
 import com.ftracker.mobile.feature.accounts.domain.AccountApproval
 import com.ftracker.mobile.feature.accounts.domain.AccountMatcher
+import com.ftracker.mobile.feature.accounts.domain.CardLook
 import com.ftracker.mobile.feature.accounts.domain.CardMergeResult
 import com.ftracker.mobile.feature.accounts.domain.AccountMetadataUpdate
 import com.ftracker.mobile.feature.accounts.domain.AccountRepository
@@ -184,7 +185,9 @@ class RoomAccountRepository(
                 creditLimitMinor = request.creditLimitMinor,
                 rewardBaseBps = request.rewardBaseBps,
                 rewardCategoryJson = null,
-                colorHex = request.colorHex,
+                colorHex = request.colorHex ?: CardLook.leastUsed(
+                    dao.listCaptureIdentities().map { row -> CardLook.of(row.colorHex, row.id) }
+                ).hex,
                 isArchived = false,
                 isApproved = request.isApproved,
                 createdAtEpochMs = nowEpochMs,
