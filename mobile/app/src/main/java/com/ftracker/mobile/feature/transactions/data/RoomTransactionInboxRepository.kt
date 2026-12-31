@@ -174,6 +174,7 @@ class RoomTransactionInboxRepository(
     private val counterpartyLearner: CounterpartyLearner by lazy { CounterpartyLearner(counterpartyDao, dao, database) }
     // ponytail: in memory, so Undo only restores within this process, which outlives the toast.
     private val debitsFiledAsTransfer: MutableMap<String, TransactionEntity> = java.util.concurrent.ConcurrentHashMap()
+    private val knownPayeeApprovals: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
     private val creditsAbsorbed: MutableMap<String, String> = java.util.concurrent.ConcurrentHashMap()
     override suspend fun countSimilarToCounterparty(counterpartyId: String): Int = counterpartyLearner.similar(counterpartyId).size
     override suspend fun applyCounterpartyToSimilar(counterpartyId: String): Int =
@@ -1155,11 +1156,16 @@ class RoomTransactionInboxRepository(
                 ?: dao.findTransactionById(update.transactionId)?.accountId
             approveAccountIfAllowed(accountId)
             relinkCardPayments(existing, dao.findTransactionById(update.transactionId))
+            val wasKnownPayee: Boolean = existing != null &&
+                OwnTransferProposal.payeeKey(factDao.findByAlertId(existing.sourceAlertId), existing.accountId)
+                    ?.let { key -> counterpartyDao.findByIdentifier(key.idType, key.value)?.kind == "OWN_ACCOUNT" } == true
             if (existing != null) syncOwnTransferLearning(existing)
             if (existing?.isReviewed == false && existing.type == TransactionType.DEBIT.name &&
                 update.type == TransactionType.TRANSFER
             ) {
                 debitsFiledAsTransfer[update.transactionId] = existing
+                // Undo must not forget a payee the user had already taught us.
+                if (wasKnownPayee) knownPayeeApprovals.add(update.transactionId) else knownPayeeApprovals.remove(update.transactionId)
                 update.transferCounterpartyAccountId?.let { targetId -> absorbCreditLeg(existing, targetId) }
             }
             learnCounterparty(update.transactionId, update.categoryId)
@@ -1313,7 +1319,7 @@ class RoomTransactionInboxRepository(
                     before.counterpartyId,
                     clock.millis()
                 )
-                syncOwnTransferLearning(row)
+                if (!knownPayeeApprovals.remove(transactionId)) syncOwnTransferLearning(row)
             }
             creditsAbsorbed.remove(transactionId)?.let { creditId -> unreject(creditId) }
         }
