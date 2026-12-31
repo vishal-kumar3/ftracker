@@ -81,7 +81,11 @@ class FirstRunFragment : Fragment() {
         }
         viewBinding.welcomeGetStartedButton.setOnClickListener {
             HapticFeedbacks.performConfirm(it)
-            showNotificationAccessSheet()
+            if (hasNotificationAccess()) {
+                showCardsAfterAccess()
+            } else {
+                showNotificationAccessSheet()
+            }
         }
         viewBinding.welcomeCsvButton.setOnClickListener {
             HapticFeedbacks.performClick(it)
@@ -144,15 +148,19 @@ class FirstRunFragment : Fragment() {
     override fun onResume(): Unit {
         super.onResume()
         if (didRequestAccess && hasNotificationAccess()) {
-            didRequestAccess = false
-            viewModel.onEvent(FirstRunEvent.RefreshAccounts)
-            viewLifecycleOwner.lifecycleScope.launch {
-                val state = viewModel.uiState.first { current -> !current.isLoadingAccounts }
-                if (state.accounts.isNotEmpty()) {
-                    showCards()
-                } else {
-                    navigateHome()
-                }
+            showCardsAfterAccess()
+        }
+    }
+
+    private fun showCardsAfterAccess(): Unit {
+        didRequestAccess = false
+        viewModel.onEvent(FirstRunEvent.RefreshAccounts)
+        viewLifecycleOwner.lifecycleScope.launch {
+            val state = viewModel.uiState.first { current -> !current.isLoadingAccounts }
+            if (state.accounts.isNotEmpty()) {
+                showCards()
+            } else {
+                navigateHome()
             }
         }
     }

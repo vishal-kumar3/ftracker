@@ -36,7 +36,7 @@
     <string name="inbox_s8_meta_plain">%1$s.</string>
     <string name="inbox_s8_time_meta">%1$s. %2$s</string>
     <string name="inbox_s8_list_meta">%1$s, %2$s</string>
-    <string name="inbox_s8_bank_message">See the bank’s message</string>
+    <string name="inbox_s8_bank_message"><u>See the bank’s message</u></string>
     <string name="inbox_s8_name_unsure">Not sure about the name</string>
     <string name="inbox_s8_you_may_have">You may already have this one</string>
     <string name="inbox_s8_hint_discard">‹ Discard</string>

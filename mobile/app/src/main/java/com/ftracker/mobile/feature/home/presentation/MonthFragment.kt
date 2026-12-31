@@ -1047,6 +1047,20 @@ class MonthFragment : Fragment() {
             }
             viewBinding.monthBridgeLines.addView(row)
         }
+        viewBinding.monthBridgeTransfer.isVisible = bridge.transferMinor > 0L
+        viewBinding.monthBridgeTransfer.text = getString(R.string.month_bridge_transfer, money(bridge.transferMinor))
+        viewBinding.monthBridgeTransfer.setOnClickListener { target: View ->
+            HapticFeedbacks.performClick(target)
+            SpendBridgeSheet.showRows(
+                this,
+                getString(R.string.home_bridge_own_transfer),
+                bridge,
+                bridge.rows.getValue(BridgeLine.TRANSFER),
+                { id: String, note: String?, tags: List<String> ->
+                    viewModel.onEvent(HomeEvent.SetTags(id, note, tags))
+                }
+            )
+        }
         val switch: MaterialSwitch = viewBinding.monthBridgeInvestmentsSwitch
         switch.setOnCheckedChangeListener(null)
         switch.isChecked = state.spendChoice.hideInvestments

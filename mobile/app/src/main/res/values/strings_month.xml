@@ -25,6 +25,7 @@
     <string name="month_bridge_hide_investments">Leave investments out of spend</string>
     <string name="month_bridge_no_investments">No investments this month, so nothing changes now.</string>
     <string name="month_bridge_counts_note">Only approved spends count. Reward points are an estimate and never lower your spend.</string>
+    <string name="month_bridge_transfer">Moved between your accounts (not spend): %1$s</string>
     <string name="month_bridge_switch_description">Leave investments out of spend</string>
     <string name="month_compare_show">Show %1$s against %2$s</string>
     <string name="home_compare_no_period_data">No data in %1$s yet</string>
