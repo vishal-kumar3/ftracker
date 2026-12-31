@@ -151,7 +151,7 @@ PUT body uses `{"categories":[...]}` (no `updatedAtEpochMs`; the phone stamps it
 
 ### `GET /api/v1/counterparties`
 
-Read-only page of learned counterparties and their identifiers. Same cursor params as transactions (`afterUpdatedAtEpochMs`, `afterId`, `limit`). Identifiers are returned in full, matching the phone. The dashboard Counterparties view (`#/counterparties`) lists live rows. There is no write route.
+Read page of learned counterparties and their identifiers. Same cursor params as transactions (`afterUpdatedAtEpochMs`, `afterId`, `limit`). Identifiers are returned in full, matching the phone. The dashboard Counterparties view (`#/counterparties`) lists live rows. Writes go through the `/api/v1/payees` routes below.
 
 ```shell
 curl --fail --show-error \
@@ -278,6 +278,106 @@ Response:
 | 409 | Stale or equal LWW timestamp; body includes current revision |
 | 422 | Category write against pending or deleted row |
 | 429 | PIN locked after repeated failures |
+
+## Phone actions over Sync
+
+These routes run the same repository calls as the phone screens. All need the PIN. Web client: `web/src/lib/api/parity/`.
+
+**Plain-HTTP note:** `GET /inbox` and `GET /alerts` send the bank message, including messages the parser could not read, and a `privacy=full` export sends unmasked identifiers. They travel unencrypted over the LAN. Use a trusted network only.
+
+Rules shared by the routes:
+
+- A change to an existing row takes `updatedAtEpochMs`, which must be strictly newer than the row's (`409` otherwise, `404` if the row is gone). Alerts, undo of a merge/split/identifier, `link-own-vpa`, `apply-to-similar`, identifier add, settings and import carry no timestamp.
+- `422` bodies are `{ "error": "<code>", "accountId", "periodEndEpochMs" }`: the action does not apply to the row as it is.
+
+### Inbox
+
+| Route | Body / notes |
+| --- | --- |
+| `GET /api/v1/inbox` | Unreviewed parsed candidates with bank message, confidence, parse reasons, duplicate twin, suggested category, `creditLimitAccountId`, `needsAccountChoice`; plus `rankedCategoryIds` |
+| `GET /api/v1/inbox/{id}/preview?categoryId=` | Month spend and budget after approving, category streak |
+| `POST /api/v1/inbox/{id}/approve` | `{ categoryId?, creditLimitMinor?, updatedAtEpochMs }`. `credit_limit_required` until a limit is sent |
+| `POST /api/v1/inbox/{id}/discard`, `/restore` | Discard (also "Same spend") and its undo |
+| `POST /api/v1/inbox/{id}/unapprove` | Reviewed row back to Inbox |
+| `POST /api/v1/inbox/{id}/not-duplicate`, `/duplicate-restore` | Clear the flag; undo with `duplicateOfId` |
+| `POST /api/v1/inbox/{id}/account` | `{ accountId }` or `{ newAccount: { kind, bankCode, lastDigits } }`, `rememberAlias` |
+| `POST /api/v1/inbox/clear` | Removes all Inbox alerts, unreadable ones included |
+
+Edit and approve is `PUT /api/v1/transactions/{id}`.
+
+### Unreadable alerts
+
+| Route | Body / notes |
+| --- | --- |
+| `GET /api/v1/alerts` | Message, `teachText`, tap-able `tokens`, suggested amount and direction. `blockedReason` is `foreign_amount` or `not_teachable` |
+| `POST /api/v1/alerts/{id}/teach` | `{ spans: [{ start, end, slot }], approve }`. Status `approved`, `saved` or `credit_limit_required` |
+| `POST /api/v1/alerts/{id}/sample` | Synthetic sample of the format |
+| `POST /api/v1/alerts/{id}/dismiss`, `/restore` | Dismiss and undo |
+| `POST /api/v1/alerts/reparse` | Re-runs the parser |
+
+### Spends
+
+| Route | Body / notes |
+| --- | --- |
+| `PUT /api/v1/transactions/{id}` | Whole edit form (`amountMinor`, `merchantName`, `type`, `channel`, `instrumentLastDigits`, `accountId`, `transferCounterpartyAccountId`, `note`, `tags`, `categoryId`, `occurredAtEpochMs`, `rememberAccountDigits`, `creditLimitMinor`). Marks the row reviewed. Returns `counterpartyId` and `similarCount` |
+| `POST /api/v1/transactions/{id}/restore` | Undo of a delete |
+
+`POST /api/v1/transactions` also accepts `transferCounterpartyAccountId`.
+
+### Payees
+
+| Route | Body / notes |
+| --- | --- |
+| `GET /api/v1/payees/{id}` | Category, auto-file, `canEdit`, `similarCount` |
+| `GET /api/v1/payees/unlinked-vpas`, `/vpa-preview?vpa=` | For the link-UPI sheet |
+| `POST /api/v1/payees` | `{ displayName, kind: PERSON or MERCHANT }` |
+| `PUT /{id}/name`, `POST /{id}/name/undo` | Rename; undo with `previousName` |
+| `POST /{id}/merge`, `/merge/undo` | `{ intoId }`; send the returned object back to undo |
+| `POST /{id}/split`, `/split/undo` | `{ identifierIds, newName }` |
+| `POST /{id}/vpa` | `{ vpa, applyToPast }` |
+| `POST /link-own-vpa` | `{ accountId, vpa, applyToPast }` |
+| `POST /{id}/identifiers/forget`, `/restore` | `identifierIds: null` forgets all |
+| `PUT /{id}/auto-file` | `{ isAllowed }` |
+| `PUT /{id}/default-category` | As on the phone, an existing payee rule is kept; the response says which category applies |
+| `POST /{id}/apply-to-similar` | Apply the payee name to similar rows |
+
+(Paths without a prefix are under `/api/v1/payees`.) The user's own accounts answer `own_account`.
+
+### Accounts
+
+`GET /api/v1/accounts` adds `isOwnAccount`. `POST /api/v1/accounts/{id}` now keeps `colorHex`. Archive and restore use the edit routes; delete is the existing `DELETE`.
+
+| Route | Body / notes |
+| --- | --- |
+| `PUT /api/v1/accounts/{id}/details` | The phone's full edit (also approve / unarchive), including bank, digits, kind, `utilizationTargetPercent`. `identity_conflict` |
+| `POST /api/v1/accounts/{id}/merge-into` | `{ targetId }`. `merge_unavailable`, `statement_overlap` |
+| `GET` / `POST /api/v1/accounts/{id}/identifiers` | `{ bankCode, digits }` issuer alias |
+| `DELETE .../identifiers/{identifierId}`, `POST .../restore` | Remove and undo |
+| `PUT /api/v1/accounts/{id}/own-account` | `{ isOwn }` |
+| `PUT /api/v1/accounts/{id}/utilization-target` | `{ percent }`, 0 = off |
+| `POST /api/v1/rewards/{id}/restore` | Undo of a points entry delete |
+
+### Bills
+
+`GET /api/v1/statements` adds `linkedMinor` and `handPayments`.
+
+| Route | Body / notes |
+| --- | --- |
+| `POST /api/v1/statements/{id}/record-payment` | `{ amountMinor }`, 1..outstanding. Returns `previous` |
+| `POST /api/v1/statements/{id}/mark-paid` | Returns `previous` |
+| `POST /api/v1/statements/{id}/reopen` | |
+| `POST /api/v1/statements/{id}/restore-payment` | `{ previous }` |
+
+### Data and settings
+
+| Route | Body / notes |
+| --- | --- |
+| `GET /api/v1/exports/ledger.csv?privacy=masked\|full&includePending=&includeUnmatched=` | Same file as the phone; confirm with the user before `full` |
+| `GET /api/v1/exports/card-statements.csv?privacy=` | |
+| `POST /api/v1/imports/ledger` | Raw CSV body, at most 10 MB (`413`) |
+| `GET` / `PUT /api/v1/settings` | `autoFileFamiliarSpends`, `dueRemindersEnabled` (partial PUT). Remote enable cannot prompt for notification permission |
+
+Notification access, battery settings, Sync start/stop/PIN, theme and Inbox layout stay on the phone. `PUT /api/v1/rules` keeps each rule's payee link.
 
 ## Auth model
 
