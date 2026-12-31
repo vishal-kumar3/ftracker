@@ -11,6 +11,7 @@ import com.ftracker.mobile.databinding.ItemDeckAccountBinding
 import com.ftracker.mobile.databinding.ItemDeckAddAccountBinding
 import com.ftracker.mobile.databinding.ItemDeckMonthBinding
 import com.ftracker.mobile.feature.accounts.domain.CardLook
+import com.ftracker.mobile.feature.accounts.presentation.artRes
 import com.ftracker.mobile.feature.home.domain.PeriodSpendComparison
 import kotlin.math.abs
 
@@ -98,12 +99,7 @@ class HomeDeckAdapter(
     private fun bindAccount(binding: ItemDeckAccountBinding, page: HomeDeckPage): Unit {
         val account = state.accounts.firstOrNull { row -> row.id == page.accountId } ?: return
         val context = binding.root.context
-        val art: Int = when (CardLook.of(account.colorHex, account.id)) {
-            CardLook.INK -> R.drawable.art_card_ink
-            CardLook.PLUM -> R.drawable.art_card_plum
-            CardLook.EMBER -> R.drawable.art_card_ember
-            CardLook.TEAL -> R.drawable.art_card_teal
-        }
+        val art: Int = CardLook.of(account.colorHex, account.id).artRes()
         binding.cardArt.setBackgroundResource(art)
         binding.accountName.text = account.displayName
         val isCard: Boolean = account.kind == "CREDIT_CARD"

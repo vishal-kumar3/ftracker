@@ -301,14 +301,7 @@ class RecordPaymentSheet : BottomSheetDialogFragment() {
             statementMonth
         )
         val look: CardLook = CardLook.of(account?.colorHex, current.accountId)
-        binding.paymentCardArt.setImageResource(
-            when (look) {
-                CardLook.INK -> R.drawable.art_card_ink
-                CardLook.PLUM -> R.drawable.art_card_plum
-                CardLook.EMBER -> R.drawable.art_card_ember
-                CardLook.TEAL -> R.drawable.art_card_teal
-            }
-        )
+        binding.paymentCardArt.setImageResource(look.artRes())
     }
 
     private fun submitPayment(): Unit {

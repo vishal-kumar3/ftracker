@@ -13,6 +13,7 @@ import com.ftracker.mobile.R
 import com.ftracker.mobile.databinding.ItemHomeRowBinding
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 import com.ftracker.mobile.feature.accounts.domain.CardLook
+import com.ftracker.mobile.feature.accounts.presentation.colorRes
 
 /** One line of a grouped Home card. A row shows either [iconRes] or a card colour [swatchColorRes]. */
 data class HomeRow(
@@ -67,9 +68,6 @@ fun LinearLayout.submitHomeRows(rows: List<HomeRow>): Unit {
     }
 }
 
-fun cardColorRes(account: AccountEntity?): Int = when (account?.let { row -> CardLook.of(row.colorHex, row.id) }) {
-    CardLook.INK, null -> R.color.card_ink
-    CardLook.PLUM -> R.color.card_plum
-    CardLook.EMBER -> R.color.card_ember
-    CardLook.TEAL -> R.color.card_teal
-}
+fun cardColorRes(account: AccountEntity?): Int = account
+    ?.let { row -> CardLook.of(row.colorHex, row.id).colorRes() }
+    ?: R.color.card_ink

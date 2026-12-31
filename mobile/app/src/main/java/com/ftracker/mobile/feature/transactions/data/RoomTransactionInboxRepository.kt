@@ -27,6 +27,7 @@ import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 import com.ftracker.mobile.feature.accounts.data.local.AccountIdentifierEntity
 import com.ftracker.mobile.feature.accounts.data.local.CardStatementEntity
 import com.ftracker.mobile.feature.accounts.data.local.RewardEntryEntity
+import com.ftracker.mobile.feature.accounts.domain.CardLook
 import com.ftracker.mobile.feature.accounts.domain.StatementRewards
 import com.ftracker.mobile.feature.accounts.domain.StatementSummaries
 import com.ftracker.mobile.feature.accounts.domain.StatementSummaryUpsert
@@ -1659,7 +1660,9 @@ class RoomTransactionInboxRepository(
                 creditLimitMinor = null,
                 rewardBaseBps = null,
                 rewardCategoryJson = null,
-                colorHex = null,
+                colorHex = CardLook.leastUsed(
+                    accountDao.listCaptureIdentities().map { row -> CardLook.of(row.colorHex, row.id) }
+                ).hex,
                 isArchived = false,
                 isApproved = kind != "CREDIT_CARD",
                 createdAtEpochMs = nowEpochMs,

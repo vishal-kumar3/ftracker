@@ -226,11 +226,6 @@ object BillsSheet {
         DateTimeFormatter.ofPattern(pattern, Locale.getDefault()).format(date)
 
     private fun art(account: AccountEntity): Int {
-        return when (CardLook.of(account.colorHex, account.id)) {
-            CardLook.INK -> R.drawable.art_card_ink
-            CardLook.PLUM -> R.drawable.art_card_plum
-            CardLook.EMBER -> R.drawable.art_card_ember
-            CardLook.TEAL -> R.drawable.art_card_teal
-        }
+        return CardLook.of(account.colorHex, account.id).artRes()
     }
 }

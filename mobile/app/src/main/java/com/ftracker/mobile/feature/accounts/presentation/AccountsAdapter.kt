@@ -42,14 +42,7 @@ class AccountsAdapter(
         fun bind(item: AccountListItem): Unit {
             val account = item.account
             val metrics = item.metrics
-            binding.accountSwatch.setImageResource(
-                when (CardLook.of(account.colorHex, account.id)) {
-                    CardLook.INK -> R.drawable.art_card_ink
-                    CardLook.PLUM -> R.drawable.art_card_plum
-                    CardLook.EMBER -> R.drawable.art_card_ember
-                    CardLook.TEAL -> R.drawable.art_card_teal
-                }
-            )
+            binding.accountSwatch.setImageResource(CardLook.of(account.colorHex, account.id).artRes())
             binding.accountNameText.text = account.displayName
             binding.accountMetaText.text = AccountCopy.kindAndDigits(
                 binding.root.context,
