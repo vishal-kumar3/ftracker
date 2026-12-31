@@ -85,6 +85,24 @@ object HomeUiModels {
             .takeIf { index -> index >= 0 } ?: 0
     }
 
+    /** A newly added account moves the deck to its card; otherwise the selected page is kept when it still exists. */
+    fun deckIndexAfterPagesChange(
+        pages: List<HomeDeckPage>,
+        previousKeys: List<String>,
+        selectedKey: String?,
+        mostUrgentAccountId: String?
+    ): Int {
+        val addedIndex: Int = pages.indexOfFirst { page ->
+            page.type == HomeDeckPageType.ACCOUNT && page.key !in previousKeys
+        }
+        val preservedIndex: Int = pages.indexOfFirst { page -> page.key == selectedKey }
+        return when {
+            addedIndex >= 0 -> addedIndex
+            preservedIndex >= 0 -> preservedIndex
+            else -> initialDeckPageIndex(pages, mostUrgentAccountId)
+        }
+    }
+
     /** Hero line for a credit figure: one card says "on this card", Combined keeps "across cards". */
     fun availableStringRes(scope: SpendScope): Int =
         if (scope is SpendScope.Account) R.string.home_period_spend_vs_available_card else R.string.home_period_spend_vs_available

@@ -51,6 +51,33 @@ class HomeUiModelsTest {
     }
 
     @Test
+    fun deckIndex_movesToNewlyAddedAccountFromAddPage(): Unit {
+        val before: List<HomeDeckPage> = HomeUiModels.deckPages(listOf(HomeDeckAccount("old", true, false)))
+        val after: List<HomeDeckPage> = HomeUiModels.deckPages(
+            listOf(HomeDeckAccount("old", true, false), HomeDeckAccount("new", true, false))
+        )
+        val index: Int = HomeUiModels.deckIndexAfterPagesChange(
+            pages = after,
+            previousKeys = before.map { page -> page.key },
+            selectedKey = "add",
+            mostUrgentAccountId = null
+        )
+        assertEquals("account:new", after[index].key)
+    }
+
+    @Test
+    fun deckIndex_keepsSelectedPageWhenNoAccountWasAdded(): Unit {
+        val pages: List<HomeDeckPage> = HomeUiModels.deckPages(listOf(HomeDeckAccount("a", true, false)))
+        val index: Int = HomeUiModels.deckIndexAfterPagesChange(
+            pages = pages,
+            previousKeys = pages.map { page -> page.key },
+            selectedKey = "month",
+            mostUrgentAccountId = "a"
+        )
+        assertEquals(0, index)
+    }
+
+    @Test
     fun pace_usesPeriodDaysAndHidesPerDayOnceClosed(): Unit {
         val open: HomeBudgetPace = HomeUiModels.pace(10_00L, 150_00L, 5, 15, true)
         assertEquals(50_00L, 150_00L * 5 / 15)

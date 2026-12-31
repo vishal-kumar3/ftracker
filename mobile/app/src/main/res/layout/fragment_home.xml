@@ -313,9 +313,7 @@
                     android:layout_marginEnd="@dimen/home_deck_bleed"
                     android:clipChildren="false"
                     android:clipToPadding="false"
-                    android:contentDescription="@string/home_deck_page_position"
-                    android:paddingStart="@dimen/home_deck_peek"
-                    android:paddingEnd="@dimen/home_deck_peek" />
+                    android:contentDescription="@string/home_deck_page_position" />
 
                 <HorizontalScrollView
                     android:id="@+id/deckDotsScroll"

@@ -3,13 +3,16 @@ package com.ftracker.mobile.feature.home.presentation
 import android.content.res.ColorStateList
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.view.GestureDetector
 import android.view.Gravity
 import android.view.LayoutInflater
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import androidx.core.content.ContextCompat
+import androidx.core.os.bundleOf
 import androidx.core.view.ViewCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.core.view.isVisible
@@ -44,6 +47,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.time.ZonedDateTime
 import java.util.Locale
+import kotlin.math.abs
 
 class HomeFragment : Fragment(), HomeNavigation {
     private var binding: FragmentHomeBinding? = null
@@ -93,6 +97,8 @@ class HomeFragment : Fragment(), HomeNavigation {
         viewBinding.deckPager.adapter = adapter
         viewBinding.deckPager.offscreenPageLimit = 1
         val pagerRecyclerView: RecyclerView = viewBinding.deckPager.getChildAt(0) as RecyclerView
+        val peekPx: Int = resources.getDimensionPixelSize(R.dimen.home_deck_peek)
+        pagerRecyclerView.setPadding(peekPx, 0, peekPx, 0)
         pagerRecyclerView.clipToPadding = false
         pagerRecyclerView.clipChildren = false
         viewBinding.deckPager.setPageTransformer { page: View, position: Float ->
@@ -121,7 +127,10 @@ class HomeFragment : Fragment(), HomeNavigation {
         defaultCaptureTint = viewBinding.captureButton.backgroundTintList
         viewBinding.searchButton.setOnClickListener { button: View ->
             HapticFeedbacks.performClick(button)
-            findNavController().navigate(R.id.action_global_spends)
+            findNavController().navigate(R.id.action_global_spends, bundleOf("focus_search" to true))
+        }
+        listOf(viewBinding.deckAmount, viewBinding.deckDetailRow, viewBinding.deckNote).forEach { area: View ->
+            attachDeckSwipe(area)
         }
         viewBinding.firstRunCapture.setOnClickListener { button: View ->
             HapticFeedbacks.performConfirm(button)
@@ -301,12 +310,12 @@ class HomeFragment : Fragment(), HomeNavigation {
             isPagerInitialized = true
             viewBinding.deckPager.setCurrentItem(index, false)
         } else if (lastPageKeys != keys) {
-            val preservedIndex: Int = deckAdapter?.indexOfKey(selectedPageKey) ?: -1
-            val index: Int = if (preservedIndex >= 0) {
-                preservedIndex
-            } else {
-                HomeUiModels.initialDeckPageIndex(pages, state.mostUrgentAccountId)
-            }
+            val index: Int = HomeUiModels.deckIndexAfterPagesChange(
+                pages,
+                lastPageKeys,
+                selectedPageKey,
+                state.mostUrgentAccountId
+            )
             selectedPageKey = pages.getOrNull(index)?.key
             viewBinding.deckPager.setCurrentItem(index, false)
         }
@@ -456,11 +465,49 @@ class HomeFragment : Fragment(), HomeNavigation {
     }
 
     private fun onDeckPageTap(page: HomeDeckPage): Unit {
-        HapticFeedbacks.performClick(binding?.deckPager ?: return)
+        val viewBinding: FragmentHomeBinding = binding ?: return
+        HapticFeedbacks.performClick(viewBinding.deckPager)
+        val index: Int = deckAdapter?.indexOfKey(page.key) ?: -1
+        if (index < 0) {
+            return
+        }
+        if (index != viewBinding.deckPager.currentItem) {
+            viewBinding.deckPager.setCurrentItem(index, android.animation.ValueAnimator.areAnimatorsEnabled())
+            return
+        }
         when (page.type) {
             HomeDeckPageType.MONTH -> findNavController().navigate(R.id.action_global_month)
             HomeDeckPageType.ACCOUNT -> page.accountId?.let { accountId -> openAccount(accountId) }
             HomeDeckPageType.ADD_ACCOUNT -> addAccount()
+        }
+    }
+
+    /** Horizontal flings on the amount and note text turn the deck; vertical flings fall through to the scroll view. */
+    private fun attachDeckSwipe(area: View): Unit {
+        val detector: GestureDetector = GestureDetector(
+            requireContext(),
+            object : GestureDetector.SimpleOnGestureListener() {
+                override fun onFling(
+                    downEvent: MotionEvent?,
+                    upEvent: MotionEvent?,
+                    velocityX: Float,
+                    velocityY: Float
+                ): Boolean {
+                    val pager: ViewPager2 = binding?.deckPager ?: return false
+                    if (abs(velocityX) <= abs(velocityY)) {
+                        return false
+                    }
+                    val target: Int = pager.currentItem + if (velocityX < 0f) 1 else -1
+                    if (target in 0 until (pager.adapter?.itemCount ?: 0)) {
+                        pager.setCurrentItem(target, android.animation.ValueAnimator.areAnimatorsEnabled())
+                    }
+                    return true
+                }
+            }
+        )
+        area.setOnTouchListener { _: View, event: MotionEvent ->
+            detector.onTouchEvent(event)
+            true
         }
     }
 
