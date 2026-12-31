@@ -136,6 +136,14 @@
     <color name="card_plum">#8E2C59</color>
     <color name="card_ember">#B65424</color>
     <color name="card_teal">#1C6A5D</color>
+    <color name="card_slate">#3B4A5E</color>
+    <color name="card_graphite">#33363F</color>
+    <color name="card_olive">#3F5E22</color>
+    <color name="card_royal">#4B2A8C</color>
+    <color name="card_crimson">#9B1C2C</color>
+    <color name="card_bronze">#7A4D00</color>
+    <color name="card_midnight">#111A2E</color>
+    <color name="card_steel">#1F4E79</color>
     <color name="card_paper">#D9BE92</color>
     <color name="card_on_ink">#2A1E14</color>
     <color name="card_on">#FFFFFF</color>
