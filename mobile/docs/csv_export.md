@@ -13,7 +13,7 @@ Use this when:
 ## Runtime Flow
 
 ```text
-Inbox overflow → Export CSV
+Inbox overflow → Export CSV   (also Settings → Export as CSV, and the web Settings screen)
         |
         v
 Plaintext confirmation dialog
@@ -37,7 +37,7 @@ CsvLedgerExporter.writeLedger -> user-selected Uri
 Import:
 
 ```text
-Inbox overflow → Import CSV
+Inbox overflow → Import CSV   (also Settings → Import a CSV, first-run restore, and the web Settings screen)
         |
         v
 Merge confirmation dialog
@@ -179,7 +179,7 @@ Manual checks:
 
 ## Import
 
-Inbox overflow **Import CSV** accepts only a Ftracker ledger export with the current header. The confirm dialog states that import merges, skips ids already on the phone, and never wipes the ledger. A Full export restores identifiers as stored. A Masked export restores amounts, merchants, categories, and notes; raw text and VPAs stay masked.
+Inbox overflow **Import CSV**, Settings **Import a CSV**, first-run restore, and the web Settings screen accept only a Ftracker ledger export with the current header. The confirm dialog states that import merges, skips ids already on the phone, and never wipes the ledger. A Full export restores identifiers as stored. A Masked export is accepted too (the importer does not check the Masked/Full choice) and restores amounts, merchants, categories, and notes; account digits, raw text and VPAs stay masked.
 
 Merge rules:
 
@@ -192,8 +192,8 @@ Merge rules:
 
 ## How To Import On Device
 
-1. Export a ledger CSV from Inbox overflow. Prefer **Full** when the file is the restore copy.
-2. Open Inbox overflow and tap **Import CSV**.
+1. Export a ledger CSV from Inbox overflow or Settings → Export as CSV. Prefer **Full** when the file is the restore copy.
+2. Open Inbox overflow or Settings and tap **Import CSV** (Settings: **Import a CSV**).
 3. Read the merge warning, then pick the `ftracker-ledger-YYYY-MM-DD.csv` file.
 4. Confirm the toast added / skipped counts. Home totals include newly inserted reviewed spends.
 

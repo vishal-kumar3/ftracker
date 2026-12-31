@@ -47,7 +47,7 @@ ConnectView ──connect──► App shell (rail / top bar + tabs)
                                 Card (CardDetailView) → same tile summary + activity/settings
                                 Organise (OrganiseView) → Budgets, Rules, Categories, Merchants
                                 Merchant (MerchantView) → one payee and its spends
-                                Settings (SettingsView) → phone-only notes, Disconnect
+                                Settings (SettingsView) → auto-file and bill reminder switches (saved on the phone), links to Budgets/Rules/Merchants, CSV export (masked or full, plus card bills) and CSV import (confirm first), phone-only notes, Disconnect
 ```
 
 | Layer | Role | Primary files |
