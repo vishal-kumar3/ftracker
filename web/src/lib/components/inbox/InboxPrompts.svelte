@@ -244,7 +244,10 @@
     </ul>
   </Dialog>
 {:else if prompt?.kind === "edit"}
-  <EditApprovePanel item={prompt.item} />
+  <!-- Keyed on the version so a conflict refills the form with the phone's values. -->
+  {#key prompt.item.updatedAtEpochMs}
+    <EditApprovePanel item={prompt.item} />
+  {/key}
 {:else if prompt?.kind === "bank"}
   <BankMessagePanel item={prompt.item} />
 {:else if prompt?.kind === "teach"}

@@ -394,7 +394,12 @@ class InboxStore {
         result = await attempt(() => send(minor));
       }
       if (!result.ok) {
-        if (result.reason === "conflict") await this.load();
+        if (result.reason === "conflict") {
+          await this.load();
+          const latest: InboxItem | undefined = this.items.find((row) => row.transactionId === item.transactionId);
+          if (latest === undefined) this.close();
+          else this.open({ kind: "edit", item: latest });
+        }
         ledger.showToast({ message: failureText(result) });
         return false;
       }

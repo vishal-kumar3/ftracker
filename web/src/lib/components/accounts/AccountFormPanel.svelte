@@ -25,7 +25,7 @@
     { value: "BANK", label: "Bank account" },
   ] as const;
 
-  const initial = (): {
+  const initial = (source: SyncAccount | null = account): {
     displayName: string;
     bankCode: string;
     kind: AccountKindChoice;
@@ -35,7 +35,7 @@
     utilizationText: string;
     isArchived: boolean;
   } => {
-    if (account === null) {
+    if (source === null) {
       return {
         displayName: "",
         bankCode: "",
@@ -48,21 +48,21 @@
       };
     }
     return {
-      displayName: account.displayName,
-      bankCode: account.bankCode ?? "",
-      kind: account.kind as AccountKindChoice,
-      lastDigits: account.lastDigits ?? "",
-      creditLimitText: account.creditLimitMinor === null ? "" : String(account.creditLimitMinor / 100),
-      statementDayText: account.statementDay == null ? "" : String(account.statementDay),
-      utilizationText: account.utilizationTargetPercent === undefined ? "" : String(account.utilizationTargetPercent),
-      isArchived: account.isArchived,
+      displayName: source.displayName,
+      bankCode: source.bankCode ?? "",
+      kind: source.kind as AccountKindChoice,
+      lastDigits: source.lastDigits ?? "",
+      creditLimitText: source.creditLimitMinor === null ? "" : String(source.creditLimitMinor / 100),
+      statementDayText: source.statementDay == null ? "" : String(source.statementDay),
+      utilizationText: source.utilizationTargetPercent === undefined ? "" : String(source.utilizationTargetPercent),
+      isArchived: source.isArchived,
     };
   };
 
   let form = $state(initial());
   // The version the form was filled from: saving over a newer phone edit must conflict.
   // svelte-ignore state_referenced_locally
-  const opened: SyncAccount | null = account;
+  let opened: SyncAccount | null = account;
   let errors = $state<Partial<Record<AccountFormField, string>>>({});
   let isSaving = $state(false);
 
@@ -128,7 +128,16 @@
           }
         : undefined;
     const saved: boolean = await saveAccount(current, { ...details, isApproved: true }, message, undo);
-    if (saved) onclose();
+    if (saved) {
+      onclose();
+      return;
+    }
+    const latest: SyncAccount | undefined = ledger.accounts.get(current.id);
+    if (latest !== undefined && latest.updatedAtEpochMs !== current.updatedAtEpochMs) {
+      // The phone changed it: show its values so the next save is based on them.
+      opened = latest;
+      form = initial(latest);
+    }
   }
 </script>
 
