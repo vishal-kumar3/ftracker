@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.ftracker.mobile.FtrackerApplication
 import com.ftracker.mobile.R
+import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 import com.ftracker.mobile.feature.accounts.domain.AccountCreateRequest
 import com.ftracker.mobile.feature.accounts.domain.AccountListItem
 import com.ftracker.mobile.feature.accounts.domain.AccountMetrics
@@ -56,19 +57,25 @@ class AccountsViewModel(
                 )
                 val nowEpochMs: Long = System.currentTimeMillis()
                 val month: SpendPeriod = SpendPeriod.currentMonth(nowEpochMs)
+                val liveCreditCards: List<AccountEntity> = accounts.filter { a ->
+                    a.kind == "CREDIT_CARD" && a.isApproved && !a.isArchived && a.deletedAtEpochMs == null
+                }
                 val combined: CombinedRewards = RewardsSummary.combine(
-                    accounts.filter { a ->
-                        a.kind == "CREDIT_CARD" && a.isApproved && !a.isArchived && a.deletedAtEpochMs == null
-                    }.map { a ->
+                    liveCreditCards.map { a ->
                         RewardsSummary.forCard(
                             a, rewardEntries, transactions, month.startEpochMs, month.endEpochMs, nowEpochMs
                         )
                     }
                 )
+                val hasRewardSetup: Boolean = liveCreditCards.any { a ->
+                    a.rewardBaseBps != null || a.pointValueMilliRupees != null
+                }
                 AccountsUiState(
                     accounts = rows,
                     dueGroups = dueGroups,
-                    combinedRewards = combined.takeIf { c: CombinedRewards -> c.returnRateBps != null },
+                    combinedRewards = combined.takeIf { c: CombinedRewards ->
+                        c.returnRateBps != null && (hasRewardSetup || c.cashbackMinor + c.earnedValueMinor > 0L)
+                    },
                     linkedRepaymentMinorByStatement = linkedSums
                 )
             }.collect { state ->

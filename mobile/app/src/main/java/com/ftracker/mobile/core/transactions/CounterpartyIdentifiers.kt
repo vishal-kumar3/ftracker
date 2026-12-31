@@ -7,6 +7,8 @@ object CounterpartyIdentifiers {
     const val PHONE: String = "PHONE"
     const val NAME_ALIAS: String = "NAME_ALIAS"
     const val STATEMENT: String = "STATEMENT"
+    /** A payee the user moved money to as their own; see [OwnTransferProposal.payeeKey]. */
+    const val OWN_PAYEE: String = "OWN_PAYEE"
     private val vpaPattern: Regex = Regex("""\b[a-z0-9][a-z0-9._-]*@[a-z][a-z0-9]*(?!\.[a-z0-9])\b""", RegexOption.IGNORE_CASE)
     private val phonePattern: Regex = Regex("""(?<!\d)[6-9]\d{9}(?!\d)""")
     private val upiRefPrefix: Regex = Regex("""^\d{6,}-""")

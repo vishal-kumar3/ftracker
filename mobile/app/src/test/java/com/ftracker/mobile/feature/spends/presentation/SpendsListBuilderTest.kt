@@ -66,6 +66,40 @@ class SpendsListBuilderTest {
         assertEquals(123_450L, result.spendMinor)
     }
 
+    @Test
+    fun searchMatchingOnlyTransfersSaysNotCountedInsteadOfZeroSpend(): Unit {
+        val rows: List<TransactionEntity> = listOf(
+            transaction("move", ist(2026, 3, 2, 1, 0), amountMinor = 2_000_000L, type = "TRANSFER")
+        )
+        val result: SpendsListResult = SpendsListBuilder.build(
+            transactions = rows,
+            accounts = emptyList(),
+            categories = emptyList(),
+            query = "Sample",
+            filters = SpendsFilters(SpendsRange.Month(YearMonth.of(2026, 3))),
+            nowEpochMs = ist(2026, 3, 10, 12, 0)
+        )
+        assertEquals(1, result.rowCount)
+        assertEquals(SpendsSearchSummary.TRANSFERS_ONLY, result.searchSummary)
+    }
+
+    @Test
+    fun searchWithSpendKeepsTheAmountSummary(): Unit {
+        val rows: List<TransactionEntity> = listOf(
+            transaction("move", ist(2026, 3, 2, 1, 0), amountMinor = 2_000_000L, type = "TRANSFER"),
+            transaction("coffee", ist(2026, 3, 3, 1, 0), amountMinor = 25_000L)
+        )
+        val result: SpendsListResult = SpendsListBuilder.build(
+            transactions = rows,
+            accounts = emptyList(),
+            categories = emptyList(),
+            query = "Sample",
+            filters = SpendsFilters(SpendsRange.Month(YearMonth.of(2026, 3))),
+            nowEpochMs = ist(2026, 3, 10, 12, 0)
+        )
+        assertEquals(SpendsSearchSummary.SPEND, result.searchSummary)
+    }
+
     private fun ist(year: Int, month: Int, day: Int, hour: Int, minute: Int): Long =
         LocalDate.of(year, month, day).atTime(hour, minute).atZone(SpendPeriod.IST).toInstant().toEpochMilli()
 
@@ -73,12 +107,13 @@ class SpendsListBuilderTest {
         id: String,
         occurredAtEpochMs: Long,
         categoryId: String? = null,
-        amountMinor: Long
+        amountMinor: Long,
+        type: String = "DEBIT"
     ): TransactionEntity = TransactionEntity(
         id = id,
         sourceAlertId = "alert-$id",
         sourceBankCode = "HDFC",
-        type = "DEBIT",
+        type = type,
         amountMinor = amountMinor,
         currencyCode = "INR",
         channel = "UPI",

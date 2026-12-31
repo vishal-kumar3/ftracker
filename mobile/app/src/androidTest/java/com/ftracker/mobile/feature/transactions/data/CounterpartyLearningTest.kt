@@ -482,6 +482,54 @@ class CounterpartyLearningTest {
             assertFalse(row.type == "TRANSFER")
         }
     }
+    @Test
+    fun thisIsMeVpaTurnsPastAndFutureDebitsIntoTransfers(): Unit = runTest {
+        val pastId: String = capture("me-1", "Rs.15000.00 debited from HDFC Bank A/c XX1234 on 12-07-26 towards demouser@okicici. UPI Ref 600000000301.")
+        repository.approve(pastId)
+        capture("me-acct", "Rs.10.00 debited from HDFC Bank A/c XX4321 on 12-07-26 towards Test Shop. UPI Ref 600000000300.")
+        val target: String = approveAccount("4321")
+        approveAccount("1234")
+        assertEquals(1, repository.linkOwnVpa(target, "demouser@okicici", true))
+        val past = database.transactionInboxDao().findTransactionById(pastId)!!
+        assertEquals("TRANSFER", past.type)
+        assertEquals(target, past.transferCounterpartyAccountId)
+        val nextId: String = capture("me-2", "Rs.16000.00 debited from HDFC Bank A/c XX1234 on 12-07-26 towards demouser@okicici. UPI Ref 600000000304.")
+        assertEquals(target, database.transactionInboxDao().findTransactionById(nextId)!!.transferCounterpartyAccountId)
+    }
+    @Test
+    fun oppositeLegWithSameNameProposesLearnsAndForgetsOwnTransfer(): Unit = runTest {
+        capture("pair-seed-1", "Rs.10.00 debited from HDFC Bank A/c XX1234 on 12-07-26 towards Test Shop. UPI Ref 600000000310.")
+        capture("pair-seed-2", "Rs.11.00 debited from HDFC Bank A/c XX4321 on 12-07-26 towards Test Shop. UPI Ref 600000000311.")
+        approveAccount("1234")
+        val target: String = approveAccount("4321")
+        val debitId: String = capture("pair-debit", "Rs.7000.00 debited from HDFC Bank A/c XX1234 on 12-07-26 towards DEMO USER. UPI Ref 600000000303.")
+        capture("pair-credit", "Rs.7000.00 credited to your HDFC Bank A/c XX4321 on 12-07-26 from DEMO USER. UPI Ref 600000000399.")
+        val proposed = database.transactionInboxDao().findTransactionById(debitId)!!
+        assertEquals(target, proposed.transferCounterpartyAccountId)
+        assertFalse(proposed.isReviewed)
+        repository.approve(debitId)
+        val nextId: String = capture("pair-next", "Rs.8000.00 debited from HDFC Bank A/c XX1234 on 12-07-26 towards DEMO USER. UPI Ref 600000000304.")
+        val next = database.transactionInboxDao().findTransactionById(nextId)!!
+        assertEquals(target, next.transferCounterpartyAccountId)
+        repository.editAndApprove(
+            TransactionCandidateUpdate(
+                transactionId = nextId,
+                amountMinor = 800_000L,
+                merchantName = "DEMO USER",
+                type = TransactionType.DEBIT,
+                channel = TransactionChannel.UPI,
+                instrumentLastDigits = "1234",
+                accountId = next.accountId
+            )
+        )
+        val laterId: String = capture("pair-later", "Rs.9000.00 debited from HDFC Bank A/c XX1234 on 12-07-26 towards DEMO USER. UPI Ref 600000000305.")
+        assertNull(database.transactionInboxDao().findTransactionById(laterId)!!.transferCounterpartyAccountId)
+    }
+    private suspend fun approveAccount(lastDigits: String): String {
+        val account: AccountEntity = database.accountDao().listActiveAccounts().first { it.lastDigits == lastDigits }
+        database.accountDao().markAccountApproved(id = account.id, updatedAt = fixedClock.millis())
+        return account.id
+    }
     private fun setMerchant(transactionId: String, merchantName: String, reviewed: Boolean = false): Unit {
         database.openHelper.writableDatabase.execSQL(
             "UPDATE transactions SET merchantName = ?, isReviewed = ? WHERE id = ?",

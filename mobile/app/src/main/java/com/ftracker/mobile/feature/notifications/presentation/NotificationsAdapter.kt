@@ -17,6 +17,7 @@ import com.ftracker.mobile.databinding.ItemNotificationBinding
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 import com.ftracker.mobile.feature.home.presentation.HomeMoney
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
+import com.ftracker.mobile.feature.transactions.presentation.OwnTransfers
 import java.text.DateFormat
 import java.text.NumberFormat
 import java.util.Date
@@ -35,7 +36,9 @@ class NotificationsAdapter(
     private val onNotDuplicate: (String) -> Unit = {},
     private val onSameAsDuplicate: (String) -> Unit = {},
     private val onActionHaptic: (View) -> Unit = { },
-    private val onShowMessage: (TransactionInboxItem) -> Unit = {}
+    private val onShowMessage: (TransactionInboxItem) -> Unit = {},
+    private val onOwnTransfer: (TransactionInboxItem) -> Unit = {},
+    private val onNotTransfer: (TransactionInboxItem) -> Unit = {}
 ) : ListAdapter<TransactionInboxItem, NotificationsAdapter.NotificationViewHolder>(DiffCallback) {
     var isSelecting: Boolean = false
         private set
@@ -90,7 +93,9 @@ class NotificationsAdapter(
             onNotDuplicate,
             onSameAsDuplicate,
             onActionHaptic,
-            onShowMessage
+            onShowMessage,
+            onOwnTransfer,
+            onNotTransfer
         )
     }
 
@@ -127,7 +132,14 @@ class NotificationsAdapter(
 
     override fun onBindViewHolder(holder: NotificationViewHolder, position: Int): Unit {
         val item: TransactionInboxItem = getItem(position)
-        holder.bind(item, isSelecting, selectedAlertIds, categoryLabels[item.alertId], accounts[item.accountId])
+        holder.bind(
+            item,
+            isSelecting,
+            selectedAlertIds,
+            categoryLabels[item.alertId],
+            accounts[item.accountId],
+            item.transferCounterpartyAccountId?.let { id -> accounts[id] }
+        )
     }
 
     class NotificationViewHolder(
@@ -143,15 +155,19 @@ class NotificationsAdapter(
         private val onNotDuplicate: (String) -> Unit,
         private val onSameAsDuplicate: (String) -> Unit,
         private val onActionHaptic: (View) -> Unit,
-        private val onShowMessage: (TransactionInboxItem) -> Unit
+        private val onShowMessage: (TransactionInboxItem) -> Unit,
+        private val onOwnTransfer: (TransactionInboxItem) -> Unit,
+        private val onNotTransfer: (TransactionInboxItem) -> Unit
     ) : RecyclerView.ViewHolder(binding.root) {
         fun bind(
             item: TransactionInboxItem,
             isSelecting: Boolean,
             selectedAlertIds: Set<String>,
             categoryLabel: String?,
-            account: AccountEntity?
+            account: AccountEntity?,
+            counterparty: AccountEntity?
         ): Unit {
+            val isTransfer: Boolean = OwnTransfers.isTransfer(item)
             val bankCode: String? = item.sourceBankCode?.takeIf { value -> value.isNotBlank() }
             val showsBankMark: Boolean = account == null && bankCode != null
             binding.cardArt.isVisible = !showsBankMark
@@ -161,10 +177,14 @@ class NotificationsAdapter(
             } else {
                 binding.cardArt.setImageResource(inboxCardArt(account, item.sourceBankCode ?: item.sourcePackage))
             }
-            val merchant: String = item.merchantName?.takeIf { value -> value.isNotBlank() }
-                ?: item.title.ifBlank {
-                    binding.root.context.getString(R.string.accounts_digits_unknown)
-                }
+            val merchant: String = if (isTransfer) {
+                OwnTransfers.title(binding.root.context, item.accountDisplayName, counterparty?.displayName)
+            } else {
+                item.merchantName?.takeIf { value -> value.isNotBlank() }
+                    ?: item.title.ifBlank {
+                        binding.root.context.getString(R.string.accounts_digits_unknown)
+                    }
+            }
             binding.merchantText.text = merchant
             val amountMinor: Long? = item.amountMinor
             if (amountMinor == null || !item.hasParsedTransaction) {
@@ -183,7 +203,7 @@ class NotificationsAdapter(
                 binding.amountText.setTextColor(
                     ContextCompat.getColor(
                         binding.root.context,
-                        MoneyFormats.amountColorRes(item.type)
+                        if (isTransfer) R.color.c_text_primary else MoneyFormats.amountColorRes(item.type)
                     )
                 )
             }
@@ -230,6 +250,16 @@ class NotificationsAdapter(
             binding.whichAccountButton.setOnClickListener { button ->
                 onActionHaptic(button)
                 onWhichAccount(item)
+            }
+            val isProposal: Boolean = OwnTransfers.isProposal(item)
+            binding.ownTransferButton.isVisible = canReview && !item.isPossibleDuplicate && item.hasParsedTransaction &&
+                (isProposal || (item.type == TransactionType.DEBIT && !isTransfer))
+            binding.ownTransferButton.setText(
+                if (isProposal) R.string.transfer_not_a_transfer else R.string.transfer_own_title
+            )
+            binding.ownTransferButton.setOnClickListener { button ->
+                onActionHaptic(button)
+                if (isProposal) onNotTransfer(item) else onOwnTransfer(item)
             }
             binding.merchantText.minHeight = binding.root.resources.getDimensionPixelSize(R.dimen.min_touch_target)
             binding.merchantText.setOnClickListener { button ->
@@ -296,9 +326,12 @@ class NotificationsAdapter(
                     context.getString(id, *args)
                 }
             }
-            val category: String? = categoryLabel
-                ?: context.getString(R.string.inbox_s8_no_category)
-                    .takeIf { item.hasParsedTransaction && item.type == TransactionType.DEBIT }
+            val category: String? = when {
+                OwnTransfers.isTransfer(item) -> context.getString(R.string.transfer_kind_label)
+                else -> categoryLabel
+                    ?: context.getString(R.string.inbox_s8_no_category)
+                        .takeIf { item.hasParsedTransaction && item.type == TransactionType.DEBIT }
+            }
             return if (category == null) {
                 time
             } else {

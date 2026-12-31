@@ -138,6 +138,7 @@
                 </LinearLayout>
 
                 <LinearLayout
+                    android:id="@+id/addMerchantRow"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/space_8"
@@ -174,6 +175,42 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/space_8"
+                app:chipSpacingHorizontal="@dimen/space_8"
+                app:singleSelection="true" />
+
+            <TextView
+                android:id="@+id/transferFromLabel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_8"
+                android:text="@string/addedit_transfer_from"
+                android:textAppearance="@style/TextAppearance.Ftracker.Label.M"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:visibility="gone" />
+
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/transferFromChipGroup"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:visibility="gone"
+                app:chipSpacingHorizontal="@dimen/space_8"
+                app:singleSelection="true" />
+
+            <TextView
+                android:id="@+id/transferToLabel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_8"
+                android:text="@string/addedit_transfer_to"
+                android:textAppearance="@style/TextAppearance.Ftracker.Label.M"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:visibility="gone" />
+
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/transferToChipGroup"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:visibility="gone"
                 app:chipSpacingHorizontal="@dimen/space_8"
                 app:singleSelection="true" />
 

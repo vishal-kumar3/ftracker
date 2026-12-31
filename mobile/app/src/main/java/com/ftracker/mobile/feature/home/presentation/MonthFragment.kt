@@ -42,6 +42,7 @@ import com.ftracker.mobile.databinding.ItemComparisonCauseBinding
 import com.ftracker.mobile.databinding.ItemScreensInsightBinding
 import com.ftracker.mobile.core.ui.components.CategoryVisuals
 import com.ftracker.mobile.core.ui.components.TornPaperDrawable
+import com.ftracker.mobile.core.ui.components.AmountTone
 import com.ftracker.mobile.feature.insights.domain.Insight
 import com.ftracker.mobile.feature.insights.domain.InsightKind
 import com.ftracker.mobile.feature.transactions.domain.TransactionTags
@@ -238,7 +239,7 @@ class MonthFragment : Fragment() {
             monthLabel,
             state.scopeName ?: getString(R.string.month_scope_all)
         )
-        viewBinding.periodSpendAmount.bind(hero.amount)
+        viewBinding.periodSpendAmount.bind(hero.amount.copy(tone = AmountTone.NEUTRAL))
         val budget: HomeBudgetPace? = hero.budget
         val comparisonMinor: Long? = hero.comparisonMinor
         viewBinding.periodSpendComparison.text = when {
@@ -467,13 +468,14 @@ class MonthFragment : Fragment() {
             resolved.basis, result.comparisonDays, fullLabel
         ) { label: String -> getString(R.string.home_compare_same_days_of, label) }
         viewBinding.comparisonHeadline.text = when {
+            !result.comparisonHasData -> getString(R.string.home_compare_no_period_data, fullLabel)
             result.deltaMinor > 0L -> getString(R.string.home_compare_more, money(result.deltaMinor), comparisonLabel)
             result.deltaMinor < 0L -> getString(R.string.home_compare_less, money(-result.deltaMinor), comparisonLabel)
             else -> getString(R.string.home_compare_same, comparisonLabel)
         }
         viewBinding.comparisonPeriods.text = getString(R.string.home_compare_periods, currentLabel, fullLabel)
-        viewBinding.comparisonPerDay.isVisible = result.showPerDay
-        if (result.showPerDay) {
+        viewBinding.comparisonPerDay.isVisible = result.showPerDay && result.comparisonHasData
+        if (result.showPerDay && result.comparisonHasData) {
             viewBinding.comparisonPerDay.text = getString(
                 R.string.home_compare_per_day,
                 resources.getQuantityString(R.plurals.home_compare_days, result.currentDays, result.currentDays),
@@ -482,20 +484,28 @@ class MonthFragment : Fragment() {
                 wholeRupees(result.comparisonPerDayMinor)
             )
         }
-        val hasCauses: Boolean = result.topCategoryCauses.isNotEmpty() || result.topMerchantCauses.isNotEmpty()
+        val hasCauses: Boolean = result.topCategoryCauses.isNotEmpty() || result.allMerchantCauses.isNotEmpty()
         fillCauses(
             viewBinding.comparisonCategoryCauses,
             allCategoryCauses(result),
-            { key: String? -> CategoryVisuals.forId(key).iconRes }
+            iconOf = { key: String? -> CategoryVisuals.forId(key).iconRes },
+            showDelta = result.comparisonHasData
         ) { key: String? -> categoryCauseLabel(key, state) }
-        fillCauses(viewBinding.comparisonMerchantCauses, result.topMerchantCauses) { key: String ->
-            merchantCauseLabel(key)
-        }
+        fillCauses(
+            viewBinding.comparisonMerchantCauses,
+            result.allMerchantCauses,
+            showDelta = result.comparisonHasData
+        ) { key: String -> merchantCauseLabel(key) }
         viewBinding.comparisonCategoryCauses.isVisible = viewBinding.comparisonCategoryCauses.childCount > 0
         viewBinding.comparisonCausesTitle.isVisible = result.current.byCategory.isNotEmpty() ||
             result.comparison.byCategory.isNotEmpty()
-        viewBinding.comparisonMerchantTitle.isVisible = result.topMerchantCauses.isNotEmpty()
-        viewBinding.comparisonCausesTitle.setText(R.string.month_change_by_category)
+        viewBinding.comparisonMerchantTitle.isVisible = result.allMerchantCauses.isNotEmpty()
+        viewBinding.comparisonCausesTitle.setText(
+            if (result.comparisonHasData) R.string.month_change_by_category else R.string.month_spent_by_category
+        )
+        viewBinding.comparisonMerchantTitle.setText(
+            if (result.comparisonHasData) R.string.home_compare_causes_merchant else R.string.month_spent_by_merchant
+        )
         if (!hasCauses) {
             viewBinding.comparisonCausesTitle.isVisible = true
             viewBinding.comparisonCausesTitle.setText(R.string.home_compare_no_causes)
@@ -591,6 +601,7 @@ class MonthFragment : Fragment() {
         container: ViewGroup,
         causes: List<CauseDelta<K>>,
         iconOf: ((K) -> Int)? = null,
+        showDelta: Boolean = true,
         labelOf: (K) -> String
     ): Unit {
         container.removeAllViews()
@@ -603,6 +614,8 @@ class MonthFragment : Fragment() {
             row.causeCurrent.text = money(cause.currentMinor)
             val text: CauseDeltaText = HomeUiModels.causeDeltaText(cause.deltaMinor)
             row.causeDelta.text = getString(text.stringRes, money(text.absMinor))
+            row.causeDelta.isVisible = showDelta
+            row.causeChart.isVisible = showDelta
             row.causeChart.doOnLayout { chart: View ->
                 val halfWidth: Int = chart.width / 2
                 val barWidth: Int = if (maxDelta == 0L) 0 else

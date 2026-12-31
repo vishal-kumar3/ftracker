@@ -33,12 +33,19 @@ class RunningSpendChartView @JvmOverloads constructor(
         textSize = resources.getDimension(R.dimen.home_chart_label_size)
         typeface = ResourcesCompat.getFont(context, R.font.geist_regular)
     }
+    private val emptyPaint: Paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = ContextCompat.getColor(context, R.color.card_on_ink)
+        textSize = resources.getDimension(R.dimen.home_chart_label_size)
+        textAlign = Paint.Align.CENTER
+        typeface = ResourcesCompat.getFont(context, R.font.geist_regular)
+    }
 
     var inkColor: Int = ContextCompat.getColor(context, R.color.card_on_ink)
         set(value: Int) {
             field = value
             linePaint.color = value
             textPaint.color = value
+            emptyPaint.color = value
             invalidate()
         }
 
@@ -53,6 +60,12 @@ class RunningSpendChartView @JvmOverloads constructor(
     override fun onDraw(canvas: Canvas): Unit {
         super.onDraw(canvas)
         if (days <= 0 || width <= 0 || height <= 0) {
+            return
+        }
+        if (totals.isEmpty()) {
+            val message: String = context.getString(R.string.home_chart_no_data)
+            val baseline: Float = (height - emptyPaint.ascent() - emptyPaint.descent()) / 2f
+            canvas.drawText(message, width / 2f, baseline, emptyPaint)
             return
         }
         val cap: Long? = budgetMinor

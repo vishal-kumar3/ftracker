@@ -36,6 +36,7 @@ data class CardDetailUiState(
     val sinceLastBill: CardDetailBillSelection? = null,
     val bankSpendMinor: Long = 0L,
     val bankMoneyInMinor: Long = 0L,
+    val bankMovedInMinor: Long = 0L,
     val bankCardBillsMinor: Long = 0L,
     val bankOtherTransfersMinor: Long = 0L,
     val bankCategoryTotals: Map<String?, Long> = emptyMap(),

@@ -20,6 +20,8 @@ import com.google.android.material.bottomsheet.BottomSheetDialog
 import kotlinx.coroutines.launch
 
 object LinkVpaSheet {
+    private const val OWN_ID_PREFIX: String = "own:"
+
     /** "Who is this UPI ID": pick an existing name, or make a new one from the alert or the search text. */
     fun show(fragment: Fragment, vpa: String, onLinked: () -> Unit = {}): Unit {
         val app: FtrackerApplication = fragment.requireActivity().application as FtrackerApplication
@@ -27,7 +29,20 @@ object LinkVpaSheet {
             val options: List<PickerOption> = app.pickerOptionsRepository.counterparties()
             val pastCount: Int = app.counterpartyRepository.countPastByVpa(vpa)
             val seenAs: String? = app.counterpartyRepository.seenAsName(vpa)
-            present(fragment, app, vpa, options, pastCount, seenAs?.trim()?.takeIf { it.isNotEmpty() }, onLinked)
+            val ownRows: List<OptionRow> = app.accountRepository.listActiveAccounts()
+                .filter { account ->
+                    account.isOwnAccount && account.isApproved && !account.isArchived &&
+                        account.deletedAtEpochMs == null && account.kind in setOf("BANK", "DEBIT_CARD")
+                }
+                .map { account ->
+                    OptionRow(
+                        id = OWN_ID_PREFIX + account.id,
+                        label = fragment.getString(R.string.organise_link_me, account.displayName),
+                        subtitle = fragment.getString(R.string.organise_link_me_hint)
+                    )
+                }
+            val name: String? = seenAs?.trim()?.takeIf { it.isNotEmpty() }
+            present(fragment, app, vpa, options, ownRows, pastCount, name, onLinked)
         }
     }
 
@@ -64,6 +79,7 @@ object LinkVpaSheet {
         app: FtrackerApplication,
         vpa: String,
         options: List<PickerOption>,
+        ownRows: List<OptionRow>,
         pastCount: Int,
         seenAs: String?,
         onLinked: () -> Unit
@@ -95,14 +111,21 @@ object LinkVpaSheet {
             if (newRow == null) {
                 isNewSelected = false
             }
-            val rows: List<OptionRow> = listOfNotNull(newRow) +
+            val shownOwnRows: List<OptionRow> = ownRows.filter { it.label.contains(query, ignoreCase = true) }
+            val rows: List<OptionRow> = listOfNotNull(newRow) + shownOwnRows +
                 shown.map { OptionRow(it.id, it.label, it.subtitle) }
             adapter.submit(rows, selectedId, isNewSelected)
+            val ownRow: OptionRow? = shownOwnRows.firstOrNull { !isNewSelected && it.id == selectedId }
             val target: String? = if (isNewSelected) {
                 newName
             } else {
-                shown.firstOrNull { it.id == selectedId }?.label
+                ownRow?.label ?: shown.firstOrNull { it.id == selectedId }?.label
             }
+            binding.linkVpaApplyPast.text = fragment.resources.getQuantityString(
+                if (ownRow == null) R.plurals.organise_link_past_count else R.plurals.organise_link_past_moves,
+                pastCount,
+                pastCount
+            )
             binding.linkVpaConfirm.isEnabled = target != null
             binding.linkVpaConfirm.text = if (target == null) {
                 fragment.getString(R.string.link_vpa_link)
@@ -115,7 +138,7 @@ object LinkVpaSheet {
         binding.linkVpaOptions.adapter = adapter
         binding.linkVpaSearch.doAfterTextChanged { text ->
             shown = PickerOrdering.filter(options, text?.toString().orEmpty())
-            if (shown.none { it.id == selectedId }) {
+            if (shown.none { it.id == selectedId } && selectedId?.startsWith(OWN_ID_PREFIX) != true) {
                 selectedId = null
                 isNewSelected = !text.isNullOrBlank() || seenAs != null
             }
@@ -123,13 +146,20 @@ object LinkVpaSheet {
         }
         binding.linkVpaApplyPast.isVisible = pastCount > 0
         binding.linkVpaApplyPast.isChecked = pastCount > 0
-        binding.linkVpaApplyPast.text =
-            fragment.resources.getQuantityString(R.plurals.organise_link_past_count, pastCount, pastCount)
         binding.linkVpaConfirm.setOnClickListener {
             val createName: String? = if (isNewSelected) newName else null
             val existingId: String? = if (isNewSelected) null else selectedId
             binding.linkVpaConfirm.isEnabled = false
             fragment.viewLifecycleOwner.lifecycleScope.launch {
+                val ownRow: OptionRow? = ownRows.firstOrNull { it.id == existingId }
+                if (ownRow != null) {
+                    val accountId: String = ownRow.id.orEmpty().removePrefix(OWN_ID_PREFIX)
+                    app.transactionInboxRepository.linkOwnVpa(accountId, vpa, binding.linkVpaApplyPast.isChecked)
+                    sheet.dismiss()
+                    fragment.showAnchoredSnackbar(fragment.getString(R.string.link_vpa_linked, ownRow.label))
+                    onLinked()
+                    return@launch
+                }
                 val kind: String = if (binding.linkVpaKindPerson.isChecked) "PERSON" else "MERCHANT"
                 val counterpartyId: String = existingId
                     ?: createName?.let { app.counterpartyRepository.create(it, kind) }

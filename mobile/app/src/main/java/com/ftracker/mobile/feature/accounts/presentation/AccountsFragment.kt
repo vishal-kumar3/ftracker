@@ -6,7 +6,9 @@ import android.os.Build
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
+import com.ftracker.mobile.feature.accounts.domain.CardLook
 import com.ftracker.mobile.feature.accounts.domain.CombinedRewards
+import com.ftracker.mobile.feature.accounts.domain.AccountListItem
 import android.view.ViewGroup
 import android.widget.TextView
 import androidx.activity.result.ActivityResultLauncher
@@ -46,7 +48,10 @@ class AccountsFragment : Fragment() {
                 maybePromptExactAlarmPermission()
             }
         }
-    private val adapter: AccountsAdapter = AccountsAdapter(
+    private val cardsAdapter: AccountsAdapter = createAccountsAdapter()
+    private val bankAccountsAdapter: AccountsAdapter = createAccountsAdapter()
+
+    private fun createAccountsAdapter(): AccountsAdapter = AccountsAdapter(
         onOpen = { item ->
             findNavController().navigate(
                 R.id.action_accounts_to_cardDetail,
@@ -93,7 +98,8 @@ class AccountsFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?): Unit {
         super.onViewCreated(view, savedInstanceState)
         val viewBinding: FragmentAccountsBinding = binding!!
-        viewBinding.accountsList.adapter = adapter
+        viewBinding.accountsList.adapter = cardsAdapter
+        viewBinding.bankAccountsList.adapter = bankAccountsAdapter
         viewBinding.accountsBackButton.setOnClickListener { button ->
             HapticFeedbacks.performClick(button)
             findNavController().navigateUp()
@@ -104,21 +110,20 @@ class AccountsFragment : Fragment() {
         viewBinding.emptyState.emptyStateAction.isVisible = true
         viewBinding.emptyState.emptyStateAction.setOnClickListener { button ->
             HapticFeedbacks.performClick(button)
-            AccountSheets.showAddDialog(this, viewModel::onEvent)
+            showAddAccount()
         }
         viewBinding.addAccountHeaderButton.setOnClickListener { button ->
             HapticFeedbacks.performClick(button)
-            AccountSheets.showAddDialog(this, viewModel::onEvent)
+            showAddAccount()
         }
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch {
                     viewModel.uiState.collect { state ->
-                        adapter.submitList(state.accounts)
+                        renderAccounts(state.accounts)
                         renderDueTimeline(state.dueGroups)
                         val isEmpty: Boolean = state.accounts.isEmpty()
                         binding?.emptyState?.root?.isVisible = isEmpty
-                        binding?.accountsList?.isVisible = !isEmpty
                         binding?.addAccountHeaderButton?.isVisible = !isEmpty
                         renderCombinedRewards(state.combinedRewards)
                         maybePromptReminderPermissions(state.dueGroups)
@@ -158,6 +163,32 @@ class AccountsFragment : Fragment() {
     override fun onDestroyView(): Unit {
         binding = null
         super.onDestroyView()
+    }
+
+    private fun showAddAccount(): Unit {
+        AccountSheets.showAddDialog(
+            fragment = this,
+            existingLooks = viewModel.uiState.value.accounts.map { item ->
+                CardLook.of(item.account.colorHex, item.account.id)
+            },
+            onEvent = viewModel::onEvent
+        )
+    }
+
+    private fun renderAccounts(accounts: List<AccountListItem>): Unit {
+        val viewBinding: FragmentAccountsBinding = binding ?: return
+        val cards: List<AccountListItem> = accounts.filter { item -> isCardKind(item.account.kind) }
+        val bankAccounts: List<AccountListItem> = accounts.filter { item -> !isCardKind(item.account.kind) }
+        cardsAdapter.submitList(cards)
+        bankAccountsAdapter.submitList(bankAccounts)
+        viewBinding.accountsList.isVisible = cards.isNotEmpty()
+        viewBinding.noCardsText.isVisible = accounts.isNotEmpty() && cards.isEmpty()
+        viewBinding.bankAccountsSectionTitle.isVisible = bankAccounts.isNotEmpty()
+        viewBinding.bankAccountsList.isVisible = bankAccounts.isNotEmpty()
+    }
+
+    private fun isCardKind(kind: String): Boolean {
+        return kind == "CREDIT_CARD" || kind == "DEBIT_CARD" || kind == "CARD"
     }
 
     private fun maybePromptReminderPermissions(groups: List<DueTimelineGroup>): Unit {

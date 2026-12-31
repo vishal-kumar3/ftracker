@@ -84,6 +84,7 @@ object EditTransactionDialog {
         accounts: List<AccountEntity>,
         categories: List<LedgerCategory> = emptyList(),
         onDelete: (() -> Unit)? = null,
+        startKind: EditTransactionKind? = null,
         onSave: (TransactionCandidateUpdate) -> Unit
     ): Unit {
         val transactionId: String = item.transactionId ?: return
@@ -101,6 +102,7 @@ object EditTransactionDialog {
             accounts = accounts,
             categories = categories,
             onDelete = onDelete,
+            startKind = startKind,
             onValidated = { update ->
                 onSave(update.copy(transactionId = transactionId))
             }
@@ -148,6 +150,7 @@ object EditTransactionDialog {
         accounts: List<AccountEntity>,
         categories: List<LedgerCategory>,
         onDelete: (() -> Unit)? = null,
+        startKind: EditTransactionKind? = null,
         onValidated: (TransactionCandidateUpdate) -> Unit
     ): Unit {
         val context: Context = fragment.requireContext()
@@ -165,9 +168,17 @@ object EditTransactionDialog {
         dialogBinding.channelInput.setAdapter(ArrayAdapter(context, android.R.layout.simple_dropdown_item_1line, channelLabels))
         dialogBinding.typeInput.threshold = 1
         dialogBinding.channelInput.threshold = 1
-        val initialTags: List<String> = item?.tags.orEmpty()
-        val wasOneOff: Boolean = MoneyKindTags.ONE_OFF in initialTags
-        var selectedKind: EditTransactionKind = detectKind(item)
+        val wasOneOff: Boolean = MoneyKindTags.ONE_OFF in item?.tags.orEmpty()
+        val isProposal: Boolean = item != null && OwnTransfers.isProposal(item)
+        val initialKind: EditTransactionKind = startKind ?: detectKind(item)
+        // A proposed transfer, or a sheet opened for a chosen kind, starts from that kind's type and tags.
+        val initialMapping: TransactionMoneyKind? = if (item != null && (startKind != null || isProposal)) {
+            TransactionMoneyKindMapping.forEdit(initialKind, item.tags, MoneyKindTags.ONE_OFF in item.tags)
+        } else {
+            null
+        }
+        val initialTags: List<String> = initialMapping?.tags ?: item?.tags.orEmpty()
+        var selectedKind: EditTransactionKind = initialKind
         var selectedOccurredAtEpochMs: Long? = null
         var rememberDigits: Boolean = false
         lateinit var sheet: BottomSheetDialog
@@ -210,7 +221,7 @@ object EditTransactionDialog {
         wrapLongText(dialogBinding.merchantInput)
         dialogBinding.merchantInput.setText(item?.merchantName.orEmpty())
         dialogBinding.typeInput.setText(
-            item?.type?.let { type -> formatTypeLabel(context, type) }
+            (initialMapping?.type ?: item?.type)?.let { type -> formatTypeLabel(context, type) }
                 ?: if (isCreate) formatTypeLabel(context, TransactionType.DEBIT) else "",
             false
         )
@@ -501,7 +512,7 @@ object EditTransactionDialog {
                 internalTags = internalTags,
                 categoryId = categoryId,
                 accountId = accountId,
-                transferCounterpartyAccountId = if (isCreate) null else counterpartyId,
+                transferCounterpartyAccountId = if (isCreate || !isTransferKind(selectedKind)) null else counterpartyId,
                 occurredAtEpochMs = selectedOccurredAtEpochMs,
                 dialogBinding = dialogBinding
             )
@@ -1362,13 +1373,16 @@ object EditTransactionDialog {
         }
     }
 
+    private fun isTransferKind(kind: EditTransactionKind): Boolean =
+        kind == EditTransactionKind.MOVED_OWN || kind == EditTransactionKind.MOVED_FROM_OWN
+
     private fun detectKind(item: TransactionInboxItem?): EditTransactionKind {
         if (item == null) {
             return EditTransactionKind.EVERYDAY
         }
         val tags: Set<String> = item.tags.toSet()
         return when {
-            item.type == TransactionType.TRANSFER -> EditTransactionKind.MOVED_OWN
+            item.type == TransactionType.TRANSFER || OwnTransfers.isProposal(item) -> EditTransactionKind.MOVED_OWN
             MoneyInSignals.TAG_REFUND in tags -> EditTransactionKind.REFUND
             MoneyInSignals.TAG_CASHBACK in tags -> EditTransactionKind.CASHBACK
             MoneyInSignals.TAG_REPAYMENT in tags || MoneyInSignals.TAG_BILL_PAYMENT in tags ->

@@ -30,7 +30,10 @@ data class ApprovalPreview(
             val monthStartEpochMs: Long = month.atDay(1).atStartOfDay(SpendPeriod.IST).toInstant().toEpochMilli()
             val monthEndEpochMs: Long = month.plusMonths(1).atDay(1).atStartOfDay(SpendPeriod.IST)
                 .toInstant().toEpochMilli()
+            // Approving a proposed own transfer files it as TRANSFER, so it must not preview as spend.
+            val isProposedTransfer: Boolean = !candidate.isReviewed && candidate.transferCounterpartyAccountId != null
             val approvedCandidate: TransactionEntity = candidate.copy(
+                type = if (isProposedTransfer) "TRANSFER" else candidate.type,
                 isReviewed = true,
                 possibleDuplicateOfId = null,
                 categoryId = categoryId

@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.inputmethod.InputMethodManager
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
@@ -99,6 +100,15 @@ class SpendsFragment : Fragment() {
                 }
             }
         }
+        if (arguments?.getBoolean(ARG_FOCUS_SEARCH, false) == true) {
+            // Consumed once, so a view recreation does not grab focus again.
+            arguments?.remove(ARG_FOCUS_SEARCH)
+            screen.spendsSearchInput.post {
+                screen.spendsSearchInput.requestFocus()
+                requireContext().getSystemService(InputMethodManager::class.java)
+                    .showSoftInput(screen.spendsSearchInput, InputMethodManager.SHOW_IMPLICIT)
+            }
+        }
     }
 
     override fun onDestroyView(): Unit {
@@ -132,11 +142,7 @@ class SpendsFragment : Fragment() {
         }
         screen.spendsLoading.isVisible = !state.isLoaded
         screen.spendsSubtitle.text = if (state.query.isNotBlank()) {
-            getString(
-                R.string.spends_subtitle_search,
-                state.result.rowCount,
-                MoneyFormats.formatAbsolute(state.result.spendMinor.coerceAtLeast(0L), "INR")
-            )
+            searchSubtitle(state.result)
         } else {
             getString(
                 R.string.spends_subtitle_month,
@@ -263,8 +269,9 @@ class SpendsFragment : Fragment() {
             )
             sheet.spendsFilterApply.text = getString(
                 R.string.spends_filter_apply,
-                getString(
-                    R.string.spends_filter_show,
+                resources.getQuantityString(
+                    R.plurals.spends_filter_show,
+                    result.rowCount,
                     result.rowCount,
                     MoneyFormats.formatAbsolute(result.spendMinor.coerceAtLeast(0L), "INR")
                 )
@@ -516,6 +523,20 @@ class SpendsFragment : Fragment() {
         }
     }
 
+    private fun searchSubtitle(result: SpendsListResult): String = when (result.searchSummary) {
+        SpendsSearchSummary.SPEND -> getString(
+            R.string.spends_subtitle_search,
+            result.rowCount,
+            MoneyFormats.formatAbsolute(result.spendMinor.coerceAtLeast(0L), "INR")
+        )
+        SpendsSearchSummary.TRANSFERS_ONLY -> resources.getQuantityString(
+            R.plurals.spends_subtitle_search_transfers,
+            result.rowCount,
+            result.rowCount
+        )
+        SpendsSearchSummary.NOT_COUNTED -> getString(R.string.spends_subtitle_search_not_counted, result.rowCount)
+    }
+
     private fun rangeLabel(range: SpendsRange): String = when (range) {
         is SpendsRange.Month -> monthLabel(range.month)
         SpendsRange.Last30Days -> getString(R.string.spends_last_30_days)
@@ -535,5 +556,10 @@ class SpendsFragment : Fragment() {
         SpendsKind.MONEY_IN -> R.string.spends_kind_money_in
         SpendsKind.MOVED -> R.string.spends_kind_moved
         SpendsKind.INVESTMENT -> R.string.spends_kind_investment
+    }
+
+    private companion object {
+        /** Bundle boolean, set by Home to open Spends with the search box focused. */
+        const val ARG_FOCUS_SEARCH: String = "focus_search"
     }
 }

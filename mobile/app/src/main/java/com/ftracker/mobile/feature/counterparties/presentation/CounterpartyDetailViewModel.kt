@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.ftracker.mobile.FtrackerApplication
 import com.ftracker.mobile.R
+import com.ftracker.mobile.core.transactions.CounterpartyIdentifiers
 import com.ftracker.mobile.core.ui.MoneyFormats
 import com.ftracker.mobile.feature.counterparties.domain.CounterpartyCopy
 import com.ftracker.mobile.feature.counterparties.domain.CounterpartyIdentifierLabel
@@ -76,6 +77,7 @@ class CounterpartyDetailViewModel(
                 return@launch
             }
             val identifiers: List<CounterpartyIdentifierEntity> = repository.listIdentifiers(row.id)
+                .filter { identifier -> identifier.idType != CounterpartyIdentifiers.OWN_PAYEE }
             val grouped = CounterpartyCopy.groupedIdentifiers(
                 identifiers.map { identifier ->
                     CounterpartyIdentifierLabel(identifier.idType, identifier.normalizedValue)

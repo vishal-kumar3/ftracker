@@ -102,6 +102,22 @@ class ApprovalPreviewTest {
         assertEquals(2, categoryStreak(rows, "Cafe", "dining"))
     }
 
+    @Test
+    fun proposedOwnTransferDoesNotPreviewAsSpend(): Unit {
+        val july: Long = ist(2026, 7, 10)
+        val candidate: TransactionEntity = txn("proposed", 500_00L, july, isReviewed = false)
+            .copy(transferCounterpartyAccountId = "own")
+        val preview: ApprovalPreview = ApprovalPreview.calculate(
+            transactions = listOf(candidate, txn("debit", 100_00L, july)),
+            candidate = candidate,
+            categoryId = "dining",
+            categoryBudgets = emptyList(),
+            nowEpochMs = july
+        )
+        assertEquals(100_00L, preview.monthSpendAfterMinor)
+        assertEquals(0L, preview.categorySpentAfterMinor)
+    }
+
     private fun ist(year: Int, month: Int, day: Int): Long =
         LocalDate.of(year, month, day).atStartOfDay(java.time.ZoneId.of("Asia/Kolkata")).toInstant().toEpochMilli()
 

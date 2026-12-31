@@ -3,6 +3,7 @@ package com.ftracker.mobile.feature.accounts.presentation
 import android.view.View
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
+import android.widget.AutoCompleteTextView
 import android.widget.LinearLayout
 import android.widget.Spinner
 import androidx.appcompat.app.AlertDialog
@@ -19,6 +20,7 @@ import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 import com.ftracker.mobile.feature.accounts.domain.AccountApproval
 import com.ftracker.mobile.feature.accounts.domain.AccountMatcher
 import com.ftracker.mobile.feature.accounts.domain.AccountStatementDay
+import com.ftracker.mobile.feature.accounts.domain.BankCodes
 import com.ftracker.mobile.feature.accounts.domain.CardLook
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
@@ -29,7 +31,11 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import java.math.BigDecimal
 
 object AccountSheets {
-    fun showAddDialog(fragment: Fragment, onEvent: (AccountsEvent) -> Unit): Unit {
+    fun showAddDialog(
+        fragment: Fragment,
+        existingLooks: List<CardLook> = emptyList(),
+        onEvent: (AccountsEvent) -> Unit
+    ): Unit {
         val dialogBinding: DialogAddAccountBinding = DialogAddAccountBinding.inflate(fragment.layoutInflater)
         val kinds: List<KindOption> = listOf(
             KindOption("CREDIT_CARD", fragment.getString(R.string.accounts_type_credit_card)),
@@ -42,8 +48,9 @@ object AccountSheets {
             android.R.layout.simple_spinner_dropdown_item,
             kinds.map { option -> option.label }
         )
+        bindBankSuggestions(fragment, dialogBinding.bankCodeInput)
         dialogBinding.sheetHeader.bind(fragment.getString(R.string.accounts_add_title))
-        var selectedLook: CardLook = CardLook.INK
+        var selectedLook: CardLook = AccountsFormValidator.preferredCardLook(existingLooks)
         fun updatePreview(): Unit {
             val name: String = dialogBinding.displayNameInput.text?.toString()?.trim().orEmpty()
             val bank: String = dialogBinding.bankCodeInput.text?.toString()?.trim().orEmpty()
@@ -89,10 +96,13 @@ object AccountSheets {
             dialogBinding.usageMarkLayout.isVisible = isCreditCard && dialogBinding.optionalFieldsGroup.isVisible
         }
         bindKindChips(fragment, dialogBinding.kindChipGroup, dialogBinding.kindSpinner, kinds, 0) { kind: String ->
-            dialogBinding.creditLimitLayout.isVisible = kind == "CREDIT_CARD"
-            dialogBinding.statementDayLayout.isVisible = kind == "CREDIT_CARD" && dialogBinding.optionalFieldsGroup.isVisible
-            dialogBinding.rewardBpsLayout.isVisible = kind == "CREDIT_CARD"
-            dialogBinding.usageMarkLayout.isVisible = kind == "CREDIT_CARD"
+            val isCreditCard: Boolean = kind == "CREDIT_CARD"
+            dialogBinding.optionalFieldsToggle.isVisible = isCreditCard
+            dialogBinding.optionalFieldsGroup.isVisible = isCreditCard && dialogBinding.optionalFieldsGroup.isVisible
+            dialogBinding.creditLimitLayout.isVisible = isCreditCard
+            dialogBinding.statementDayLayout.isVisible = isCreditCard && dialogBinding.optionalFieldsGroup.isVisible
+            dialogBinding.rewardBpsLayout.isVisible = isCreditCard
+            dialogBinding.usageMarkLayout.isVisible = isCreditCard
             updatePreview()
         }
         dialogBinding.statementDayLayout.isVisible = false
@@ -325,6 +335,7 @@ object AccountSheets {
             kinds.map { option -> option.label }
         )
         dialogBinding.displayNameInput.setText(account.displayName)
+        bindBankSuggestions(fragment, dialogBinding.bankCodeInput)
         dialogBinding.bankCodeInput.setText(account.bankCode.orEmpty())
         dialogBinding.lastDigitsInput.setText(account.lastDigits.orEmpty())
         val kindIndex: Int = kinds.indexOfFirst { option -> option.code == account.kind }
@@ -379,14 +390,18 @@ object AccountSheets {
             dialogBinding.usageMarkLayout.isVisible = isCreditCard && dialogBinding.optionalFieldsGroup.isVisible
         }
         bindKindChips(fragment, dialogBinding.kindChipGroup, dialogBinding.kindSpinner, kinds, kindIndex) { kind: String ->
-            dialogBinding.creditLimitLayout.isVisible = kind == "CREDIT_CARD"
+            val isCreditCard: Boolean = kind == "CREDIT_CARD"
+            dialogBinding.optionalFieldsToggle.isVisible = isCreditCard
+            dialogBinding.optionalFieldsGroup.isVisible = isCreditCard && dialogBinding.optionalFieldsGroup.isVisible
+            dialogBinding.creditLimitLayout.isVisible = isCreditCard
             if (includeStatementDay) {
                 dialogBinding.statementDayLayout.isVisible =
-                    kind == "CREDIT_CARD" && dialogBinding.optionalFieldsGroup.isVisible
+                    isCreditCard && dialogBinding.optionalFieldsGroup.isVisible
             }
-            dialogBinding.rewardBpsLayout.isVisible = kind == "CREDIT_CARD"
-            dialogBinding.usageMarkLayout.isVisible = kind == "CREDIT_CARD"
+            dialogBinding.rewardBpsLayout.isVisible = isCreditCard
+            dialogBinding.usageMarkLayout.isVisible = isCreditCard
         }
+        dialogBinding.optionalFieldsToggle.isVisible = account.kind == "CREDIT_CARD"
         dialogBinding.creditLimitLayout.isVisible = account.kind == "CREDIT_CARD"
         dialogBinding.statementDayLayout.isVisible = includeStatementDay && account.kind == "CREDIT_CARD"
         dialogBinding.creditLimitInput.setText(
@@ -668,6 +683,17 @@ object AccountSheets {
             CardLook.TEAL -> R.string.accounts_card_look_teal
         }
         return fragment.getString(stringRes)
+    }
+
+    private fun bindBankSuggestions(fragment: Fragment, input: AutoCompleteTextView): Unit {
+        input.threshold = 1
+        input.setAdapter(
+            ArrayAdapter(
+                fragment.requireContext(),
+                android.R.layout.simple_dropdown_item_1line,
+                BankCodes.codes.sorted()
+            )
+        )
     }
 
     private fun cardLookArt(look: CardLook): Int {

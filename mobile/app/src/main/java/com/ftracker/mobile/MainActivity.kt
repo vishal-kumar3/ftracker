@@ -11,8 +11,8 @@ import androidx.core.view.updateLayoutParams
 import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavController
+import androidx.navigation.NavOptions
 import androidx.navigation.fragment.NavHostFragment
-import androidx.navigation.ui.NavigationUI
 import com.ftracker.mobile.feature.onboarding.FirstRunGate
 import com.ftracker.mobile.feature.onboarding.FirstRunPreferences
 import com.ftracker.mobile.core.ui.HapticFeedbacks
@@ -48,7 +48,12 @@ class MainActivity : AppCompatActivity() {
         val navController: NavController = navHostFragment.navController
         binding.bottomNavigation.setOnItemSelectedListener { menuItem ->
             HapticFeedbacks.performClick(binding.bottomNavigation)
-            NavigationUI.onNavDestinationSelected(menuItem, navController)
+            navigateToTab(navController, menuItem.itemId)
+            true
+        }
+        binding.bottomNavigation.setOnItemReselectedListener { menuItem ->
+            HapticFeedbacks.performClick(binding.bottomNavigation)
+            navigateToTab(navController, menuItem.itemId)
         }
         binding.addButton.setOnClickListener {
             HapticFeedbacks.performClick(binding.addButton)
@@ -123,6 +128,14 @@ class MainActivity : AppCompatActivity() {
             bottomToTop = if (visible) binding.bottomDock.id else ConstraintLayout.LayoutParams.UNSET
             bottomToBottom = if (visible) ConstraintLayout.LayoutParams.UNSET else ConstraintLayout.LayoutParams.PARENT_ID
         }
+    }
+
+    private fun navigateToTab(navController: NavController, destinationId: Int): Unit {
+        val options: NavOptions = NavOptions.Builder()
+            .setPopUpTo(navController.graph.startDestinationId, false)
+            .setLaunchSingleTop(true)
+            .build()
+        navController.navigate(destinationId, null, options)
     }
 
     private fun openCardFromIntent(intent: Intent): Unit {

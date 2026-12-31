@@ -7,6 +7,7 @@ import com.ftracker.mobile.R
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 import com.ftracker.mobile.feature.accounts.domain.AccountCreateRequest
 import com.ftracker.mobile.feature.accounts.domain.AccountRepository
+import com.ftracker.mobile.feature.accounts.domain.CardLook
 import com.ftracker.mobile.feature.accounts.presentation.AccountSheets
 import com.ftracker.mobile.feature.accounts.presentation.AccountsEvent
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -15,8 +16,12 @@ import kotlinx.coroutines.launch
 import java.util.UUID
 
 /** Opens the Accounts add sheet and hands the saved account back so Add/Edit can select it. */
-internal fun addAccountFromSheet(fragment: Fragment, onAdded: (AccountEntity) -> Unit): Unit {
-    AccountSheets.showAddDialog(fragment) { event ->
+internal fun addAccountFromSheet(
+    fragment: Fragment,
+    existingLooks: List<CardLook> = emptyList(),
+    onAdded: (AccountEntity) -> Unit
+): Unit {
+    AccountSheets.showAddDialog(fragment, existingLooks = existingLooks) { event ->
         if (event !is AccountsEvent.CreateAccount) {
             return@showAddDialog
         }

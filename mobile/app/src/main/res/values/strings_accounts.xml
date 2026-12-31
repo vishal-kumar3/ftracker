@@ -1,6 +1,8 @@
 <resources>
     <string name="accounts_add_title">Add an account</string>
     <string name="accounts_add_subtitle">It joins the deck on Home</string>
+    <string name="accounts_bank_section">Bank accounts and wallets</string>
+    <string name="accounts_no_cards">No cards yet. Add a credit or debit card to track its bills and limit.</string>
     <string name="accounts_edit_subtitle">Edit account</string>
     <string name="accounts_type_credit_card">Credit card</string>
     <string name="accounts_type_debit_card">Debit card</string>

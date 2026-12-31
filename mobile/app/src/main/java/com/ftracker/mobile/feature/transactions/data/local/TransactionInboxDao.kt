@@ -81,6 +81,11 @@ interface TransactionInboxDao {
         WHERE id = :id""")
     suspend fun recordOwnTransfer(id: String, source: String, target: String, instrument: String, digits: String?, bank: String?, balance: Long?, now: Long)
 
+    @Query("""UPDATE transactions SET type = :type, transferCounterpartyAccountId = :target, tagsJson = :tagsJson,
+        counterpartyId = :counterpartyId, updatedAtEpochMs = MAX(updatedAtEpochMs + 1, :now)
+        WHERE id = :id""")
+    suspend fun setOwnTransfer(id: String, type: String, target: String?, tagsJson: String?, counterpartyId: String?, now: Long)
+
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertAlert(alert: CapturedAlertEntity): Long
 

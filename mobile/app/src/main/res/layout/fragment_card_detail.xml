@@ -182,6 +182,11 @@
                         android:layout_height="wrap_content" />
 
                     <com.ftracker.mobile.core.ui.components.ListRowView
+                        android:id="@+id/bankMovedInRow"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content" />
+
+                    <com.ftracker.mobile.core.ui.components.ListRowView
                         android:id="@+id/bankSpentRow"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content" />
@@ -367,6 +372,7 @@
                     android:visibility="gone">
 
                     <TextView
+                        android:id="@+id/paymentEmptyTitle"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:accessibilityHeading="true"
@@ -376,6 +382,7 @@
                         android:textColor="@color/c_text_primary" />
 
                     <TextView
+                        android:id="@+id/paymentHint"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/space_8"

@@ -27,6 +27,9 @@
     <string name="month_bridge_counts_note">Only approved spends count. Reward points are an estimate and never lower your spend.</string>
     <string name="month_bridge_switch_description">Leave investments out of spend</string>
     <string name="month_compare_show">Show %1$s against %2$s</string>
+    <string name="home_compare_no_period_data">No data in %1$s yet</string>
+    <string name="month_spent_by_category">Spent by category</string>
+    <string name="month_spent_by_merchant">Spent by merchant</string>
     <string name="month_compare_sheet_subtitle">Pick a period and what to hold it against.</string>
     <string name="month_menu_search">Search spends</string>
     <string name="month_menu_inbox">Open Inbox</string>

@@ -113,21 +113,15 @@
             android:hint="@string/add_account_bank_hint"
             app:helperText="@string/add_account_bank_helper">
 
-            <com.google.android.material.textfield.TextInputEditText
+            <com.google.android.material.textfield.MaterialAutoCompleteTextView
                 android:id="@+id/bankCodeInput"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:completionThreshold="1"
                 android:inputType="textCapCharacters"
-                android:minHeight="@dimen/min_touch_target" />
+                android:minHeight="@dimen/min_touch_target"
+                android:padding="@dimen/space_16" />
         </com.google.android.material.textfield.TextInputLayout>
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_8"
-            android:text="@string/accounts_match_hint"
-            android:textAppearance="@style/TextAppearance.Ftracker.Body.S"
-            android:textColor="@color/c_text_secondary" />
 
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/displayNameLayout"
@@ -159,6 +153,7 @@
                 android:id="@+id/lastDigitsInput"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:digits="0123456789"
                 android:inputType="number"
                 android:maxLength="6"
                 android:minHeight="@dimen/min_touch_target" />

@@ -292,15 +292,15 @@ class CardDetailViewModel(
                 row.possibleDuplicateOfId == null && row.occurredAtEpochMs >= currentMonth.startEpochMs &&
                 row.occurredAtEpochMs < currentMonth.endEpochMs
         }
+        val incomingTransfers: List<TransactionEntity> = transactions.filter { row ->
+            row.type == "TRANSFER" && row.transferCounterpartyAccountId == accountId &&
+                row.accountId != accountId && row.isReviewed && row.deletedAtEpochMs == null &&
+                row.possibleDuplicateOfId == null && row.occurredAtEpochMs >= currentMonth.startEpochMs &&
+                row.occurredAtEpochMs < currentMonth.endEpochMs
+        }
         // A move into this account is stored on the source row, so list it here too.
-        val bankRows: List<TransactionEntity> = (
-            monthRows + transactions.filter { row ->
-                row.type == "TRANSFER" && row.transferCounterpartyAccountId == accountId &&
-                    row.accountId != accountId && row.isReviewed && row.deletedAtEpochMs == null &&
-                    row.possibleDuplicateOfId == null && row.occurredAtEpochMs >= currentMonth.startEpochMs &&
-                    row.occurredAtEpochMs < currentMonth.endEpochMs
-            }
-            ).sortedByDescending { row -> row.occurredAtEpochMs }
+        val bankRows: List<TransactionEntity> = (monthRows + incomingTransfers)
+            .sortedByDescending { row -> row.occurredAtEpochMs }
         val rewardsCycle: SpendPeriod.CardCycle? = if (account != null && isCard) {
             AccountStatementDay.resolve(account, statements)?.let { day -> SpendPeriod.currentCycle(day, nowEpochMs) }
         } else {
@@ -324,6 +324,11 @@ class CardDetailViewModel(
         } else {
             bankRows
         }
+        val bankSummary: CardDetailBankSummary = CardDetailBankSummaryCalculator.calculate(
+            monthRows = monthRows,
+            incomingTransfers = incomingTransfers,
+            accountIdsByKind = accountIdsByKind
+        )
         mutableUiState.value = CardDetailUiState(
             isReady = hasLoadedSource,
             account = account,
@@ -337,14 +342,10 @@ class CardDetailViewModel(
             selectedBill = selectedBill,
             sinceLastBill = sinceLastBill,
             bankSpendMinor = bankBreakdown?.netMinor ?: 0L,
-            bankMoneyInMinor = monthRows.filter { row -> row.type == "CREDIT" }.sumOf { row -> row.amountMinor },
-            bankCardBillsMinor = monthRows.filter { row ->
-                row.type == "TRANSFER" && accountIdsByKind[row.transferCounterpartyAccountId] == "CREDIT_CARD"
-            }.sumOf { row -> row.amountMinor },
-            bankOtherTransfersMinor = monthRows.filter { row ->
-                val targetKind: String? = accountIdsByKind[row.transferCounterpartyAccountId]
-                row.type == "TRANSFER" && targetKind != null && targetKind != "CREDIT_CARD"
-            }.sumOf { row -> row.amountMinor },
+            bankMoneyInMinor = bankSummary.moneyInMinor,
+            bankMovedInMinor = bankSummary.movedInMinor,
+            bankCardBillsMinor = bankSummary.cardBillsPaidMinor,
+            bankOtherTransfersMinor = bankSummary.movedOutMinor,
             bankCategoryTotals = bankBreakdown?.byCategory ?: emptyMap(),
             rewards = rewards,
             rewardsCycle = rewardsCycle,

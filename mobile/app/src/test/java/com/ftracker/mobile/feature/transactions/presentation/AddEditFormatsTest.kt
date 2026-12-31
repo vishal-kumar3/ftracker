@@ -2,6 +2,8 @@ package com.ftracker.mobile.feature.transactions.presentation
 
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
 import org.junit.Test
 import java.util.Locale
@@ -64,5 +66,13 @@ class AddEditFormatsTest {
         assertEquals(MonthEffect.COUNTED, AddEditFormats.monthEffect(EditTransactionKind.ONE_OFF))
         assertEquals(MonthEffect.LOWERS, AddEditFormats.monthEffect(EditTransactionKind.REFUND))
         assertEquals(MonthEffect.NOT_COUNTED, AddEditFormats.monthEffect(EditTransactionKind.CARD_BILL_PAYMENT))
+    }
+
+    @Test
+    fun aMoveNeedsTwoPickedAccountsThatDiffer(): Unit {
+        assertTrue(AddEditFormats.isValidTransferPair("bank", "card"))
+        assertFalse(AddEditFormats.isValidTransferPair("bank", "bank"))
+        assertFalse(AddEditFormats.isValidTransferPair(null, "card"))
+        assertFalse(AddEditFormats.isValidTransferPair("bank", null))
     }
 }
