@@ -368,8 +368,7 @@ interface TransactionInboxDao {
         UPDATE transactions
         SET amountMinor = :amountMinor,
             merchantName = :merchantName,
-            type = CASE WHEN transferCounterpartyAccountId IS NOT NULL OR :transferCounterpartyAccountId IS NOT NULL
-                         THEN 'TRANSFER' ELSE :type END,
+            type = CASE WHEN :transferCounterpartyAccountId IS NOT NULL THEN 'TRANSFER' ELSE :type END,
             channel = :channel,
             instrumentLastDigits = :instrumentLastDigits,
             accountId = :accountId,
