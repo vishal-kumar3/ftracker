@@ -1361,6 +1361,9 @@ class RoomTransactionInboxRepository(
         return wasRestored
     }
 
+    override suspend fun findTransaction(transactionId: String): TransactionEntity? =
+        dao.findTransactionById(transactionId)
+
     override suspend fun markNotDuplicate(transactionId: String): String? {
         val twinId: String = dao.findTransactionById(transactionId)?.possibleDuplicateOfId ?: return null
         return twinId.takeIf { dao.clearPossibleDuplicate(transactionId) > 0 }

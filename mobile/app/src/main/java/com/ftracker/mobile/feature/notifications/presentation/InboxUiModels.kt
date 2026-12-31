@@ -25,6 +25,7 @@ import com.ftracker.mobile.core.ui.components.CategoryKeyState
 import com.ftracker.mobile.core.ui.components.TriageCardModel
 import com.ftracker.mobile.core.ui.components.TriageKind
 import com.ftracker.mobile.feature.budgets.domain.BudgetableCategories
+import com.ftracker.mobile.feature.notifications.domain.NameConfirmation
 import com.ftracker.mobile.feature.transactions.domain.ApprovalPreview
 import com.ftracker.mobile.feature.transactions.domain.categoryStreak
 import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
@@ -363,15 +364,7 @@ object InboxUiModels {
     ): Long? {
         val candidate: TransactionEntity = state.transactions.firstOrNull { row -> row.id == item.transactionId }
             ?: return null
-        // A deleted candidate contributes nothing, which gives the month total without it.
-        val before: ApprovalPreview = ApprovalPreview.calculate(
-            transactions = state.transactions,
-            candidate = candidate.copy(deletedAtEpochMs = 1L),
-            categoryId = null,
-            categoryBudgets = emptyList(),
-            nowEpochMs = nowEpochMs
-        )
-        return preview.monthSpendAfterMinor - before.monthSpendAfterMinor
+        return ApprovalPreview.monthSpendDeltaMinor(state.transactions, candidate, preview, nowEpochMs)
     }
 
     fun categoryStreak(item: TransactionInboxItem, categoryId: String?, state: NotificationsUiState): Int {
@@ -385,7 +378,7 @@ object InboxUiModels {
         if (transactionId in state.confirmedMerchantTransactionIds) {
             return false
         }
-        return item.merchantName.isNullOrBlank() || (item.confidence ?: 1.0) < NAME_CONFIRMATION_CONFIDENCE
+        return NameConfirmation.isNeeded(item.merchantName, item.confidence)
     }
 
     fun approveButtonText(
@@ -399,6 +392,4 @@ object InboxUiModels {
             else -> text.get(R.string.action_approve)
         }
     }
-
-    private const val NAME_CONFIRMATION_CONFIDENCE: Double = 0.70
 }

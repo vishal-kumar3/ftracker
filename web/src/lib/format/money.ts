@@ -33,6 +33,15 @@ export function formatOccurredAt(epochMs: number): string {
   });
 }
 
+/** "6:42 pm" in IST, for "Synced 6:42 pm". */
+export function formatClockTime(epochMs: number): string {
+  return new Date(epochMs).toLocaleTimeString("en-IN", {
+    timeZone: "Asia/Kolkata",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
 export function formatDateOnly(epochMs: number): string {
   return new Date(epochMs).toLocaleDateString("en-IN", {
     timeZone: "Asia/Kolkata",

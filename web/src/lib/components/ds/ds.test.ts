@@ -5,7 +5,9 @@ import { expect, it } from "vitest";
 import AmountText from "./AmountText.svelte";
 import BudgetBar from "./BudgetBar.svelte";
 import CategoryKey from "./CategoryKey.svelte";
+import Segmented from "./Segmented.svelte";
 import Switch from "./Switch.svelte";
+import SpendRow from "./SpendRow.svelte";
 import TriageCard from "./TriageCard.svelte";
 
 function backgroundSelectors(css: string): string[] {
@@ -118,6 +120,22 @@ it("Switch is a real switch", () => {
   const { body } = render(Switch, { props: { checked: true, label: "Due reminders" } });
   expect(body).toContain('role="switch"');
   expect(body).toContain('aria-checked="true"');
+});
+
+it("SpendRow shows a credit with a plus sign, not colour alone", () => {
+  const props = { merchant: "Amazon refund", sub: "27 Dec, Shopping", categoryId: "shopping", amountMinor: 89900 };
+  expect(render(SpendRow, { props: { ...props, flow: "in" } }).body).toContain("+₹899");
+  expect(render(SpendRow, { props: { ...props, flow: "out" } }).body).not.toContain("+₹");
+});
+
+it("Segmented marks exactly one tab as selected", () => {
+  const options = [
+    { value: "budgets", label: "Budgets" },
+    { value: "rules", label: "Rules" },
+  ];
+  const { body } = render(Segmented, { props: { label: "Organise sections", options, value: "rules", onchange: () => {} } });
+  expect(body.match(/aria-selected="true"/g)).toHaveLength(1);
+  expect(body).toContain('id="organise-sections-rules"');
 });
 
 it("CategoryKey shows a custom emoji instead of the icon", () => {

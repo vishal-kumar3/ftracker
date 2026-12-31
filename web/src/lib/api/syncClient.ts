@@ -43,10 +43,10 @@ export class SyncApiError extends Error {
   }
 }
 
-async function request<T>(session: Session, path: string, init: RequestInit = {}): Promise<T> {
+export async function request<T>(session: Session, path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers);
   headers.set("Authorization", `Bearer ${session.pin}`);
-  if (init.body !== undefined) {
+  if (init.body !== undefined && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
   const res: Response = await fetch(`${session.baseUrl.replace(/\/$/, "")}${path}`, {
@@ -65,6 +65,22 @@ async function request<T>(session: Session, path: string, init: RequestInit = {}
     throw new SyncApiError(message, res.status, data);
   }
   return data as T;
+}
+
+/**
+ * One write. A top-level `updatedAtEpochMs` in `body` is the version of the row the caller read: it goes as
+ * `expectedUpdatedAtEpochMs`, so the phone answers 409 if the row changed since, and the body gets a newer
+ * write stamp (the phone also wants that strictly greater, even with a slow browser clock).
+ */
+export function send<T>(session: Session, method: "POST" | "PUT" | "DELETE", path: string, body?: unknown): Promise<T> {
+  const read: unknown = (body as { updatedAtEpochMs?: unknown } | undefined)?.updatedAtEpochMs;
+  if (typeof read !== "number") {
+    return request(session, path, { method, body: body === undefined ? undefined : JSON.stringify(body) });
+  }
+  return request(session, `${path}?expectedUpdatedAtEpochMs=${read}`, {
+    method,
+    body: JSON.stringify({ ...(body as object), updatedAtEpochMs: Math.max(Date.now(), read + 1) }),
+  });
 }
 
 export async function getHealth(baseUrl: string): Promise<{ status: string }> {
@@ -203,10 +219,7 @@ export function putCategory(
   categoryId: string | null,
   updatedAtEpochMs: number
 ): Promise<SyncMutation> {
-  return request(session, `/api/v1/transactions/${id}/category`, {
-    method: "PUT",
-    body: JSON.stringify({ categoryId, updatedAtEpochMs }),
-  });
+  return send(session, "PUT", `/api/v1/transactions/${id}/category`, { categoryId, updatedAtEpochMs });
 }
 
 export function putAnnotations(
@@ -216,10 +229,7 @@ export function putAnnotations(
   tags: string[],
   updatedAtEpochMs: number
 ): Promise<SyncMutation> {
-  return request(session, `/api/v1/transactions/${id}/annotations`, {
-    method: "PUT",
-    body: JSON.stringify({ note, tags, updatedAtEpochMs }),
-  });
+  return send(session, "PUT", `/api/v1/transactions/${id}/annotations`, { note, tags, updatedAtEpochMs });
 }
 
 export function deleteTransaction(
@@ -227,10 +237,7 @@ export function deleteTransaction(
   id: string,
   updatedAtEpochMs: number
 ): Promise<SyncMutation> {
-  return request(session, `/api/v1/transactions/${id}`, {
-    method: "DELETE",
-    body: JSON.stringify({ updatedAtEpochMs }),
-  });
+  return send(session, "DELETE", `/api/v1/transactions/${id}`, { updatedAtEpochMs });
 }
 
 export function putAccount(
@@ -249,10 +256,7 @@ export function putAccount(
     statementDay?: number | null;
   }
 ): Promise<SyncMutation> {
-  return request(session, `/api/v1/accounts/${id}`, {
-    method: "PUT",
-    body: JSON.stringify(body),
-  });
+  return send(session, "PUT", `/api/v1/accounts/${id}`, body);
 }
 
 export function postAccount(
@@ -271,10 +275,7 @@ export function deleteAccount(
   id: string,
   updatedAtEpochMs: number
 ): Promise<SyncMutation> {
-  return request(session, `/api/v1/accounts/${id}`, {
-    method: "DELETE",
-    body: JSON.stringify({ updatedAtEpochMs }),
-  });
+  return send(session, "DELETE", `/api/v1/accounts/${id}`, { updatedAtEpochMs });
 }
 
 export function putStatementPayment(
@@ -286,10 +287,7 @@ export function putStatementPayment(
     updatedAtEpochMs: number;
   }
 ): Promise<SyncMutation> {
-  return request(session, `/api/v1/statements/${id}/payment`, {
-    method: "PUT",
-    body: JSON.stringify(body),
-  });
+  return send(session, "PUT", `/api/v1/statements/${id}/payment`, body);
 }
 
 export function importStatement(

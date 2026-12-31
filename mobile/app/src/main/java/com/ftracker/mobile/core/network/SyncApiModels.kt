@@ -53,7 +53,8 @@ data class SyncAccountResponse(
     val deletedAtEpochMs: Long?,
     val statementDay: Int? = null,
     val pointValueMilliRupees: Int? = null,
-    val utilizationTargetPercent: Int = 30
+    val utilizationTargetPercent: Int = 30,
+    val isOwnAccount: Boolean = true
 )
 
 @Serializable
@@ -74,7 +75,19 @@ data class SyncStatementResponse(
     val status: String,
     val isOverdue: Boolean = false,
     val updatedAtEpochMs: Long,
-    val deletedAtEpochMs: Long?
+    val deletedAtEpochMs: Long?,
+    /** What linked repayments cover. */
+    val linkedMinor: Long = 0L,
+    val handPayments: List<SyncHandPaymentResponse> = emptyList()
+)
+
+@Serializable
+data class SyncHandPaymentResponse(
+    val id: String,
+    val amountMinor: Long,
+    val recordedAtEpochMs: Long,
+    /** How much of this record a detected repayment already covers. */
+    val matchedMinor: Long
 )
 
 @Serializable
@@ -225,7 +238,8 @@ data class CreateTransactionRequest(
     val categoryId: String? = null,
     val note: String? = null,
     val tags: List<String> = emptyList(),
-    val occurredAtEpochMs: Long? = null
+    val occurredAtEpochMs: Long? = null,
+    val transferCounterpartyAccountId: String? = null
 )
 
 @Serializable

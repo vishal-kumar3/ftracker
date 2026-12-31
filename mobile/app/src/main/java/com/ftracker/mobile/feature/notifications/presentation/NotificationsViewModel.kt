@@ -13,7 +13,6 @@ import com.ftracker.mobile.core.notifications.CaptureHeartbeat
 import com.ftracker.mobile.core.transactions.TeachSpan
 import com.ftracker.mobile.core.ui.MoneyFormats
 import com.ftracker.mobile.feature.transactions.domain.UnmatchedTeachAlert
-import kotlinx.coroutines.flow.first
 import com.ftracker.mobile.feature.accounts.data.local.AccountEntity
 import com.ftracker.mobile.feature.accounts.domain.AccountRepository
 import com.ftracker.mobile.feature.budgets.domain.CategoryBudgetRow
@@ -34,6 +33,10 @@ import com.ftracker.mobile.feature.transactions.domain.TransactionCandidateUpdat
 import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxRepository
+import com.ftracker.mobile.feature.transactions.domain.LimitApproval
+import com.ftracker.mobile.feature.transactions.domain.TeachOutcome
+import com.ftracker.mobile.feature.transactions.domain.saveLimitAndFile
+import com.ftracker.mobile.feature.transactions.domain.teachAndFindFiled
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -508,18 +511,12 @@ class NotificationsViewModel internal constructor(
     suspend fun unreadableAlert(alertId: String): UnmatchedTeachAlert? = repository.unmatchedAlertForTeach(alertId)
 
     private suspend fun teachAndApprove(alertId: String, spans: List<TeachSpan>): Unit {
-        if (!repository.teachUnmatchedAlert(alertId, spans)) {
-            mutableEffects.emit(NotificationsEffect.ShowMessage(R.string.inbox_s8_teach_failed))
-            return
-        }
-        val filed: TransactionInboxItem? = repository.observeInbox().first()
-            .firstOrNull { item -> item.alertId == alertId && item.transactionId != null }
-        val transactionId: String? = filed?.transactionId
-        // A possible duplicate stays in the queue so the user decides; an auto-approved row is already filed.
-        if (transactionId != null && !filed.isReviewed && !filed.isPossibleDuplicate) {
-            approveOne(transactionId, null)
-        } else {
-            mutableEffects.emit(NotificationsEffect.ShowMessage(R.string.inbox_s8_teach_saved))
+        when (val outcome: TeachOutcome = repository.teachAndFindFiled(alertId, spans)) {
+            TeachOutcome.Failed ->
+                mutableEffects.emit(NotificationsEffect.ShowMessage(R.string.inbox_s8_teach_failed))
+            is TeachOutcome.ReadyToApprove -> approveOne(outcome.transactionId, null)
+            is TeachOutcome.Saved ->
+                mutableEffects.emit(NotificationsEffect.ShowMessage(R.string.inbox_s8_teach_saved))
         }
     }
 
@@ -564,30 +561,26 @@ class NotificationsViewModel internal constructor(
             waiting?.amountMinor ?: 0L,
             waiting?.currencyCode ?: "INR"
         )
-        if (!repository.setCreditLimit(event.accountId, event.limitMinor)) {
+        val deferred: List<String>? = fileAfterLimitIds
+        val approval: LimitApproval = repository.saveLimitAndFile(
+            accountId = event.accountId,
+            transactionId = event.transactionId,
+            limitMinor = event.limitMinor,
+            categoryId = event.categoryId,
+            edit = event.edit,
+            isPossibleDuplicate = waiting?.isPossibleDuplicate == true
+        )
+        if (approval == LimitApproval.LIMIT_REJECTED) {
             mutableEffects.emit(NotificationsEffect.CreditLimitFailed(R.string.inbox_credit_limit_failed))
             return
         }
-        val deferred: List<String>? = fileAfterLimitIds
-        fileAfterLimitIds = null
-        val duplicateOfId: String? = if (event.edit == null && waiting?.isPossibleDuplicate == true) {
-            repository.markNotDuplicate(event.transactionId)
-        } else {
-            null
-        }
-        val approved: Boolean = if (event.edit != null) {
-            repository.editAndApprove(event.edit)
-        } else {
-            repository.approve(event.transactionId, event.categoryId)
-        }
-        if (!approved) {
-            duplicateOfId?.let { twinId: String -> repository.restorePossibleDuplicate(event.transactionId, twinId) }
-            fileAfterLimitIds = deferred
+        if (approval == LimitApproval.NOT_FILED) {
             mutableEffects.emit(
                 NotificationsEffect.CreditLimitFailed(R.string.inbox_credit_limit_saved_not_filed)
             )
             return
         }
+        fileAfterLimitIds = null
         val filed: MutableList<String> = mutableListOf(event.transactionId)
         if (event.edit == null && deferred != null) {
             filed.addAll(approveIds(deferred))

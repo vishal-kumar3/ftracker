@@ -1,245 +1,284 @@
 <script lang="ts">
-  import { fetchRules, putRules, SyncApiError } from "../api/syncClient";
   import { catalogOptions, labelCategory } from "../categories";
-  import {
-    loadRules,
-    saveRules,
-    type MerchantRule,
-  } from "../rules/merchantRules";
-  import { ledger } from "../store/ledger.svelte";
+  import { ruleTextError, payeeIdOfRule } from "../organise/ruleEdits";
   import { paginate } from "../ui/paginate";
-  import EmptyState from "./EmptyState.svelte";
-  import PageHeader from "./PageHeader.svelte";
+  import type { MerchantRule } from "../rules/merchantRules";
+  import { describeError, ledger } from "../store/ledger.svelte";
+  import { organise } from "../store/organise.svelte";
+  import { hrefFor } from "../router";
+  import Button from "./ds/Button.svelte";
+  import EmptyState from "./ds/EmptyState.svelte";
+  import Field from "./ds/Field.svelte";
+  import PageHeader from "./ds/PageHeader.svelte";
+  import Select from "./ds/Select.svelte";
+  import SidePanel from "./ds/SidePanel.svelte";
   import PaginationBar from "./PaginationBar.svelte";
 
-  const PAGE_SIZE = 20;
+  const PAGE_SIZE: number = 20;
 
-  let rules = $state<MerchantRule[]>(loadRules());
-  let merchantContains = $state("");
-  const categoryOptions = $derived(catalogOptions(ledger.categories));
-  let categoryId = $state(catalogOptions([])[0]?.id ?? "dining");
-  let page = $state(1);
-  let status = $state<string | null>(null);
-  let isBusy = $state(false);
+  type Panel = { mode: "new" } | { mode: "edit"; rule: MerchantRule };
 
-  const paged = $derived(paginate(rules, page, PAGE_SIZE));
-  const description = $derived(
-    ledger.session !== null
-      ? "Phone is source of truth when Sync Mode is connected. Matching still runs in this browser on connect and refresh."
-      : "Connect Sync Mode to store rules on the phone. Until then, this browser only."
+  let panel: Panel | null = $state(null);
+  let merchantContains: string = $state("");
+  let categoryId: string = $state("");
+  let containsError: string | null = $state(null);
+  let formError: string | null = $state(null);
+  let saving: boolean = $state(false);
+  let page: number = $state(1);
+
+  const session = $derived(ledger.session);
+  const categoryOptions = $derived(
+    catalogOptions(ledger.categories).map((row) => ({ value: row.id, label: row.label })),
   );
+  const paged = $derived(paginate(organise.rules, page, PAGE_SIZE));
+  const editingPayeeRule: boolean = $derived(isEditingPayeeRule());
 
-  $effect(() => {
-    const session = ledger.session;
-    if (session === null) {
-      return;
-    }
-    let cancelled = false;
-    void (async (): Promise<void> => {
-      isBusy = true;
-      status = null;
-      try {
-        const remote = await fetchRules(session);
-        if (cancelled) {
-          return;
-        }
-        const phoneRules: MerchantRule[] = remote.items.map((row) => ({
-          id: row.id,
-          merchantContains: row.merchantContains,
-          categoryId: row.categoryId,
-        }));
-        if (phoneRules.length === 0) {
-          const local: MerchantRule[] = loadRules();
-          if (local.length > 0) {
-            await putRules(session, { rules: local });
-            if (cancelled) {
-              return;
-            }
-            rules = local;
-            saveRules(local);
-            status = "Migrated browser rules to phone.";
-            void ledger.applyMatchingRules();
-            return;
-          }
-        }
-        rules = phoneRules;
-        saveRules(phoneRules);
-        void ledger.applyMatchingRules();
-      } catch (error) {
-        if (!cancelled) {
-          status =
-            error instanceof SyncApiError
-              ? error.message
-              : "Could not load rules from phone.";
-        }
-      } finally {
-        if (!cancelled) {
-          isBusy = false;
-        }
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  });
-
-  async function persist(next: MerchantRule[]): Promise<void> {
-    rules = next;
-    saveRules(next);
-    page = 1;
-    const session = ledger.session;
-    if (session === null) {
-      return;
-    }
-    isBusy = true;
-    status = null;
-    try {
-      await putRules(session, { rules: next });
-    } catch (error) {
-      status =
-        error instanceof SyncApiError
-          ? error.message
-          : "Could not save rules to phone.";
-    } finally {
-      isBusy = false;
-    }
+  function isEditingPayeeRule(): boolean {
+    return panel?.mode === "edit" && payeeIdOfRule(panel.rule) !== null;
   }
 
-  function addRule(event: Event): void {
-    event.preventDefault();
-    const needle = merchantContains.trim();
-    if (needle === "") {
-      return;
-    }
-    const rule: MerchantRule = {
-      id: crypto.randomUUID(),
-      merchantContains: needle,
-      categoryId,
-    };
-    void persist([rule, ...rules]);
+  function payeeNameOf(rule: MerchantRule): string {
+    const id: string | null = payeeIdOfRule(rule);
+    return ledger.counterparties.find((row) => row.id === id)?.displayName ?? "a merchant";
+  }
+
+  function openNew(): void {
+    panel = { mode: "new" };
     merchantContains = "";
-    void ledger.applyMatchingRules();
+    categoryId = categoryOptions[0]?.value ?? "dining";
+    containsError = null;
+    formError = null;
   }
 
-  function removeRule(id: string): void {
-    void persist(rules.filter((rule) => rule.id !== id));
+  function openEdit(rule: MerchantRule): void {
+    panel = { mode: "edit", rule };
+    merchantContains = rule.merchantContains;
+    categoryId = rule.categoryId;
+    containsError = null;
+    formError = null;
+  }
+
+  async function saveRule(event: SubmitEvent): Promise<void> {
+    event.preventDefault();
+    if (session === null || saving || panel === null) return;
+    const current: MerchantRule[] = organise.rules;
+    let next: MerchantRule[];
+    if (panel.mode === "new") {
+      containsError = ruleTextError(merchantContains);
+      if (containsError !== null) return;
+      next = [{ id: crypto.randomUUID(), merchantContains: merchantContains.trim(), categoryId }, ...current];
+    } else {
+      const target: MerchantRule = panel.rule;
+      if (!editingPayeeRule) {
+        containsError = ruleTextError(merchantContains);
+        if (containsError !== null) return;
+      }
+      next = current.map((row) =>
+        row.id === target.id
+          ? {
+              ...row,
+              merchantContains: editingPayeeRule ? row.merchantContains : merchantContains.trim(),
+              categoryId,
+            }
+          : row,
+      );
+    }
+    saving = true;
+    formError = null;
+    try {
+      await organise.setRules(session, next);
+      panel = null;
+    } catch (error) {
+      formError = describeError(error);
+    } finally {
+      saving = false;
+    }
+  }
+
+  async function removeRule(rule: MerchantRule): Promise<void> {
+    if (session === null) return;
+    const index: number = organise.rules.findIndex((row) => row.id === rule.id);
+    try {
+      await organise.setRules(
+        session,
+        organise.rules.filter((row) => row.id !== rule.id),
+      );
+      ledger.showToast({
+        message: "Rule removed",
+        actionLabel: "Undo",
+        onAction: () => void restoreRule(rule, index),
+      });
+    } catch (error) {
+      ledger.showToast({ message: describeError(error) });
+    }
+  }
+
+  async function restoreRule(rule: MerchantRule, index: number): Promise<void> {
+    if (session === null) return;
+    const next: MerchantRule[] = [...organise.rules];
+    next.splice(Math.min(index, next.length), 0, rule);
+    try {
+      await organise.setRules(session, next);
+    } catch (error) {
+      ledger.showToast({ message: describeError(error) });
+    }
   }
 </script>
 
-<section>
-  <PageHeader title="Rules" {description} />
+<PageHeader
+  title="Rules"
+  sub="Merchant rules set the category for new spends whose merchant contains the text. A merchant's own rule lives on its page."
+>
+  {#snippet actions()}
+    <Button variant="primary" size="m" icon="plus" disabled={session === null} onclick={openNew}>Add rule</Button>
+  {/snippet}
+</PageHeader>
 
-  {#if status !== null}
-    <p class="status" role="status">{status}</p>
-  {/if}
+{#if organise.syncError}
+  <p class="notice" role="status">Could not refresh rules from the phone: {organise.syncError}</p>
+{/if}
 
-  <form class="add panel responsive-grid responsive-grid--form" onsubmit={addRule}>
-    <label class="field">
-      Merchant contains
-      <input
-        type="text"
-        bind:value={merchantContains}
-        placeholder="dominos"
-        required
-        disabled={isBusy}
-      />
-    </label>
-    <label class="field">
-      Category
-      <select bind:value={categoryId} disabled={isBusy}>
-        {#each categoryOptions as category}
-          <option value={category.id}>{category.label}</option>
-        {/each}
-      </select>
-    </label>
-    <button type="submit" class="btn btn-primary" disabled={isBusy}>Add rule</button>
-  </form>
-
-  {#if rules.length === 0}
-    <EmptyState
-      title="No merchant rules yet"
-      body="Add a contains-match above. Matching uncategorized transactions update on connect and refresh."
-    />
-  {:else}
-    <ul class="panel list">
-      {#each paged.items as rule (rule.id)}
-        <li>
-          <span class="copy">
-            If merchant contains <strong>{rule.merchantContains}</strong> →
-            {labelCategory(rule.categoryId, categoryOptions)}
-          </span>
-          <button
-            type="button"
-            class="btn btn-danger"
-            disabled={isBusy}
-            onclick={() => removeRule(rule.id)}>Remove</button
-          >
-        </li>
-      {/each}
-      <li class="pager-row">
-        <PaginationBar
-          page={paged.page}
-          pageCount={paged.pageCount}
-          from={paged.from}
-          to={paged.to}
-          total={paged.total}
-          label="Rules pagination"
-          onPageChange={(next) => {
-            page = next;
-          }}
-        />
+{#if organise.rules.length === 0}
+  <EmptyState
+    title="No merchant rules yet"
+    body="Add a contains-match to file matching spends automatically. Rules run again on connect and refresh."
+  />
+{:else}
+  <ul class="panel" aria-label="Merchant rules">
+    {#each paged.items as rule (rule.id)}
+      {@const payeeId = payeeIdOfRule(rule)}
+      <li>
+        <span class="copy">
+          {#if payeeId === null}
+            If merchant contains <strong>{rule.merchantContains}</strong>
+          {:else}
+            For <a href={hrefFor({ name: "merchant", counterpartyId: payeeId })}>{payeeNameOf(rule)}</a>
+          {/if}
+          → {labelCategory(rule.categoryId, ledger.categories)}
+        </span>
+        <span class="row-actions">
+          <Button variant="ghost" size="m" onclick={() => openEdit(rule)}>Edit</Button>
+          {#if payeeId === null}
+            <Button variant="ghost" size="m" disabled={session === null} onclick={() => void removeRule(rule)}>
+              Remove
+            </Button>
+          {/if}
+        </span>
       </li>
-    </ul>
-  {/if}
-</section>
+    {/each}
+  </ul>
+  <div class="pager">
+    <PaginationBar
+      page={paged.page}
+      pageCount={paged.pageCount}
+      from={paged.from}
+      to={paged.to}
+      total={paged.total}
+      label="Rules pagination"
+      onPageChange={(next: number) => {
+        page = next;
+      }}
+    />
+  </div>
+{/if}
+
+<SidePanel
+  open={panel !== null}
+  title={panel?.mode === "edit" ? "Edit rule" : "New rule"}
+  onclose={() => (panel = null)}
+>
+  <form id="rule-form" class="form" onsubmit={saveRule} novalidate>
+    {#if editingPayeeRule && panel?.mode === "edit"}
+      <p class="hint">
+        This rule belongs to {payeeNameOf(panel.rule)}. You can change its category here; it stays linked to that merchant.
+      </p>
+    {:else}
+      <Field
+        id="rule-contains"
+        label="Merchant contains"
+        placeholder="dominos"
+        bind:value={merchantContains}
+        error={containsError ?? undefined}
+        disabled={saving}
+      />
+    {/if}
+    <Select
+      id="rule-category"
+      label="Category"
+      value={categoryId}
+      options={categoryOptions}
+      onchange={(next: string) => (categoryId = next)}
+    />
+    {#if formError}<p class="error" role="alert">{formError}</p>{/if}
+  </form>
+  {#snippet footer()}
+    <Button variant="secondary" size="m" onclick={() => (panel = null)}>Cancel</Button>
+    <Button variant="primary" size="m" type="submit" loading={saving} form="rule-form">Save rule</Button>
+  {/snippet}
+</SidePanel>
 
 <style>
-  .status {
-    margin: 0 0 calc(var(--space) * 2);
-    color: var(--c-text-secondary);
+  .notice,
+  .hint {
+    margin: 0 0 var(--space-16);
+    color: var(--v3-text-2);
+    font: var(--v3-type-body-s);
   }
 
-  .add {
-    margin-bottom: calc(var(--space) * 3);
-  }
-
-  .add .btn-primary {
-    justify-self: start;
-  }
-
-  .list {
-    list-style: none;
+  .panel {
     margin: 0;
-    padding: calc(var(--space) * 0.5) calc(var(--space) * 2);
+    padding: 0 var(--space-16);
+    border: 1px solid var(--v3-line-soft);
+    border-radius: var(--radius-xl);
+    background: var(--v3-surface-1);
+    color: var(--v3-text-1);
+    list-style: none;
   }
 
   li {
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
-    gap: calc(var(--space) * 2);
+    gap: var(--space-8) var(--space-16);
     align-items: center;
-    padding: calc(var(--space) * 1.5) 0;
-    border-bottom: 1px solid var(--c-border-subtle);
+    min-height: var(--space-48);
+    border-bottom: 1px solid var(--v3-line-soft);
   }
 
   li:last-child {
-    border-bottom: none;
+    border-bottom: 0;
   }
 
   .copy {
     min-width: 0;
     flex: 1 1 12rem;
     overflow-wrap: anywhere;
+    font: var(--v3-type-body-m);
   }
 
-  .btn-danger {
+  .copy a {
+    color: var(--v3-text-1);
+    text-decoration: underline;
+  }
+
+  .row-actions {
+    display: flex;
+    gap: var(--space-4);
     flex-shrink: 0;
   }
 
-  .pager-row {
-    display: block;
-    padding: 0;
-    border-bottom: none;
+  .pager {
+    margin-top: var(--space-16);
+  }
+
+  .form {
+    display: grid;
+    gap: var(--space-16);
+  }
+
+  .error {
+    margin: 0;
+    color: var(--v3-state-over);
+    font: var(--v3-type-body-m);
   }
 </style>

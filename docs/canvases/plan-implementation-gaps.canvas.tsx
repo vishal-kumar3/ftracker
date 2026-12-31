@@ -114,7 +114,8 @@ const COVERAGE: CoverageRow[] = [
     area: "Overview / Review / Ledger",
     planned: "Spend hero, exceptions, charts+takeaway, categorize+undo, search",
     status: "implemented",
-    evidence: "OverviewView.svelte; ReviewView.svelte; LedgerView.svelte; ChartPanel.svelte",
+    evidence:
+      "HomeView.svelte; InboxView.svelte; LedgerView.svelte; MonthView.svelte. Web does what the phone screens do, except notification access, battery, Sync start/stop/PIN, theme and Inbox layout preference.",
   },
   {
     id: "p4-manage",

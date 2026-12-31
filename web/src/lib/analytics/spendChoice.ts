@@ -122,10 +122,12 @@ function resolvePeriod(p: PeriodChoice, nowMs: number, cycleDay: number | null):
 export function resolveSpendChoice(
   choice: SpendChoice,
   nowMs: number,
-  statementDay: number | null = null
+  statementDay: number | null = null,
+  /** A month opened by route replaces the stored period; the comparison follows it. */
+  periodOverride?: SpendPeriod
 ): { period: SpendPeriod; basis: ComparisonBasis } {
   const cycleDay: number | null = choice.scope.kind === "account" ? statementDay : null;
-  const period: SpendPeriod = resolvePeriod(choice.period, nowMs, cycleDay);
+  const period: SpendPeriod = periodOverride ?? resolvePeriod(choice.period, nowMs, cycleDay);
   const c: ComparisonChoice = choice.comparison;
   const basis: ComparisonBasis =
     c.kind === "previous"

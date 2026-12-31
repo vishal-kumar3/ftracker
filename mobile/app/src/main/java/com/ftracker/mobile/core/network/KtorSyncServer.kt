@@ -18,7 +18,8 @@ class KtorSyncServer(
     private val budgetStore: CategoryBudgetStore,
     private val ruleStore: MerchantRuleStore,
     private val categoryStore: CategoryStore,
-    private val clock: Clock = Clock.systemUTC()
+    private val clock: Clock = Clock.systemUTC(),
+    private val parity: SyncParityDependencies = SyncParityDependencies()
 ) {
     private val serverRef: AtomicReference<EmbeddedServer<*, *>?> = AtomicReference(null)
 
@@ -38,7 +39,8 @@ class KtorSyncServer(
                     clock = clock,
                     budgetStore = budgetStore,
                     ruleStore = ruleStore,
-                    categoryStore = categoryStore
+                    categoryStore = categoryStore,
+                    parity = parity
                 )
             }
         )

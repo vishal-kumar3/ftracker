@@ -340,6 +340,13 @@ class RoomAccountRepository(
             incomingUpdatedAtEpochMs = update.updatedAtEpochMs
         )
         if (affectedRows > 0) {
+            // Same side effect as the phone edit, so own-transfer matching sees an approval at once.
+            if (update.isApproved) {
+                counterpartyLearner.ensureOwnAccount(
+                    existing.copy(displayName = update.displayName, kind = kind, bankCode = bankCode, lastDigits = lastDigits),
+                    clock.millis()
+                )
+            }
             return SyncMutationResult.Applied(updatedAtEpochMs = update.updatedAtEpochMs)
         }
         return SyncMutationResult.Conflict(currentUpdatedAtEpochMs = existing.updatedAtEpochMs)

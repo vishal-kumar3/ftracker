@@ -26,6 +26,7 @@ class RoomCounterpartyRepository(
     override suspend fun listLive(): List<CounterpartyEntity> =
         dao.listLive().filter { row -> row.kind != "OWN_ACCOUNT" }
     override suspend fun find(id: String): CounterpartyEntity? = dao.findCounterparty(id)
+    override suspend fun findAnyState(id: String): CounterpartyEntity? = dao.findCounterpartyAnyState(id)
     override suspend fun listIdentifiers(counterpartyId: String): List<CounterpartyIdentifierEntity> =
         dao.listIdentifiers(counterpartyId)
     override suspend fun listTransactions(counterpartyId: String): List<TransactionEntity> =

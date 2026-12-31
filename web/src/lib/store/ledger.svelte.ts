@@ -1,4 +1,5 @@
 import {
+  createTransaction,
   deleteAccount,
   deleteRewardEntry,
   fetchRewardEntries,
@@ -21,9 +22,9 @@ import {
   type Session,
 } from "../api/syncClient";
 import type {
+  CreateTransactionRequest,
   RewardKind,
   SyncAccount,
-  SyncConflict,
   SyncLedgerCategory,
   SyncRewardEntry,
   SyncStatementSummary,
@@ -37,12 +38,17 @@ import { navigate } from "../router";
 import { normalizeTags } from "../transactions/tags";
 
 const DELETE_DELAY_MS = 5000;
+/** The phone locks PIN attempts for 30 seconds after five wrong tries. */
+const PIN_LOCK_MS = 30_000;
 
 export type ToastState = {
   message: string;
   actionLabel?: string;
   onAction?: () => void;
 } | null;
+
+/** Why the web session is not connected. `null` means connected or never tried. */
+export type ConnectFailure = "wrong-pin" | "locked" | "unreachable" | "session-ended" | "other";
 
 class LedgerStore {
   session = $state<Session | null>(null);
@@ -58,6 +64,8 @@ class LedgerStore {
   isLoading = $state(false);
   lastSyncedAtEpochMs = $state<number | null>(null);
   error = $state<string | null>(null);
+  failure = $state<ConnectFailure | null>(null);
+  lockedUntilEpochMs = $state<number | null>(null);
   toast = $state<ToastState>(null);
   pendingDeletes = $state<Map<string, ReturnType<typeof setTimeout>>>(new Map());
 
@@ -138,6 +146,7 @@ class LedgerStore {
   async connect(baseUrl: string, pin: string): Promise<void> {
     this.isLoading = true;
     this.error = null;
+    this.failure = null;
     try {
       await getHealth(baseUrl);
       const session: Session = { baseUrl, pin };
@@ -148,6 +157,7 @@ class LedgerStore {
     } catch (err) {
       this.clearSession();
       this.error = describeError(err);
+      this.noteFailure(err, false);
       throw err;
     } finally {
       this.isLoading = false;
@@ -170,6 +180,12 @@ class LedgerStore {
     } finally {
       this.isLoading = false;
     }
+  }
+
+  /** Sets failure + lock time. A 401/429 during a live session means the phone ended it. */
+  private noteFailure(err: unknown, duringSession: boolean): void {
+    this.failure = classifyFailure(err, duringSession);
+    this.lockedUntilEpochMs = this.failure === "locked" ? Date.now() + PIN_LOCK_MS : null;
   }
 
   private async loadAll(session: Session): Promise<void> {
@@ -205,9 +221,7 @@ class LedgerStore {
     const previousCategory: string | null = current.categoryId;
     this.patchRow(id, { categoryId });
     try {
-      const result = await mutateNewer(current, async (updatedAtEpochMs) =>
-        putCategory(session, id, categoryId, updatedAtEpochMs)
-      );
+      const result = await putCategory(session, id, categoryId, current.updatedAtEpochMs);
       this.patchRow(id, {
         categoryId,
         updatedAtEpochMs: result.updatedAtEpochMs,
@@ -241,9 +255,7 @@ class LedgerStore {
     const previousTags: string[] = current.tags ?? [];
     this.patchRow(id, { note: cleanedNote, tags: cleanedTags });
     try {
-      const result = await mutateNewer(current, async (updatedAtEpochMs) =>
-        putAnnotations(session, id, cleanedNote, cleanedTags, updatedAtEpochMs)
-      );
+      const result = await putAnnotations(session, id, cleanedNote, cleanedTags, current.updatedAtEpochMs);
       this.patchRow(id, {
         note: cleanedNote,
         tags: cleanedTags,
@@ -282,27 +294,12 @@ class LedgerStore {
     const snapshot: SyncAccount = { ...current };
     this.patchAccount(id, { ...patch });
     try {
-      let updatedAtEpochMs: number = Math.max(Date.now(), current.updatedAtEpochMs + 1);
-      try {
-        const result = await putAccount(session, id, { ...patch, updatedAtEpochMs });
-        this.patchAccount(id, { ...patch, updatedAtEpochMs: result.updatedAtEpochMs });
-      } catch (err) {
-        if (!(err instanceof SyncApiError) || err.status !== 409) {
-          throw err;
-        }
-        const conflict = err.body as SyncConflict | undefined;
-        updatedAtEpochMs = Math.max(
-          Date.now(),
-          (conflict?.currentUpdatedAtEpochMs ?? current.updatedAtEpochMs) + 1
-        );
-        const result = await putAccount(session, id, { ...patch, updatedAtEpochMs });
-        this.patchAccount(id, { ...patch, updatedAtEpochMs: result.updatedAtEpochMs });
-      }
+      const result = await putAccount(session, id, { ...patch, updatedAtEpochMs: current.updatedAtEpochMs });
+      this.patchAccount(id, { ...patch, updatedAtEpochMs: result.updatedAtEpochMs });
       this.showToast({ message: "Card updated" });
     } catch (err) {
       this.accounts = new Map(this.accounts).set(id, snapshot);
-      this.handleAuthError(err);
-      this.error = describeError(err);
+      await this.handleSaveError(err, () => this.updateAccount(id, patch));
     }
   }
 
@@ -400,33 +397,15 @@ class LedgerStore {
     const snapshot: SyncAccount = { ...current };
     this.patchAccount(id, { deletedAtEpochMs: Date.now() });
     try {
-      let updatedAtEpochMs: number = Math.max(Date.now(), current.updatedAtEpochMs + 1);
-      try {
-        const result = await deleteAccount(session, id, updatedAtEpochMs);
-        this.patchAccount(id, {
-          deletedAtEpochMs: result.updatedAtEpochMs,
-          updatedAtEpochMs: result.updatedAtEpochMs,
-        });
-      } catch (err) {
-        if (!(err instanceof SyncApiError) || err.status !== 409) {
-          throw err;
-        }
-        const conflict = err.body as SyncConflict | undefined;
-        updatedAtEpochMs = Math.max(
-          Date.now(),
-          (conflict?.currentUpdatedAtEpochMs ?? current.updatedAtEpochMs) + 1
-        );
-        const result = await deleteAccount(session, id, updatedAtEpochMs);
-        this.patchAccount(id, {
-          deletedAtEpochMs: result.updatedAtEpochMs,
-          updatedAtEpochMs: result.updatedAtEpochMs,
-        });
-      }
+      const result = await deleteAccount(session, id, current.updatedAtEpochMs);
+      this.patchAccount(id, {
+        deletedAtEpochMs: result.updatedAtEpochMs,
+        updatedAtEpochMs: result.updatedAtEpochMs,
+      });
       this.showToast({ message: "Card rejected" });
     } catch (err) {
       this.accounts = new Map(this.accounts).set(id, snapshot);
-      this.handleAuthError(err);
-      this.error = describeError(err);
+      await this.handleSaveError(err, () => this.rejectAccount(id));
     }
   }
 
@@ -465,22 +444,8 @@ class LedgerStore {
     const snapshot: SyncStatement = { ...current };
     this.patchStatement(id, patch);
     try {
-      let updatedAtEpochMs: number = Math.max(Date.now(), current.updatedAtEpochMs + 1);
-      try {
-        const result = await putStatementPayment(session, id, { ...patch, updatedAtEpochMs });
-        this.patchStatement(id, { ...patch, updatedAtEpochMs: result.updatedAtEpochMs });
-      } catch (err) {
-        if (!(err instanceof SyncApiError) || err.status !== 409) {
-          throw err;
-        }
-        const conflict = err.body as SyncConflict | undefined;
-        updatedAtEpochMs = Math.max(
-          Date.now(),
-          (conflict?.currentUpdatedAtEpochMs ?? current.updatedAtEpochMs) + 1
-        );
-        const result = await putStatementPayment(session, id, { ...patch, updatedAtEpochMs });
-        this.patchStatement(id, { ...patch, updatedAtEpochMs: result.updatedAtEpochMs });
-      }
+      const result = await putStatementPayment(session, id, { ...patch, updatedAtEpochMs: current.updatedAtEpochMs });
+      this.patchStatement(id, { ...patch, updatedAtEpochMs: result.updatedAtEpochMs });
       this.showToast({
         message: patch.status === "PAID" ? "Marked as paid" : "Payment cleared",
         actionLabel: patch.status === "PAID" ? "Undo" : undefined,
@@ -493,8 +458,7 @@ class LedgerStore {
       });
     } catch (err) {
       this.statements = new Map(this.statements).set(id, snapshot);
-      this.handleAuthError(err);
-      this.error = describeError(err);
+      await this.handleSaveError(err, () => this.updateStatementPayment(id, patch));
     }
   }
 
@@ -550,6 +514,21 @@ class LedgerStore {
     }
   }
 
+  /** Inserts a reviewed row on the phone (same as Home "Add a spend"). Throws on failure; nothing is kept locally. */
+  async addSpend(input: CreateTransactionRequest): Promise<void> {
+    const session = this.session;
+    if (session === null) {
+      throw new Error("Not connected to the phone.");
+    }
+    try {
+      await createTransaction(session, input);
+      await this.loadAll(session);
+    } catch (err) {
+      this.handleAuthError(err);
+      throw err;
+    }
+  }
+
   scheduleDelete(id: string): void {
     const session = this.session;
     const current = this.rows.get(id);
@@ -596,9 +575,7 @@ class LedgerStore {
       return;
     }
     try {
-      const result = await mutateNewer(snapshot, async (updatedAtEpochMs) =>
-        deleteTransaction(session, id, updatedAtEpochMs)
-      );
+      const result = await deleteTransaction(session, id, snapshot.updatedAtEpochMs);
       this.patchRow(id, {
         deletedAtEpochMs: result.updatedAtEpochMs,
         updatedAtEpochMs: result.updatedAtEpochMs,
@@ -651,9 +628,7 @@ class LedgerStore {
       return;
     }
     try {
-      const result = await mutateNewer(current, async (updatedAtEpochMs) =>
-        putCategory(session, id, categoryId, updatedAtEpochMs)
-      );
+      const result = await putCategory(session, id, categoryId, current.updatedAtEpochMs);
       this.patchRow(id, {
         categoryId,
         updatedAtEpochMs: result.updatedAtEpochMs,
@@ -714,20 +689,28 @@ class LedgerStore {
 
   private handleAuthError(err: unknown): void {
     if (err instanceof SyncApiError && (err.status === 401 || err.status === 429)) {
+      const duringSession: boolean = this.session !== null;
       this.clearSession();
+      this.noteFailure(err, duringSession);
     }
   }
 }
 
-/** Never retried on 409: a newer phone edit must win unless the user chooses otherwise. */
-function mutateNewer(
-  current: SyncTransaction,
-  mutate: (updatedAtEpochMs: number) => Promise<{ id: string; updatedAtEpochMs: number }>
-): Promise<{ id: string; updatedAtEpochMs: number }> {
-  return mutate(Math.max(Date.now(), current.updatedAtEpochMs + 1));
+/** Pure: how a failed connect or live request should be shown. Network errors are plain TypeErrors. */
+export function classifyFailure(err: unknown, duringSession: boolean): ConnectFailure {
+  if (err instanceof SyncApiError) {
+    if (err.status === 429) {
+      return "locked";
+    }
+    if (err.status === 401) {
+      return duringSession ? "session-ended" : "wrong-pin";
+    }
+    return "other";
+  }
+  return err instanceof TypeError ? "unreachable" : "other";
 }
 
-function describeError(err: unknown): string {
+export function describeError(err: unknown): string {
   if (err instanceof SyncApiError) {
     if (err.status === 401) {
       return "PIN rejected. Copy the current PIN from Sync Mode on the phone.";

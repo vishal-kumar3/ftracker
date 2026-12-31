@@ -37,12 +37,18 @@ import com.ftracker.mobile.feature.transactions.domain.TransactionSyncPage
 import com.ftracker.mobile.feature.transactions.domain.CounterpartySyncPage
 import com.ftracker.mobile.feature.transactions.domain.TransactionTags
 import com.ftracker.mobile.feature.home.domain.PeriodSpend
+import com.ftracker.mobile.feature.accounts.domain.HandPayment
+import com.ftracker.mobile.feature.accounts.domain.AccountApproval
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.Application
 import io.ktor.server.application.ApplicationCall
+import io.ktor.server.application.ApplicationCallPipeline
+import io.ktor.server.application.call
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import io.ktor.server.application.createRouteScopedPlugin
 import io.ktor.server.application.install
 import io.ktor.server.http.content.singlePageApplication
@@ -75,10 +81,24 @@ fun Application.configureSyncApi(
     clock: Clock = Clock.systemUTC(),
     budgetStore: CategoryBudgetStore = InMemoryCategoryBudgetStore(),
     ruleStore: MerchantRuleStore = InMemoryMerchantRuleStore(),
-    categoryStore: CategoryStore = InMemoryCategoryStore()
+    categoryStore: CategoryStore = InMemoryCategoryStore(),
+    parity: SyncParityDependencies = SyncParityDependencies()
 ): Unit {
+    val context: SyncContext = SyncContext(
+        repository, accountRepository, syncPin, clock, budgetStore, ruleStore, categoryStore, parity
+    )
     install(ContentNegotiation) {
         json(syncJson)
+    }
+    // ponytail: serialises versioned web writes so two tabs cannot both pass the check. A phone edit landing
+    // between check and write is still possible; move the check into a Room transaction if that ever bites.
+    val versionedWrites = Mutex()
+    intercept(ApplicationCallPipeline.Plugins) {
+        if (call.request.queryParameters[EXPECTED_VERSION_PARAM] == null) {
+            proceed()
+        } else {
+            versionedWrites.withLock { proceed() }
+        }
     }
     install(CORS) {
         allowMethod(HttpMethod.Options)
@@ -89,6 +109,7 @@ fun Application.configureSyncApi(
         allowHeader(HttpHeaders.Authorization)
         allowHeader(HttpHeaders.ContentType)
         allowCredentials = true
+        exposeHeader(HttpHeaders.ContentDisposition)
         allowHost("localhost:5173", schemes = listOf("http"))
         allowHost("127.0.0.1:5173", schemes = listOf("http"))
     }
@@ -105,8 +126,13 @@ fun Application.configureSyncApi(
             get("/health") {
                 call.respond(HttpStatusCode.OK, HealthResponse(status = "ok"))
             }
+            syncInboxRoutes(context)
+            syncAlertRoutes(context)
+            syncPayeeRoutes(context)
+            syncDataRoutes(context)
             route("/transactions") {
                 install(createSyncPinPlugin(syncPin))
+                syncSpendRoutes(context)
                 get {
                     val afterUpdatedAtEpochMs: Long =
                         call.request.queryParameters["afterUpdatedAtEpochMs"]?.toLongOrNull() ?: 0L
@@ -174,7 +200,9 @@ fun Application.configureSyncApi(
                             categoryId = categoryId,
                             note = note,
                             tags = TransactionTags.normalize(request.tags),
-                            occurredAtEpochMs = request.occurredAtEpochMs
+                            occurredAtEpochMs = request.occurredAtEpochMs,
+                            transferCounterpartyAccountId = request.transferCounterpartyAccountId
+                                ?.also { targetId -> requireValidUuid(targetId) }
                         )
                     )
                     call.respond(HttpStatusCode.Created, mapTransaction(created))
@@ -189,6 +217,7 @@ fun Application.configureSyncApi(
                         "categoryId must be at most $MAX_CATEGORY_LENGTH characters"
                     }
                     validateIncomingTimestamp(request.updatedAtEpochMs, clock)
+                    if (!call.isExpectedTransaction(repository, transactionId)) return@put
                     call.respondMutation(
                         transactionId = transactionId,
                         result = repository.updateCategoryIfNewer(
@@ -218,6 +247,7 @@ fun Application.configureSyncApi(
                         }
                     }
                     validateIncomingTimestamp(request.updatedAtEpochMs, clock)
+                    if (!call.isExpectedTransaction(repository, transactionId)) return@put
                     call.respondMutation(
                         transactionId = transactionId,
                         result = repository.updateAnnotationsIfNewer(
@@ -236,6 +266,7 @@ fun Application.configureSyncApi(
                     requireValidUuid(transactionId)
                     val request: DeleteTransactionRequest = call.receive()
                     validateIncomingTimestamp(request.updatedAtEpochMs, clock)
+                    if (!call.isExpectedTransaction(repository, transactionId)) return@delete
                     call.respondMutation(
                         transactionId = transactionId,
                         result = repository.softDeleteIfNewer(
@@ -291,6 +322,7 @@ fun Application.configureSyncApi(
             }
             route("/accounts") {
                 install(createSyncPinPlugin(syncPin))
+                syncAccountRoutes(context)
                 get {
                     val afterUpdatedAtEpochMs: Long =
                         call.request.queryParameters["afterUpdatedAtEpochMs"]?.toLongOrNull() ?: 0L
@@ -304,6 +336,10 @@ fun Application.configureSyncApi(
                         ),
                         limit = limit
                     )
+                    val notOwnIds: Set<String> = accountRepository.listActiveAccounts()
+                        .filterNot { account -> account.isOwnAccount }
+                        .map { account -> account.id }
+                        .toSet()
                     call.respond(
                         HttpStatusCode.OK,
                         SyncAccountsPageResponse(
@@ -325,7 +361,8 @@ fun Application.configureSyncApi(
                                     deletedAtEpochMs = item.deletedAtEpochMs,
                                     statementDay = item.statementDay,
                                     pointValueMilliRupees = item.pointValueMilliRupees,
-                                    utilizationTargetPercent = item.utilizationTargetPercent
+                                    utilizationTargetPercent = item.utilizationTargetPercent,
+                                    isOwnAccount = item.id !in notOwnIds
                                 )
                             },
                             nextCursor = page.nextCursor?.let { cursor ->
@@ -367,7 +404,8 @@ fun Application.configureSyncApi(
                                 creditLimitMinor = request.creditLimitMinor,
                                 rewardBaseBps = request.rewardBaseBps,
                                 isApproved = request.isApproved,
-                                statementDay = request.statementDay
+                                statementDay = request.statementDay,
+                                colorHex = request.colorHex
                             )
                         )
                     )
@@ -381,6 +419,15 @@ fun Application.configureSyncApi(
                     require(request.displayName.isNotBlank()) { "displayName must not be blank" }
                     val statementDay: Int? = statementDayEdit(body)
                     validateIncomingTimestamp(request.updatedAtEpochMs, clock)
+                    // The phone never approves a credit card without its limit.
+                    if (request.isApproved) {
+                        val current = accountRepository.listActiveAccounts().firstOrNull { it.id == accountId }
+                        require(
+                            current == null || current.isApproved ||
+                                AccountApproval.canApprove(current.kind, request.creditLimitMinor)
+                        ) { "a credit card needs a credit limit above 0" }
+                    }
+                    if (!call.isExpectedAccount(accountRepository, accountId)) return@put
                     call.respondMutation(
                         transactionId = accountId,
                         result = accountRepository.updateAccountIfNewer(
@@ -405,6 +452,7 @@ fun Application.configureSyncApi(
                     requireValidUuid(accountId)
                     val request: DeleteAccountRequest = call.receive()
                     validateIncomingTimestamp(request.updatedAtEpochMs, clock)
+                    if (!call.isExpectedAccount(accountRepository, accountId)) return@delete
                     call.respondMutation(
                         transactionId = accountId,
                         result = accountRepository.rejectAccountIfNewer(
@@ -416,6 +464,10 @@ fun Application.configureSyncApi(
             }
             route("/rewards") {
                 install(createSyncPinPlugin(syncPin))
+                post("/{id}/restore") {
+                    val restored: Boolean = accountRepository.restoreRewardEntry(call.pathUuid())
+                    call.respond(if (restored) HttpStatusCode.NoContent else HttpStatusCode.NotFound)
+                }
                 get {
                     val after: Long = call.request.queryParameters["afterUpdatedAtEpochMs"]?.toLongOrNull() ?: 0L
                     val rows = accountRepository.listRewardEntriesForSync(after)
@@ -570,8 +622,12 @@ fun Application.configureSyncApi(
                     }
                     val nowEpochMs: Long = clock.millis()
                     val seenIds: MutableSet<String> = mutableSetOf()
+                    // The payee link is phone-only data; a replace-all from the web must not drop it.
+                    val payeeByRuleId: Map<String, String?> = ruleStore.listRules()
+                        .associate { row -> row.id to row.counterpartyId }
                     val rows: List<MerchantRuleRow> = body.rules.map { item ->
-                        requireValidUuid(item.id)
+                        // Payee rules the phone creates have ids like "counterparty-<uuid>".
+                        requireValidUuid(item.id.removePrefix("counterparty-"))
                         require(seenIds.add(item.id)) { "duplicate rule id: ${item.id}" }
                         val merchantContains: String = item.merchantContains.trim()
                         require(
@@ -588,7 +644,8 @@ fun Application.configureSyncApi(
                             id = item.id,
                             merchantContains = merchantContains,
                             categoryId = categoryId,
-                            updatedAtEpochMs = nowEpochMs
+                            updatedAtEpochMs = nowEpochMs,
+                            counterpartyId = payeeByRuleId[item.id]
                         )
                     }
                     ruleStore.replaceRules(rows)
@@ -658,6 +715,7 @@ fun Application.configureSyncApi(
             }
             route("/imports") {
                 install(createSyncPinPlugin(syncPin))
+                syncLedgerImportRoute(context)
                 post("/statements") {
                     val body: StatementImportBody = call.receive()
                     val allowedImportBanks: Set<String> = setOf("SBI", "HDFC", "SLICE")
@@ -748,6 +806,7 @@ fun Application.configureSyncApi(
             }
             route("/statements") {
                 install(createSyncPinPlugin(syncPin))
+                syncBillRoutes(context)
                 get {
                     val afterUpdatedAtEpochMs: Long =
                         call.request.queryParameters["afterUpdatedAtEpochMs"]?.toLongOrNull() ?: 0L
@@ -761,6 +820,9 @@ fun Application.configureSyncApi(
                         ),
                         limit = limit
                     )
+                    val linkedSums: Map<String, Long> = accountRepository.observeLinkedStatementSums().first()
+                    val handPayments: Map<String, List<HandPayment>> =
+                        accountRepository.observeHandPayments().first().groupBy { hand -> hand.statementId }
                     call.respond(
                         HttpStatusCode.OK,
                         SyncStatementsPageResponse(
@@ -780,7 +842,13 @@ fun Application.configureSyncApi(
                                         nowEpochMs = clock.millis()
                                     ),
                                     updatedAtEpochMs = item.updatedAtEpochMs,
-                                    deletedAtEpochMs = item.deletedAtEpochMs
+                                    deletedAtEpochMs = item.deletedAtEpochMs,
+                                    linkedMinor = linkedSums[item.id] ?: 0L,
+                                    handPayments = handPayments[item.id].orEmpty().map { hand ->
+                                        SyncHandPaymentResponse(
+                                            hand.id, hand.amountMinor, hand.recordedAtEpochMs, hand.matchedMinor
+                                        )
+                                    }
                                 )
                             },
                             nextCursor = page.nextCursor?.let { cursor ->
@@ -802,6 +870,11 @@ fun Application.configureSyncApi(
                         "status must be OPEN, PARTIAL, OVERDUE, or PAID"
                     }
                     validateIncomingTimestamp(request.updatedAtEpochMs, clock)
+                    if (call.request.queryParameters[EXPECTED_VERSION_PARAM] != null) {
+                        val current: Long? = accountRepository.observeStatements().first()
+                            .firstOrNull { it.id == statementId }?.updatedAtEpochMs
+                        if (!call.isExpectedVersion(statementId, current)) return@put
+                    }
                     call.respondMutation(
                         transactionId = statementId,
                         result = accountRepository.updateStatementPaymentIfNewer(
@@ -847,7 +920,15 @@ private fun hasDashboardIndex(): Boolean {
     return HealthResponse::class.java.classLoader?.getResource("dashboard/index.html") != null
 }
 
-private fun createSyncPinPlugin(syncPin: SyncPin) = createRouteScopedPlugin(name = "SyncPinAuth") {
+internal fun validCategoryId(raw: String?): String? {
+    val categoryId: String? = raw?.trim()?.ifBlank { null }
+    require(categoryId == null || categoryId.length <= MAX_CATEGORY_LENGTH) {
+        "categoryId must be at most $MAX_CATEGORY_LENGTH characters"
+    }
+    return categoryId
+}
+
+internal fun createSyncPinPlugin(syncPin: SyncPin) = createRouteScopedPlugin(name = "SyncPinAuth") {
     onCall { call ->
         val authorization: String? = call.request.headers[HttpHeaders.Authorization]
         val token: String? = authorization
@@ -868,6 +949,19 @@ private fun createSyncPinPlugin(syncPin: SyncPin) = createRouteScopedPlugin(name
             }
         }
     }
+}
+
+private suspend fun ApplicationCall.isExpectedTransaction(
+    repository: TransactionInboxRepository,
+    id: String
+): Boolean {
+    if (request.queryParameters[EXPECTED_VERSION_PARAM] == null) return true
+    return isExpectedVersion(id, repository.findTransaction(id)?.updatedAtEpochMs)
+}
+
+private suspend fun ApplicationCall.isExpectedAccount(accounts: AccountRepository, id: String): Boolean {
+    if (request.queryParameters[EXPECTED_VERSION_PARAM] == null) return true
+    return isExpectedVersion(id, accounts.listActiveAccounts().firstOrNull { it.id == id }?.updatedAtEpochMs)
 }
 
 private suspend fun ApplicationCall.respondMutation(
@@ -936,13 +1030,13 @@ private fun LedgerCategory.toSyncResponse(): SyncLedgerCategoryResponse {
     )
 }
 
-private fun requireValidUuid(value: String): Unit {
+internal fun requireValidUuid(value: String): Unit {
     runCatching { UUID.fromString(value) }.getOrElse {
         throw IllegalArgumentException("id must be a UUID")
     }
 }
 
-private fun validateIncomingTimestamp(updatedAtEpochMs: Long, clock: Clock): Unit {
+internal fun validateIncomingTimestamp(updatedAtEpochMs: Long, clock: Clock): Unit {
     require(updatedAtEpochMs > 0L) { "updatedAtEpochMs must be > 0" }
     val maxAllowed: Long = clock.millis() + MAX_FUTURE_SKEW_MS
     require(updatedAtEpochMs <= maxAllowed) { "updatedAtEpochMs is too far in the future" }

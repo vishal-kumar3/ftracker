@@ -22,6 +22,8 @@ interface CounterpartyDao {
     suspend fun insertIdentifier(identifier: CounterpartyIdentifierEntity): Long
     @Query("SELECT * FROM counterparties WHERE id = :id AND deletedAtEpochMs IS NULL LIMIT 1")
     suspend fun findCounterparty(id: String): CounterpartyEntity?
+    @Query("SELECT * FROM counterparties WHERE id = :id LIMIT 1")
+    suspend fun findCounterpartyAnyState(id: String): CounterpartyEntity?
     @Query("""
         SELECT c.* FROM counterparties c
         JOIN counterparty_identifiers i ON i.counterpartyId = c.id

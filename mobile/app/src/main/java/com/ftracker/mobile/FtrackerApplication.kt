@@ -9,6 +9,9 @@ import com.ftracker.mobile.core.network.InMemorySyncSessionStore
 import com.ftracker.mobile.core.network.KtorSyncServer
 import com.ftracker.mobile.core.network.NsdServiceRegistrar
 import com.ftracker.mobile.core.network.SyncPin
+import com.ftracker.mobile.core.network.SyncParityDependencies
+import com.ftracker.mobile.core.network.SyncPhoneSettings
+import com.ftracker.mobile.feature.accounts.reminders.ReminderPreferences
 import com.ftracker.mobile.core.network.SyncSessionStore
 import com.ftracker.mobile.core.network.WifiAddressResolver
 import com.ftracker.mobile.feature.accounts.data.RoomAccountRepository
@@ -101,8 +104,23 @@ class FtrackerApplication : Application() {
             budgetStore = categoryBudgetStore,
             ruleStore = merchantRuleStore,
             categoryStore = categoryStore,
-            clock = Clock.systemUTC()
+            clock = Clock.systemUTC(),
+            parity = SyncParityDependencies(
+                counterparties = counterpartyRepository,
+                settings = syncPhoneSettings(),
+                categoryUsage = categoryUsageSource,
+                unlinkedVpas = { pickerOptionsRepository.unlinkedVpas() }
+            )
         )
+    }
+
+    private fun syncPhoneSettings(): SyncPhoneSettings = object : SyncPhoneSettings {
+        override var isFamiliarAutoFileEnabled: Boolean
+            get() = AutoFilePreferences(this@FtrackerApplication).isFamiliarAutoFileEnabled()
+            set(value) = AutoFilePreferences(this@FtrackerApplication).setFamiliarAutoFileEnabled(value)
+        override var areDueRemindersEnabled: Boolean
+            get() = ReminderPreferences(this@FtrackerApplication).areDueRemindersEnabled()
+            set(value) = ReminderPreferences(this@FtrackerApplication).setDueRemindersEnabled(value)
     }
     val applicationScope: CoroutineScope = CoroutineScope(
         SupervisorJob() + Dispatchers.IO + CoroutineExceptionHandler { _, throwable ->

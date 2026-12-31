@@ -1,8 +1,8 @@
 # Ftracker dashboard
 
-Svelte 5 + Vite SPA that talks to the phone Sync Mode API. The phone remains the source of truth; this app is a dense local workspace for overview, review, ledger, cards, budgets, and rules.
+Svelte 5 + Vite SPA that talks to the phone's Sync Mode API. The phone remains the source of truth. The web does everything the phone screens do; only these stay on the phone: notification access, battery settings, Sync start/stop/PIN, theme, and the Inbox layout preference.
 
-Design: [docs/design-tokens.md](../docs/design-tokens.md), [.cursor/rules/design-tokens.mdc](../.cursor/rules/design-tokens.mdc), and the [Figma file](https://www.figma.com/design/OCEPKwkGXRPi5mPAiamgTD). Plan vs shipped (including dashboard-only budgets/rules and import coverage) is [docs/canvases/plan-implementation-gaps.canvas.tsx](../docs/canvases/plan-implementation-gaps.canvas.tsx). This README explains **how the renovated UI is implemented**.
+Design: [docs/design-tokens.md](../docs/design-tokens.md), [.claude/rules/design-tokens.md](../.claude/rules/design-tokens.md), and the [Figma file](https://www.figma.com/design/OCEPKwkGXRPi5mPAiamgTD). Conventions and layout: [AGENTS.md](AGENTS.md). API: [mobile/docs/local_sync.md](../mobile/docs/local_sync.md).
 
 ## Dev
 
@@ -14,374 +14,58 @@ npm install
 npm run dev
 ```
 
-Open `http://localhost:5173`, enter the phone Sync URL + PIN.
+Open `http://localhost:5173` and enter the phone Sync URL + PIN. Same-origin: after `npm run build` and an Android assemble (which copies `web/dist`), open `http://PHONE_IP:8080/` while Sync Mode is running.
 
-Same-origin (after `npm run build` and an Android assemble that copies `web/dist`): open `http://PHONE_IP:8080/` while Sync Mode is running.
-
-## Scripts
-
-- `npm run dev` — Vite on `:5173` (CORS allowed on the phone)
-- `npm run build` — output to `dist/` (packaged into the Android APK)
-- `npm test` — analytics, account setup, card metrics, money, category catalog fallback
-- `npm run check` — `svelte-check`
-
----
-
-## Spend semantics
-
-Overview metrics use the phone's ledger rules: reviewed debit spend excludes repayment, bill-payment, and `isPossibleDuplicate` rows; refund and cashback credits offset spend. Possible duplicates are also excluded from category burns, budgets, top merchants, and the six-month chart until the user approves one as a new spend, which clears `isPossibleDuplicate`. The Overview reports the count and amount excluded. The Overview comparison card ("₹X more than {period}", top 3 category and merchant causes, day counts and per-day when lengths differ, "Counts reviewed spends only") has its own account, period, and comparison pickers, saved in `localStorage` (`ftracker.overview.spendChoice`) and never synced from the phone. It defaults to all accounts (Combined scope); picking one account filters rows by `accountId`. **Several accounts** checkboxes pick a selected set of two or more approved accounts; the boxes always mirror the current scope (one ticked for a one-account scope, none for all accounts). Combined still includes cash and unapproved-account rows; Selected keeps only those accounts and drops cash. Selected defaults to this calendar month (no mixed card cycles). A credit card with a known statement day (`analytics/cardCycles.ts` `statementDayOf`: user-set day, else the latest statement date) adds This cycle / Last cycle and defaults to This cycle. In Combined scope it also lists each card's current cycle (spend so far, days left, and the last bill only when a statement exists); cards with no statement day get a note to set it on the phone. A "What changed" list above the bridge shows up to 5 insights (change with its top merchant, one-offs, a budget category over or ahead of pace in Combined scope, the first overdue or due-soon card bill in scope, new habits, an upcoming recurring merchant), each expanding to its transactions with a category picker and a correction button (a recurring insight also offers "Not recurring", which tags the newest of its rows `not_recurring` so the merchant stops showing as recurring; both use the store's Undo toast); a card bill links to card detail instead. Budget pace uses the same budgets as the Overview burn table (prorated by days ÷ 30 outside a calendar month): the browser copy, refreshed from the phone when the Budgets view opens, so it can lag the phone until then. Category causes are gross, merchant causes net, and the numbers match the phone for the same choice (shared fixture `src/lib/analytics/spendComparison.fixture.json`). Category shares use positive spend buckets so they sum to 100%, while a negative budget remainder is displayed as an amount **over**.
-
-## Architecture
-
-```text
-ConnectForm ──connect──► App shell
-                           │
-                           ├─ hash router (router.ts)
-                           ├─ ledger store (ledger.svelte.ts) — rows, accounts, statements, categories
-                           └─ views
-                                Overview → cards + burn + charts + recent
-                                Review   → pending categories (grouped by account)
-                                Ledger   → search/filter + categorize/delete
-                                Counterparties → read-only name/identifier view
-                                Cards    → stack tiles + due timeline
-                                Card     → same tile summary + activity/settings
-                                Budgets  → phone Room caps (localStorage cache)
-                                Rules    → phone Room merchant → category (localStorage cache)
-```
-
-| Layer | Role | Primary files |
-| --- | --- | --- |
-| Shell | Nav, session, loading, titles | `src/App.svelte` |
-| Tokens | Shared visual language | `src/app.css` |
-| Router | Hash routes only | `src/lib/router.ts` |
-| Store | Sync pull/push, category catalog, toasts, deletes | `src/lib/store/ledger.svelte.ts` |
-| Analytics | Spend, dues, card metrics | `src/lib/analytics/*` |
-| Views | One screen each | `src/lib/components/*View.svelte` |
-
-**Pagination and grids:** Long lists use client-side pagination (`src/lib/ui/paginate.ts` + `PaginationBar`): Ledger / card activity 25, Review 15 per account group, Due timeline 10 per group, Rules 20. Card/form/insight layouts use overflow-safe `.responsive-grid` (`minmax(min(100%, …), 1fr)`) so columns wrap instead of crowding or overflowing. Overview recent stays capped at 8.
-
----
-
-## Redesign components (`ds/`)
-
-`src/lib/components/ds/` is the 2026 component set (button, amount, transaction row, triage card, account tile, budget bar, toast, and the rest). It uses `app.css` tokens and `--comp-*` sizes only. Existing screens do not import it yet.
-
-`gallery.html` is a Vite-only page (`npm run dev`, then `/gallery.html`) with synthetic rows such as Zomato and AXIS ••1234. It is not emitted into `dist/`, so the phone never serves it.
-
-## Shared design system
-
-All screens share tokens and primitives from `app.css` so headers, panels, buttons, and tables do not invent one-off styling.
-
-```1:25:web/src/app.css
-:root {
-  --brand-primary: #315c72;
-  --brand-on-primary: #ffffff;
-  --brand-secondary: #52616a;
-  --brand-surface: #f4f7f8;
-  --brand-on-surface: #191c1e;
-  --brand-surface-elevated: #ffffff;
-  --brand-surface-variant: #dce4e8;
-  --brand-on-surface-variant: #40484d;
-  --space: 8px;
-  --radius: 6px;
-  --nav-width: 14rem;
-  --content-max: 72rem;
-  --page-pad-x: calc(var(--space) * 4);
-  --page-pad-y: calc(var(--space) * 3);
-  --font: "IBM Plex Sans", "Segoe UI", sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
-  --border: color-mix(in srgb, var(--brand-on-surface) 12%, transparent);
-  --border-strong: color-mix(in srgb, var(--brand-on-surface) 22%, transparent);
-  --danger: #8c1d18;
-  --warning: #8a5a00;
-  --success: #1b5e20;
-  --ease: 160ms ease;
-  --shadow-soft: 0 1px 0 color-mix(in srgb, var(--brand-on-surface) 6%, transparent);
-}
-```
-
-**Why this shape**
-
-- Surface / elevated / variant create a 3-tier luminance stack without decorative cards everywhere.
-- `--ease` (~160ms) is the only intentional motion budget; `prefers-reduced-motion` collapses transitions.
-- Shared classes: `.page`, `.page-header`, `.panel`, `.field`, `.control`, `.btn-*`, `.chip`, `.data-table`, `.section-title`.
-
-Page titles use one small component so every view has the same hierarchy:
-
-```1:25:web/src/lib/components/PageHeader.svelte
-<script lang="ts">
-  import type { Snippet } from "svelte";
-
-  type Props = {
-    title: string;
-    description?: string;
-    actions?: Snippet;
-  };
-
-  let { title, description, actions }: Props = $props();
-</script>
-
-<header class="page-header">
-  <div class="copy">
-    <h1>{title}</h1>
-    {#if description}
-      <p class="desc">{description}</p>
-    {/if}
-  </div>
-  {#if actions}
-    <div class="actions">
-      {@render actions()}
-    </div>
-  {/if}
-</header>
-```
-
----
-
-## Shell and navigation
-
-Routes are hash-based so the SPA works from the phone’s Sync Mode HTTP server without a history API server.
-
-```1:35:web/src/lib/router.ts
-export type Route =
-  | { name: "overview" }
-  | { name: "review" }
-  | { name: "ledger" }
-  | { name: "cards" }
-  | { name: "card"; accountId: string }
-  | { name: "budgets" }
-  | { name: "rules" };
-
-export function parseHash(hash: string): Route {
-  const raw: string = hash.replace(/^#\/?/, "").replace(/\/$/, "");
-  const parts: string[] = raw === "" ? [] : raw.split("/");
-  if (parts.length === 0 || parts[0] === "overview") {
-    return { name: "overview" };
-  }
-  if (parts[0] === "review") {
-    return { name: "review" };
-  }
-  if (parts[0] === "ledger") {
-    return { name: "ledger" };
-  }
-  // ...
-```
-
-Nav is grouped into **Work** (Overview, Review, Ledger) and **Manage** (Cards, Budgets, Rules). Review and Cards show badge counts from the ledger store.
-
-```27:46:web/src/App.svelte
-  const navGroups: NavGroup[] = [
-    {
-      id: "work",
-      label: "Work",
-      items: [
-        { name: "overview", label: "Overview", href: hrefFor({ name: "overview" }) },
-        { name: "review", label: "Review", href: hrefFor({ name: "review" }) },
-        { name: "ledger", label: "Ledger", href: hrefFor({ name: "ledger" }) },
-      ],
-    },
-    {
-      id: "manage",
-      label: "Manage",
-      items: [
-        { name: "cards", label: "Cards", href: hrefFor({ name: "cards" }) },
-        { name: "budgets", label: "Budgets", href: hrefFor({ name: "budgets" }) },
-        { name: "rules", label: "Rules", href: hrefFor({ name: "rules" }) },
-      ],
-    },
-  ];
-```
-
-Shell behaviors worth knowing:
-
-| Behavior | Implementation |
+| Script | Does |
 | --- | --- |
-| Desktop sidebar | Sticky aside; content capped at `--content-max` |
-| Mobile drawer | Top bar + slide-over nav + scrim; Escape / route change closes it |
-| Body scroll lock | `document.body.style.overflow` while drawer open |
-| Document title | `$effect` sets `Overview · Ftracker`, etc. |
-| Refresh feedback | Thin top progress strip while `ledger.isLoading` |
-| Skip link | `.skip-link` jumps to `#main-content` |
+| `npm run dev` | Vite on `:5173` (CORS allowed on the phone) |
+| `npm run build` | Writes `dist/`, packaged into the APK |
+| `npm test` | Vitest: analytics, parsers, write actions, parity fixtures |
+| `npm run check` | `svelte-check` |
 
----
+## Screens
 
-## Overview hierarchy
-
-Overview answers “what happened / what needs a decision” before analytics. Filters are shared with Ledger (same tab). Order:
-
-1. Shared `FilterBar` (accounts, date range / month preset, merchants, category, search)
-2. `PeriodSummary` — debit / credit / net totals, prior-period compare, top merchants
-3. Period spend hero (vs budget when the range is the current calendar month)
-4. Needs-approval CTA
-5. Needs attention (dues + budget exceptions)
-6. Card dashboard (`OverviewCards`, scoped to selected accounts when any are chosen)
-7. Category burn table (scoped to filtered accounts + period)
-8. Charts (6-month trend uses the filtered account/merchant set)
-9. Matching transactions → Ledger
-
-Default with no dates selected: current calendar month. Choosing From/To (or a month preset) drives totals and the equal-length prior-period comparison.
-
-Charts always ship a text takeaway plus an accessible `.data-table` alternative (finance UI rule: charts answer one question and are not color-only).
-
----
-
-## Card metrics and tiles
-
-Card limit / usage / billing is computed once in analytics, then rendered by a shared tile on Overview, Cards, and Card detail (`asLink={false}` on detail).
-
-**Usage / available:** prefer the latest non-deleted txn `availableBalanceMinor` when present; otherwise `used = max(open-statement outstanding, max(0, net DEBIT − CREDIT))`, then `available = max(0, limit − used)`. Outstanding on the tile stays the statement bill (`totalDue − paid`), not the running balance.
-
-```4:14:web/src/lib/analytics/cardMetrics.ts
-export type CardStackRow = {
-  account: SyncAccount;
-  outstandingMinor: number | null;
-  availableMinor: number | null;
-  utilizationPct: number | null;
-  nextDueEpochMs: number | null;
-  nextDueStatus: string | null;
-  statementDateEpochMs: number | null;
-  spendMtdMinor: number;
-  estimatedRewardsMtdMinor: number;
-};
-```
-
-Overview sorts cards by attention so overdue / high utilization appear first:
-
-```153:180:web/src/lib/analytics/cardMetrics.ts
-/** Overdue / high usage first so Overview surfaces decisions before quiet cards. */
-export function compareCardAttention(a: CardStackRow, b: CardStackRow): number {
-  const rank = (row: CardStackRow): number => {
-    if (row.nextDueStatus === "OVERDUE") {
-      return 0;
-    }
-    if (row.utilizationPct !== null && row.utilizationPct >= 90) {
-      return 1;
-    }
-    if (row.nextDueStatus === "OPEN" || row.nextDueStatus === "PARTIAL") {
-      return 2;
-    }
-    if (row.utilizationPct !== null && row.utilizationPct >= 70) {
-      return 3;
-    }
-    return 4;
-  };
-  // then earlier due date, then display name
-```
-
-The tile surfaces the fields users asked for on Overview: ending digits, limit, outstanding, available, usage %, MTD spend, billed date, due date:
-
-```49:97:web/src/lib/components/CardStackTile.svelte
-  <dl class="metrics">
-    {#if isCredit && row.account.creditLimitMinor !== null}
-      <div>
-        <dt>Limit</dt>
-        <dd class="tabular">{formatInrMajor(row.account.creditLimitMinor)}</dd>
-      </div>
-    {/if}
-    {#if row.outstandingMinor !== null}
-      <div>
-        <dt>Outstanding</dt>
-        <dd class="tabular">{formatInrMajor(row.outstandingMinor)}</dd>
-      </div>
-    {/if}
-    <!-- Available, Usage %, Spend MTD, Billed, Due -->
-  </dl>
-```
-
-Utilization color is paired with the numeric percent (never color alone). Thresholds: warn ≥ 70%, over ≥ 90%.
-
-On Cards, stack comes **before** the due timeline so limit/usage remains the primary glance; dues are the next action surface.
-
----
-
-## Dashboard / Ledger filtering
-
-`FilterBar` is shared by Overview and Ledger (`src/lib/store/dashboardFilters.svelte.ts`, key `ftracker.dashboard.filters`). Search-first: sticky while scrolling, result count, removable chips, Clear all, and `/` focuses search.
-
-| Control | Behavior |
+| Screen | What it does |
 | --- | --- |
-| Search | Merchant, reference, bank, digits, and `descriptionRaw` |
-| Month preset | Writes From/To for that calendar month (or clears for custom/all) |
-| From / To | Inclusive calendar days; empty side is open-ended |
-| Accounts | Multi-select checkboxes (empty = all) |
-| Merchants / names | Multi-select from distinct ledger merchant names |
-| Category | Single select from the phone catalog (`catalogOptions(ledger.categories)`; custom categories show their emoji before the label), or Uncategorized only |
+| Home | Next card bill, needs you, what changed, this month by category, recent |
+| Inbox | Card review and list; approve, discard, edit, undo; possible duplicates (the matching row is shown; "Two spends" or "Same spend"); name a UPI ID, or "This is me"; new category; teach unreadable alerts ("Approve and remember"); bulk actions; `?` lists shortcuts. The rail and tab badge shows how many wait |
+| Add a spend | Spent, received (friend paid back, refund, income) or moved between own accounts; date, channel, note, tags |
+| Spends | Day-grouped list, search and filters, edit panel, bulk category / kind of money / delete with Undo, needs-a-category queue ("Remember this merchant" saves a rule on the phone) |
+| Month | Period, comparison and account scope (Compare); category and merchant causes, insights with corrections, running total, card cycles; budgets; the "adds up" bridge |
+| Accounts | Cards and banks, approve, edit, merge, bills and payments, reward points, account activity (open a row to edit or delete) |
+| Import | Statement PDF parsed in the browser |
+| Organise | Budgets (with usual spend), rules, categories, merchants |
+| Settings | Auto-file and bill reminders, CSV export (masked or full) and import, disconnect |
 
-Pure helpers live in `src/lib/analytics/dashboardFilters.ts` (`applyDashboardFilters`, `sumPeriodTotals`, `topMerchantsByDebit`, `previousEqualRange`). Legacy `ftracker.ledger.filters` shapes (single `accountFilter` / `monthFilter`) are migrated on read.
+## How writes work
 
-Ledger also shows `PeriodSummary` for the filtered set. Rows expand **Raw notification / statement** when `descriptionRaw` is present (requires a phone build that syncs the field).
+- Every change to an existing row names the version it was made from (`expectedUpdatedAtEpochMs`, added by `send` in `api/syncClient.ts`). If the phone's row moved on, the phone answers 409, the web reloads, and nothing is overwritten unless the user picks **Save mine**.
+- An open edit form refills when its row changes.
+- Page shortcuts do nothing while a modal panel or dialog is open.
+- Bulk "kind of money" touches only rows of the matching type, so refunds keep their tag.
 
-Empty states are contextual: active filters → **Clear filters**; no rows at all → **Refresh**.
+## Month and comparison
 
----
+Month follows a saved choice (`localStorage` `ftracker.overview.spendChoice`, never synced): scope (all with cash, one account, or several), period (month, last 30 days, card cycle, custom), comparison (previous, last year, average of 3, custom), same days so far, and hide investments. A month opened by URL (`#/ledger/month/2026-10`) replaces the period only. Numbers match the phone for the same choice (`analytics/spendComparison.fixture.json`). Budgets are monthly and count every account. Category causes are gross, merchant causes net.
 
-## Review
+## Spend rules
 
-Pending uncategorized rows from approved cards are grouped by account so categorization work stays card-scoped. Pickers use the synced catalog (`GET /api/v1/categories`); there is no create-category UI on the dashboard. Apply merchant rules stays a header action. Empty state routes to Cards when setup is incomplete.
+Reviewed debits, minus reviewed refund, cashback and split-payback credits. Own transfers, card bill payments and possible duplicates are left out. See `analytics/aggregates.ts` (`spendKindOf`) and the parity fixtures shared with Kotlin.
 
-Merchant rules (`src/lib/rules/merchantRules.ts`) run on connect/refresh and from Review’s Apply action. When Sync is connected, phone Room is the source of truth; `localStorage` is a cache.
+## Accounts, bills and rewards
 
----
-
-## Due timeline and payments
-
-Cards / card detail use `DueTimeline`, backed by `buildDueTimeline` (Overdue / Due soon / Later / Paid). Mark paid calls `PUT /api/v1/statements/{id}/payment` on the phone — it records status only and does not pay banks.
-
-Rows emphasize outstanding amount first, then date-only due metadata.
-
-## Rewards
-
-Credit card detail has a **Rewards** block (`RewardsBlock.svelte`). Its period is this card cycle when the statement day is known ("Rewards · this cycle 5 Nov–4 Dec"), otherwise the IST calendar month ("Rewards · this month"). It shows an estimated return rate (cashback credits + earned points × value per point, over eligible spend from `spendKindOf`), earned / redeemed / expired points in the period, and the points balance (latest statement-balance snapshot plus later entries). Points without a value per point are left out of the rate and said so. Users can set the value per point (rupees, up to 3 decimals; blank clears), add an entry (Earned / Redeemed / Expired / Statement balance), and delete one after a confirm. Cards lists one combined line for the IST month across live approved credit cards; points are never summed across cards.
-
-When the card has an imported statement, the block also shows a **Last statement** line for the latest one: the cost of the card (interest + fees + GST that the statement prints) beside what it gave back (statement cashback + points earned × value per point), each part saying "Not shown" when Ftracker did not find it on the statement (some fee lines are not read yet, so the cost may be higher). The statement cashback here is separate from the return rate above, which counts cashback rows, so nothing is counted twice. The Import page sends a card statement's rewards with the import only when it goes into a credit card and both period dates were read (`rewardsToSave`), so these figures are saved on the phone and points earned become one Earned entry; the preview says whether they will be saved.
-
-Math lives in `analytics/cardMetrics.ts` (`cardRewards`, `combineRewards`, `rewardsPeriod`, `combinedRewardsThisMonth`, `statementCost`, `latestStatementSummary`) and mirrors the phone's `RewardsSummary` and `StatementSummaries`; both read `analytics/rewards.fixture.json`.
-
-Endpoints (PIN-guarded): `GET /api/v1/rewards?afterUpdatedAtEpochMs=0` (includes tombstones; 404 on older phones reads as none), `GET /api/v1/rewards/statements` (saved statement summaries; 404 reads as none), `POST /api/v1/rewards`, `DELETE /api/v1/rewards/{id}`, `PUT /api/v1/rewards/value/{accountId}` (`{ pointValueMilliRupees }`, ₹0.25 = 250, null clears). Accounts carry `pointValueMilliRupees`. These are records the user enters; Ftracker does not read a bank's points balance.
-
----
+- Available / utilization prefer the latest `availableBalanceMinor`; otherwise the formula in `analytics/cardMetrics.ts`. No invented bank balances.
+- Payments record status on the phone only; nothing pays a bank. Writes go through `lib/accounts/accountActions.ts`.
+- Rewards are records the user enters or a statement printed. The return rate, costs and periods are in `cardMetrics.ts` (`cardRewards`, `combineRewards`, `rewardsPeriod`, `statementCost`) and mirror the phone's `RewardsSummary`; both read `analytics/rewards.fixture.json`. Points without a value per point are left out of the rate and said so.
+- The Import page sends a card statement's rewards only when it goes into a credit card and both period dates were read.
 
 ## Connect session
 
-`ConnectForm` stores the last Sync URL in `localStorage` (`ftracker.sync.baseUrl`) so reconnects are faster. PIN is never persisted.
+`ConnectView` keeps the last Sync URL in `localStorage` (`ftracker.sync.baseUrl`). The PIN is never persisted. One notice per failure: wrong PIN, locked for 30 s, phone unreachable, sharing stopped.
 
----
+## Product constraints
 
-## Money and timestamps
-
-| Helper | Use |
-| --- | --- |
-| `formatInrMajor` | Absolute ₹ display |
-| `formatInrFromMinor` | Signed amount with type |
-| `formatDateOnly` | Due / billed dates |
-| `formatOccurredCompact` | List timestamps (omit year in current year) |
-| `formatOccurredAt` | Full audit timestamp when needed |
-
-Tabular numerals use `.tabular` / IBM Plex Mono.
-
----
-
-## Tests
-
-`npm test` covers pure logic that backs the UI:
-
-- `aggregates` — spend / burn / projections
-- `cardMetrics` — limit, usage, attention sort
-- `dueTimeline` — grouping windows
-- `ledgerSearch` — search needles
-- `accountSetup` — needs-approval rules
-- `format/money` — compact timestamps
-- `categories` — `catalogOptions` fallback to built-in ids when the phone catalog is empty; custom emoji prefixes labels (`labelCategory`)
-
-UI structure is enforced by shared CSS + component reuse rather than snapshot tests.
-
----
-
-## Product constraints (do not regress)
-
-- Phone is source of truth; web never invents live bank balances.
-- Category dropdowns use the phone catalog (`GET /api/v1/categories`); do not add a dashboard create-category UI.
-- Mark paid / sync mutations must remain undoable or clearly labeled.
+- Phone is the source of truth.
+- Reversible changes offer Undo; irreversible ones (clear Inbox, full export) confirm first.
+- Charts need a text takeaway and a table or list alternative. Color is never the only signal.
 - Motion stays subtle; honor `prefers-reduced-motion`.
-- Charts need takeaway text + table/list alternative.
-- Color for income/expense/usage must pair with text or icon.
