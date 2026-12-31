@@ -43,7 +43,7 @@ export class SyncApiError extends Error {
   }
 }
 
-async function request<T>(session: Session, path: string, init: RequestInit = {}): Promise<T> {
+export async function request<T>(session: Session, path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers);
   headers.set("Authorization", `Bearer ${session.pin}`);
   if (init.body !== undefined) {
