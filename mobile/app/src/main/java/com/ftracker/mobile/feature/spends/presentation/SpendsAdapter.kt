@@ -8,6 +8,7 @@ import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.ftracker.mobile.R
 import com.ftracker.mobile.core.ui.MoneyFormats
+import com.ftracker.mobile.core.ui.components.TransactionKind
 import com.ftracker.mobile.core.ui.components.TransactionRowModel
 import com.ftracker.mobile.databinding.ItemSpendsSectionBinding
 import com.ftracker.mobile.databinding.ItemSpendsRowBinding
@@ -17,6 +18,7 @@ import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
 import com.ftracker.mobile.feature.transactions.domain.LedgerCategories
 import com.ftracker.mobile.feature.transactions.domain.LedgerCategory
 import com.ftracker.mobile.feature.transactions.presentation.LedgerItems
+import com.ftracker.mobile.feature.transactions.presentation.OwnTransfers
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -90,14 +92,16 @@ class SpendsAdapter(
                 val categoryLabel: String = category?.label
                     ?: row.categoryId?.let { id -> LedgerCategories.label(id) }
                     ?: context.getString(R.string.spends_choose_category)
+                val cashLabel: String = context.getString(R.string.spends_cash)
+                val isNameless: Boolean = item.merchantName.isNullOrBlank() && item.accountDisplayName == null
                 val summary: List<String> = listOfNotNull(
                     categoryLabel,
-                    item.accountDisplayName ?: if (row.accountId == null) context.getString(R.string.spends_cash) else null,
+                    item.accountDisplayName ?: if (row.accountId == null) cashLabel else null,
                     context.getString(R.string.spends_auto_approved).takeIf {
                         item.tags.contains(com.ftracker.mobile.feature.transactions.domain.FamiliarSpendAutoApprove.AUTO_FILED_TAG)
                     }
                 )
-                val model: TransactionRowModel = HomeUiModels.recentRow(
+                val baseModel: TransactionRowModel = HomeUiModels.recentRow(
                     item = item,
                     categoryLabel = categoryLabel,
                     dateLabel = "",
@@ -107,7 +111,24 @@ class SpendsAdapter(
                     unparsedAmountLabel = context.getString(R.string.home_unparsed_amount),
                     categoryEmoji = category?.emoji.takeUnless { category?.isBuiltIn == true },
                     autoFiledLabel = context.getString(R.string.spends_auto_approved)
-                ).copy(subtitle = summary.joinToString(", "))
+                )
+                val model: TransactionRowModel = when {
+                    OwnTransfers.isTransfer(row) -> {
+                        val counterpartyName: String? = item.transferCounterpartyAccountId?.let { id ->
+                            accounts.firstOrNull { account -> account.id == id }?.displayName
+                        }
+                        baseModel.copy(
+                            title = OwnTransfers.title(context, item.accountDisplayName, counterpartyName),
+                            subtitle = context.getString(R.string.transfer_not_counted),
+                            kind = TransactionKind.TRANSFER
+                        )
+                    }
+                    isNameless && row.accountId == null -> baseModel.copy(
+                        title = cashLabel,
+                        subtitle = summary.filterNot { label -> label == cashLabel }.joinToString(", ")
+                    )
+                    else -> baseModel.copy(subtitle = summary.joinToString(", "))
+                }
                 rowBinding.spendsRow.bind(model)
                 rowBinding.spendsRow.setOnClickListener { onItemClick(row) }
                 binding.spendsSectionRows.addView(rowBinding.root)

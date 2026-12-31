@@ -35,7 +35,15 @@
     <string name="spends_kind_moved">Moved</string>
     <string name="spends_kind_investment">Investment</string>
     <string name="spends_more_categories">More</string>
-    <string name="spends_filter_show">%1$d spends, %2$s</string>
+    <plurals name="spends_filter_show">
+        <item quantity="one">%1$d entry, %2$s</item>
+        <item quantity="other">%1$d entries, %2$s</item>
+    </plurals>
+    <plurals name="spends_subtitle_search_transfers">
+        <item quantity="one">%1$d found · transfer, not counted</item>
+        <item quantity="other">%1$d found · transfers, not counted</item>
+    </plurals>
+    <string name="spends_subtitle_search_not_counted">%1$d found · not counted as spend</string>
     <string name="spends_filter_apply">Show %1$s</string>
     <string name="spends_choose_category">Choose a category</string>
     <string name="spends_auto_approved">auto-approved</string>

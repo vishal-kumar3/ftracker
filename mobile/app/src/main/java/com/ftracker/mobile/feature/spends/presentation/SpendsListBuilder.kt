@@ -8,6 +8,7 @@ import com.ftracker.mobile.feature.insights.domain.SpendPeriod
 import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
 import com.ftracker.mobile.feature.transactions.domain.LedgerCategory
 import com.ftracker.mobile.feature.transactions.domain.TransactionTags
+import com.ftracker.mobile.feature.transactions.presentation.OwnTransfers
 import java.time.LocalDate
 import java.time.YearMonth
 
@@ -44,8 +45,19 @@ data class SpendsListResult(
     val sections: List<SpendsSection>,
     val monthsWithRows: List<YearMonth>,
     val rowCount: Int,
-    val spendMinor: Long
-)
+    val spendMinor: Long,
+    val transferRowCount: Int = 0
+) {
+    /** Which search subtitle to show: a spend total, only transfers matched, or rows that count as nothing. */
+    val searchSummary: SpendsSearchSummary
+        get() = when {
+            spendMinor > 0L || rowCount == 0 -> SpendsSearchSummary.SPEND
+            transferRowCount == rowCount -> SpendsSearchSummary.TRANSFERS_ONLY
+            else -> SpendsSearchSummary.NOT_COUNTED
+        }
+}
+
+enum class SpendsSearchSummary { SPEND, TRANSFERS_ONLY, NOT_COUNTED }
 
 object SpendsListBuilder {
     fun build(
@@ -121,7 +133,8 @@ object SpendsListBuilder {
             sections = sections,
             monthsWithRows = HomeLedgerItems.monthsWithRows(transactions),
             rowCount = rows.size,
-            spendMinor = totalMinor
+            spendMinor = totalMinor,
+            transferRowCount = rows.count { row -> OwnTransfers.isTransfer(row) }
         )
     }
 

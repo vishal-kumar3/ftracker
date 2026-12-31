@@ -1,8 +1,10 @@
 package com.ftracker.mobile.feature.notifications.presentation
 
 import androidx.annotation.StringRes
+import com.ftracker.mobile.feature.insights.domain.SpendFilter
 import com.ftracker.mobile.feature.insights.domain.SpendPeriod
 import java.time.Instant
+import java.time.YearMonth
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
@@ -28,6 +30,7 @@ import com.ftracker.mobile.feature.transactions.domain.categoryStreak
 import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
 import com.ftracker.mobile.feature.transactions.domain.LedgerCategory
 import com.ftracker.mobile.feature.transactions.domain.TransactionInboxItem
+import com.ftracker.mobile.feature.transactions.presentation.OwnTransfers
 
 fun interface InboxText {
     fun get(@StringRes resId: Int, vararg args: Any): String
@@ -50,7 +53,13 @@ object InboxUiModels {
         ParseConfidenceReason.TRUSTED_SENDER
     )
 
-    fun triage(item: TransactionInboxItem, timeLabel: String, text: InboxText): TriageCardModel {
+    fun triage(
+        item: TransactionInboxItem,
+        timeLabel: String,
+        text: InboxText,
+        transferTitle: String? = null
+    ): TriageCardModel {
+        val isTransfer: Boolean = OwnTransfers.isTransfer(item)
         val digits: String = item.instrumentLastDigits
             ?.let { last: String -> text.get(R.string.accounts_digits_masked, last) }
             ?: text.get(R.string.accounts_digits_unknown)
@@ -62,22 +71,27 @@ object InboxUiModels {
             },
             digits
         )
-        val merchant: String? = item.merchantName?.takeIf { name: String -> name.isNotBlank() }
+        val merchant: String? = if (isTransfer) {
+            transferTitle ?: text.get(R.string.transfer_own_title)
+        } else {
+            item.merchantName?.takeIf { name: String -> name.isNotBlank() }
+        }
         val kind: TriageKind = when {
             item.isPossibleDuplicate -> TriageKind.DUPLICATE
             item.type == TransactionType.CREDIT -> TriageKind.CREDIT
+            isTransfer -> TriageKind.DEFAULT
             merchant == null -> TriageKind.UNKNOWN
             else -> TriageKind.DEFAULT
         }
-        val tone: AmountTone = when (item.type) {
-            TransactionType.CREDIT -> AmountTone.CREDIT
-            TransactionType.TRANSFER -> AmountTone.NEUTRAL
+        val tone: AmountTone = when {
+            item.type == TransactionType.CREDIT -> AmountTone.CREDIT
+            isTransfer -> AmountTone.NEUTRAL
             else -> AmountTone.DEBIT
         }
         val typeLabel: String = text.get(
-            when (item.type) {
-                TransactionType.CREDIT -> R.string.inbox_s8_meta_in
-                TransactionType.TRANSFER -> R.string.inbox_s8_meta_transfer
+            when {
+                isTransfer -> R.string.inbox_s8_meta_transfer
+                item.type == TransactionType.CREDIT -> R.string.inbox_s8_meta_in
                 else -> R.string.inbox_s8_meta_out
             }
         )
@@ -142,7 +156,17 @@ object InboxUiModels {
     /** Parsed, unreviewed spends that are not in any total yet. */
     fun uncountedMinor(items: List<TransactionInboxItem>): Long = items.asSequence()
         .filter { item -> item.hasParsedTransaction && !item.isReviewed && item.type == TransactionType.DEBIT }
+        .filterNot { item -> OwnTransfers.isTransfer(item) }
         .sumOf { item -> item.amountMinor ?: 0L }
+
+    /** Refunds and cashback already netted into [month]'s spend (reviewed, not flagged duplicates). */
+    fun refundsInMonthMinor(month: YearMonth, state: NotificationsUiState): Long = state.transactions.asSequence()
+        .filter { row -> YearMonth.from(SpendPeriod.istDate(row.occurredAtEpochMs)) == month }
+        .filter { row ->
+            val kind: SpendFilter.Kind = SpendFilter.kindOf(row)
+            kind == SpendFilter.Kind.REFUND || kind == SpendFilter.Kind.CASHBACK
+        }
+        .sumOf { row -> row.amountMinor }
 
     /** Whole minutes between a flagged row and its twin, or null when the twin time is unknown. */
     fun minutesFromTwin(item: TransactionInboxItem): Long? {

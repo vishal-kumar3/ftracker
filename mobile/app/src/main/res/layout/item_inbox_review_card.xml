@@ -258,6 +258,16 @@
                 app:singleLine="true" />
         </HorizontalScrollView>
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/ownTransferButton"
+            style="@style/Widget.Ftracker.Button.Tonal.M"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_8"
+            android:text="@string/transfer_own_title"
+            android:visibility="gone"
+            app:icon="@drawable/ic_arrow_left_right" />
+
         <TextView
             android:id="@+id/reviewCategoryStreak"
             android:layout_width="match_parent"
@@ -321,6 +331,15 @@
                         android:layout_height="wrap_content"
                         android:textAppearance="@style/TextAppearance.Ftracker.Caption"
                         android:textColor="@color/c_text_secondary" />
+
+                    <TextView
+                        android:id="@+id/approvalRefundNote"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_4"
+                        android:textAppearance="@style/TextAppearance.Ftracker.Caption"
+                        android:textColor="@color/c_text_secondary"
+                        android:visibility="gone" />
                 </LinearLayout>
 
                 <LinearLayout
