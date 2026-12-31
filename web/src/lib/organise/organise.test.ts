@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { SyncCounterparty, SyncLedgerCategory, SyncMerchantRule, SyncTransaction } from "../api/types";
-import { budgetPageFor } from "./budgetRows";
+import type { SyncAccount, SyncCounterparty, SyncLedgerCategory, SyncMerchantRule, SyncTransaction } from "../api/types";
+import { budgetPageFor, usualSpendMinor } from "./budgetRows";
 import { categoryIdFromLabel, categoryReplaceBody, emojiError, labelError } from "./categoryEdits";
-import { isEditablePayee, joinTargets, payeeStats, splitError, upiIdError } from "./payeeEdits";
+import { isEditablePayee, joinTargets, ownUpiAccounts, payeeStats, splitError, upiIdError } from "./payeeEdits";
 import { payeeIdOfRule, ruleTextError, usualCategoryId } from "./ruleEdits";
 
 const NOW: Date = new Date("2026-12-15T06:00:00Z");
@@ -49,6 +49,29 @@ function payee(partial: Partial<SyncCounterparty> & Pick<SyncCounterparty, "id">
     ...partial,
   };
 }
+
+describe("ownUpiAccounts", () => {
+  it("offers only live own bank accounts and debit cards", () => {
+    const row = (id: string, kind: string, isOwnAccount?: boolean) =>
+      ({ id, kind, isApproved: true, isArchived: false, isOwnAccount }) as SyncAccount;
+    const offered = ownUpiAccounts([row("bank", "BANK"), row("card", "CREDIT_CARD"), row("other", "BANK", false)]);
+    expect(offered.map((account) => account.id)).toEqual(["bank"]);
+  });
+});
+
+describe("usualSpendMinor", () => {
+  it("averages the months a category appears in, of the last three full months", () => {
+    const usual = usualSpendMinor(
+      [
+        tx({ id: "nov", categoryId: "dining", amountMinor: 30_000, occurredAtEpochMs: NOV_10 }),
+        tx({ id: "oct", categoryId: "dining", amountMinor: 10_000, occurredAtEpochMs: Date.parse("2026-10-10T06:30:00Z") }),
+        tx({ id: "this-month", categoryId: "dining", amountMinor: 99_000, occurredAtEpochMs: DEC_10 }),
+      ],
+      NOW.getTime(),
+    );
+    expect(usual.get("dining")).toBe(20_000);
+  });
+});
 
 describe("budgetPageFor", () => {
   it("puts budgeted categories first with progress, then unbudgeted spend biggest first", () => {

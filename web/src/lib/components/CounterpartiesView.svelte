@@ -3,8 +3,8 @@
   import { fetchUnlinkedVpas, type UnlinkedVpa } from "../api/parity/payees";
   import type { SyncCounterparty } from "../api/types";
   import { formatDateOnly, formatInrWhole } from "../format/money";
-  import { actionMessage, createPayee, linkUpi } from "../organise/actions";
-  import { isEditablePayee, payeeNameError, payeeStats, upiIdError } from "../organise/payeeEdits";
+  import { actionMessage, createPayee, linkOwnUpi, linkUpi } from "../organise/actions";
+  import { isEditablePayee, ownUpiAccounts, payeeNameError, payeeStats, upiIdError } from "../organise/payeeEdits";
   import { usualCategoryId } from "../organise/ruleEdits";
   import { hrefFor } from "../router";
   import { describeError, ledger } from "../store/ledger.svelte";
@@ -38,6 +38,7 @@
       .sort((a, b) => a.displayName.localeCompare(b.displayName))
       .map((row) => ({ value: row.id, label: row.displayName })),
     { value: NEW_MERCHANT, label: "New merchant…" },
+    ...ownUpiAccounts(ledger.activeAccounts).map((row) => ({ value: `own:${row.id}`, label: `This is me: ${row.displayName}` })),
   ]);
 
   const rows = $derived.by(() => {
@@ -106,6 +107,13 @@
     saving = true;
     linkMessage = null;
     try {
+      if (target.startsWith("own:")) {
+        await linkOwnUpi(target.slice(4), vpa, applyToPast);
+        linking = null;
+        unlinked = unlinked.filter((row) => row.vpa !== vpa);
+        ledger.showToast({ message: `Linked ${vpa} to your account.` });
+        return;
+      }
       let payeeId: string = target;
       if (target === NEW_MERCHANT) {
         const nameProblem: string | null = payeeNameError(newName);

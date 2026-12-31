@@ -2,7 +2,7 @@
   import { budgetableCatalog, type CategoryBudget } from "../budgets/categoryBudgets";
   import { labelCategory } from "../categories";
   import { formatInrWhole } from "../format/money";
-  import { budgetPageFor, type BudgetRow } from "../organise/budgetRows";
+  import { budgetPageFor, usualSpendMinor, type BudgetRow } from "../organise/budgetRows";
   import { describeError, ledger } from "../store/ledger.svelte";
   import { organise } from "../store/organise.svelte";
   import BudgetBar from "./ds/BudgetBar.svelte";
@@ -25,6 +25,7 @@
   const budgetedRows: BudgetRow[] = $derived(page.rows.filter((row) => row.capMinor !== null));
   const unbudgetedRows: BudgetRow[] = $derived(page.rows.filter((row) => row.capMinor === null));
   const session = $derived(ledger.session);
+  const usual: Map<string, number> = $derived(usualSpendMinor(ledger.activeRows, Date.now()));
 
   const summary: string = $derived(
     page.budgetedCapMinor === 0
@@ -194,6 +195,7 @@
         prefix="₹"
         inputmode="decimal"
         placeholder="No budget"
+        helper={usual.has(option.id) ? `Usually ${formatInrWhole(usual.get(option.id) ?? 0)} a month` : undefined}
         bind:value={draft[option.id]}
         error={draftError[option.id]}
         disabled={saving}

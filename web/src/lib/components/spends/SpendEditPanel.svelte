@@ -19,9 +19,11 @@
     row: SyncTransaction;
     onclose: () => void;
     ondelete: (row: SyncTransaction) => void;
+    /** False opens it as a modal panel, for screens without a side column. */
+    docked?: boolean;
   };
 
-  let { row, onclose, ondelete }: Props = $props();
+  let { row, onclose, ondelete, docked = true }: Props = $props();
 
   const first: OpenDraft = untrack(() => openDraft(row));
   let opened: OpenDraft = first;
@@ -112,7 +114,7 @@
 
 </script>
 
-<SidePanel open title="Edit spend" docked onclose={onclose}>
+<SidePanel open title="Edit spend" {docked} onclose={onclose}>
   <div class="panel-body">
     <section class="summary" aria-label="Spend summary">
       <p class="meta">{headerAccount}, {istDateKey(row.occurredAtEpochMs)} · {formatClockTime(row.occurredAtEpochMs)}</p>

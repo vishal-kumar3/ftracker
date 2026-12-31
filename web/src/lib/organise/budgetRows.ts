@@ -1,4 +1,5 @@
-import { currentMonthBounds, sumSpendByCategory } from "../analytics/aggregates";
+import { currentMonthBounds, spendKindOf, sumSpendByCategory } from "../analytics/aggregates";
+import { istMonthKey, shiftMonthKey } from "../spends/istTime";
 import type { SyncTransaction } from "../api/types";
 import type { CategoryBudget } from "../budgets/categoryBudgets";
 import { budgetProgress, type BudgetProgress } from "../components/ds/logic";
@@ -49,4 +50,25 @@ export function budgetPageFor(
     spentOnBudgetedMinor: budgeted.reduce((sum, row) => sum + row.spentMinor, 0),
     monthSpendMinor,
   };
+}
+
+/** A category's average over the months it appears in, of the last three full IST months (the phone's "usual"). */
+export function usualSpendMinor(rows: readonly SyncTransaction[], nowMs: number): Map<string, number> {
+  const thisMonth: string = istMonthKey(nowMs);
+  const sample: Set<string> = new Set([1, 2, 3].map((ago) => shiftMonthKey(thisMonth, -ago)));
+  const totals: Map<string, Map<string, number>> = new Map();
+  for (const row of rows) {
+    if (row.categoryId === null || row.deletedAtEpochMs !== null || row.isPossibleDuplicate === true) continue;
+    const month: string = istMonthKey(row.occurredAtEpochMs);
+    if (row.amountMinor <= 0 || spendKindOf(row) !== "gross" || !sample.has(month)) continue;
+    const byMonth: Map<string, number> = totals.get(row.categoryId) ?? new Map();
+    byMonth.set(month, (byMonth.get(month) ?? 0) + row.amountMinor);
+    totals.set(row.categoryId, byMonth);
+  }
+  return new Map(
+    [...totals].map(([categoryId, byMonth]) => [
+      categoryId,
+      Math.floor([...byMonth.values()].reduce((sum, value) => sum + value, 0) / byMonth.size),
+    ]),
+  );
 }

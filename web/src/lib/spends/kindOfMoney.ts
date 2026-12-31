@@ -10,7 +10,8 @@ export type MoneyKind =
   | "income"
   | "refund"
   | "cashback"
-  | "split_payback";
+  | "split_payback"
+  | "card_payment_received";
 
 export const KIND_LABELS: Readonly<Record<MoneyKind, string>> = {
   everyday: "Everyday",
@@ -22,10 +23,11 @@ export const KIND_LABELS: Readonly<Record<MoneyKind, string>> = {
   refund: "Refund",
   cashback: "Cashback",
   split_payback: "Split payback",
+  card_payment_received: "Card payment received",
 };
 
 const DEBIT_KINDS: readonly MoneyKind[] = ["everyday", "one_off", "own_transfer", "investment", "bill_payment"];
-const CREDIT_KINDS: readonly MoneyKind[] = ["income", "refund", "cashback", "split_payback"];
+const CREDIT_KINDS: readonly MoneyKind[] = ["income", "refund", "cashback", "split_payback", "card_payment_received"];
 
 /** Tag written for each kind; null when the kind is the absence of a tag. */
 const KIND_TAG: Readonly<Record<MoneyKind, string | null>> = {
@@ -38,6 +40,7 @@ const KIND_TAG: Readonly<Record<MoneyKind, string | null>> = {
   refund: "refund",
   cashback: "cashback",
   split_payback: "split_payback",
+  card_payment_received: "repayment",
 };
 
 /** Every tag that carries a money kind. Setting a kind replaces all of these; other tags are kept. */
@@ -64,6 +67,7 @@ export function kindOf(row: Pick<SyncTransaction, "type" | "tags">): MoneyKind {
     if (tags.includes("refund")) return "refund";
     if (tags.includes("cashback")) return "cashback";
     if (tags.includes("split_payback")) return "split_payback";
+    if (tags.includes("repayment")) return "card_payment_received";
     return "income";
   }
   if (tags.includes("own_transfer")) return "own_transfer";

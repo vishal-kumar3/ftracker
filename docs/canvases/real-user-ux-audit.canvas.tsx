@@ -296,7 +296,7 @@ export default function RealUserUxAudit() {
             "Shipped",
             "Home",
             "Cash / parser-miss spends can be typed",
-            "Add a spend → createManual reviewed row (sourcePackage manual.entry). ADB 14 Aug: ₹75 kirana on Home hero + Recent. POST /api/v1/transactions exists; dashboard has no add-row UI.",
+            "Add a spend → createManual reviewed row (sourcePackage manual.entry). ADB 14 Aug: ₹75 kirana on Home hero + Recent. POST /api/v1/transactions exists; the web Add a spend panel uses it (spent, received or moved).",
           ],
           [
             "Low",

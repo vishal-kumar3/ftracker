@@ -6,6 +6,7 @@
   import { formatInrMajor, formatOccurredCompact } from "../../format/money";
   import type { SyncAccount, SyncTransaction } from "../../api/types";
   import { ledger } from "../../store/ledger.svelte";
+  import SpendEditPanel from "../spends/SpendEditPanel.svelte";
   import Button from "../ds/Button.svelte";
   import EmptyState from "../ds/EmptyState.svelte";
   import ProgressBar, { type ProgressTone } from "../ds/ProgressBar.svelte";
@@ -20,6 +21,8 @@
 
   const PAGE_STEP = 25;
   let shown = $state(PAGE_STEP);
+  let openId: string | null = $state(null);
+  const openRow: SyncTransaction | undefined = $derived(openId === null ? undefined : ledger.rows.get(openId));
 
   const rows: SyncTransaction[] = $derived(ledger.rowsForAccount(account.id));
   const month = $derived(currentMonthBounds());
@@ -54,6 +57,7 @@
             categoryId={row.categoryId}
             amountMinor={row.amountMinor}
             flow={row.type === "CREDIT" ? "in" : "out"}
+            onopen={() => (openId = row.id)}
           />
         </li>
       {/each}
@@ -94,6 +98,18 @@
     </dl>
     <p class="helper">Moves between your own accounts count here too, but they are not spend.</p>
   </section>
+{/if}
+
+{#if openRow !== undefined && openRow.deletedAtEpochMs === null}
+  <SpendEditPanel
+    row={openRow}
+    docked={false}
+    onclose={() => (openId = null)}
+    ondelete={(row: SyncTransaction) => {
+      openId = null;
+      ledger.scheduleDelete(row.id);
+    }}
+  />
 {/if}
 
 <style>

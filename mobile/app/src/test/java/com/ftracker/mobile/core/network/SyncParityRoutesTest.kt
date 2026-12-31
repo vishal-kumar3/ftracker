@@ -372,6 +372,22 @@ class SyncParityRoutesTest {
     }
 
     @Test
+    fun unreadableAlertsSayWhichWordsToPreselect(): Unit {
+        serve(
+            repository = stub(
+                "observeInbox" to { _ ->
+                    flowOf(listOf(inboxItem().copy(text = "Rs 50 debited at Kirana", hasParsedTransaction = false)))
+                },
+                "unmatchedAlertForTeach" to { _ -> UnmatchedTeachAlert(otherId, "AXISBK", "Rs 50 debited at Kirana") }
+            )
+        ) {
+            val body: String = client.get("/api/v1/alerts") { authorized() }.bodyAsText()
+            assertContains(body, "\"suggestedDirection\":\"DEBIT\"")
+            assertContains(body, "\"suggestedDirectionIndex\":2")
+        }
+    }
+
+    @Test
     fun payeeEditsAreGatedAndForgetOnlyOwnIdentifiers(): Unit {
         fun payee(kind: String): CounterpartyEntity = CounterpartyEntity(
             id = id, kind = kind, displayName = "Kirana", defaultCategoryId = null, ownAccountId = null,

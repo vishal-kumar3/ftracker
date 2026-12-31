@@ -5,6 +5,7 @@ import {
   applyPayeeToSimilar,
   createPayee,
   fetchPayee,
+  linkOwnVpa,
   linkPayeeVpa,
 } from "../api/parity/payees";
 import {
@@ -24,6 +25,8 @@ import {
   clearInbox,
   discardInboxItem,
   fetchInbox,
+  markNotDuplicate,
+  restoreDuplicateFlag,
   restoreInboxItem,
   unapproveTransaction,
   type InboxItem,
@@ -37,6 +40,7 @@ import { bulkPlan, clampIndex, filterItems, type DateWindow, type InboxFilter } 
 export type AccountChoice = { accountId: string; rememberAlias: boolean };
 
 export type PayeeTarget =
+  | { kind: "own"; accountId: string; name: string }
   | { kind: "existing"; payeeId: string; name: string }
   | { kind: "new"; name: string; payeeKind: "PERSON" | "MERCHANT" };
 
@@ -257,6 +261,26 @@ class InboxStore {
     }
   }
 
+  /** "Two spends": clears the duplicate flag; the spend stays in the Inbox to approve, as on the phone. */
+  async notDuplicate(item: InboxItem): Promise<void> {
+    const session: Session | null = ledger.session;
+    if (session === null || !this.begin()) return;
+    try {
+      const cleared = await markNotDuplicate(session, item.transactionId, item.updatedAtEpochMs);
+      await this.load();
+      this.toastUndo("Kept as a separate spend. Approve it when ready.", () => {
+        void restoreDuplicateFlag(session, item.transactionId, cleared.duplicateOfId, cleared.updatedAtEpochMs)
+          .then(() => this.load())
+          .catch((err: unknown) => this.reportError(err));
+      });
+    } catch (err: unknown) {
+      await this.load();
+      this.reportError(err);
+    } finally {
+      this.end();
+    }
+  }
+
   /** Bulk approve: skips own-account moves, possible duplicates and rows without an account. */
   async approveSelected(): Promise<void> {
     await this.approveMany(this.selectedItems);
@@ -414,6 +438,14 @@ class InboxStore {
     const vpa: string | null = item.payeeVpa ?? item.payerVpa;
     if (session === null || vpa === null || !this.begin()) return;
     try {
+      if (target.kind === "own") {
+        await linkOwnVpa(session, target.accountId, vpa, applyToPast);
+        this.prompt = null;
+        await ledger.refresh();
+        await this.load();
+        ledger.showToast({ message: `Linked to ${target.name}. Moves to it count as your own.` });
+        return;
+      }
       const payeeId: string =
         target.kind === "existing" ? target.payeeId : (await createPayee(session, target.name, target.payeeKind)).id;
       const payee = await fetchPayee(session, payeeId);

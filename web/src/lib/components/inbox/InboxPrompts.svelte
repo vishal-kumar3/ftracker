@@ -3,6 +3,7 @@
   import { ledger } from "../../store/ledger.svelte";
   import { inbox, type PayeeTarget } from "../../inbox/inbox.svelte";
   import { plural } from "../../inbox/inboxLogic";
+  import { ownUpiAccounts } from "../../organise/payeeEdits";
   import { formatInrWhole } from "../../format/money";
   import { parseRupeesToMinor } from "../../format/parseAmount";
   import Button from "../ds/Button.svelte";
@@ -30,6 +31,7 @@
 
   const prompt = $derived(inbox.prompt);
   const approvedAccounts = $derived(ledger.approvedAccounts);
+  const ownAccounts = $derived(ownUpiAccounts(ledger.activeAccounts));
   const matchingPayees = $derived(
     ledger.counterparties
       .filter((row) => row.deletedAtEpochMs === null && row.displayName.toLowerCase().includes(payeeQuery.trim().toLowerCase()))
@@ -79,7 +81,10 @@
   async function submitPayee(): Promise<void> {
     if (prompt?.kind !== "payee") return;
     let target: PayeeTarget | null = null;
-    if (payeeChoice !== "") {
+    if (payeeChoice.startsWith("own:")) {
+      const account = ownAccounts.find((row) => row.id === payeeChoice.slice(4));
+      if (account) target = { kind: "own", accountId: account.id, name: account.displayName };
+    } else if (payeeChoice !== "") {
       const existing = ledger.counterparties.find((row) => row.id === payeeChoice);
       if (existing) target = { kind: "existing", payeeId: existing.id, name: existing.displayName };
     } else if (newName.trim() !== "") {
@@ -144,6 +149,14 @@
           <label class="radio">
             <input type="radio" name="inbox-payee" value={payee.id} bind:group={payeeChoice} />
             <span class="text-body-m">{payee.displayName}</span>
+          </label>
+        </li>
+      {/each}
+      {#each ownAccounts as account (account.id)}
+        <li>
+          <label class="radio">
+            <input type="radio" name="inbox-payee" value={`own:${account.id}`} bind:group={payeeChoice} />
+            <span class="text-body-m">This is me: {account.displayName}</span>
           </label>
         </li>
       {/each}

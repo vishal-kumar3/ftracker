@@ -148,6 +148,13 @@ export function setPayeeAutoFile(payee: SyncCounterparty, isAllowed: boolean): P
   });
 }
 
+/** "This is me": the UPI ID belongs to the user's own bank account. */
+export function linkOwnUpi(accountId: string, vpa: string, applyToPast: boolean): Promise<number> {
+  return write(async (session: Session): Promise<number> => {
+    return (await payees.linkOwnVpa(session, accountId, vpa.trim(), applyToPast)).linked;
+  });
+}
+
 export function createPayee(name: string, kind: "PERSON" | "MERCHANT"): Promise<string> {
   return write(async (session: Session): Promise<string> => {
     const created: { id: string } = await payees.createPayee(session, name.trim(), kind);

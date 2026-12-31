@@ -1,5 +1,5 @@
 import { currentMonthBounds, spendContributionMinor, spendKindOf } from "../analytics/aggregates";
-import type { SyncCounterparty, SyncTransaction } from "../api/types";
+import type { SyncAccount, SyncCounterparty, SyncTransaction } from "../api/types";
 
 export const PAYEE_NAME_MAX: number = 60;
 const UPI_ID: RegExp = /^[^\s@]+@[^\s@]+$/;
@@ -10,6 +10,13 @@ export type PayeeStats = {
   totalMinor: number;
   lastAtEpochMs: number | null;
 };
+
+/** Accounts the phone offers as "This is me" for a UPI ID. */
+export function ownUpiAccounts(accounts: readonly SyncAccount[]): SyncAccount[] {
+  return accounts.filter(
+    (row) => (row.kind === "BANK" || row.kind === "DEBIT_CARD") && row.isApproved && !row.isArchived && (row.isOwnAccount ?? true),
+  );
+}
 
 export function payeeNameError(raw: string): string | null {
   const length: number = raw.trim().length;

@@ -8,6 +8,10 @@
   import AmountText from "../ds/AmountText.svelte";
   import Button from "../ds/Button.svelte";
   import Chip from "../ds/Chip.svelte";
+  import Dialog from "../ds/Dialog.svelte";
+  import Field from "../ds/Field.svelte";
+  import { saveCategories } from "../../organise/actions";
+  import { categoryIdFromLabel, emojiError, labelError } from "../../organise/categoryEdits";
   import ProgressBar, { type ProgressTone } from "../ds/ProgressBar.svelte";
   import { budgetProgress, type BudgetState } from "../ds/logic";
   import { shortcutBlocked } from "../spends/keyboard";
@@ -19,6 +23,9 @@
   let pickedFor: string | null = $state(null);
   let pickedId: string | null = $state(null);
   let showAll: boolean = $state(false);
+  let newLabel: string | null = $state(null);
+  let newEmoji: string = $state("");
+  let newError: string | null = $state(null);
   let preview = $state<ApprovalPreview | null>(null);
 
   const options = $derived(catalogOptions(ledger.categories));
@@ -81,6 +88,22 @@
 
   function approve(): void {
     void inbox.approve(item, chosen, chosenLabel ?? "no category");
+  }
+
+  async function addCategory(): Promise<void> {
+    const label: string = newLabel ?? "";
+    newError = labelError(label) ?? emojiError(newEmoji);
+    if (newError !== null) return;
+    const id: string = categoryIdFromLabel(label, new Set(ledger.categories.map((row) => row.id)));
+    try {
+      await saveCategories(ledger.categories, { kind: "add", label, emoji: newEmoji.trim() || null });
+      newLabel = null;
+      newEmoji = "";
+      showAll = true;
+      pick(id);
+    } catch (err: unknown) {
+      newError = err instanceof Error ? err.message : "Could not add the category.";
+    }
   }
 
   function onKey(event: KeyboardEvent): void {
@@ -176,7 +199,9 @@
         <p class="why text-body-m">
           {isReady(item)
             ? "The alert had everything we needed."
-            : "Check this one before you approve. The payee or amount may be off."}
+            : item.needsNameConfirmation
+              ? "Is the payee name right? Edit it if not, then approve."
+              : "Check this one before you approve. The payee or amount may be off."}
         </p>
       {/if}
 
@@ -187,7 +212,7 @@
 
     {#if item.isPossibleDuplicate}
       <div class="actions dup-actions">
-        <Button variant="primary" size="l" onclick={approve}>Two spends</Button>
+        <Button variant="primary" size="l" onclick={() => void inbox.notDuplicate(item)}>Two spends</Button>
         <Button variant="secondary" size="l" onclick={() => void inbox.discard([item])}>Same spend</Button>
       </div>
     {:else}
@@ -198,7 +223,19 @@
           </span>
         {/each}
         <Chip selected={showAll} onclick={() => (showAll = !showAll)}>More</Chip>
+        <Chip selected={false} onclick={() => (newLabel = "")}>New category</Chip>
       </div>
+
+      {#if newLabel !== null}
+        <Dialog open title="New category" onclose={() => (newLabel = null)}>
+          <Field label="Name" bind:value={newLabel} error={newError ?? undefined} />
+          <Field label="Emoji (optional)" bind:value={newEmoji} />
+          {#snippet actions()}
+            <Button variant="secondary" size="m" onclick={() => (newLabel = null)}>Cancel</Button>
+            <Button variant="primary" size="m" onclick={() => void addCategory()}>Add and pick</Button>
+          {/snippet}
+        </Dialog>
+      {/if}
 
       <div class="actions">
         <Button variant="secondary" size="l" onclick={() => void inbox.discard([item])}>Discard</Button>
