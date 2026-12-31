@@ -69,7 +69,7 @@ class SettingsViewModel internal constructor(
             (application as FtrackerApplication).transactionInboxRepository
                 .observeCaptureCounts(dayStartEpochMs)
         },
-        observeInbox = { (application as FtrackerApplication).transactionInboxRepository.observeInbox() },
+        observeInbox = { (application as FtrackerApplication).transactionInboxRepository.observePendingInbox() },
         observeDueItems = {
             val ftrackerApplication: FtrackerApplication = application as FtrackerApplication
             combine(

@@ -1,9 +1,11 @@
 package com.ftracker.mobile.feature.counterparties.presentation
 
+import android.content.Context
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.content.ContextCompat
 import androidx.core.os.bundleOf
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
@@ -13,16 +15,23 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import com.ftracker.mobile.R
+import com.ftracker.mobile.core.ui.GroupedCardDecoration
 import com.ftracker.mobile.core.ui.HapticFeedbacks
 import com.ftracker.mobile.databinding.FragmentCounterpartiesBinding
-import com.ftracker.mobile.databinding.ItemCounterpartyUnknownBinding
-import com.ftracker.mobile.databinding.ItemCounterpartyRowBinding
 import kotlinx.coroutines.launch
 
 class CounterpartiesFragment : Fragment() {
     private var binding: FragmentCounterpartiesBinding? = null
     private val viewModel: CounterpartiesViewModel by viewModels()
+    private val adapter: CounterpartiesAdapter = CounterpartiesAdapter(
+        onUnknownClick = { item ->
+            LinkVpaSheet.show(this, item.vpa) { viewModel.onEvent(CounterpartiesEvent.Refresh) }
+        },
+        onItemClick = { item -> openCounterparty(item.id) }
+    )
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
@@ -41,6 +50,9 @@ class CounterpartiesFragment : Fragment() {
             R.string.organise_counterparty_search,
             0
         )
+        viewBinding.counterpartiesList.layoutManager = LinearLayoutManager(requireContext())
+        viewBinding.counterpartiesList.adapter = adapter
+        viewBinding.counterpartiesList.addItemDecoration(createGroupDecoration(viewBinding.counterpartiesList))
         viewBinding.counterpartySearchInput.doAfterTextChanged { text ->
             viewModel.onEvent(CounterpartiesEvent.SetSearch(text?.toString().orEmpty()))
         }
@@ -55,6 +67,7 @@ class CounterpartiesFragment : Fragment() {
         viewModel.onEvent(CounterpartiesEvent.Refresh)
     }
     override fun onDestroyView(): Unit {
+        binding?.counterpartiesList?.adapter = null
         binding = null
         super.onDestroyView()
     }
@@ -68,49 +81,38 @@ class CounterpartiesFragment : Fragment() {
             viewBinding.counterpartySearchInput.setText(state.query)
         }
         val (active, other) = state.items.partition { it.hasActivity }
-        viewBinding.counterpartiesMonth.text = state.monthLabel
-        viewBinding.counterpartiesMonth.isVisible = active.isNotEmpty()
         viewBinding.counterpartiesEmpty.isVisible = state.isEmpty
         viewBinding.counterpartiesEmpty.text = if (state.query.isBlank()) {
             getString(R.string.organise_counterparty_empty)
         } else {
             getString(R.string.organise_counterparty_no_results, state.query)
         }
-        viewBinding.counterpartiesList.isVisible = active.isNotEmpty()
-        viewBinding.counterpartiesOtherTitle.isVisible = other.isNotEmpty()
-        viewBinding.counterpartiesOtherList.isVisible = other.isNotEmpty()
-        renderRows(viewBinding.counterpartiesList, active)
-        renderRows(viewBinding.counterpartiesOtherList, other)
-        viewBinding.unknownCounterpartyRows.removeAllViews()
-        for (item: UnknownCounterpartyItem in state.unknownItems) {
-            val row: ItemCounterpartyUnknownBinding = ItemCounterpartyUnknownBinding.inflate(
-                layoutInflater,
-                viewBinding.unknownCounterpartyRows,
-                false
-            )
-            row.unknownCounterpartyTitle.text = getString(R.string.organise_counterparty_unknown_title, item.vpa)
-            row.unknownCounterpartyMeta.text = resources.getQuantityString(
-                R.plurals.organise_counterparty_unknown_subtitle,
-                item.alertCount,
-                item.alertCount
-            )
-            row.root.contentDescription = "${row.unknownCounterpartyTitle.text}, ${row.unknownCounterpartyMeta.text}"
-            row.root.setOnClickListener { LinkVpaSheet.show(this, item.vpa) { viewModel.onEvent(CounterpartiesEvent.Refresh) } }
-            viewBinding.unknownCounterpartyRows.addView(row.root)
+        val rows: MutableList<CounterpartiesListRow> = mutableListOf()
+        state.unknownItems.mapTo(rows) { item -> CounterpartiesListRow.Unknown(item) }
+        if (active.isNotEmpty()) {
+            rows.add(CounterpartiesListRow.Title(state.monthLabel))
+            active.mapTo(rows) { item -> CounterpartiesListRow.Named(item) }
         }
+        if (other.isNotEmpty()) {
+            rows.add(CounterpartiesListRow.Title(getString(R.string.organise_counterparty_other_names)))
+            other.mapTo(rows) { item -> CounterpartiesListRow.Named(item) }
+        }
+        adapter.submitList(rows)
     }
-    private fun renderRows(group: ViewGroup, items: List<CounterpartyListItem>): Unit {
-        group.removeAllViews()
-        for (item: CounterpartyListItem in items) {
-            val row: ItemCounterpartyRowBinding = ItemCounterpartyRowBinding.inflate(layoutInflater, group, false)
-            row.counterpartyRowName.text = item.name
-            row.counterpartyRowMeta.text = item.meta
-            row.counterpartyRowAvatar.text = item.name.firstOrNull()?.uppercaseChar()?.toString().orEmpty()
-            row.counterpartyRowAmount.text = item.amount
-            row.root.contentDescription = "${item.name}, ${item.meta}, ${item.amount}"
-            row.root.setOnClickListener { openCounterparty(item.id) }
-            group.addView(row.root)
-        }
+    private fun createGroupDecoration(list: RecyclerView): GroupedCardDecoration {
+        val context: Context = list.context
+        return GroupedCardDecoration(
+            fillColor = ContextCompat.getColor(context, R.color.c_surface_raised),
+            strokeColor = ContextCompat.getColor(context, R.color.c_border_subtle),
+            radius = context.resources.getDimension(R.dimen.radius_group),
+            stroke = context.resources.getDimensionPixelSize(R.dimen.comp_stroke),
+            dividerInset = context.resources.getDimensionPixelSize(R.dimen.space_16),
+            gapAfterGroup = 0,
+            groupOf = { position: Int ->
+                // The month's names and the other names are two separate cards, split by their title row.
+                (adapter.currentList.getOrNull(position) as? CounterpartiesListRow.Named)?.item?.hasActivity
+            }
+        )
     }
     private fun openCounterparty(id: String): Unit {
         HapticFeedbacks.performClick(requireView())

@@ -10,15 +10,19 @@ import com.ftracker.mobile.feature.counterparties.domain.CounterpartyMonthSummar
 import com.ftracker.mobile.feature.counterparties.domain.CounterpartyRepository
 import com.ftracker.mobile.feature.rules.domain.MerchantRuleStore
 import com.ftracker.mobile.feature.transactions.data.local.CounterpartyEntity
+import com.ftracker.mobile.feature.transactions.data.local.CounterpartyIdentifierEntity
 import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
 import com.ftracker.mobile.feature.transactions.domain.CategoryStore
 import com.ftracker.mobile.feature.transactions.domain.LedgerCategory
 import com.ftracker.mobile.feature.insights.domain.SpendPeriod
 import com.ftracker.mobile.feature.pickers.data.UnlinkedVpaPickerRow
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -35,6 +39,7 @@ class CounterpartiesViewModel(application: Application) : AndroidViewModel(appli
     private var allItems: List<CounterpartyListItem> = emptyList()
     private var allUnknownItems: List<UnknownCounterpartyItem> = emptyList()
     private var monthLabel: String = ""
+    private var refreshJob: Job? = null
     init {
         onEvent(CounterpartiesEvent.Refresh)
     }
@@ -48,7 +53,8 @@ class CounterpartiesViewModel(application: Application) : AndroidViewModel(appli
         }
     }
     private fun refresh(): Unit {
-        viewModelScope.launch {
+        refreshJob?.cancel()
+        refreshJob = viewModelScope.launch {
             val nowEpochMs: Long = System.currentTimeMillis()
             val nowDate: LocalDate = Instant.ofEpochMilli(nowEpochMs).atZone(SpendPeriod.IST).toLocalDate()
             val monthStartEpochMs: Long = nowDate.withDayOfMonth(1).atStartOfDay(SpendPeriod.IST).toInstant().toEpochMilli()
@@ -56,58 +62,60 @@ class CounterpartiesViewModel(application: Application) : AndroidViewModel(appli
             monthLabel = nowDate.format(DateTimeFormatter.ofPattern("MMMM", Locale.getDefault()))
             val categories: List<LedgerCategory> = categoryStore.listCategories()
             val categoryLabels: Map<String, String> = categories.associate { category -> category.id to category.displayLabel }
-            val rules = ruleStore.listRules()
-            val rows: List<Pair<CounterpartyListItem, Long>> = repository.listLive().map { row: CounterpartyEntity ->
-                val identifiers = repository.listIdentifiers(row.id)
-                val transactions: List<TransactionEntity> = repository.listTransactions(row.id)
-                val totals = CounterpartyMonthSummary.forCurrentIstMonth(transactions, row.id, nowEpochMs)
-                val count: Int = transactions.count { transaction ->
-                    transaction.counterpartyId == row.id &&
+            val ruleCategories: Map<String?, String> = ruleStore.listRules().asReversed()
+                .associate { rule -> rule.counterpartyId to rule.categoryId }
+            val counterparties: List<CounterpartyEntity> = repository.listLive()
+            val allIdentifiers: List<CounterpartyIdentifierEntity> = repository.listAllIdentifiers()
+            val monthRows: List<TransactionEntity> = repository.listLinkedTransactions(monthStartEpochMs, monthEndEpochMs)
+            val rows: List<Pair<CounterpartyListItem, Long>> = withContext(Dispatchers.Default) {
+                val identifiersById: Map<String, List<CounterpartyIdentifierEntity>> =
+                    allIdentifiers.groupBy { identifier -> identifier.counterpartyId }
+                val transactionsById: Map<String?, List<TransactionEntity>> =
+                    monthRows.groupBy { transaction -> transaction.counterpartyId }
+                counterparties.map { row: CounterpartyEntity ->
+                    val identifiers: List<CounterpartyIdentifierEntity> = identifiersById[row.id].orEmpty()
+                    val transactions: List<TransactionEntity> = transactionsById[row.id].orEmpty()
+                    val totals = CounterpartyMonthSummary.forCurrentIstMonth(transactions, row.id, nowEpochMs)
+                    val count: Int = transactions.count { transaction ->
                         transaction.isReviewed &&
-                        transaction.deletedAtEpochMs == null &&
-                        transaction.possibleDuplicateOfId == null &&
-                        transaction.type == "DEBIT" &&
-                        transaction.occurredAtEpochMs >= monthStartEpochMs &&
-                        transaction.occurredAtEpochMs < monthEndEpochMs
-                }
-                val refundCount: Int = transactions.count { transaction ->
-                    transaction.isReviewed &&
-                        transaction.deletedAtEpochMs == null &&
-                        transaction.possibleDuplicateOfId == null &&
-                        transaction.type == "CREDIT" &&
-                        transaction.tagsJson?.contains("\"refund\"") == true &&
-                        transaction.occurredAtEpochMs >= monthStartEpochMs &&
-                        transaction.occurredAtEpochMs < monthEndEpochMs
-                }
-                val assignedCategoryId: String? = rules.firstOrNull { rule -> rule.counterpartyId == row.id }?.categoryId
-                    ?: row.defaultCategoryId
-                val categoryLabel: String? = assignedCategoryId?.let { id -> categoryLabels[id] }
-                val meta: String = listOfNotNull(
-                    categoryLabel ?: kindLabel(row.kind),
-                    getApplication<Application>().resources.getQuantityString(
-                        R.plurals.organise_counterparty_spends,
-                        count,
-                        count
-                    ),
-                    refundCount.takeIf { it > 0 }?.let {
-                        getApplication<Application>().resources.getQuantityString(
-                            R.plurals.organise_counterparty_refunds,
-                            it,
-                            it
-                        )
+                            transaction.possibleDuplicateOfId == null &&
+                            transaction.type == "DEBIT"
                     }
-                ).joinToString(", ")
-                val searchableText: String = listOf(row.displayName, meta)
-                    .plus(identifiers.map { identifier -> identifier.normalizedValue })
-                    .joinToString(" ")
-                CounterpartyListItem(
-                    id = row.id,
-                    name = row.displayName,
-                    meta = meta,
-                    amount = MoneyFormats.formatAbsolute(totals.debitMinor, "INR"),
-                    searchableText = searchableText,
-                    hasActivity = count > 0 || refundCount > 0 || totals.debitMinor > 0L
-                ) to totals.debitMinor
+                    val refundCount: Int = transactions.count { transaction ->
+                        transaction.isReviewed &&
+                            transaction.possibleDuplicateOfId == null &&
+                            transaction.type == "CREDIT" &&
+                            transaction.tagsJson?.contains("\"refund\"") == true
+                    }
+                    val assignedCategoryId: String? = ruleCategories[row.id] ?: row.defaultCategoryId
+                    val categoryLabel: String? = assignedCategoryId?.let { id -> categoryLabels[id] }
+                    val meta: String = listOfNotNull(
+                        categoryLabel ?: kindLabel(row.kind),
+                        getApplication<Application>().resources.getQuantityString(
+                            R.plurals.organise_counterparty_spends,
+                            count,
+                            count
+                        ),
+                        refundCount.takeIf { it > 0 }?.let {
+                            getApplication<Application>().resources.getQuantityString(
+                                R.plurals.organise_counterparty_refunds,
+                                it,
+                                it
+                            )
+                        }
+                    ).joinToString(", ")
+                    val searchableText: String = listOf(row.displayName, meta)
+                        .plus(identifiers.map { identifier -> identifier.normalizedValue })
+                        .joinToString(" ")
+                    CounterpartyListItem(
+                        id = row.id,
+                        name = row.displayName,
+                        meta = meta,
+                        amount = MoneyFormats.formatAbsolute(totals.debitMinor, "INR"),
+                        searchableText = searchableText,
+                        hasActivity = count > 0 || refundCount > 0 || totals.debitMinor > 0L
+                    ) to totals.debitMinor
+                }
             }
             allItems = rows.sortedByDescending { item -> item.second }.map { item -> item.first }
             allUnknownItems = app.pickerOptionsRepository.unlinkedVpas().map { row: UnlinkedVpaPickerRow ->

@@ -37,6 +37,12 @@ interface TransactionInboxDao {
     @Query("SELECT * FROM transactions WHERE counterpartyId = :counterpartyId AND deletedAtEpochMs IS NULL")
     suspend fun listByCounterparty(counterpartyId: String): List<TransactionEntity>
     @Query("""
+        SELECT * FROM transactions
+        WHERE counterpartyId IS NOT NULL AND deletedAtEpochMs IS NULL
+          AND occurredAtEpochMs >= :startEpochMs AND occurredAtEpochMs < :endEpochMs
+    """)
+    suspend fun listLinkedBetween(startEpochMs: Long, endEpochMs: Long): List<TransactionEntity>
+    @Query("""
         SELECT t.* FROM transactions t
         LEFT JOIN transaction_facts f ON f.sourceAlertId = t.sourceAlertId
         WHERE t.deletedAtEpochMs IS NULL
@@ -109,6 +115,21 @@ interface TransactionInboxDao {
         """
     )
     fun observeInbox(): Flow<List<CapturedAlertWithTransaction>>
+
+    @Transaction
+    @Query(
+        """
+        SELECT * FROM captured_alerts
+        WHERE dismissedAtEpochMs IS NULL
+          AND NOT EXISTS (
+            SELECT 1 FROM transactions
+            WHERE transactions.sourceAlertId = captured_alerts.id
+              AND (transactions.deletedAtEpochMs IS NOT NULL OR transactions.isReviewed = 1)
+        )
+        ORDER BY postedAtEpochMs DESC
+        """
+    )
+    fun observePendingInbox(): Flow<List<CapturedAlertWithTransaction>>
 
     @Query(
         """

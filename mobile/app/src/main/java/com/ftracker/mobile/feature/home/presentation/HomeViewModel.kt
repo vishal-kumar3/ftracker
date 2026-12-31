@@ -49,8 +49,10 @@ import android.os.PowerManager
 import com.ftracker.mobile.feature.home.data.TodayIdLog
 import com.ftracker.mobile.feature.home.domain.RepeatStreak
 import com.ftracker.mobile.feature.settings.AutoFilePreferences
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -96,7 +98,7 @@ class HomeViewModel(
         viewModelScope.launch {
             combine(
                 combine(
-                repository.observeInbox(),
+                repository.observePendingInbox(),
                 accountRepository.observeAccounts(),
                 accountRepository.observeStatements(),
                 accountRepository.observeActiveTransactions(),
@@ -246,9 +248,10 @@ class HomeViewModel(
                     digest = HomeDigest.compute(
                         base.transactions, base.allAccounts, base.statements, active.scope, resolved.period,
                         bridge, base.nowEpochMs, active.hideInvestments
-                    )
+                    ),
+                    repeatStreak = RepeatStreak.longest(base.transactions)
                 )
-            }.collect { result ->
+            }.flowOn(Dispatchers.Default).collect { result ->
                 ledgerSource = result.transactions
                 mutableUiState.update { currentState ->
                     applyLedger(
@@ -277,7 +280,7 @@ class HomeViewModel(
                             cyclelessCards = result.cyclelessCards,
                             digest = result.digest,
                             approvedTodayCount = approvedTodayCount(),
-                            repeatStreak = RepeatStreak.longest(result.transactions),
+                            repeatStreak = result.repeatStreak,
                             hasTransactions = result.transactions.isNotEmpty()
                         )
                     )
@@ -468,6 +471,7 @@ class HomeViewModel(
         val cardCycles: List<CardCycleRow> = emptyList(),
         val accountSpendMinor: Map<String, Long> = emptyMap(),
         val cyclelessCards: List<AccountEntity> = emptyList(),
-        val digest: HomeDigest = HomeDigest()
+        val digest: HomeDigest = HomeDigest(),
+        val repeatStreak: RepeatStreak? = null
     )
 }
