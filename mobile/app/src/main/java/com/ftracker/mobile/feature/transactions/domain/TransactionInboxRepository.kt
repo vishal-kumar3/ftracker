@@ -3,6 +3,7 @@ package com.ftracker.mobile.feature.transactions.domain
 import com.ftracker.mobile.core.transactions.TeachSpan
 import com.ftracker.mobile.core.transactions.TransactionAlertInput
 import com.ftracker.mobile.core.transactions.TransactionParseResult
+import com.ftracker.mobile.feature.transactions.data.local.TransactionEntity
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import java.io.Reader
@@ -46,6 +47,8 @@ interface TransactionInboxRepository {
         identifierIds: List<String>
     ): Boolean = false
     suspend fun createManual(create: ManualTransactionCreate): TransactionSyncItem
+    /** The stored row, deleted or not. Sync Mode uses it for its newer-timestamp check. */
+    suspend fun findTransaction(transactionId: String): TransactionEntity? = null
     suspend fun unapprove(transactionId: String): Boolean
     suspend fun reject(transactionId: String): Boolean
     suspend fun unreject(transactionId: String): Boolean
