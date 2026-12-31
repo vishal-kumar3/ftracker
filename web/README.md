@@ -41,8 +41,8 @@ ConnectView ──connect──► App shell (rail / top bar + tabs)
                            └─ views (one per route)
                                 Home (HomeView)     → next bill, needs you, what changed, month bars, recent
                                 Inbox (InboxView)   → phone Inbox: card review, list, approve/discard/undo, duplicates, unreadable alerts (components/inbox/, lib/inbox/)
-                                Spends (LedgerView) → search/filter + categorize/delete
-                                Month (MonthView)   → Overview report for a month (until Month lands)
+                                Spends (LedgerView) → day-grouped list, filters, edit panel with Undo delete, bulk actions, needs-a-category queue
+                                Month (MonthView)   → what changed, budgets, adds up, compare (lib/analytics/monthReport.ts)
                                 Accounts (CardsView) → card art grid (amount due, status), needs approval, archived, coming up (mark paid)
                                 Card / bank (CardDetailView) → card art and one amount; Spends / Payments / Card tabs (bank: Spends / In and out / Account); panels and tabs in `components/accounts/`
                                 Organise (OrganiseView) → Budgets, Rules, Categories, Merchants
